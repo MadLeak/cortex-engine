@@ -141,7 +141,7 @@ its tokens itself: register the URL with no `Authorization` header and the clien
   a client the owner never approves is forgotten after 10 minutes, and when the registry is full (500) the oldest of
   those makes room.
 - **Enrollment:** the client opens `/oauth/authorize` in the browser (PKCE S256 required, `resource` = one vault's MCP
-  URL). Only the hub's owner sees the approval page: anyone on this machine's listener, or signed in with the access key
+  URL). Only a hub admin sees the approval page: anyone on this machine's listener, or signed in with the access key or as a person made hub admin
   on the LAN listener (not signed in, the hub asks for the key and comes back to the page). *Approve* is the agent's
   enrollment on that one vault; *Deny* tells the client so. A malformed request goes back to the client only on a
   loopback redirect URI; to an https one it is an error page (the hub is no open redirector).
@@ -509,7 +509,7 @@ WantedBy=default.target
 | Scope | Where | Panel |
 |---|---|---|
 | Local (default) | this machine only: listener on 127.0.0.1 | `https://claude.cortex.local`; the hub at `https://cortex.local` |
-| LAN | the local network, behind the access key in `DIR/access.key` (cookie: HttpOnly, Secure, SameSite=Strict, 30 days) | `https://claude.alastor.cortex.home` (agent, then the machine that hosts it), and `https://10.0.0.100/v/claude/` when the network does not resolve the name |
+| LAN | the local network, behind each person's sign-in (accounts in `DIR/users.json`) or the access key in `DIR/access.key` (cookie: HttpOnly, Secure, SameSite=Strict, 30 days, 14 idle) | `https://claude.alastor.cortex.home` (agent, then the machine that hosts it), and `https://10.0.0.100/v/claude/` when the network does not resolve the name |
 
 The machine's name in the LAN host tells several hubs apart and shows whether the network resolves it; the address link always works. The LAN listener (`--lan-address`, `--lan-host`, `--lan-domain cortex.home`) shows only the cortexes marked LAN and never offers the connect form: vaults live on this machine, so only its owner connects agents. Public addresses are refused. `/v/<vault name or agent>/` serves any visible panel by address; `/ca.crt` is also served on the plain-HTTP port, so a phone can fetch the CA before it trusts it.
 
@@ -543,6 +543,13 @@ Trust the CA by hand, where `setup_host.sh` does not reach (download it from the
 | Firefox | Settings → Privacy & Security → Certificates → View Certificates → Authorities → Import |
 
 The LAN access key: `cat ~/Vaults/.cortex-hub/access.key` on the hub's machine (PowerShell: `Get-Content`). Delete the file and restart to change it; browsers then sign in again.
+
+**People on the LAN.** Each person signs in with a name and a password (scrypt) and sees only the cortexes they were given a role on: *viewer* (the panel), *reviewer* (and its review, signed with their name), *editor* (and its settings, sync, dreaming and push), *admin* (and its MCP token and deleting it). A *hub admin* may do everything: connect and approve agents, change a cortex's scope and manage people. The access key signs in as a hub admin with no account (leave the name empty): the way in when nobody else can.
+
+- The first admin: `./cortex.sh invite --admin --base https://<the hub's LAN address>` prints a one-use link valid for 48 hours; opening it asks for a name and a password.
+- Everyone else: **People** in the hub's bar (a hub admin, from this machine or the LAN) makes invitation links with the roles already chosen, changes anyone's roles, signs them out everywhere, deletes an account or makes a *password link* (a one-use link that sets a new password and ends their sessions). `./cortex.sh people` lists them; `./cortex.sh invite --name Ana --role kale=reviewer` and `--reset Ana` do the same from the shell.
+- Each person changes their own password from the menu with their name; the change signs out their other sessions.
+- Five failed sign-ins from one address within 10 minutes block it for 15 (an alert in `DIR/alerts.jsonl`). Sessions, invitations and passwords are kept only as hashes in `DIR/users.json` and survive a restart; a new access key ends the old key's sessions.
 
 ## 9. Backups
 

@@ -23,8 +23,10 @@ scope; a private one is the LAN scope, which needs --data and signs browsers in 
 DATA/access.key. Public addresses are refused. Requests naming any other host are refused too (DNS rebinding).
 With --data the hub speaks HTTPS with a certificate from its own CA (scripts/hub_tls.py), limited to those names;
 --local-http keeps this machine's listener in plain HTTP (nothing to trust on the host) and HTTPS for the LAN only.
-The LAN listener also serves MCP for the cortexes marked lan, each behind its own token, and lets whoever signed in
-with the access key act as the owner (settings, connect, review), so a hub on a server works from any machine.
+The LAN listener also serves MCP for the cortexes marked lan, each behind its own token. People sign in there with a
+name and a password and see only the cortexes their roles name (scripts/hub_users.py: /invite, /logout, /api/users,
+/api/me/password); the access key signs in as a hub admin (settings, connect, review, people), so a hub on a server
+works from any machine.
 --lan-name adds the names a reverse proxy forwards (cortex.example.com); the first is the address agents are given.
 """
 import argparse
@@ -60,6 +62,7 @@ import hub_sync  # noqa: E402  (a cortex kept in step with its remote)
 import hub_settings  # noqa: E402  (each cortex's Settings dialog)
 import hub_update  # noqa: E402  (every cortex on the latest engine; a newer Cortex said on brief)
 import hub_oauth  # noqa: E402  (agent sessions over OAuth 2.1, abuse checks on static tokens)
+import hub_users  # noqa: E402  (people: accounts, roles on each cortex, invitations, browser sessions)
 
 ACTIVITY_PREFIX = "window.BRAIN_ACTIVITY = "
 # the only files of a vault the hub serves, relative to its _brain folder
@@ -74,12 +77,11 @@ def layer_numbers(v: Path) -> tuple:
     return tuple(range(1, n + 1)) if isinstance(n, int) and not isinstance(n, bool) and 3 <= n <= 5 else DEFAULT_LAYER_NUMBERS
 LIVE_MINUTES = 10   # a vault with activity this recent shows as live
 TEXT = "text/plain; charset=utf-8"
-VIEWS = ("/", "/agents", "/wall", "/review", "/connect")
+VIEWS = ("/", "/agents", "/wall", "/review", "/connect", "/people")
 VAULT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,47}")
 AGENT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}")
 KINDS = ("claude-code", "codex", "gemini", "opencode", "hermes", "custom")
 PYTHONS = ("python3", "python", "py")
-SESSION_DAYS = 30
 CREDIT = ('Cortex &copy; 2026 Adhonys Diaz &middot; <span class="by">By MadLeak</span> &middot; '
           '<a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener noreferrer">PolyForm Noncommercial 1.0.0</a>')
 
@@ -447,7 +449,8 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
     lan_names: list[str] = []       # the names a reverse proxy forwards to the LAN listener (--lan-name)
     owner = os.environ.get("CORTEX_OWNER", "the owner")
     csrf = secrets.token_urlsafe(24)
-    sessions: dict[str, float] = {}
+    users = hub_users.Store(None)   # people and their browser sessions (DATA/users.json with --data)
+    login_limiter = hub_oauth.Limiter()   # 5 failed sign-ins in 10 minutes: that address waits 15
     creating = threading.Lock()
     server_version = "CortexHub/1"
     _rem: tuple | None = None       # (root, REM scheduler)
@@ -493,22 +496,72 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
             return h[1:h.find("]")]
         return h.rsplit(":", 1)[0] if h.count(":") == 1 else h
 
-    def signed_in(self) -> bool:
+    def cookie_token(self) -> str:
         c = SimpleCookie()
         try:
             c.load(self.headers.get("Cookie") or "")
         except Exception:
-            return False
+            return ""
         tok = c.get("cortex_hub")
-        return tok is not None and self.sessions.get(tok.value, 0) > time.time()
+        return tok.value if tok is not None else ""
+
+    def session_who(self) -> dict | None:
+        """Who the session cookie belongs to: a person, or a hub admin signed in with the access key."""
+        key_admin = {"id": hub_users.KEY_ID, "name": self.owner, "admin": True, "roles": {}} if self.key else None
+        return self.users.session(self.cookie_token(), key_admin, self.key)
+
+    def signed_in(self) -> bool:
+        return self.session_who() is not None
+
+    def who(self) -> dict | None:
+        """The person behind this request: on this machine's listener the owner, on the LAN whoever signed in."""
+        if self.scope == "localhost":
+            return {"id": "owner", "name": self.owner, "admin": True, "roles": {}}
+        return self.session_who() if self.key else None
+
+    def can(self, right: str, vault: str | None = None) -> bool:
+        return hub_users.allows(self.who(), right, vault)
+
+    def may(self, right: str, vault: str) -> bool:
+        """`right` on a cortex this listener shows: a hub admin on any, anyone else on theirs (on the LAN, marked lan)."""
+        return self.is_owner() or (self.can(right, vault) and vault in self.shown())
 
     def visible(self) -> dict[str, Path]:
-        """The vaults this listener shows: all of them on localhost, only those marked lan on the LAN."""
+        """The vaults this listener serves (to agents too): all of them on localhost, only those marked lan on the LAN."""
         vs = vaults(self.root)
         if self.scope != "lan":
             return vs
         scopes = load_scopes(self.data)
         return {n: v for n, v in vs.items() if scopes.get(n) == "lan"}
+
+    def shown(self) -> dict[str, Path]:
+        """The vaults the person behind this browser may see: on the LAN, those of `visible` their roles name."""
+        vs = self.visible()
+        if self.scope != "lan" or not self.key:
+            return vs
+        w = self.who()
+        return {n: v for n, v in vs.items() if hub_users.allows(w, "view", n)}
+
+    def people_base(self) -> str | None:
+        """Where invited people open their link: the LAN listener (by its proxied name first), or None without one."""
+        if self.lan_names:
+            return f"https://{self.lan_names[0]}"
+        if self.scope == "lan":
+            return self.url(self.domain if self.domain and "." in self.domain else self.hostname())
+        return self.url(self.lan_domain, lan=True) if self.lan_domain else None
+
+    def set_session(self, who: dict, back: str = ""):
+        """Signs the browser in as `who` and sends it on: a session kept in DATA/users.json."""
+        tok = self.users.new_session(who["id"], self.headers.get("User-Agent") or "",
+                                     self.key if who["id"] == hub_users.KEY_ID else None)
+        try:   # a by-IP sign-in gets a host-only cookie: a browser drops Domain= on a bare address
+            by_ip = bool(ipaddress.ip_address(self.hostname()))
+        except ValueError:
+            by_ip = False
+        under = self.domain and "." in self.domain and self.hostname().endswith(self.domain)
+        shared = f"Domain={self.domain}; " if under and not by_ip else ""   # the agents' hosts too; a proxied name is not under it
+        return self.redirect(back or "/", {"Set-Cookie": f"cortex_hub={tok}; {shared}Path=/; HttpOnly; Secure; "
+                                                         f"SameSite=Strict; Max-Age={hub_users.SESSION_LIFE}"})
 
     def vault_host(self) -> Path | None:
         """The vault whose own host this request names (claude.cortex.localhost), if any."""
@@ -529,12 +582,112 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
         d = self.lan_domain if scope == "lan" else (self.domain if self.scope == "localhost" else None)
         return self.url(f"{subdomain(name)}.{d}", lan=scope == "lan") + "/" if d and "." in d else None
 
+    def login_post(self, raw: bytes):
+        """A name and a password, or the access key alone (the hub admin with no account)."""
+        form = parse_qs(raw.decode("utf-8", "replace"))
+        get = lambda k: (form.get(k) or [""])[0]   # noqa: E731
+        back = login_next(get("next"))
+        peer = self.peer()
+        wait = self.login_limiter.wait(peer)
+        if wait:
+            return self.send(HTTPStatus.TOO_MANY_REQUESTS, login_page(back, get("user")).replace(
+                "<!--err-->", f"<p class=err>Too many tries: wait {(wait + 59) // 60} minutes.</p>").encode(),
+                "text/html; charset=utf-8", {"Retry-After": str(wait)})
+        name, secret = get("user").strip(), get("password") or get("key")
+        who = None
+        if self.key and not name:   # the access key: a hub admin
+            if hmac.compare_digest(secret.strip().encode(), self.key.encode()):
+                who = {"id": hub_users.KEY_ID, "name": self.owner, "admin": True, "roles": {}}
+        elif self.key and name:
+            who = self.users.authenticate(name, secret)
+        if who is not None:
+            return self.set_session(who, back)
+        if self.login_limiter.fail(peer):
+            hub_oauth.alert("login_block", None, f"{peer} failed to sign in {self.login_limiter.limit} times")
+        time.sleep(1)   # slows guessing
+        msg = "Wrong name or password." if name else "Wrong key."
+        return self.send(HTTPStatus.UNAUTHORIZED, login_page(back, name).replace("<!--err-->", f"<p class=err>{msg}</p>").encode(),
+                         "text/html; charset=utf-8")
+
+    def invite_post(self, raw: bytes):
+        """An invitation used: the new account (or the new password) and a signed-in browser."""
+        form = parse_qs(raw.decode("utf-8", "replace"))
+        get = lambda k: (form.get(k) or [""])[0]   # noqa: E731
+        token = get("t")
+        inv = self.users.pending(token) if self.key else None
+        if inv is None:
+            return self.send(HTTPStatus.NOT_FOUND, invite_page(token, None).encode(), "text/html; charset=utf-8")
+        err = "the two passwords differ" if get("password") != get("password2") else None
+        if err is None:
+            try:
+                who = self.users.accept(token, get("name"), get("password"))
+                return self.set_session(who)
+            except ValueError as e:
+                err = str(e)
+        page = invite_page(token, self.users.pending(token)).replace("<!--err-->", f"<p class=err>{html.escape(err)}.</p>")
+        return self.send(HTTPStatus.BAD_REQUEST, page.encode(), "text/html; charset=utf-8")
+
+    def people_post(self, path: str, raw: bytes):
+        """POST /api/me/password (anyone signed in with an account) and the hub admin's /api/users/...: invite,
+        <id>/access, <id>/signout, <id>/delete, <id>/reset, invites/<id>/cancel."""
+        try:
+            body = json.loads(raw or b"{}")
+            if not isinstance(body, dict):
+                raise ValueError("a JSON object")
+            w = self.who()
+            if path == "/api/me/password":
+                if not w or w["id"] in ("owner", hub_users.KEY_ID):
+                    return self.send(HTTPStatus.FORBIDDEN, b"sign in with your own account to change its password", TEXT)
+                self.users.change_password(w["id"], str(body.get("current") or ""), str(body.get("new") or ""),
+                                           keep=self.cookie_token())
+                out = {"message": "password changed: your other sessions were signed out"}
+                return self.send(200, json.dumps(out).encode(), "application/json")
+            if not self.is_owner():
+                return self.send(HTTPStatus.FORBIDDEN, b"a hub admin only", TEXT)
+            base = self.people_base()
+            by = (w or {}).get("name") or self.owner
+            names = set(vaults(self.root))
+            parts = path.split("/")   # /api/users/<id>/<action> or /api/users/invites/<id>/cancel
+            if path == "/api/users/invite":
+                if base is None:
+                    raise ValueError("people sign in on the LAN listener, and this hub has none")
+                token = self.users.invite(str(body.get("name") or ""), bool(body.get("admin")),
+                                          hub_users.clean_roles(body.get("roles") or {}, names), by)
+                out = {"message": "invitation made: send the link, it works once within "
+                                  f"{hub_users.INVITE_HOURS} hours", "link": f"{base}/invite?t={token}"}
+            elif len(parts) == 6 and parts[3] == "invites" and parts[5] == "cancel":
+                self.users.cancel_invite(parts[4])
+                out = {"message": "invitation cancelled"}
+            elif len(parts) == 5:
+                uid, action = parts[3], parts[4]
+                if action == "access":
+                    self.users.set_access(uid, bool(body.get("admin")), hub_users.clean_roles(body.get("roles") or {}, names))
+                    out = {"message": "access saved"}
+                elif action == "signout":
+                    out = {"message": f"{self.users.end_sessions_of(uid)} sessions ended"}
+                elif action == "delete":
+                    self.users.delete_user(uid)
+                    out = {"message": "account deleted"}
+                elif action == "reset":
+                    if base is None:
+                        raise ValueError("people sign in on the LAN listener, and this hub has none")
+                    token = self.users.invite("", False, {}, by, reset=uid)
+                    out = {"message": "a link to set a new password: it works once within "
+                                      f"{hub_users.INVITE_HOURS} hours", "link": f"{base}/invite?t={token}"}
+                else:
+                    return self.send(404, json.dumps({"error": f"no action {action}"}).encode(), "application/json")
+            else:
+                return self.send(404, b"not found", TEXT)
+        except ValueError as e:
+            return self.send(HTTPStatus.BAD_REQUEST, json.dumps({"error": str(e)}).encode(), "application/json")
+        return self.send(200, json.dumps(out).encode(), "application/json")
+
     def gate(self, path: str) -> bool:
         """Refuses foreign Host names and, in the LAN scope, anyone not signed in. True when it answered."""
         if self.hostname() not in self.allowed and self.vault_host() is None:
             self.send(HTTPStatus.MISDIRECTED_REQUEST, b"this hub does not answer to that host name", TEXT)
             return True
-        if self.key and path not in ("/login", "/ca.crt") and not self.is_mcp(path) and not self.oauth_public(path) \
+        if self.key and path not in ("/login", "/ca.crt", "/invite") and not self.is_mcp(path) and not self.oauth_public(path) \
                 and not self.signed_in():
             if path.startswith("/api/") or self.command == "POST":
                 self.send(HTTPStatus.UNAUTHORIZED, b"sign in first", TEXT)
@@ -576,8 +729,9 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
         return self.scope != "lan" or name in self.visible()
 
     def is_owner(self) -> bool:
-        """The owner: anyone on this machine's listener, or signed in with the access key on the LAN listener."""
-        return self.scope == "localhost" or (self.scope == "lan" and bool(self.key) and self.signed_in())
+        """A hub admin: anyone on this machine's listener; on the LAN the access key or a person made admin."""
+        w = self.who()
+        return bool(w and w["admin"])
 
     def do_DELETE(self):
         path = urlsplit(self.path).path
@@ -597,7 +751,7 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
             except ValueError as e:
                 return self.bad_body(e)
             return self.oauth_post_public(path, raw)
-        if path != "/login" and not self.same_origin():   # sign-in carries the key in the body: no Origin needed
+        if path not in ("/login", "/invite") and not self.same_origin():   # sign-in carries its secret in the body
             return self.send(HTTPStatus.FORBIDDEN, b"cross-site request refused", TEXT)
         try:
             raw = self.body()
@@ -606,43 +760,40 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
         if self.oauth_post_owner(path, raw):   # an agent's approval, a session revoked
             return
         if path == "/login":
-            form = parse_qs(raw.decode("utf-8", "replace"))
-            key = (form.get("key") or [""])[0].strip()
-            back = login_next((form.get("next") or [""])[0])
-            if self.key and hmac.compare_digest(key.encode(), self.key.encode()):
-                tok = secrets.token_urlsafe(32)
-                self.sessions[tok] = time.time() + SESSION_DAYS * 86400
-                try:   # a by-IP sign-in gets a host-only cookie: a browser drops Domain= on a bare address
-                    by_ip = bool(ipaddress.ip_address(self.hostname()))
-                except ValueError:
-                    by_ip = False
-                under = self.domain and "." in self.domain and self.hostname().endswith(self.domain)
-                shared = f"Domain={self.domain}; " if under and not by_ip else ""   # a proxied name is not under it   # the agents' hosts too
-                return self.redirect(back or "/", {"Set-Cookie": f"cortex_hub={tok}; {shared}Path=/; HttpOnly; Secure; "
-                                                                 f"SameSite=Strict; Max-Age={SESSION_DAYS * 86400}"})
-            time.sleep(1)   # slows guessing
-            return self.send(HTTPStatus.UNAUTHORIZED, login_page(back).replace("<!--err-->", "<p class=err>Wrong key.</p>").encode(),
-                             "text/html; charset=utf-8")
+            return self.login_post(raw)
+        if path == "/invite":
+            return self.invite_post(raw)
+        if path == "/logout":
+            self.users.end_session(self.cookie_token())
+            return self.redirect("/login" if self.key else "/", {"Set-Cookie": "cortex_hub=; Path=/; HttpOnly; Secure; "
+                                                                               "SameSite=Strict; Max-Age=0"})
+        if path.startswith("/api/users") or path.startswith("/api/me/"):
+            if not hmac.compare_digest(self.headers.get("X-Cortex-Csrf") or "", self.csrf):
+                return self.send(HTTPStatus.FORBIDDEN, b"stale page: reload it", TEXT)
+            return self.people_post(path, raw)
         if path == "/api/review/apply":
-            if not self.is_owner():   # only the owner marks nodes
-                return self.send(HTTPStatus.FORBIDDEN, b"review as the hub's owner", TEXT)
             if not hmac.compare_digest(self.headers.get("X-Cortex-Csrf") or "", self.csrf):
                 return self.send(HTTPStatus.FORBIDDEN, b"stale page: reload it", TEXT)
             try:
                 req = json.loads(raw or b"{}")
-                v = vaults(self.root).get(str(req.get("vault") or ""))
+                v = vaults(self.root).get(str(req.get("vault") or "")) if isinstance(req, dict) else None
+                if v is not None and not self.may("review", v.name):   # a reviewer of that cortex, or a hub admin
+                    return self.send(HTTPStatus.FORBIDDEN, b"you may not review this cortex", TEXT)
                 if v is None or not isinstance(req.get("decisions"), dict):
                     raise ValueError("pick a cortex and some decisions")
-                r = subprocess.run([sys.executable, str(ENGINE / "scripts/review_apply.py"), str(v), "--owner", self.owner,
+                signer = (self.who() or {}).get("name") or self.owner   # the decisions carry the reviewer's name
+                r = subprocess.run([sys.executable, str(ENGINE / "scripts/review_apply.py"), str(v), "--owner", signer,
                                     "--out", str(review_dir(self.root, self.data))],
                                    input=json.dumps({"decisions": req["decisions"]}), capture_output=True, text=True, timeout=600)
                 out = json.loads(r.stdout.strip().splitlines()[-1]) if r.stdout.strip() else {"error": r.stderr[-1500:]}
             except (ValueError, subprocess.TimeoutExpired) as e:
                 return self.send(HTTPStatus.BAD_REQUEST, json.dumps({"error": str(e)}).encode(), "application/json")
             return self.send(HTTPStatus.INTERNAL_SERVER_ERROR if "error" in out else 200, json.dumps(out).encode(), "application/json")
-        if path.startswith("/api/cortex/"):   # one cortex's settings: this machine only, the page's token
-            if not self.is_owner():
-                return self.send(HTTPStatus.FORBIDDEN, b"change a cortex as the hub's owner", TEXT)
+        if path.startswith("/api/cortex/"):   # one cortex's settings: its editors (a token or deleting: its admins)
+            v, action = self.cortex_target(path)
+            right = "manage" if action in ("rotate-token", "delete") else "settings"
+            if v is not None and not self.may(right, v.name) or v is None and not self.is_owner():
+                return self.send(HTTPStatus.FORBIDDEN, b"you may not change this cortex", TEXT)
             if not hmac.compare_digest(self.headers.get("X-Cortex-Csrf") or "", self.csrf):
                 return self.send(HTTPStatus.FORBIDDEN, b"stale page: reload it", TEXT)
             return self.cortex_action(path, raw)
@@ -689,6 +840,8 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
                 if action == "settings":
                     msgs = [hub_settings.save(v, body.get("config") or {})]
                     if body.get("scope") and body["scope"] != load_scopes(self.data).get(v.name, "local"):
+                        if not self.is_owner():   # who reaches a cortex from the network is the hub admin's call
+                            raise ValueError("only a hub admin changes where a cortex is reachable")
                         if body["scope"] not in ("local", "lan") or (body["scope"] == "lan" and not self.lan_domain):
                             raise ValueError("scope: local, or lan when the hub has a LAN address")
                         if self.data:
@@ -744,6 +897,8 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
         if self.oauth_get(path):   # discovery, an agent's approval page, the owner's list of sessions
             return
         own = self.vault_host()
+        if own is not None and own.name not in self.shown():   # a cortex this person was given no role on
+            return self.send(404, b"not found", TEXT)
         if own is not None:   # an agent's own host: its panel at the root
             rel = "Panel.html" if path in ("/", "/Panel.html") else path.lstrip("/")
             if rel in SERVED:
@@ -758,28 +913,40 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
         if path == "/login":
             back = login_next((parse_qs(urlsplit(self.path).query).get("next") or [""])[0])
             return self.send(200, login_page(back).encode(), "text/html; charset=utf-8") if self.key else self.redirect(back or "/")
+        if path == "/invite":
+            token = (parse_qs(urlsplit(self.path).query).get("t") or [""])[0]
+            inv = self.users.pending(token) if self.key else None
+            if inv is None:
+                return self.send(HTTPStatus.NOT_FOUND, invite_page(token, None).encode(), "text/html; charset=utf-8")
+            return self.send(200, invite_page(token, inv).encode(), "text/html; charset=utf-8")
+        if path == "/api/users":
+            if not self.is_owner():
+                return self.send(HTTPStatus.FORBIDDEN, b"a hub admin only", TEXT)
+            return self.send(200, json.dumps({"users": self.users.list_users(), "invites": self.users.list_invites(),
+                                              "vaults": sorted(vaults(self.root)), "roles": list(hub_users.ROLES),
+                                              "base": self.people_base()}).encode(), "application/json")
         if path == "/ca.crt" and self.tls:
             return self.send(200, (self.tls / "ca.crt").read_bytes(), "application/x-x509-ca-cert",
                              {"Content-Disposition": 'attachment; filename="cortex-hub-ca.crt"'})
         if path in VIEWS or path.startswith("/panel/"):   # one shell; the client picks the view
             return self.send(200, PAGE.replace("__CSRF__", self.csrf).replace("__CREDIT__", CREDIT).encode("utf-8"),
                              "text/html; charset=utf-8")
-        if path == "/api/review" and not self.is_owner():
-            return self.send(HTTPStatus.FORBIDDEN, b"review as the hub's owner", TEXT)
         if path == "/api/review":
+            mine = {n: v for n, v in vaults(self.root).items() if self.may("review", n)}
+            if not mine:
+                return self.send(HTTPStatus.FORBIDDEN, b"you review no cortex", TEXT)
             name = (parse_qs(urlsplit(self.path).query).get("vault") or [""])[0]
             if not name:
-                return self.send(200, json.dumps(review_list(self.root, self.data, vaults(self.root))).encode(), "application/json")
-            if name not in vaults(self.root):
+                return self.send(200, json.dumps(review_list(self.root, self.data, mine)).encode(), "application/json")
+            if name not in mine:
                 return self.send(404, b"no such cortex", TEXT)
             items = list(read_store(review_dir(self.root, self.data) / f"{name}.jsonl").values())
             return self.send(200, json.dumps({"vault": name, "items": items}, ensure_ascii=False).encode(), "application/json")
         if path.startswith("/api/cortex/") and path.endswith("/settings"):
-            if not self.is_owner():
-                return self.send(HTTPStatus.FORBIDDEN, b"the hub's owner only", TEXT)
             v, _ = self.cortex_target(path)
-            if v is None:
-                return self.send(404, b"no such cortex", TEXT)
+            if v is None or not self.may("settings", v.name):
+                return self.send(HTTPStatus.FORBIDDEN if v is not None or not self.is_owner() else 404,
+                                 b"no such cortex, or not yours to change", TEXT)
             out = hub_settings.read(v, load_scopes(self.data).get(v.name, "local"))
             out["lan"] = bool(self.lan_domain)
             out["rem"] = self.rem_scheduler().status(v)
@@ -791,7 +958,7 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
             return self.send(200, json.dumps({"folders": memory_folders()}).encode(), "application/json")
         if path == "/api/vaults":
             scopes = load_scopes(self.data)
-            data = [summary(n, v) for n, v in self.visible().items()]
+            data = [summary(n, v) for n, v in self.shown().items()]
             for d in data:
                 d["scope"] = scopes.get(d["name"], "local")
                 if self.domain and "." in self.domain:
@@ -804,11 +971,17 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
                     # behind a reverse proxy only its own name resolves: every panel by path on it (no by-IP link)
                     d["url"] = d["lan_url"] = f"https://{self.hostname()}/v/{subdomain(d['name'])}/"
                     d.pop("ip_url", None)
-            owner = self.is_owner()
+            owner, w = self.is_owner(), self.who()
+            for d in data:   # what this person may do on each cortex: the page shows only those buttons
+                d["can"] = [r for r in hub_users.RIGHTS if hub_users.allows(w, r, d["name"])]
             hub = {"scope": self.scope, "tls": self.tls is not None, "login": self.key is not None, "domain": self.domain,
                    "owner": owner, "lan": self.lan_domain if owner and self.scope == "localhost" else None,
                    "connect": owner and wire_agent is not None and (ENGINE / "scripts/new_vault.py").is_file(),
-                   "mcp": owner and self.mcp_hub is not None}
+                   "mcp": owner and self.mcp_hub is not None,
+                   "review": owner or any("review" in d["can"] for d in data),
+                   "people": owner and self.data is not None and self.people_base() is not None,
+                   "user": {"name": w["name"], "admin": w["admin"], "account": w["id"] not in ("owner", hub_users.KEY_ID)}
+                   if w and self.scope == "lan" else None}
             return self.send(200, json.dumps({"vaults": data, "hub": hub, "t": datetime.now().isoformat(timespec="seconds")}).encode(),
                              "application/json")
         if re.fullmatch(r"/v/[^/]+", path):
@@ -816,7 +989,7 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
         m = re.fullmatch(r"/v/([^/]+)/(.*)", path)
         if m:   # /v/<vault name or agent label>/: every panel by address alone, for a network that does not resolve names
             name, rel = unquote(m.group(1)), m.group(2) or "Panel.html"
-            shown = self.visible()
+            shown = self.shown()
             v = shown.get(name) or next((v for n, v in shown.items() if subdomain(n) == name), None)
             if v and rel in SERVED:
                 f = v / "_brain" / rel
@@ -840,6 +1013,10 @@ NAV = r"""<nav class="topnav" aria-label="Hub">
   </div>
   <div class="tools">
     <a class="btn primary" href="/connect" id="nav-connect" data-link hidden>Connect an agent</a>
+    <a class="btn" href="/people" id="nav-people" data-link hidden>People</a>
+    <details class="menu" id="nav-me" hidden><summary id="nav-me-name"></summary><div class="drop">
+      <button type="button" id="me-password" hidden>Change password</button>
+      <form method="post" action="/logout"><button type="submit">Sign out</button></form></div></details>
     <button type="button" id="theme">Theme</button>
   </div>
 </nav>"""
@@ -949,6 +1126,18 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
 .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
 .err { color: #d03b3b; font-size: 12px; margin: 0; min-height: 1em; }
 [hidden] { display: none !important; }
+#people { width: min(760px, 94vw); max-height: 88vh; overflow: auto; }
+#people table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+#people th, #people td { text-align: left; padding: 6px 4px; border-top: 1px solid var(--border); vertical-align: top; }
+#people td select { font: inherit; font-size: 12px; padding: 2px 4px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--page); color: var(--ink); }
+#people .roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 10px; }
+#people .roles label { display: flex; justify-content: space-between; gap: 6px; align-items: center; font-size: 12px; }
+#people .who { font-weight: 600; }
+#people .muted, #people .sub { color: var(--muted); font-size: 11px; }
+#people .acts { display: flex; gap: 4px; flex-wrap: wrap; }
+#people h3 { font-size: 13px; margin: 16px 0 4px; }
+#nav-me .drop button, #nav-me .drop form { display: block; width: 100%; margin: 2px 0; }
 .topnav { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; padding: 8px 12px; margin-bottom: 12px;
   background: var(--surface); border: 1px solid var(--border); border-radius: 12px; position: sticky; top: 8px; z-index: 5; }
 .topnav a { color: var(--ink2); text-decoration: none; }
@@ -1105,7 +1294,7 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
       <div class="sub" id="s-sync"></div>
       <div class="row"><button type="submit" class="primary">Save settings</button><button type="button" id="s-dream">Dream now</button><button type="button" id="s-sync-now">Sync now</button></div>
     </form>
-    <section class="form">
+    <section class="form" id="s-token-sec">
       <h3>MCP token</h3>
       <div class="sub">The agent's key to this cortex. A new one stops the old one at once: update the agent's MCP client.</div>
       <div class="row"><button type="button" id="s-rotate">New token</button></div>
@@ -1121,7 +1310,7 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
       <div class="row"><button type="button" id="s-token-save">Save token</button><button type="button" id="s-token-clear">Remove token</button>
         <button type="button" class="primary" id="s-push">Save to remote</button></div>
     </form>
-    <section class="form danger">
+    <section class="form danger" id="s-del-sec">
       <h3>Delete this cortex</h3>
       <div class="sub" id="s-del-warn"></div>
       <label><span>Type <b id="s-del-name"></b> to delete it for good</span> <input id="s-del-input" autocomplete="off"></label>
@@ -1129,6 +1318,37 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
     </section>
     <div class="row"><button type="button" id="s-close">Close</button></div>
   </div>
+</dialog>
+<dialog id="people" aria-labelledby="p-title">
+  <h2 id="p-title">People</h2>
+  <div class="sub">Who signs in to this hub from the local network, and what each person may do on each cortex:
+  viewer (the panel), reviewer (and its review), editor (and its settings, sync and push), admin (and its MCP token and
+  deleting it). A hub admin may do everything, invite people included. The access key always signs in as a hub admin.</div>
+  <form id="p-invite" class="form">
+    <h3>Invite someone</h3>
+    <label>Name (optional: they pick one when empty) <input name="name" maxlength="40" autocomplete="off"></label>
+    <label><span><input type="checkbox" name="admin" style="width:auto"> Hub admin (every cortex, people, agents)</span></label>
+    <div class="roles" id="p-inv-roles"></div>
+    <div class="row"><button type="submit" class="primary">Make the invitation link</button></div>
+    <textarea id="p-link" readonly hidden aria-label="Invitation link" style="height:60px"></textarea>
+  </form>
+  <h3>Accounts</h3>
+  <table><thead><tr><th>Person</th><th>Access</th><th></th></tr></thead><tbody id="p-users"></tbody></table>
+  <h3>Pending invitations</h3>
+  <table><tbody id="p-invites"></tbody></table>
+  <p class="err" id="p-msg" role="status"></p>
+  <div class="row"><button type="button" id="p-close">Close</button></div>
+</dialog>
+<dialog id="password" aria-labelledby="pw-title">
+  <h2 id="pw-title">Change your password</h2>
+  <form id="pw-form" class="form">
+    <input name="username" autocomplete="username" hidden>
+    <label>Current password <input type="password" name="current" autocomplete="current-password" required></label>
+    <label>New password <input type="password" name="new" autocomplete="new-password" required minlength="10"></label>
+    <label>Again <input type="password" name="again" autocomplete="new-password" required minlength="10"></label>
+    <p class="err" id="pw-msg" role="status"></p>
+    <div class="row"><button type="button" id="pw-close">Close</button><button type="submit" class="primary">Save</button></div>
+  </form>
 </dialog>
 <script>
 (() => {
@@ -1176,7 +1396,7 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
     const act = el('div', { class: 'actions' }, null, c);
     el('a', { class: 'btn', href: openUrl(v), target: '_blank', rel: 'noopener' }, 'Open panel', act);
     el('a', { class: 'btn', href: openUrl(v, '#3d'), target: '_blank', rel: 'noopener' }, '3D', act);
-    if (hubInfo.owner && hubInfo.connect)
+    if ((v.can || []).includes('settings'))
       el('button', { class: 'btn', type: 'button', title: `Settings of ${v.name}` }, 'Settings', act)
         .addEventListener('click', () => openSettings(v.name));
 
@@ -1250,7 +1470,7 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
     panelSlug = null;
   }
   function go(path, push = true) {
-    if (path === '/review' && loaded && !hubInfo.owner) path = '/agents';
+    if (path === '/review' && loaded && !hubInfo.review) path = '/agents';
     if (path !== location.pathname) history[push ? 'pushState' : 'replaceState'](null, '', path);
     const m = path.match(/^\/panel\/([^/]*)\/?$/);
     const next = m ? 'panel' : path === '/wall' ? 'wall' : path === '/review' ? 'review' : 'agents';
@@ -1266,6 +1486,8 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
     if (next === 'wall') renderWall(); else { $('#wall').replaceChildren(); wallTheme = null; }   // a hidden wall would keep seven panels animating
     if (next === 'panel') renderPanel();
     if (next === 'review' && loaded) { if (reviewApi) reviewApi.refresh(); else reviewApi = initReview(); }
+    if (path === '/people' && loaded) { if (!hubInfo.people) history.replaceState(null, '', '/agents'); else if (!pdlg.open) openPeople(); }
+    else if (pdlg.open) pdlg.close();
     if (path === '/connect' && loaded) { if (!hubInfo.connect) history.replaceState(null, '', '/agents'); else if (!dlg.open) openConnect(); }
     else if (dlg.open) dlg.close();
   }
@@ -1290,12 +1512,16 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
         el('a', { class: 'ext', href: v.url || `/v/${v.slug}/`, target: '_blank', rel: 'noopener', title: `Open ${v.name} on its own host`, 'aria-label': `Open ${v.name} in a new tab` }, '↗', pv);
       }
     }
-    $('#nav-review').hidden = !hubInfo.owner;
+    $('#nav-review').hidden = !hubInfo.review;
     $('#nav-connect').hidden = !hubInfo.connect;
+    $('#nav-people').hidden = !hubInfo.people;
+    const me = hubInfo.user;
+    $('#nav-me').hidden = !me;
+    if (me) { $('#nav-me-name').textContent = me.name + (me.admin ? ' · admin' : ''); $('#me-password').hidden = !me.account; }
     $('#nav-ca').hidden = !hubInfo.tls;
   }
   async function reviewCount() {
-    if (!hubInfo.owner) return;
+    if (!hubInfo.review) return;
     try {
       const r = await (await fetch('/api/review', { cache: 'no-store' })).json();
       const n = r.vaults.reduce((s, v) => s + v.open, 0);
@@ -1402,7 +1628,7 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
     sdata = await r.json();
     $('#s-name').textContent = sdata.config.vault;
     for (const [k, val] of Object.entries(sdata.config)) if (sform[k]) sform[k].value = val;
-    sform.scope.value = sdata.scope || 'local'; $('#s-scope-row').hidden = !sdata.lan;
+    sform.scope.value = sdata.scope || 'local'; $('#s-scope-row').hidden = !sdata.lan || !hubInfo.owner;
     const g = sdata.git
       ? `folder ${sdata.folder} · ${sdata.branch} · ${sdata.commits} commits · ${sdata.uncommitted} uncommitted · ` +
         (sdata.unpushed == null ? 'never saved to a remote' : `${sdata.unpushed} not saved to the remote`) + ` · schema ${sdata.schema}` +
@@ -1435,13 +1661,14 @@ Model server: ${rem.model}` : '');
     const key = new URLSearchParams(location.search).get('settings');
     if (!key) return;
     history.replaceState(null, '', location.pathname);
-    if (!hubInfo.owner || !hubInfo.connect) return;
     const label = v => { try { return v.url ? new URL(v.url).hostname.split('.')[0] : ''; } catch (e) { return ''; } };
     const v = vaults.find(x => x.name === key || decodeURIComponent(x.slug) === key || label(x) === key);
-    if (v) openSettings(v.name);
+    if (v && (v.can || []).includes('settings')) openSettings(v.name);
   }
   async function openSettings(name) {
     sname = name; say(''); $('#s-token').hidden = true;
+    const manage = ((vaults.find(x => x.name === name) || {}).can || []).includes('manage');
+    $('#s-token-sec').hidden = $('#s-del-sec').hidden = !manage;
     sdlg.showModal();
     try { await loadSettings(); } catch (e) { say(String(e.message || e), true); }
   }
@@ -1455,7 +1682,7 @@ Model server: ${rem.model}` : '');
     ev.preventDefault();
     const config = {};
     for (const k of Object.keys(sdata.config)) if (sform[k] && String(sform[k].value) !== String(sdata.config[k])) config[k] = sform[k].value;
-    run(sform.querySelector('button[type=submit]'), 'settings', { config, scope: sform.scope.value });
+    run(sform.querySelector('button[type=submit]'), 'settings', hubInfo.owner ? { config, scope: sform.scope.value } : { config });
   });
   $('#s-find-ideas').addEventListener('click', ev => run(ev.target, 'ideas', {}));
   $('#s-dream').addEventListener('click', ev => run(ev.target, 'rem-run', {}));
@@ -1591,6 +1818,88 @@ Model server: ${rem.model}` : '');
   if (location.hash === '#wall') history.replaceState(null, '', '/wall');
   else if (location.hash === '#agents') history.replaceState(null, '', '/agents');
   else if (location.hash === '#connect') history.replaceState(null, '', '/connect');
+  const pdlg = $('#people'), pform = $('#p-invite');
+  let people = null;
+  const papi = (path, body) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Cortex-Csrf': csrf },
+    body: JSON.stringify(body || {}) }).then(async r => { const j = await r.json().catch(() => ({ error: `The hub answered ${r.status}` }));
+    if (!r.ok) throw new Error(j.error || r.status); return j; });
+  const psay = (text, bad) => { const m = $('#p-msg'); m.textContent = text; m.style.color = bad ? '' : 'var(--ink2)'; };
+  const when = t => t ? new Date(t * 1000).toISOString().replace('T', ' ').slice(0, 16) : 'never';
+  function rolePickers(box, roles, names) {
+    box.replaceChildren();
+    for (const n of names) {
+      const l = el('label', {}, null, box); el('span', {}, n.replace(/ Cortex$/, ''), l);
+      const sel = el('select', { 'data-vault': n }, null, l);
+      for (const r of ['', ...people.roles]) el('option', { value: r }, r || '—', sel);
+      sel.value = roles[n] || '';
+    }
+  }
+  const picked = box => Object.fromEntries([...box.querySelectorAll('select')].filter(s => s.value).map(s => [s.dataset.vault, s.value]));
+  async function loadPeople() {
+    const r = await fetch('/api/users', { cache: 'no-store' });
+    if (!r.ok) throw new Error(`The hub answered ${r.status}`);
+    people = await r.json();
+    rolePickers($('#p-inv-roles'), {}, people.vaults);
+    const tb = $('#p-users'); tb.replaceChildren();
+    if (!people.users.length) el('td', { colspan: 3, class: 'muted' }, 'Nobody yet: invite someone above.', el('tr', {}, null, tb));
+    for (const u of people.users) {
+      const tr = el('tr', {}, null, tb);
+      const c1 = el('td', {}, null, tr); el('div', { class: 'who' }, u.name, c1);
+      el('div', { class: 'muted' }, `${u.sessions} ${u.sessions === 1 ? 'session' : 'sessions'} · last seen ${when(u.last_seen)}`, c1);
+      const c2 = el('td', {}, null, tr);
+      const adm = el('label', {}, null, c2); const cb = el('input', { type: 'checkbox', style: 'width:auto' }, null, adm); adm.append(' hub admin');
+      cb.checked = u.admin;
+      const box = el('div', { class: 'roles' }, null, c2); rolePickers(box, u.roles, people.vaults);
+      box.hidden = u.admin; cb.addEventListener('change', () => { box.hidden = cb.checked; });
+      const acts = el('td', { class: 'acts' }, null, tr);
+      const act = (label, fn, cls) => el('button', { type: 'button', class: cls || '' }, label, acts).addEventListener('click', fn);
+      act('Save', () => pdo(`/api/users/${u.id}/access`, { admin: cb.checked, roles: picked(box) }));
+      act('Password link', () => pdo(`/api/users/${u.id}/reset`, {}, true));
+      act('Sign out', () => pdo(`/api/users/${u.id}/signout`));
+      act('Delete', () => confirm(`Delete the account of ${u.name}? Their sessions end at once.`) && pdo(`/api/users/${u.id}/delete`), 'danger');
+    }
+    const ib = $('#p-invites'); ib.replaceChildren();
+    if (!people.invites.length) el('td', { class: 'muted' }, 'None.', el('tr', {}, null, ib));
+    for (const i of people.invites) {
+      const tr = el('tr', {}, null, ib);
+      const roles = i.admin ? 'hub admin' : Object.entries(i.roles).map(([v, r]) => `${v.replace(/ Cortex$/, '')}: ${r}`).join(', ') || 'no cortex yet';
+      el('td', {}, `${i.reset ? 'New password for ' : ''}${i.name || '(they pick a name)'} · ${i.reset ? '' : roles + ' · '}by ${i.by} · until ${when(i.expires)}`, tr);
+      const acts = el('td', { class: 'acts' }, null, tr);
+      el('button', { type: 'button' }, 'Cancel', acts).addEventListener('click', () => pdo(`/api/users/invites/${i.id}/cancel`));
+    }
+  }
+  async function pdo(path, body, link) {
+    psay('Working…');
+    try {
+      const out = await papi(path, body);
+      psay(out.message);
+      if (out.link) { const t = $('#p-link'); t.hidden = false; t.value = out.link; t.select(); }
+      await loadPeople(); poll();
+    } catch (e) { psay(String(e.message || e), true); }
+  }
+  async function openPeople() {
+    psay(''); $('#p-link').hidden = true; pform.reset();
+    if (!pdlg.open) pdlg.showModal();
+    try { await loadPeople(); } catch (e) { psay(String(e.message || e), true); }
+  }
+  pform.addEventListener('submit', ev => {
+    ev.preventDefault();
+    pdo('/api/users/invite', { name: pform.name.value.trim(), admin: pform.admin.checked, roles: pform.admin.checked ? {} : picked($('#p-inv-roles')) }, true);
+  });
+  $('#p-close').addEventListener('click', () => pdlg.close());
+  pdlg.addEventListener('close', () => { if (location.pathname === '/people') history.pushState(null, '', '/agents'); });
+  const pwdlg = $('#password'), pwform = $('#pw-form');
+  $('#me-password').addEventListener('click', () => { $('#nav-me').open = false; pwform.reset(); $('#pw-msg').textContent = '';
+    pwform.username.value = (hubInfo.user || {}).name || ''; pwdlg.showModal(); });
+  $('#pw-close').addEventListener('click', () => pwdlg.close());
+  pwform.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const m = $('#pw-msg');
+    if (pwform.new.value !== pwform.again.value) { m.textContent = 'The two new passwords differ.'; return; }
+    try { const out = await papi('/api/me/password', { current: pwform.current.value, new: pwform.new.value });
+      m.style.color = 'var(--ink2)'; m.textContent = out.message; pwform.reset(); }
+    catch (e) { m.style.color = ''; m.textContent = String(e.message || e); }
+  });
   go(location.pathname, false);
   poll(); setInterval(poll, 5000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
@@ -1638,16 +1947,21 @@ button { cursor: pointer; }
 .credit { position: fixed; bottom: 12px; left: 0; right: 0; text-align: center; }
 .credit a { color: inherit; }
 .by { font-weight: 650; }
+label { display: grid; gap: 4px; font-size: 13px; }
+details { font-size: 12px; color: GrayText; }
+details summary { cursor: pointer; }
 </style>
 </head>
 <body>
 <form method="post" action="/login">
   <h1>Cortex hub</h1>
-  <p>Local network scope. Sign in with the access key in the hub's data folder (access.key).</p>
   <!--err-->
   <!--next-->
-  <input type="password" name="key" aria-label="Access key" autocomplete="current-password" required autofocus>
+  <label>Name <input name="user" autocomplete="username" value="__USER__" autofocus></label>
+  <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
   <button type="submit">Sign in</button>
+  <details><summary>No account?</summary><p>Ask the hub's admin for an invitation link. The admin can also leave the
+  name empty and sign in with the access key in the hub's data folder (access.key).</p></details>
 </form>
 <p class="credit">__CREDIT__</p>
 </body>
@@ -1664,9 +1978,35 @@ def login_next(n: str) -> str:
     return path + ("?" + urlencode(parse_qsl(query, keep_blank_values=True)) if sep and query else "")
 
 
-def login_page(back: str = "") -> str:
+def login_page(back: str = "", user: str = "") -> str:
     hidden = f'<input type="hidden" name="next" value="{html.escape(back, quote=True)}">' if back else ""
-    return LOGIN.replace("__CREDIT__", CREDIT).replace("<!--next-->", hidden)
+    return LOGIN.replace("__CREDIT__", CREDIT).replace("__USER__", html.escape(user, quote=True)).replace("<!--next-->", hidden)
+
+
+def invite_page(token: str, inv: dict | None) -> str:
+    """The page an invitation link opens: a name (unless the invitation set one) and a password, twice."""
+    if inv is None:
+        body = ("<h1>Cortex hub</h1><p class=err>This invitation was used or has expired. Ask the hub's admin for a "
+                'new one.</p><p><a href="/login">Sign in</a></p>')
+    else:
+        esc = lambda x: html.escape(str(x), quote=True)   # noqa: E731
+        reset = bool(inv.get("reset"))
+        what = (f"Set a new password for <b>{esc(inv['name'])}</b>." if reset else
+                f"{esc(inv.get('by') or 'The admin')} invited you to the Cortex hub. Pick a password to make your account.")
+        name = (f'<input type="hidden" name="name" value="{esc(inv["name"])}"><p>Name: <b>{esc(inv["name"])}</b></p>'
+                if inv.get("name") else '<label>Name <input name="name" autocomplete="username" required autofocus '
+                                        'minlength="2" maxlength="40"></label>')
+        body = (f'<h1>Cortex hub</h1><p>{what}</p><!--err-->{name}'
+                f'<input type="hidden" name="t" value="{esc(token)}">'
+                f'<label>Password <input type="password" name="password" autocomplete="new-password" required '
+                f'minlength="{hub_users.MIN_PASSWORD}"></label>'
+                f'<label>Again <input type="password" name="password2" autocomplete="new-password" required '
+                f'minlength="{hub_users.MIN_PASSWORD}"></label>'
+                f'<p>At least {hub_users.MIN_PASSWORD} characters. A password manager can make and keep one.</p>'
+                f'<button type="submit">{"Save the password" if reset else "Make my account"}</button>')
+    form = re.search(r'<form method="post" action="/login">.*?</form>', LOGIN, re.S).group(0)
+    return (LOGIN.replace(form, f'<form method="post" action="/invite">{body}</form>')
+            .replace("__CREDIT__", CREDIT))
 
 
 def listen(cls: type, host: str, port: int, ctx: ssl.SSLContext | None, redirect: int | None) -> Server:
@@ -1732,6 +2072,9 @@ def main() -> None:
         sys.exit("--local-http is for a loopback --address: the local network always gets HTTPS")
     Hub.root, Hub.data = Path(a.root).expanduser(), Path(a.data).expanduser() if a.data else None
     Hub.host_root = a.host_root or str(Hub.root)
+    if Hub.data:   # people's accounts and browser sessions outlive a restart
+        Hub.users = hub_users.Store(Hub.data / "users.json")
+        hub_oauth.DATA = Hub.data   # alerts.jsonl: blocked sign-ins too
     Hub.public_port = a.public_port or a.port
     Hub.lan_domain = lan_dns[0] if a.lan_address else None
     Hub.lan_ip = a.lan_address

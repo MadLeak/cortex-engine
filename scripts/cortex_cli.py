@@ -21,6 +21,11 @@
     memories                          Claude Code's memory folders (~/.claude/projects/*/memory) and their notes
     import <vault> <project>...       those memories into the vault's graph, by rule (no model), committed as you;
                                       new <folder> --memory <project>... does it as the vault is made
+    people                            the hub's accounts, their roles and the pending invitations
+    invite [--name N] [--admin] [--role VAULT=ROLE]... [--reset NAME] [--base URL]
+                                      a one-use link (48 hours) that makes an account on the hub's LAN page, or with
+                                      --reset sets a new password; roles: viewer, reviewer, editor, admin. The first hub
+                                      admin: invite --admin (the People page in the hub does the rest)
 
 A vault is named by its folder or by the folder's first word (kitchen-cortex or kitchen). The vault folder is
 /vaults inside the container: ~/Vaults on the host (CORTEX_VAULTS in .env).
@@ -38,6 +43,7 @@ HERE = Path(__file__).resolve().parent
 ENGINE = HERE.parent
 sys.path.insert(0, str(HERE))
 import cortex_mcp  # noqa: E402
+import hub_users  # noqa: E402
 
 ROOT = Path(os.environ.get("CORTEX_ROOT", "/vaults"))
 
@@ -92,6 +98,38 @@ def engine(v: Path, *args: str) -> int:
                           cwd=str(v.parent)).returncode
 
 
+def people(a) -> int:
+    """The hub's people, in DATA/users.json beside the access key (/vaults/.cortex-hub): the hub sees the change."""
+    store = hub_users.Store(Path(os.environ.get("CORTEX_HUB_DATA", str(ROOT / ".cortex-hub"))) / "users.json")
+    if a.cmd == "people":
+        for u in store.list_users():
+            roles = "hub admin" if u["admin"] else ", ".join(f"{v}: {r}" for v, r in u["roles"].items()) or "no cortex"
+            print(f"{u['name']} · {roles} · {u['sessions']} sessions")
+        for i in store.list_invites():
+            print(f"invitation {i['id']} for {i['name'] or '(a name they pick)'}{' (new password)' if i['reset'] else ''}")
+        return 0
+    try:
+        if a.reset:
+            uid, _ = store.by_name(a.reset)
+            if uid is None:
+                sys.exit(f"no account named {a.reset}")
+            token = store.invite("", False, {}, os.environ.get("CORTEX_OWNER") or "the owner", reset=uid)
+        else:
+            roles = {}
+            for item in a.role:
+                v, sep, r = item.rpartition("=")
+                if not sep:
+                    sys.exit(f"--role {item}: VAULT=ROLE")
+                roles[vault(v).name] = r
+            token = store.invite(a.name, a.admin, hub_users.clean_roles(roles), os.environ.get("CORTEX_OWNER") or "the owner")
+    except ValueError as e:
+        sys.exit(str(e))
+    path = f"/invite?t={token}"
+    print(f"{a.base.rstrip('/')}{path}" if a.base else f"open on the hub's LAN address: https://<hub>{path}")
+    print(f"it works once, within {hub_users.INVITE_HOURS} hours")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="cortex", description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -126,7 +164,17 @@ def main(argv=None) -> int:
     p = sub.add_parser("import")
     p.add_argument("vault")
     p.add_argument("projects", nargs="+")
+    sub.add_parser("people")
+    p = sub.add_parser("invite")
+    p.add_argument("--name", default="")
+    p.add_argument("--admin", action="store_true")
+    p.add_argument("--role", action="append", default=[], metavar="VAULT=ROLE")
+    p.add_argument("--reset", metavar="NAME")
+    p.add_argument("--base", default="", help="the hub's LAN address, such as https://cortex.example.com")
     a = ap.parse_args(argv)
+
+    if a.cmd in ("people", "invite"):
+        return people(a)
 
     if a.cmd == "list":
         seen = set()
