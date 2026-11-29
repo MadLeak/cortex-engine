@@ -147,13 +147,25 @@ two machines editing at once will conflict on files the engine rewrites by itsel
 which a `merge=union` attribute for `hot.jsonl` and a rebuild after a pull could settle; agents that do not use the MCP
 do not pull at their start.
 
+**17. People sign in with their own accounts and a role on each cortex (hub, phase 1 of human sign-in, PR 29).** On the
+LAN listener the one shared access key gave every browser the owner's powers, sessions lived in memory and nothing said
+who did what. `scripts/hub_users.py` keeps accounts (name and scrypt password, standard library only), one-use
+invitations (48 hours) and browser sessions (30 days, 14 idle) in `DATA/users.json`, every secret only as a hash. Roles
+per cortex: viewer, reviewer, editor, admin; a hub admin may do everything, invite people included. The access key stays
+a hub admin with no account, the way in when nobody else can; a new key ends the old key's sessions. This machine's
+listener is unchanged: everyone there is the owner. No version bump: like OAuth (PR 26), a hub-only change leaves the
+engine and the vaults alone. *Apply:* `visible()` is what a listener serves, agents' MCP included; filter by person only
+in `shown()`, or agents get 404 on the LAN. A new owner-only route checks `is_owner()` (a hub admin); a route about one
+cortex checks `may(right, vault)`. *Next:* passkeys (phase 2: `cryptography` in the image or a pure-Python P-256
+verifier, the owner's call), then who approved each agent and SSO through the proxy (phase 3).
+
 ## Environment lessons
 
 - Windows bind mounts show files as mode 0777: the engine detects the mount in `/proc/self/mounts` and sets
   `core.fileMode false`. The repo forces LF (`* text=auto eol=lf`).
 - `ECONNREFUSED` from the MCP on `cortex.localhost:8790` means Docker Desktop is off: start it, then
   `docker compose up -d hub`. No config change is needed.
-- Run the suites with `docker compose --profile tools run --rm test` (engine 90, hub 28, MCP 95, REM 11, review 4). After a code
+- Run the suites with `docker compose --profile tools run --rm test` (engine 90, hub 31, MCP 96, OAuth 29, people 12, REM 11, review 4). After a code
   change build first (`docker compose --profile tools build test`): `run` reuses an image that already has the tag.
   In PowerShell use `.\cortex.ps1` from the engine folder, never `sh ./cortex.sh`.
 
