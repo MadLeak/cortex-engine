@@ -13,7 +13,8 @@ else has a role on each cortex they were given, and sees only those cortexes:
 The access key (DATA/access.key) still signs in as a hub admin: the way in when nobody else can, and the first admin
 invites everyone else. On this machine's listener everyone is the owner, as before.
 
-Sign-in is a name and a password (scrypt, N=2^14, r=8, p=1). An invitation is a one-use link valid for INVITE_HOURS:
+Sign-in is a passkey (scripts/hub_webauthn.py: its public key, counter and name are kept with the account) or a name
+and a password (scrypt, N=2^14, r=8, p=1). An invitation is a one-use link valid for INVITE_HOURS:
 it creates the account, or with `reset` sets a new password on one and ends its sessions. Session, invitation and
 password secrets are kept only as hashes in DATA/users.json; the file is re-read when another process (the CLI's
 `invite`) changed it. Standard library only.
@@ -198,7 +199,7 @@ class Store:
             for uid, u in sorted(self.users.items(), key=lambda kv: kv[1]["name"].lower()):
                 mine = [s for s in self.sessions.values() if s["user"] == uid and s["expires"] > now]
                 out.append({"id": uid, "name": u["name"], "admin": bool(u.get("admin")), "roles": u.get("roles") or {},
-                            "created": u.get("created"), "sessions": len(mine),
+                            "created": u.get("created"), "sessions": len(mine), "passkeys": len(u.get("passkeys") or []),
                             "last_seen": max((s.get("last", s["created"]) for s in mine), default=None)})
             return out
 
@@ -240,6 +241,88 @@ class Store:
             u["password"] = hash_password(new)
             keep_h = sha(keep) if keep else None
             self.sessions = {k: s for k, s in self.sessions.items() if s["user"] != uid or k == keep_h}
+            self.save()
+
+    # -- passkeys
+    MAX_PASSKEYS = 10
+
+    def passkeys_of(self, uid: str) -> list[dict]:
+        with self.lock:
+            self.reload()
+            u = self.users.get(uid) or {}
+            return [{k: pk.get(k) for k in ("id", "name", "created", "last_used", "transports")}
+                    for pk in u.get("passkeys") or []]
+
+    def credential_ids(self, uid: str) -> list[str]:
+        with self.lock:
+            self.reload()
+            return [pk["id"] for pk in (self.users.get(uid) or {}).get("passkeys") or []]
+
+    def add_passkey(self, uid: str, new: dict, name: str) -> None:
+        name = (name or "").strip()[:60] or "Passkey"
+        with self.lock:
+            self.reload()
+            u = self.users.get(uid)
+            if u is None:
+                raise ValueError("no such person")
+            if self.find_passkey(new["id"])[0] is not None:
+                raise ValueError("this passkey is already registered")
+            keys = u.setdefault("passkeys", [])
+            if len(keys) >= self.MAX_PASSKEYS:
+                raise ValueError(f"at most {self.MAX_PASSKEYS} passkeys: remove one first")
+            keys.append({"id": new["id"], "key": new["key"], "count": new["count"], "transports": new.get("transports") or [],
+                         "name": name, "created": self.clock(), "last_used": None})
+            self.save()
+
+    def find_passkey(self, cred_id: str) -> tuple[str, dict] | tuple[None, None]:
+        """(the account, the stored passkey) a credential id belongs to."""
+        with self.lock:
+            self.reload()
+            for uid, u in self.users.items():
+                for pk in u.get("passkeys") or []:
+                    if hmac.compare_digest(pk["id"], cred_id or ""):
+                        return uid, dict(pk)
+            return None, None
+
+    def used_passkey(self, uid: str, cred_id: str, count: int) -> dict:
+        """Records a sign-in with that passkey (its counter and the time); the account as a principal."""
+        with self.lock:
+            self.reload()
+            u = self.users[uid]
+            for pk in u.get("passkeys") or []:
+                if pk["id"] == cred_id:
+                    pk["count"], pk["last_used"] = count, self.clock()
+            self.save()
+            return principal(u, uid)
+
+    def remove_passkey(self, uid: str, cred_id: str) -> None:
+        with self.lock:
+            self.reload()
+            u = self.users.get(uid) or {}
+            keys = u.get("passkeys") or []
+            left = [pk for pk in keys if pk["id"] != cred_id]
+            if len(left) == len(keys):
+                raise ValueError("no such passkey")
+            u["passkeys"] = left
+            self.save()
+
+    # -- a person's own devices
+    def sessions_of(self, uid: str, current: str = "") -> list[dict]:
+        with self.lock:
+            self.reload()
+            now, cur = self.clock(), sha(current) if current else ""
+            return sorted(({"id": k[:12], "agent": s.get("agent") or "", "created": s["created"],
+                            "last": s.get("last", s["created"]), "current": k == cur}
+                           for k, s in self.sessions.items() if s["user"] == uid and s["expires"] > now),
+                          key=lambda x: -x["last"])
+
+    def end_session_id(self, uid: str, prefix: str) -> None:
+        with self.lock:
+            self.reload()
+            k = next((k for k, s in self.sessions.items() if s["user"] == uid and k[:12] == prefix), None)
+            if k is None:
+                raise ValueError("no such session")
+            del self.sessions[k]
             self.save()
 
     # -- invitations

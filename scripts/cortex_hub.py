@@ -24,9 +24,9 @@ DATA/access.key. Public addresses are refused. Requests naming any other host ar
 With --data the hub speaks HTTPS with a certificate from its own CA (scripts/hub_tls.py), limited to those names;
 --local-http keeps this machine's listener in plain HTTP (nothing to trust on the host) and HTTPS for the LAN only.
 The LAN listener also serves MCP for the cortexes marked lan, each behind its own token. People sign in there with a
-name and a password and see only the cortexes their roles name (scripts/hub_users.py: /invite, /logout, /api/users,
-/api/me/password); the access key signs in as a hub admin (settings, connect, review, people), so a hub on a server
-works from any machine.
+passkey or a name and a password and see only the cortexes their roles name (scripts/hub_users.py and
+hub_webauthn.py: /invite, /logout, /login/passkey, /api/users, /api/me); the access key signs in as a hub admin
+(settings, connect, review, people), so a hub on a server works from any machine.
 --lan-name adds the names a reverse proxy forwards (cortex.example.com); the first is the address agents are given.
 """
 import argparse
@@ -63,6 +63,7 @@ import hub_settings  # noqa: E402  (each cortex's Settings dialog)
 import hub_update  # noqa: E402  (every cortex on the latest engine; a newer Cortex said on brief)
 import hub_oauth  # noqa: E402  (agent sessions over OAuth 2.1, abuse checks on static tokens)
 import hub_users  # noqa: E402  (people: accounts, roles on each cortex, invitations, browser sessions)
+import hub_webauthn  # noqa: E402  (passkeys: WebAuthn verification, standard library only)
 
 ACTIVITY_PREFIX = "window.BRAIN_ACTIVITY = "
 # the only files of a vault the hub serves, relative to its _brain folder
@@ -451,6 +452,9 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
     csrf = secrets.token_urlsafe(24)
     users = hub_users.Store(None)   # people and their browser sessions (DATA/users.json with --data)
     login_limiter = hub_oauth.Limiter()   # 5 failed sign-ins in 10 minutes: that address waits 15
+    challenge_limiter = hub_oauth.Limiter(limit=30, window=60, block=60)   # passkey sign-in options asked per address
+    challenges: dict = {}   # passkey challenges not yet answered: {challenge: {purpose, uid, expires}}
+    challenge_lock = threading.Lock()
     creating = threading.Lock()
     server_version = "CortexHub/1"
     _rem: tuple | None = None       # (root, REM scheduler)
@@ -550,8 +554,8 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
             return self.url(self.domain if self.domain and "." in self.domain else self.hostname())
         return self.url(self.lan_domain, lan=True) if self.lan_domain else None
 
-    def set_session(self, who: dict, back: str = ""):
-        """Signs the browser in as `who` and sends it on: a session kept in DATA/users.json."""
+    def session_cookie(self, who: dict) -> str:
+        """A new session for `who`, kept in DATA/users.json, as the Set-Cookie value that hands it to the browser."""
         tok = self.users.new_session(who["id"], self.headers.get("User-Agent") or "",
                                      self.key if who["id"] == hub_users.KEY_ID else None)
         try:   # a by-IP sign-in gets a host-only cookie: a browser drops Domain= on a bare address
@@ -560,8 +564,123 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
             by_ip = False
         under = self.domain and "." in self.domain and self.hostname().endswith(self.domain)
         shared = f"Domain={self.domain}; " if under and not by_ip else ""   # the agents' hosts too; a proxied name is not under it
-        return self.redirect(back or "/", {"Set-Cookie": f"cortex_hub={tok}; {shared}Path=/; HttpOnly; Secure; "
-                                                         f"SameSite=Strict; Max-Age={hub_users.SESSION_LIFE}"})
+        return f"cortex_hub={tok}; {shared}Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age={hub_users.SESSION_LIFE}"
+
+    def set_session(self, who: dict, back: str = ""):
+        """Signs the browser in as `who` and sends it on."""
+        return self.redirect(back or "/", {"Set-Cookie": self.session_cookie(who)})
+
+    # -- passkeys
+    def rp(self) -> tuple[str, str]:
+        """(RP ID, origin) of this request: the name the browser shows, which a passkey is bound to."""
+        raw = (self.headers.get("Host") or "").strip().lower()
+        https = self.tls is not None or self.hostname() in self.lan_names
+        return self.hostname(), f"{'https' if https else 'http'}://{raw}"
+
+    def new_challenge(self, purpose: str, uid: str | None = None) -> str:
+        c = hub_webauthn.b64u(secrets.token_bytes(32))
+        now = time.time()
+        with self.challenge_lock:
+            for k in [k for k, v in self.challenges.items() if v["expires"] < now]:
+                del self.challenges[k]
+            if len(self.challenges) > 2000:
+                raise ValueError("too many passkey requests at once: try again in a minute")
+            self.challenges[c] = {"purpose": purpose, "uid": uid, "expires": now + 300}
+        return c
+
+    def take_challenge(self, cred, purpose: str, uid: str | None = None) -> str:
+        """The challenge this credential answers, used up: it was issued here, for this purpose and person, in time."""
+        try:
+            cd = json.loads(hub_webauthn.unb64u(cred["response"]["clientDataJSON"]))
+            c = str(cd["challenge"])
+        except (TypeError, KeyError, ValueError):
+            raise hub_webauthn.WebAuthnError("unreadable client data") from None
+        with self.challenge_lock:
+            ch = self.challenges.pop(c, None)
+        if ch is None or ch["expires"] < time.time() or ch["purpose"] != purpose or ch["uid"] != uid:
+            raise hub_webauthn.WebAuthnError("this request expired: try again")
+        return c
+
+    def passkey_login(self, path: str, raw: bytes):
+        """POST /login/passkey/options (a challenge for any passkey of this site) and /login/passkey (the answer)."""
+        peer = self.peer()
+        if not self.key:
+            return self.send(404, b"not found", TEXT)
+        if path == "/login/passkey/options":
+            wait = self.challenge_limiter.wait(peer)
+            if wait:
+                return self.send(429, json.dumps({"error": "too many tries: wait a minute"}).encode(), "application/json",
+                                 {"Retry-After": str(wait)})
+            self.challenge_limiter.fail(peer)   # counts every request, as registrations are counted
+            try:
+                ch = self.new_challenge("login")
+            except ValueError as e:
+                return self.send(503, json.dumps({"error": str(e)}).encode(), "application/json")
+            return self.send(200, json.dumps({"challenge": ch, "rpId": self.rp()[0], "timeout": 120000,
+                                              "userVerification": "required", "allowCredentials": []}).encode(),
+                             "application/json")
+        wait = self.login_limiter.wait(peer)
+        if wait:
+            return self.send(429, json.dumps({"error": f"too many tries: wait {(wait + 59) // 60} minutes"}).encode(),
+                             "application/json", {"Retry-After": str(wait)})
+        try:
+            body = json.loads(raw or b"{}")
+            cred = body.get("credential") if isinstance(body, dict) else None
+            if not isinstance(cred, dict):
+                raise hub_webauthn.WebAuthnError("a credential")
+            ch = self.take_challenge(cred, "login")
+            uid, stored = self.users.find_passkey(str(cred.get("id") or ""))
+            if uid is None:
+                raise hub_webauthn.WebAuthnError("this passkey is not registered here (it may have been removed)")
+            handle = (cred.get("response") or {}).get("userHandle")
+            if handle and hub_webauthn.unb64u(handle) != uid.encode():
+                raise hub_webauthn.WebAuthnError("the passkey names another account")
+            rp_id, origin = self.rp()
+            count = hub_webauthn.verify_assertion(cred, stored, ch, origin, rp_id)
+            who = self.users.used_passkey(uid, stored["id"], count)
+        except (hub_webauthn.WebAuthnError, ValueError) as e:
+            if self.login_limiter.fail(peer):
+                hub_oauth.alert("login_block", None, f"{peer} failed to sign in {self.login_limiter.limit} times")
+            if "cloned" in str(e):
+                hub_oauth.alert("passkey_counter", None, f"{peer}: {e}")
+            return self.send(HTTPStatus.UNAUTHORIZED, json.dumps({"error": str(e)}).encode(), "application/json")
+        back = login_next(str(body.get("next") or ""))
+        return self.send(200, json.dumps({"go": back or "/"}).encode(), "application/json",
+                         {"Set-Cookie": self.session_cookie(who)})
+
+    def me_post(self, w: dict, path: str, body: dict) -> dict:
+        """A person's own account: /api/me/password, /api/me/passkeys/options, /api/me/passkeys,
+        /api/me/passkeys/<id>/delete, /api/me/sessions/<id>/end."""
+        uid = w["id"]
+        if path == "/api/me/password":
+            self.users.change_password(uid, str(body.get("current") or ""), str(body.get("new") or ""),
+                                       keep=self.cookie_token())
+            return {"message": "password changed: your other sessions were signed out"}
+        if path == "/api/me/passkeys/options":
+            rp_id, _ = self.rp()
+            return {"challenge": self.new_challenge("register", uid),
+                    "rp": {"id": rp_id, "name": "Cortex hub"},
+                    "user": {"id": hub_webauthn.b64u(uid.encode()), "name": w["name"], "displayName": w["name"]},
+                    "pubKeyCredParams": [{"type": "public-key", "alg": a} for a in hub_webauthn.ALGS],
+                    "excludeCredentials": [{"type": "public-key", "id": c} for c in self.users.credential_ids(uid)],
+                    "authenticatorSelection": {"residentKey": "required", "requireResidentKey": True,
+                                               "userVerification": "required"},
+                    "attestation": "none", "timeout": 120000}
+        if path == "/api/me/passkeys":
+            cred = body.get("credential")
+            ch = self.take_challenge(cred, "register", uid)
+            rp_id, origin = self.rp()
+            new = hub_webauthn.verify_registration(cred, ch, origin, rp_id)
+            self.users.add_passkey(uid, new, str(body.get("name") or ""))
+            return {"message": "passkey added: next time, sign in with it"}
+        parts = path.split("/")   # /api/me/passkeys/<id>/delete, /api/me/sessions/<id>/end
+        if len(parts) == 6 and parts[3] == "passkeys" and parts[5] == "delete":
+            self.users.remove_passkey(uid, parts[4])
+            return {"message": "passkey removed"}
+        if len(parts) == 6 and parts[3] == "sessions" and parts[5] == "end":
+            self.users.end_session_id(uid, parts[4])
+            return {"message": "that device was signed out"}
+        raise LookupError(path)
 
     def vault_host(self) -> Path | None:
         """The vault whose own host this request names (claude.cortex.localhost), if any."""
@@ -635,12 +754,13 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
             if not isinstance(body, dict):
                 raise ValueError("a JSON object")
             w = self.who()
-            if path == "/api/me/password":
+            if path.startswith("/api/me/"):
                 if not w or w["id"] in ("owner", hub_users.KEY_ID):
-                    return self.send(HTTPStatus.FORBIDDEN, b"sign in with your own account to change its password", TEXT)
-                self.users.change_password(w["id"], str(body.get("current") or ""), str(body.get("new") or ""),
-                                           keep=self.cookie_token())
-                out = {"message": "password changed: your other sessions were signed out"}
+                    return self.send(HTTPStatus.FORBIDDEN, b"sign in with your own account first", TEXT)
+                try:
+                    out = self.me_post(w, path, body)
+                except LookupError:
+                    return self.send(404, b"not found", TEXT)
                 return self.send(200, json.dumps(out).encode(), "application/json")
             if not self.is_owner():
                 return self.send(HTTPStatus.FORBIDDEN, b"a hub admin only", TEXT)
@@ -678,7 +798,7 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
                     return self.send(404, json.dumps({"error": f"no action {action}"}).encode(), "application/json")
             else:
                 return self.send(404, b"not found", TEXT)
-        except ValueError as e:
+        except ValueError as e:   # hub_webauthn.WebAuthnError included
             return self.send(HTTPStatus.BAD_REQUEST, json.dumps({"error": str(e)}).encode(), "application/json")
         return self.send(200, json.dumps(out).encode(), "application/json")
 
@@ -687,7 +807,8 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
         if self.hostname() not in self.allowed and self.vault_host() is None:
             self.send(HTTPStatus.MISDIRECTED_REQUEST, b"this hub does not answer to that host name", TEXT)
             return True
-        if self.key and path not in ("/login", "/ca.crt", "/invite") and not self.is_mcp(path) and not self.oauth_public(path) \
+        if self.key and path not in ("/login", "/ca.crt", "/invite", "/login/passkey", "/login/passkey/options") \
+                and not self.is_mcp(path) and not self.oauth_public(path) \
                 and not self.signed_in():
             if path.startswith("/api/") or self.command == "POST":
                 self.send(HTTPStatus.UNAUTHORIZED, b"sign in first", TEXT)
@@ -761,6 +882,8 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
             return
         if path == "/login":
             return self.login_post(raw)
+        if path in ("/login/passkey", "/login/passkey/options"):
+            return self.passkey_login(path, raw)
         if path == "/invite":
             return self.invite_post(raw)
         if path == "/logout":
@@ -919,6 +1042,13 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
             if inv is None:
                 return self.send(HTTPStatus.NOT_FOUND, invite_page(token, None).encode(), "text/html; charset=utf-8")
             return self.send(200, invite_page(token, inv).encode(), "text/html; charset=utf-8")
+        if path == "/api/me":
+            w = self.who()
+            if not w or w["id"] in ("owner", hub_users.KEY_ID):
+                return self.send(HTTPStatus.FORBIDDEN, b"sign in with your own account first", TEXT)
+            return self.send(200, json.dumps({"name": w["name"], "passkeys": self.users.passkeys_of(w["id"]),
+                                              "sessions": self.users.sessions_of(w["id"], self.cookie_token())}).encode(),
+                             "application/json")
         if path == "/api/users":
             if not self.is_owner():
                 return self.send(HTTPStatus.FORBIDDEN, b"a hub admin only", TEXT)
@@ -1015,6 +1145,7 @@ NAV = r"""<nav class="topnav" aria-label="Hub">
     <a class="btn primary" href="/connect" id="nav-connect" data-link hidden>Connect an agent</a>
     <a class="btn" href="/people" id="nav-people" data-link hidden>People</a>
     <details class="menu" id="nav-me" hidden><summary id="nav-me-name"></summary><div class="drop">
+      <button type="button" id="me-devices" hidden>Passkeys and devices</button>
       <button type="button" id="me-password" hidden>Change password</button>
       <form method="post" action="/logout"><button type="submit">Sign out</button></form></div></details>
     <button type="button" id="theme">Theme</button>
@@ -1126,7 +1257,11 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
 .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
 .err { color: #d03b3b; font-size: 12px; margin: 0; min-height: 1em; }
 [hidden] { display: none !important; }
-#people { width: min(760px, 94vw); max-height: 88vh; overflow: auto; }
+#people, #devices { width: min(760px, 94vw); max-height: 88vh; overflow: auto; }
+#devices table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+#devices td { padding: 6px 4px; border-top: 1px solid var(--border); vertical-align: top; }
+#devices .muted { color: var(--muted); font-size: 11px; }
+#devices h3 { font-size: 13px; margin: 16px 0 4px; }
 #people table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
 #people th, #people td { text-align: left; padding: 6px 4px; border-top: 1px solid var(--border); vertical-align: top; }
 #people td select { font: inherit; font-size: 12px; padding: 2px 4px; border-radius: 6px; border: 1px solid var(--border);
@@ -1339,6 +1474,21 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
   <p class="err" id="p-msg" role="status"></p>
   <div class="row"><button type="button" id="p-close">Close</button></div>
 </dialog>
+<dialog id="devices" aria-labelledby="d-title">
+  <h2 id="d-title">Passkeys and devices</h2>
+  <div class="sub">A passkey signs you in with this device's lock (fingerprint, face, PIN or a security key), with no
+  password to type or to steal. It works only on this site.</div>
+  <h3>Your passkeys</h3>
+  <table><tbody id="d-keys"></tbody></table>
+  <form id="d-add" class="form">
+    <label>Name for a new passkey <input name="kname" maxlength="60" placeholder="This laptop, my phone…" autocomplete="off"></label>
+    <div class="row"><button type="submit" class="primary">Add a passkey</button></div>
+  </form>
+  <h3>Signed-in devices</h3>
+  <table><tbody id="d-sessions"></tbody></table>
+  <p class="err" id="d-msg" role="status"></p>
+  <div class="row"><button type="button" id="d-close">Close</button></div>
+</dialog>
 <dialog id="password" aria-labelledby="pw-title">
   <h2 id="pw-title">Change your password</h2>
   <form id="pw-form" class="form">
@@ -1517,7 +1667,7 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
     $('#nav-people').hidden = !hubInfo.people;
     const me = hubInfo.user;
     $('#nav-me').hidden = !me;
-    if (me) { $('#nav-me-name').textContent = me.name + (me.admin ? ' · admin' : ''); $('#me-password').hidden = !me.account; }
+    if (me) { $('#nav-me-name').textContent = me.name + (me.admin ? ' · admin' : ''); $('#me-password').hidden = $('#me-devices').hidden = !me.account; }
     $('#nav-ca').hidden = !hubInfo.tls;
   }
   async function reviewCount() {
@@ -1845,7 +1995,7 @@ Model server: ${rem.model}` : '');
     for (const u of people.users) {
       const tr = el('tr', {}, null, tb);
       const c1 = el('td', {}, null, tr); el('div', { class: 'who' }, u.name, c1);
-      el('div', { class: 'muted' }, `${u.sessions} ${u.sessions === 1 ? 'session' : 'sessions'} · last seen ${when(u.last_seen)}`, c1);
+      el('div', { class: 'muted' }, `${u.sessions} ${u.sessions === 1 ? 'session' : 'sessions'} · ${u.passkeys || 0} ${u.passkeys === 1 ? 'passkey' : 'passkeys'} · last seen ${when(u.last_seen)}`, c1);
       const c2 = el('td', {}, null, tr);
       const adm = el('label', {}, null, c2); const cb = el('input', { type: 'checkbox', style: 'width:auto' }, null, adm); adm.append(' hub admin');
       cb.checked = u.admin;
@@ -1900,6 +2050,63 @@ Model server: ${rem.model}` : '');
       m.style.color = 'var(--ink2)'; m.textContent = out.message; pwform.reset(); }
     catch (e) { m.style.color = ''; m.textContent = String(e.message || e); }
   });
+  const ddlg = $('#devices'), dform = $('#d-add');
+  const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
+  const dsay = (text, bad) => { const m = $('#d-msg'); m.textContent = text; m.style.color = bad ? '' : 'var(--ink2)'; };
+  const device = a => { const m = a.match(/(Edg|OPR|Firefox|Chrome|Safari)\/[\d.]+/); const os = a.match(/Windows|Android|iPhone|iPad|Mac OS X|Linux/);
+    return [m ? m[1].replace('Edg', 'Edge').replace('OPR', 'Opera') : 'A browser', os ? os[0].replace('Mac OS X', 'macOS') : ''].filter(Boolean).join(' on '); };
+  async function loadDevices() {
+    const r = await fetch('/api/me', { cache: 'no-store' });
+    if (!r.ok) throw new Error(`The hub answered ${r.status}`);
+    const me = await r.json();
+    const kb = $('#d-keys'); kb.replaceChildren();
+    if (!me.passkeys.length) el('td', { class: 'muted' }, 'None yet: add one below, then sign in with it.', el('tr', {}, null, kb));
+    for (const k of me.passkeys) {
+      const tr = el('tr', {}, null, kb);
+      const c = el('td', {}, null, tr); el('div', {}, k.name, c);
+      el('div', { class: 'muted' }, `added ${when(k.created)} · last used ${when(k.last_used)}`, c);
+      const a = el('td', { style: 'text-align:right' }, null, tr);
+      el('button', { type: 'button', class: 'danger' }, 'Remove', a).addEventListener('click', () =>
+        confirm(`Remove the passkey ${k.name}? It stops signing you in here.`) && ddo(`/api/me/passkeys/${encodeURIComponent(k.id)}/delete`));
+    }
+    const sb = $('#d-sessions'); sb.replaceChildren();
+    for (const x of me.sessions) {
+      const tr = el('tr', {}, null, sb);
+      const c = el('td', {}, null, tr); el('div', {}, device(x.agent) + (x.current ? ' · this device' : ''), c);
+      el('div', { class: 'muted' }, `signed in ${when(x.created)} · last seen ${when(x.last)}`, c);
+      const a = el('td', { style: 'text-align:right' }, null, tr);
+      if (!x.current) el('button', { type: 'button' }, 'Sign out', a).addEventListener('click', () => ddo(`/api/me/sessions/${x.id}/end`));
+    }
+  }
+  async function ddo(path, body) {
+    dsay('Working…');
+    try { const out = await papi(path, body); dsay(out.message); await loadDevices(); }
+    catch (e) { dsay(String(e.message || e), true); }
+  }
+  $('#me-devices').addEventListener('click', async () => {
+    $('#nav-me').open = false; dsay(''); dform.reset(); ddlg.showModal();
+    if (!window.PublicKeyCredential) dsay('This browser cannot make passkeys.', true);
+    try { await loadDevices(); } catch (e) { dsay(String(e.message || e), true); }
+  });
+  $('#d-close').addEventListener('click', () => ddlg.close());
+  dform.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const btn = dform.querySelector('button[type=submit]'); btn.disabled = true; dsay('Follow your device…');
+    try {
+      const o = await papi('/api/me/passkeys/options', {});
+      const c = await navigator.credentials.create({ publicKey: { ...o, challenge: unb64(o.challenge),
+        user: { ...o.user, id: unb64(o.user.id) }, excludeCredentials: o.excludeCredentials.map(x => ({ ...x, id: unb64(x.id) })) } });
+      const out = await papi('/api/me/passkeys', { name: dform.kname.value.trim() || device(navigator.userAgent),
+        credential: { id: c.id, type: c.type, response: { clientDataJSON: b64(c.response.clientDataJSON),
+          attestationObject: b64(c.response.attestationObject),
+          transports: c.response.getTransports ? c.response.getTransports() : [] } } });
+      dsay(out.message); dform.reset(); await loadDevices();
+    } catch (e) {
+      dsay(e.name === 'InvalidStateError' ? 'This device already has a passkey here.' :
+           e.name === 'NotAllowedError' ? 'Cancelled.' : String(e.message || e), true);
+    } finally { btn.disabled = false; }
+  });
   go(location.pathname, false);
   poll(); setInterval(poll, 5000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
@@ -1950,6 +2157,8 @@ button { cursor: pointer; }
 label { display: grid; gap: 4px; font-size: 13px; }
 details { font-size: 12px; color: GrayText; }
 details summary { cursor: pointer; }
+#pk-btn { font-weight: 600; }
+.or { text-align: center; }
 </style>
 </head>
 <body>
@@ -1957,7 +2166,8 @@ details summary { cursor: pointer; }
   <h1>Cortex hub</h1>
   <!--err-->
   <!--next-->
-  <label>Name <input name="user" autocomplete="username" value="__USER__" autofocus></label>
+  <!--passkey-->
+  <label>Name <input name="user" autocomplete="username webauthn" value="__USER__" autofocus></label>
   <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
   <button type="submit">Sign in</button>
   <details><summary>No account?</summary><p>Ask the hub's admin for an invitation link. The admin can also leave the
@@ -1967,6 +2177,38 @@ details summary { cursor: pointer; }
 </body>
 </html>
 """
+
+
+PASSKEY_LOGIN = r"""<div id="pk" hidden style="display:grid;gap:10px"><button type="button" id="pk-btn">Sign in with a passkey</button>
+  <p class="err" id="pk-err" role="status"></p><p class="or">or with your name and password</p></div>
+  <script>
+  (() => {
+    if (!window.PublicKeyCredential || !navigator.credentials) return;
+  const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
+    const box = document.getElementById('pk'), btn = document.getElementById('pk-btn'), err = document.getElementById('pk-err');
+    box.hidden = false;
+    btn.addEventListener('click', async () => {
+      btn.disabled = true; err.textContent = '';
+      try {
+        const o = await (await fetch('/login/passkey/options', { method: 'POST' })).json();
+        if (o.error) throw new Error(o.error);
+        const c = await navigator.credentials.get({ publicKey: { challenge: unb64(o.challenge), rpId: o.rpId, timeout: o.timeout,
+          userVerification: o.userVerification, allowCredentials: [] } });
+        const next = (document.querySelector('input[name=next]') || {}).value || '';
+        const r = await fetch('/login/passkey', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ next, credential: { id: c.id, type: c.type, response: {
+            clientDataJSON: b64(c.response.clientDataJSON), authenticatorData: b64(c.response.authenticatorData),
+            signature: b64(c.response.signature), userHandle: c.response.userHandle ? b64(c.response.userHandle) : null } } }) });
+        const j = await r.json().catch(() => ({ error: `The hub answered ${r.status}` }));
+        if (!r.ok) throw new Error(j.error || r.status);
+        location.href = j.go || '/';
+      } catch (e) {
+        err.textContent = e.name === 'NotAllowedError' ? 'Cancelled, or no passkey for this site on this device.' : String(e.message || e);
+      } finally { btn.disabled = false; }
+    });
+  })();
+  </script>"""
 
 
 def login_next(n: str) -> str:
@@ -1980,7 +2222,8 @@ def login_next(n: str) -> str:
 
 def login_page(back: str = "", user: str = "") -> str:
     hidden = f'<input type="hidden" name="next" value="{html.escape(back, quote=True)}">' if back else ""
-    return LOGIN.replace("__CREDIT__", CREDIT).replace("__USER__", html.escape(user, quote=True)).replace("<!--next-->", hidden)
+    return (LOGIN.replace("__CREDIT__", CREDIT).replace("__USER__", html.escape(user, quote=True)).replace("<!--next-->", hidden)
+            .replace("<!--passkey-->", PASSKEY_LOGIN))
 
 
 def invite_page(token: str, inv: dict | None) -> str:
