@@ -1147,7 +1147,7 @@ NAV = r"""<nav class="topnav" aria-label="Hub">
     <details class="menu" id="nav-me" hidden><summary id="nav-me-name"></summary><div class="drop">
       <button type="button" id="me-devices" hidden>Passkeys and devices</button>
       <button type="button" id="me-password" hidden>Change password</button>
-      <form method="post" action="/logout"><button type="submit">Sign out</button></form></div></details>
+      <button type="button" id="me-signout">Sign out</button></div></details>
     <button type="button" id="theme">Theme</button>
   </div>
 </nav>"""
@@ -1272,7 +1272,7 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
 #people .muted, #people .sub { color: var(--muted); font-size: 11px; }
 #people .acts { display: flex; gap: 4px; flex-wrap: wrap; }
 #people h3 { font-size: 13px; margin: 16px 0 4px; }
-#nav-me .drop button, #nav-me .drop form { display: block; width: 100%; margin: 2px 0; }
+#nav-me .drop button { display: block; width: 100%; margin: 2px 0; }
 .topnav { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; padding: 8px 12px; margin-bottom: 12px;
   background: var(--surface); border: 1px solid var(--border); border-radius: 12px; position: sticky; top: 8px; z-index: 5; }
 .topnav a { color: var(--ink2); text-decoration: none; }
@@ -2039,6 +2039,11 @@ Model server: ${rem.model}` : '');
   $('#p-close').addEventListener('click', () => pdlg.close());
   pdlg.addEventListener('close', () => { if (location.pathname === '/people') history.pushState(null, '', '/agents'); });
   const pwdlg = $('#password'), pwform = $('#pw-form');
+  // a fetch, not a form: the hub's no-referrer policy makes a form's Origin "null", which the same-origin check refuses
+  $('#me-signout').addEventListener('click', async () => {
+    try { await fetch('/logout', { method: 'POST', headers: { 'X-Cortex-Csrf': csrf }, redirect: 'manual' }); } catch (e) { /* signed out or not, go to the sign-in page */ }
+    location.href = '/login';
+  });
   $('#me-password').addEventListener('click', () => { $('#nav-me').open = false; pwform.reset(); $('#pw-msg').textContent = '';
     pwform.username.value = (hubInfo.user || {}).name || ''; pwdlg.showModal(); });
   $('#pw-close').addEventListener('click', () => pwdlg.close());

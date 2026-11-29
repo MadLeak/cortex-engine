@@ -220,6 +220,17 @@ class LanPeopleTest(unittest.TestCase):
         self.assertEqual(self.call("/logout", b"", headers=ben)[0], 302)
         self.assertEqual(self.call("/api/vaults", headers=ben)[0], 401)
 
+    def test_the_page_signs_out_with_a_fetch_not_a_form(self):
+        """The hub sends Referrer-Policy: no-referrer, so a browser's form POST carries Origin: null and would be refused
+        as cross-site (it was, on 2026-11-29): signing out is a same-origin fetch."""
+        page = cortex_hub.PAGE
+        self.assertNotIn('action="/logout"', page)
+        self.assertIn("fetch('/logout'", page)
+        admin = self.sign_in(key="the-access-key")
+        self.assertEqual(self.call("/logout", b"", headers={**admin, "Origin": "null"})[0], 403, "an Origin of null is refused")
+        self.assertEqual(self.call("/logout", b"", headers=admin)[0], 302, "the page's own origin signs out")
+        self.assertEqual(self.call("/api/vaults", headers=admin)[0], 401)
+
     def test_changing_ones_password(self):
         self.store.accept(self.store.invite("Cy", False, {"Kale Cortex": "viewer"}, "Owner"), "", PW)
         cy = self.sign_in(user="Cy", password=PW)
