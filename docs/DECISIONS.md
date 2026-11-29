@@ -159,6 +159,17 @@ in `shown()`, or agents get 404 on the LAN. A new owner-only route checks `is_ow
 cortex checks `may(right, vault)`. *Next:* passkeys (phase 2: `cryptography` in the image or a pure-Python P-256
 verifier, the owner's call), then who approved each agent and SSO through the proxy (phase 3).
 
+**18. Passkeys, verified in plain Python (hub, phase 2 of human sign-in).** The owner chose to keep the hub at zero pip
+dependencies over adding `cryptography`. `scripts/hub_webauthn.py` decodes the CBOR authenticators send and verifies
+ES256 (P-256, affine arithmetic with Shamir's trick) and RS256 (PKCS#1 v1.5), about 300 lines; it only verifies, so it
+holds no secret and its timing leaks nothing. The tests sign with openssl, never with the code under test, and a browser
+run with a WebCrypto authenticator went from registration to sign-in. Passkeys are discoverable (the sign-in page asks
+for no name), need user verification, and ask for no attestation. Challenges live 5 minutes in the hub's memory and are
+used once; options are limited to 30 a minute per address and failed sign-ins count with the password ones. Passwords
+stay as the fallback. *Apply:* new algorithms go in `cose_key` and `verify` with an openssl-signed test; the RP ID is the
+request's own host name, so a passkey works only on the name it was made on. *Next:* phase 3 (who approved each agent,
+per-cortex admins approving agents, SSO through the proxy).
+
 ## Environment lessons
 
 - Windows bind mounts show files as mode 0777: the engine detects the mount in `/proc/self/mounts` and sets
