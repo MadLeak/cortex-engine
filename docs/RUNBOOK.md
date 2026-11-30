@@ -91,7 +91,7 @@ Without a git identity (no global one, and no `--git-name` / `--git-email`), it 
 | `_templates/` | bodies for L1, L2 and L3 nodes | rarely |
 | `_inbox/` `_sources/` `_log/` `_archive/` | the cold ring: not searched by recall | curator |
 
-Optional `config.json` keys: `half_life_days` (30), `confirm_sessions` (3), `confirm_min_days` (2), `max_provisional` (25), `learner`, `warn_dependency_on` (a list of sibling names to warn on), and `allowed_addresses` (`{"address": "why it is kept"}`, for email addresses kept on purpose).
+Optional `config.json` keys: `half_life_days` (30), `confirm_sessions` (3), `confirm_min_days` (2), `max_provisional` (50), `learner`, `warn_dependency_on` (a list of sibling names to warn on), and `allowed_addresses` (`{"address": "why it is kept"}`, for email addresses kept on purpose).
 
 ## 3. Git and the hook
 
@@ -305,7 +305,7 @@ When `--up` names no L2 concept (a new vault has none, or it is an L1), the lear
 above pass, it is captured as `_inbox/<date time> <title>.md` (with `learned_by`, `wanted_up`, content and evidence)
 for the curator to place with the atomize skill, and the agent is told to create the L1 domain and the L2 concept
 first (`cortex_curate verb=create`) to learn straight into the graph next time. Over MCP, `finish` commits it with the
-task. It exits with 2 when 25 provisional nodes are already waiting: write the learning to `_inbox/<title>.md` instead.
+task. It exits with 2 when 50 provisional nodes are already waiting: write the learning to `_inbox/<title>.md` instead.
 
 A new learning is `status: provisional`. It ranks at 0.6× and its weight is ignored. It becomes a `seed` on the `credit` that brings it to 3 distinct sessions of use, provided it is at least 2 days old and has no `contradicts` link in either direction.
 
@@ -644,7 +644,7 @@ the review. The digest is the same on Windows and in the container.
 | `learn` → `summary of 141 characters (max 140)` | summaries are signatures | shorten it |
 | `learn` → `possible email address` | an address with a real TLD (anything but `.local`) | replace the person with a role. Keep a deliberate sender in `allowed_addresses` |
 | lint `possible secret (password)` blocks a commit | `password:`/`pwd=`/`contraseña:` followed by a value with a digit or symbol, or a token pattern (`sk-`, `ghp_`, `AKIA`, `xox`, private key) | remove it. Store where the secret lives, never its value |
-| `learn` → exit 2, `25 provisional nodes await confirmation` | backlog cap | write to `_inbox/`. The curator places it |
+| `learn` → exit 2, `50 provisional nodes await confirmation` | backlog cap | write to `_inbox/`. The curator places it |
 | recall finds nothing for an obvious word | the vault never uses that word or any Snowball stem of it | add an alias to the node, a line to `synonyms_en.tsv`, or regenerate the node's questions (`B questions todo`) |
 | `could not acquire the vault lock` | another process is writing, or a stale `_brain/state/.lock` | wait. Locks older than 30 seconds are broken automatically |
 | `doctor`: `sibling vault "X" not found` | the relative path in `config.json` is wrong, or the sibling does not exist yet | fix the path or create the sibling |

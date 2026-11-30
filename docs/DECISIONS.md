@@ -38,7 +38,7 @@ closes after `auto_idle_minutes` (default 30). `finish` checks every learning's 
 the agent to use the cortex as its memory. *Apply:* do not add a timeout to task sessions.
 
 **4. Empty vaults lose nothing (2.16.2, PR 2).** A learning with no L2 concept to hang from goes to `_inbox` instead
-of being refused. The same goes when the provisional cap is reached (25 by default).
+of being refused. The same goes when the provisional cap is reached (50 by default).
 
 **5. Deterministic migrations (2.17.0, PR 3).** Vault data catches up through numbered files
 `_brain/scripts/migrations/mNNNN_<what>.py` (`ID`, `TITLE`, `plan(root)`, `up(root)`), recorded as `schema` in
