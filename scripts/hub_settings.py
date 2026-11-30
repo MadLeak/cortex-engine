@@ -41,7 +41,7 @@ CONFIG = {
     "sync_idle_minutes": ("int", 5, 10080, "minutes without a sync after which a task starting here pulls first"),
 }
 DEFAULTS = {"auto_idle_minutes": 30, "half_life_days": 30, "confirm_sessions": 3, "confirm_min_days": 2,
-            "max_provisional": 25, "ideas_min_count": 4, "rem_enabled": False, "rem_interval_minutes": 1440,
+            "max_provisional": 50, "ideas_min_count": 4, "rem_enabled": False, "rem_interval_minutes": 1440,
             "rem_budget_minutes": 30,
             "sync_enabled": False, "sync_interval_minutes": 10, "sync_idle_minutes": 30}
 REMOTE = re.compile(r"^(https://[A-Za-z0-9.-]+(:\d+)?/[\w.~/-]+?(\.git)?|git@[A-Za-z0-9.-]+:[\w.~/-]+?(\.git)?)$")

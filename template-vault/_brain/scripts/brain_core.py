@@ -114,7 +114,7 @@ STATUS_FACTOR = {"provisional": 0.6, "seed": 0.8, "consolidated": 1.0, "obsolete
 # superseded whatever its own tag says. A historical node is still true about its date, and questions about the past
 # need it: weighing it down at 0.75 cost five top answers on the 2026-10-30 bench (120 questions, 4 vaults)
 TRUTH_FACTOR = {"current": 1.0, "historical": 1.0, "superseded": 0.4}
-CONFIRM_SESSIONS, CONFIRM_MIN_DAYS, MAX_PROVISIONAL = 3, 2, 25  # config: confirm_sessions, confirm_min_days, max_provisional
+CONFIRM_SESSIONS, CONFIRM_MIN_DAYS, MAX_PROVISIONAL = 3, 2, 50  # config: confirm_sessions, confirm_min_days, max_provisional
 SYNAPSES = {"depends_on": 1, "contradicts": 1, "supersedes": 1, "causes": 2, "example_of": 3, "related": 4}
 MAX_SYNAPSES = 7
 HEBB_THRESHOLD = 2.9  # ≈3 recent joint uses (decay takes off a few tenths)

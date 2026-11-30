@@ -141,7 +141,7 @@ Agents learn things while working: a port that changed, a fix that worked, a pre
 - title and summary not Spanish (`looks_spanish`, `bc:160–170`);
 - no secret or email address (`sensitive`, `bc:1804–1817`, the same patterns as lint);
 - no existing node whose title and summary stems overlap ≥ 0.6 (Jaccard), unless the learning names that node with `--contradicts`;
-- fewer than 25 provisional nodes pending (`max_provisional`); otherwise exit 2 and the learning goes to `_inbox/`.
+- fewer than 50 provisional nodes pending (`max_provisional`); otherwise exit 2 and the learning goes to `_inbox/`.
 
 The new node gets `status: provisional`, `learned_by`, `truth` (default `current`), and a `contradicts` synapse if one was given. Its parent's `Details` list gains a line. Agents never edit, move or link existing nodes. A node an agent believes is wrong is answered with a new learning that contradicts it, and the curator decides between them.
 
