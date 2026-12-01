@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -16,6 +17,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import brain  # noqa: E402
+import brain_core  # noqa: E402
 
 TEMPLATES = HERE.parents[2] / "_templates"
 
@@ -607,6 +609,21 @@ class ExternalTests(Base):
         self.assertEqual(self.code("lint"), 0)
 
 
+class SynapseLookTests(unittest.TestCase):
+    def test_percentiles_spread_a_skewed_range(self):
+        t = brain_core.weight_percentiles([0.0, 0.0, 0.01, 5.0])
+        for got, want in zip(t, [1 / 6, 1 / 6, 2 / 3, 1.0]):
+            self.assertAlmostEqual(got, want)
+        self.assertEqual(brain_core.weight_percentiles([0.0, 0.0, 0.0]), [0.0, 0.0, 0.0])
+        self.assertEqual(brain_core.weight_percentiles([2.0]), [0.0])
+
+    def test_look_is_subtle_and_rises_with_weight(self):
+        weak, strong = brain_core.synapse_look(0.0), brain_core.synapse_look(1.0)
+        self.assertEqual((weak["width"], strong["width"]), (0.5, 3.0))
+        self.assertEqual((weak["opacity"], strong["opacity"]), (0.2, 1.0))
+        self.assertEqual((weak["color"], strong["color"]), ("#8a8f98", "#d98e04"))
+
+
 class VisualizationTests(Base):
     def test_build_generates_everything(self):
         self.seed()
@@ -620,6 +637,18 @@ class VisualizationTests(Base):
         self.assertIn("Orders", titles)
         for s in data["synapses"]:
             self.assertIn(s["source"], titles)
+            self.assertIsInstance(s["weight"], float)   # the Hebbian weight of the synapse, drawn as its line strength
+            self.assertGreaterEqual(s["weight"], 0.0)
+        node = shutil.which("node")
+        if node:   # the inline script must parse: a stray quote blanks the whole panel
+            js = max(re.findall(r'<script(?![^>]*json)[^>]*>(.*?)</script>', html, re.S), key=len)
+            tmp = self.v / "_brain" / "panel_check.js"
+            tmp.write_text(js, encoding="utf-8")
+            res = subprocess.run([node, "--check", str(tmp)], capture_output=True, text=True)
+            tmp.unlink()
+            self.assertEqual(res.returncode, 0, res.stderr[:400])
+        self.assertIn("const NODE_R = 5", html)   # every node has the same radius
+        self.assertNotIn("dot[0] + dot[1]", html)
         self.assertFalse((self.v / "_brain" / "Orbit.canvas").exists())
         self.assertIn("[[Orders]]", (self.v / "MAP.md").read_text(encoding="utf-8"))
         self.assertIn("## Layers", (self.v / "_brain" / "Panel.md").read_text(encoding="utf-8"))
