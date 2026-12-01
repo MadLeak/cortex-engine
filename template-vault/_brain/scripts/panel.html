@@ -184,6 +184,13 @@ label.toggle { font-size: 12px; color: var(--ink2); display: inline-flex; gap: 6
 .node.dimmed { opacity: .45; transition: opacity .8s ease; }
 .node.shake .dot { animation: shake .16s linear 5; }
 @keyframes shake { 25% { translate: 2px 0; } 75% { translate: -2px 0; } }
+/* the bar a panel shows when opened on its own, back to the hub (see "hub bar" in the script) */
+.hubbar { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; padding: 6px 12px; background: var(--surface); font-size: 13px; }
+.hubbar a { color: var(--ink2); text-decoration: none; padding: 4px 10px; border-radius: 999px; min-height: 32px; display: inline-flex; align-items: center; }
+.hubbar a:hover { background: var(--hover, var(--well)); color: var(--ink); }
+.hubbar a[aria-current] { background: var(--selected, var(--well)); color: var(--ink); }
+.hubbar .hb-home { font-weight: 650; color: var(--ink); font-size: 15px; margin-right: 8px; }
+.embed .hubbar { display: none; }
 /* ?embed: the orbit alone, filling its frame (the Cortex hub's wall shows every agent's panel this way) */
 .embed .wrap { max-width: none; padding: 0; }
 .embed header, .embed .tiles, .embed #detail, .embed .grid2, .embed .wrap > section.card, .embed footer { display: none; }
@@ -1190,6 +1197,34 @@ footer .credit a { color: var(--ink2); }
     if (!hub) return;
     b.hidden = false;
     b.addEventListener('click', () => { location.href = `${hub}/agents?settings=${encodeURIComponent(key)}`; });
+  })();
+
+  // ---------- hub bar: opened on its own (not in the hub, not from disk), a slim bar takes you back to the hub and across its panels ----------
+  // Lives in this template, so every rebuild keeps it. At <hub>/v/<label>/ it lists every panel the hub serves; on a cortex's own
+  // host it has no list to read (another origin) and shows only the hub links.
+  (() => {
+    if (window.top !== window || !/^https?:$/.test(location.protocol) || new URLSearchParams(location.search).has('embed')) return;
+    const m = location.pathname.match(/^\/v\/([^/]+)\//), labels = location.hostname.split('.');
+    let hub = '', key = '';
+    if (m) { hub = location.origin; key = decodeURIComponent(m[1]); }
+    else if (labels.length >= 3 && isNaN(Number(labels[labels.length - 1]))) {
+      hub = `${location.protocol}//${labels.slice(1).join('.')}${location.port ? ':' + location.port : ''}`; key = labels[0];
+    }
+    if (!hub) return;
+    const bar = document.createElement('nav');
+    bar.className = 'hubbar'; bar.setAttribute('aria-label', 'Cortex hub');
+    const link = (href, text, cur) => {
+      const a = document.createElement('a'); a.href = href; a.textContent = text;
+      if (cur) a.setAttribute('aria-current', 'page');
+      bar.append(a); return a;
+    };
+    link(`${hub}/agents`, 'Cortex hub').className = 'hb-home';
+    link(`${hub}/agents`, 'Agents'); link(`${hub}/wall`, 'Wall');
+    document.body.prepend(bar);
+    if (m) fetch('/api/vaults', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+      for (const v of (j && j.vaults) || [])
+        link(`${hub}/panel/${v.slug}`, v.name.replace(/ Cortex$/, ''), v.slug === key || v.name === key);
+    }).catch(() => {});
   })();
 
   // ---------- signals: what feeds what, and the agent's queries descending the funnel ----------

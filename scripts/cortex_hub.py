@@ -82,6 +82,8 @@ def layer_numbers(v: Path) -> tuple:
 LIVE_MINUTES = 10   # a vault with activity this recent shows as live
 TEXT = "text/plain; charset=utf-8"
 VIEWS = ("/", "/agents", "/wall", "/review", "/connect", "/people")
+THEME_COLOR = "#20251F"   # the dark UI's page colour: the installed app's title bar and splash
+PWA_PUBLIC = ("/manifest.webmanifest", "/sw.js", "/icon.svg", "/icon-192.png", "/icon-512.png")   # static, nothing private, fetched without the cookie
 VAULT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,47}")
 AGENT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}")
 KINDS = ("claude-code", "codex", "gemini", "opencode", "hermes", "custom")
@@ -815,7 +817,7 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
         if self.hostname() not in self.allowed and self.vault_host() is None:
             self.send(HTTPStatus.MISDIRECTED_REQUEST, b"this hub does not answer to that host name", TEXT)
             return True
-        if self.key and path not in ("/login", "/ca.crt", "/invite", "/login/passkey", "/login/passkey/options") \
+        if self.key and path not in ("/login", "/ca.crt", "/invite", "/login/passkey", "/login/passkey/options", *PWA_PUBLIC) \
                 and not self.is_mcp(path) and not self.oauth_public(path) \
                 and not self.signed_in():
             if path.startswith("/api/") or self.command == "POST":
@@ -1068,6 +1070,9 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
             if path == "/login" and self.key:
                 return self.redirect(self.url(self.domain) + "/login")
             return self.send(404, b"not found", TEXT)
+        if path in PWA_FILES:
+            body, ctype = PWA_FILES[path]
+            return self.send(200, body, ctype)
         if path == "/login":
             back = login_next((parse_qs(urlsplit(self.path).query).get("next") or [""])[0])
             return self.send(200, login_page(back).encode(), "text/html; charset=utf-8") if self.key else self.redirect(back or "/")
@@ -1172,6 +1177,55 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
         self.send(404, b"not found", "text/plain; charset=utf-8")
 
 
+# ---------- installable app: a manifest, a service worker that caches nothing private, and the icon ----------
+MANIFEST = json.dumps({
+    "name": "Cortex hub", "short_name": "Cortex", "description": "The hub for your agents' graph-memory cortexes",
+    "start_url": "/agents", "scope": "/", "id": "/", "display": "standalone", "orientation": "any",
+    "background_color": THEME_COLOR, "theme_color": THEME_COLOR,
+    "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+              {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+              {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml"}]})
+ICON_SVG = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="{THEME_COLOR}"/>'
+            '<circle cx="256" cy="256" r="150" fill="none" stroke="#7FB88A" stroke-width="22"/>'
+            '<circle cx="256" cy="256" r="56" fill="#E8A33D"/></svg>')
+# The worker answers a page navigation from the network and, only when the network is gone, with an offline note. Nothing else
+# passes through it: no API, no panel data, no page behind the login is ever stored, so it can leak nothing.
+SERVICE_WORKER = r"""'use strict';
+const OFFLINE = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+  '<title>Cortex hub</title><body style="font:16px system-ui;background:#20251F;color:#E9ECE4;display:grid;place-content:center;height:100vh;margin:0;text-align:center">' +
+  '<div><h1 style="font-size:20px">Cortex hub is offline</h1><p>Reconnect and reload.</p></div>';
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  if (e.request.mode !== 'navigate') return;
+  e.respondWith(fetch(e.request).catch(() => new Response(OFFLINE, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } })));
+});
+"""
+
+
+def _png(size: int) -> bytes:
+    """The icon as a PNG, drawn pixel by pixel (no image library): the dark square, a ring and a dot."""
+    import struct
+    import zlib
+    bg, ring, dot = (0x20, 0x25, 0x1F), (0x7F, 0xB8, 0x8A), (0xE8, 0xA3, 0x3D)
+    c, k = size / 2, size / 512
+    rows = bytearray()
+    for y in range(size):
+        rows.append(0)
+        for x in range(size):
+            d = ((x + .5 - c) ** 2 + (y + .5 - c) ** 2) ** .5 / k
+            rows += bytes(dot if d <= 56 else ring if 139 <= d <= 161 else bg)
+    chunk = lambda t, b: struct.pack(">I", len(b)) + t + b + struct.pack(">I", zlib.crc32(t + b))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(bytes(rows), 9)) + chunk(b"IEND", b""))
+
+
+PWA_FILES = {"/manifest.webmanifest": (MANIFEST.encode(), "application/manifest+json"),
+             "/sw.js": (SERVICE_WORKER.encode(), "text/javascript; charset=utf-8"),
+             "/icon.svg": (ICON_SVG.encode(), "image/svg+xml"),
+             "/icon-192.png": (_png(192), "image/png"), "/icon-512.png": (_png(512), "image/png")}
+
+
 # the bar every hub page shares: each route one click away, the cortexes' panels in a menu
 # the hub's bar: each view one click away, the cortexes' panels in a menu; the page's script fills it
 NAV = r"""<nav class="topnav" aria-label="Hub">
@@ -1180,7 +1234,10 @@ NAV = r"""<nav class="topnav" aria-label="Hub">
     <a href="/agents" id="m-grid" data-nav="agents" data-link>Agents</a>
     <a href="/wall" id="m-wall" data-nav="wall" data-link>Wall</a>
     <a href="/review" data-nav="review" id="nav-review" data-link hidden>Review <span class="count" id="nav-review-n"></span></a>
-    <details class="menu" id="nav-menu" data-nav="panel"><summary>Panels</summary><div class="drop" id="nav-vaults"></div></details>
+    <div class="menu" id="nav-menu">
+      <button type="button" class="navlink" id="nav-panels" data-nav="panel" aria-haspopup="true" aria-expanded="false" aria-controls="nav-vaults">Panels</button>
+      <div class="drop" id="nav-vaults" role="menu" aria-label="Panels" hidden></div>
+    </div>
   </div>
   <div class="tools">
     <a class="btn" href="/connect" id="nav-connect" data-link hidden>Connect an agent</a>
@@ -1201,6 +1258,10 @@ PAGE = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cortex hub</title>
+<meta name="theme-color" content="#20251F">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="cortex-csrf" content="__CSRF__">
 <style>
 __TOKENS__
@@ -1300,8 +1361,14 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
 .topnav .home .brand { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
   border: 1px solid var(--border); border-radius: 999px; padding: 1px 7px; margin-left: 4px; vertical-align: 2px; }
 .topnav .links { display: flex; gap: 2px; align-items: center; flex-wrap: wrap; }
-.topnav .links > a, .topnav summary { padding: 4px 10px; border-radius: 999px; font-size: 13px; cursor: pointer; }
-.topnav .links > a:hover, .topnav summary:hover { background: var(--wash); color: var(--ink); }
+.topnav .links > a, .topnav summary, .topnav .navlink { padding: 4px 10px; border-radius: 999px; font-size: 13px; cursor: pointer; }
+.topnav .navlink { font: inherit; font-size: 13px; line-height: inherit; background: transparent; border: 0; color: var(--ink2);
+  min-height: 32px; display: inline-flex; align-items: center; }
+.topnav .navlink::after { content: ""; width: 6px; height: 6px; margin: -3px 0 0 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg); transition: transform .12s ease; }
+.topnav .navlink[aria-expanded="true"]::after { transform: rotate(225deg); margin-top: 3px; }
+.topnav .links > a, .topnav .links > a.btn { min-height: 32px; display: inline-flex; align-items: center; }
+.topnav .links > a:hover, .topnav summary:hover, .topnav .navlink:hover { background: var(--wash); color: var(--ink); }
 .topnav [aria-current] { background: var(--ink); color: var(--surface) !important; }
 .topnav .count { font-size: 11px; font-variant-numeric: tabular-nums; background: var(--warning); color: var(--plot); border-radius: 999px; padding: 0 6px; margin-left: 2px; }
 .topnav .count:empty { display: none; }
@@ -1314,11 +1381,17 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
   border-radius: 10px; box-shadow: var(--shadow); padding: 4px; display: grid; }
 .menu .drop a { padding: 6px 10px; border-radius: 6px; font-size: 13px; color: var(--ink); }
 .menu .drop a:hover { background: var(--wash); }
+.menu .drop[hidden] { display: none; }
+.menu .drop a[aria-current] { background: var(--selected); color: var(--ink); }
 .menu .drop a.live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--good); margin-right: 6px; }
 .menu .drop .pv { display: flex; align-items: center; }
 .menu .drop .pv a:first-child { flex: 1; }
 .menu .drop .pv .ext { padding: 6px 8px; font-size: 11px; color: var(--muted); }
 #panel iframe { height: max(480px, calc(100vh - 120px)); }
+#panel .frame { position: relative; }
+.loading { position: absolute; inset: 36px 0 0; display: grid; place-content: center; color: var(--ink2); font-size: 13px; background: var(--plot); pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) { .loading { animation: fade 1s ease-in-out infinite alternate; } }
+@keyframes fade { from { opacity: .55; } }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
 .intro { color: var(--ink2); font-size: 13px; max-width: 80ch; margin: 0 0 6px; }
 .prog { font-size: 12px; color: var(--ink2); display: flex; gap: 8px; align-items: center; }
@@ -1343,7 +1416,8 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
   box-shadow: var(--shadow); padding: 10px 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
 .rbar .n { margin-right: auto; font-size: 13px; }
 @media (max-width: 640px) { .item { grid-template-columns: 1fr; } .pick { justify-content: flex-start; } }
-@media (max-width: 640px) { .topnav .tools { margin-left: 0; } .topnav { position: static; } }
+@media (max-width: 640px) { .topnav .tools { margin-left: 0; } .topnav { position: relative; top: 0; }
+  #nav-menu { position: static; } #nav-menu .drop { left: 8px; right: 8px; min-width: 0; max-height: 60vh; overflow: auto; } }
 /* ---------- surfaces (decision 19): tone, not lines; one primary action per card ---------- */
 body { font: 14px/1.5 var(--font-ui); }
 button, a.btn { border: 0; background: var(--btn2); color: var(--ink); border-radius: var(--r-pill); padding: 6px 14px; min-height: 32px;
@@ -1355,7 +1429,7 @@ button.quiet, a.btn.quiet { background: transparent; color: var(--ink2); }
 button.quiet:hover, a.btn.quiet:hover { background: var(--hover); color: var(--ink); }
 button[aria-pressed="true"] { background: var(--selected); color: var(--ink); }
 button:disabled { opacity: .5; cursor: default; }
-:is(button, a, summary, input, select, textarea):focus-visible { outline: none; box-shadow: var(--ring); }
+:is(button, a, summary, input, select, textarea, [tabindex]):focus-visible { outline: none; box-shadow: var(--ring); }
 .card, .frame, .dom, .topnav { border: 0; background: var(--surface); }
 .card { border-radius: var(--r-card); padding: 16px 18px; gap: 10px; }
 .card.ping { box-shadow: var(--ring); }
@@ -1374,13 +1448,14 @@ button:disabled { opacity: .5; cursor: default; }
 h1 .brand, .topnav .home .brand { border: 0; background: var(--page); }
 .topnav { border-radius: var(--r-card); padding: 8px 10px 8px 16px; }
 .topnav [aria-current] { background: var(--selected); color: var(--ink) !important; }
-.topnav .links > a:hover, .topnav summary:hover { background: var(--hover); }
+.topnav .links > a:hover, .topnav summary:hover, .topnav .navlink:hover { background: var(--hover); color: var(--ink); }
 .topnav .count { color: var(--plot); }
 .topnav .tools { align-items: center; }
 .topnav summary { display: inline-flex; align-items: center; min-height: 32px; }
 .menu .drop { border: 0; background: var(--raised); border-radius: var(--r-menu); padding: 6px; gap: 2px; }
 .menu .drop a, .menu .drop button { border-radius: 10px; background: transparent; color: var(--ink); justify-content: flex-start; text-decoration: none; }
 .menu .drop a:hover, .menu .drop button:hover { background: var(--hover); }
+.menu .drop a[aria-current] { background: var(--selected); }
 .menu .drop .sep { height: 6px; }
 #nav-me .drop { left: auto; right: 0; min-width: 220px; }
 #nav-me .drop a, #nav-me .drop button { display: flex; width: 100%; margin: 0; padding: 7px 10px; font-size: 13px; }
@@ -1717,7 +1792,9 @@ dialog textarea, dialog pre, code, kbd { font-family: var(--font-code); }
     const bar = el('div', { class: 'bar' }, null, f);
     el('span', {}, short(v), bar);
     el('a', { class: 'btn', href: openUrl(v), target: '_blank', rel: 'noopener' }, 'Open in a new tab', bar);
-    el('iframe', { title: `${v.name} panel`, src }, null, f);
+    const wait = el('div', { class: 'loading', role: 'status' }, `Loading ${short(v)}…`, f);
+    const fr = el('iframe', { title: `${v.name} panel`, src }, null, f);
+    fr.addEventListener('load', () => wait.remove());
   }
   function leavePanel() {
     const f = $('#panel iframe');
@@ -1735,6 +1812,7 @@ dialog textarea, dialog pre, code, kbd { font-family: var(--font-code); }
     $('#review').hidden = next !== 'review'; $('#panel').hidden = next !== 'panel';
     $('#sub').hidden = next === 'review' || next === 'panel';
     document.querySelectorAll('.topnav [data-nav]').forEach(a => a.toggleAttribute('aria-current', a.dataset.nav === next));
+    markPanels();
     const found = findVault(slug);
     document.title = 'Cortex hub · ' + (next === 'panel' ? (found ? short(found) : dec(slug).replace(/ Cortex$/, '')) :
       { agents: 'Agents', wall: 'Wall', review: 'Review' }[next]);
@@ -1746,16 +1824,39 @@ dialog textarea, dialog pre, code, kbd { font-family: var(--font-code); }
     if (path === '/connect' && loaded) { if (!hubInfo.connect) history.replaceState(null, '', '/agents'); else if (!dlg.open) openConnect(); }
     else if (dlg.open) dlg.close();
   }
-  const menu = $('#nav-menu');
+  // the Panels menu: a disclosure button like the other nav items; Enter, Space and the arrows open it, Esc closes it
+  const menu = $('#nav-menu'), trigger = $('#nav-panels'), drop = $('#nav-vaults');
+  const markPanels = () => drop.querySelectorAll('a[href^="/panel/"]').forEach(a =>
+    a.toggleAttribute('aria-current', view === 'panel' && dec(a.getAttribute('href').slice(7)) === dec(slug)));
+  const items = () => [...drop.querySelectorAll('a:not(.ext)')];   // Up and Down walk the panels; Right reaches a panel's ↗, Left comes back
+  function setMenu(open, focus) {
+    drop.hidden = !open; trigger.setAttribute('aria-expanded', String(open));
+    if (open && focus) { const all = items(), cur = drop.querySelector('[aria-current]'); (focus === 'last' ? all[all.length - 1] : cur || all[0])?.focus(); }
+  }
+  trigger.addEventListener('click', () => setMenu(drop.hidden, 'first'));
+  trigger.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setMenu(true, 'first'); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setMenu(true, 'last'); }
+  });
+  drop.addEventListener('keydown', e => {
+    const all = items(), at = document.activeElement, row = at.closest('.pv'), i = all.indexOf(row ? row.querySelector('a') : at);
+    if (e.key === 'ArrowRight' && i >= 0) { const x = at.parentElement.querySelector('.ext'); if (x) { e.preventDefault(); x.focus(); } return; }
+    if (e.key === 'ArrowLeft' && at.classList.contains('ext')) { e.preventDefault(); at.parentElement.querySelector('a').focus(); return; }
+    const to = { ArrowDown: all[(i + 1) % all.length], ArrowUp: all[(i - 1 + all.length) % all.length], Home: all[0], End: all[all.length - 1] }[e.key];
+    if (to) { e.preventDefault(); to.focus(); }
+    else if (e.key === 'Escape') { e.stopPropagation(); setMenu(false); trigger.focus(); }
+    else if (e.key === 'Tab') setMenu(false);
+  });
   document.addEventListener('click', e => {
-    if (!menu.contains(e.target) || e.target.closest('a')) menu.open = false;
+    if (!menu.contains(e.target) || e.target.closest('a')) setMenu(false);
     const mine = $('#nav-me');
     if (!mine.contains(e.target) || e.target.closest('a')) mine.open = false;
     const a = e.target.closest('a[data-link]');
     if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault(); go(a.getAttribute('href'));
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.open = $('#nav-me').open = false; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { setMenu(false); $('#nav-me').open = false; } });
+  document.addEventListener('focusin', e => { if (!drop.hidden && !menu.contains(e.target)) setMenu(false); });
   addEventListener('popstate', () => go(location.pathname, false));
   let navKey = '';
   function fillNav() {
@@ -1764,10 +1865,11 @@ dialog textarea, dialog pre, code, kbd { font-family: var(--font-code); }
       navKey = key;
       const box = $('#nav-vaults'); box.replaceChildren();
       for (const v of vaults) {
-        const pv = el('div', { class: 'pv' }, null, box);
-        el('a', { class: v.live ? 'live' : '', href: `/panel/${v.slug}`, 'data-link': '', title: `${v.name} · ${v.nodes} nodes` }, short(v), pv);
-        el('a', { class: 'ext', href: v.url || `/v/${v.slug}/`, target: '_blank', rel: 'noopener', title: `Open ${v.name} on its own host`, 'aria-label': `Open ${v.name} in a new tab` }, '↗', pv);
+        const pv = el('div', { class: 'pv', role: 'none' }, null, box);
+        el('a', { class: v.live ? 'live' : '', role: 'menuitem', href: `/panel/${v.slug}`, 'data-link': '', title: `${v.name} · ${v.nodes} nodes` }, short(v), pv);
+        el('a', { class: 'ext', role: 'menuitem', href: v.url || `/v/${v.slug}/`, target: '_blank', rel: 'noopener', title: `Open ${v.name} on its own host`, 'aria-label': `Open ${v.name} in a new tab` }, '↗', pv);
       }
+      markPanels();
     }
     $('#nav-review').hidden = !hubInfo.review;
     $('#nav-connect').hidden = !hubInfo.connect;
@@ -2249,6 +2351,7 @@ Model server: ${rem.model}` : '');
     } finally { btn.disabled = false; }
   });
   go(location.pathname, false);
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});   // makes the hub installable
   poll(); setInterval(poll, 5000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 })();

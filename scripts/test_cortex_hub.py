@@ -144,6 +144,19 @@ class HubTest(unittest.TestCase):
         self.assertIn("docker exec -i", p)
         self.assertNotIn("brain.py", p)
 
+    def test_one_nav_for_every_destination_and_the_panels_menu_is_an_accessible_button(self):
+        status, page = self.get("/agents")
+        self.assertEqual(status, 200)
+        self.assertIn('<button type="button" class="navlink" id="nav-panels"', page)
+        self.assertNotIn('<summary>Panels</summary>', page, "no filled <summary> next to plain links")
+        for hook in ('aria-haspopup="true"', 'aria-expanded="false"', 'role="menu"', 'rel="manifest"', 'name="theme-color"',
+                     "serviceWorker.register('/sw.js'", "ArrowDown", "Escape", "aria-current"):
+            self.assertIn(hook, page)
+        self.assertNotIn("Fern Cortex", page, "the list of panels is read from /api/vaults, never written into the page")
+        self.assertEqual(self.get("/panel/fern")[0], 200, "a deep link opens the shell on that panel")
+        self.assertIn("bar.className = 'hubbar'", (Path(__file__).parents[1] / "template-vault/_brain/scripts/panel.html").read_text(encoding="utf-8"),
+                      "a panel opened on its own carries the hub bar; it comes from the template, so a rebuild keeps it")
+
     def test_the_page_knows_when_the_hub_serves_mcp(self):
         self.assertFalse(json.loads(self.get("/api/vaults")[1])["hub"]["mcp"])
         cortex_hub.Hub.mcp_hub = cortex_hub.cortex_mcp.Hub(cortex_hub.Hub.root, 10.0)
@@ -469,6 +482,34 @@ class LanTest(unittest.TestCase):
         self.assertIn("HttpOnly", cookie)
         self.assertIn("SameSite=Strict", cookie)
         self.assertEqual(call("/api/vaults", cookie=cookie.split(";")[0])[0], 200)
+
+    def test_the_install_files_are_public_and_the_pages_behind_the_login_stay_closed(self):
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *a, **k):
+                return None
+        op = urllib.request.build_opener(NoRedirect)
+
+        def get(path):
+            try:
+                with op.open(self.base + path) as r:
+                    return r.status, r.read(), r.headers
+            except urllib.error.HTTPError as e:
+                e.close()
+                return e.code, b"", e.headers
+        for path in cortex_hub.PWA_PUBLIC:
+            self.assertEqual(get(path)[0], 200, path)
+        manifest = json.loads(get("/manifest.webmanifest")[1])
+        self.assertEqual((manifest["display"], manifest["start_url"], manifest["scope"]), ("standalone", "/agents", "/"))
+        self.assertTrue(get("/icon-192.png")[1].startswith(b"\x89PNG"))
+        worker = get("/sw.js")[1].decode()
+        self.assertIn("'navigate'", worker, "it touches page navigations only")
+        for private in ("caches.open", "cache.put", "cache.add", "/api/", "/v/"):
+            self.assertNotIn(private, worker, "it stores and mentions no private route")
+        self.assertEqual(get("/agents")[0], 302, "the shell itself still needs the login")
+        self.assertEqual(get("/api/vaults")[0], 401)
+        self.assertEqual(get("/v/x/Panel.html")[0], 302)
+        for private in ("Fern", "Kale", "cortex-csrf"):
+            self.assertNotIn(private, get("/manifest.webmanifest")[1].decode() + worker)
 
 
 if __name__ == "__main__":
