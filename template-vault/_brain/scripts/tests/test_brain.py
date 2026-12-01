@@ -623,10 +623,25 @@ class ExternalTests(Base):
 class SynapseLookTests(unittest.TestCase):
     def test_percentiles_spread_a_skewed_range(self):
         t = brain_core.weight_percentiles([0.0, 0.0, 0.01, 5.0])
-        for got, want in zip(t, [1 / 6, 1 / 6, 2 / 3, 1.0]):
+        for got, want in zip(t, [0.0, 0.0, 2 / 3, 1.0]):
             self.assertAlmostEqual(got, want)
         self.assertEqual(brain_core.weight_percentiles([0.0, 0.0, 0.0]), [0.0, 0.0, 0.0])
         self.assertEqual(brain_core.weight_percentiles([2.0]), [0.0])
+        self.assertEqual(brain_core.weight_percentiles([]), [])
+
+    def test_unused_bulk_stays_faint_and_the_one_used_stands_out(self):
+        t = brain_core.weight_percentiles([0.0] * 305 + [1.8])
+        self.assertEqual(set(t[:305]), {0.0})
+        self.assertEqual(t[305], 1.0)
+        self.assertEqual(brain_core.synapse_look(t[0])["width"], 0.5)
+
+    def test_two_synapses_are_weak_and_strong(self):
+        self.assertEqual(brain_core.weight_percentiles([0.2, 0.9]), [0.0, 1.0])
+
+    def test_panel_ranks_ties_by_lowest_rank_too(self):
+        html = (HERE.parent / "panel.html").read_text(encoding="utf-8")
+        self.assertIn("sorted.indexOf(w) / (n - 1)", html)
+        self.assertNotIn("lastIndexOf", html[html.index("const synRank"):html.index("const SYN_WEAK")])
 
     def test_look_is_subtle_and_rises_with_weight(self):
         weak, strong = brain_core.synapse_look(0.0), brain_core.synapse_look(1.0)
