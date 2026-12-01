@@ -186,6 +186,22 @@ control, a short legend beside the orbit with the full guide folded under *How t
 a drawer (a bottom sheet on a phone, as are the legend and *More*). Hub and panel stay separate pages. *Apply:* change a
 colour only in the token block and keep `test_hub_ui` green; a new control goes into one of the three toolbar groups.
 
+**20. Every agent writes any layer, each write after the owner's yes.** The owner asked that every cortex on the hub
+(Claude Cortex, Agents Cortex and the rest) may write any layer, L1 to L5, through MCP, but only with the human owner's
+permission. Before this a curator agent wrote every layer freely and a reader could only `learn` (a provisional L3).
+Three ways were weighed: an MCP elicitation (the client asks the human mid-call) needs a server-to-client request, which
+this streamable HTTP service does not send (answers ride their POST), and many agents' clients cannot show one; an
+`approved` flag the agent passes is a promise the agent makes to itself; a queue the owner decides in the hub was chosen.
+On the hub (`cortex_mcp.Hub` with a `hub_approvals.Store` in `DATA/approvals.json`) every agent, reader or curator, gets
+`cortex_curate`; a write to the graph (new, create, move, promote, demote, rename, status, link, unlink, `layers --to`,
+`consolidate --apply`) is refused with a request id and queued, a hub admin or the cortex's admins (`manage`) approve or
+deny it in the Review view (`GET /api/approvals`, `POST /api/approvals/decide`, the page's CSRF), and the same call with
+`approval=<id>` runs once. An approval is bound to the vault, the verb and the exact arguments, lapses after a day, and a
+cortex holds at most 50 waiting requests. Unchanged: `learn`/`finish` (provisional L3, reviewed later) need no approval,
+housekeeping verbs stay free, `status consolidated` stays the owner's own even with an approval, and an owner's stdio
+server (no store) behaves as before. *Apply:* a new engine verb that writes nodes goes into `WRITES` in `cortex_mcp.py`;
+`scripts/test_hub_approvals.py` shows each layer refused without approval and written with it.
+
 ## Environment lessons
 
 - Windows bind mounts show files as mode 0777: the engine detects the mount in `/proc/self/mounts` and sets
