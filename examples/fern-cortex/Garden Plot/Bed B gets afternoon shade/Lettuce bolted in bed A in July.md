@@ -21,5 +21,5 @@ Fix: summer sowings of lettuce move to bed B, which is shaded after 2 pm.
 Fern's season log, July 2026; Sam confirmed the bolted plants.
 
 ## Connections
-%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. Max 7. %%
+%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%
 - related:: [[Planting dates count from the last frost]] — the calendar now places summer lettuce in bed B

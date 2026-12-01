@@ -26,4 +26,4 @@ When the frost date changes, the whole calendar shifts with it.
 - [[Last frost date is April 20]] — The plot's average last frost is April 20; tender plants go out from May 1.
 
 ## Connections
-%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. Max 7. %%
+%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%

@@ -25,4 +25,4 @@ Basil plans one chutney session per autumn and asks Fern for the expected green-
 - [[Green tomato chutney recipe]] — 1 kg green tomatoes, 2 onions, 250 g brown sugar, 250 ml cider vinegar; simmer 90 minutes.
 
 ## Connections
-%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. Max 7. %%
+%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%

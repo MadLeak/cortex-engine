@@ -22,4 +22,4 @@ Fern plans from the last frost date and keeps Sam in charge of spending. It prop
 - [[Ask Sam before buying supplies]] — Fern proposes purchases with item and price and waits for Sam's yes; it never orders.
 
 ## Connections
-%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. Max 7. %%
+%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%

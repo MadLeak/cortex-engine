@@ -21,5 +21,5 @@ The autumn 2025 test read pH 5.8 in both beds, too acid for cabbage and kale. Li
 Test kit result recorded by Sam, October 2025.
 
 ## Connections
-%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. Max 7. %%
+%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%
 - contradicts:: [[Soil pH is 6.4]] — the old reading is superseded by the April 2026 test after liming

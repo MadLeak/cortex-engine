@@ -96,7 +96,7 @@ Optional `config.json` keys: `half_life_days` (30), `confirm_sessions` (3), `con
 ## 3. Git and the hook
 
 Every vault is a git repository with two hooks. The pre-commit hook (`.githooks/pre-commit`) does two things:
-1. **Validates.** It runs `B precommit`, which is `lint`: errors block the commit. Errors include secrets, a missing summary, a summary over 140 characters, a broken synapse, a synapse with no reason, more than 7 synapses, a wrong parent layer, a duplicate title or id, and a cycle.
+1. **Validates.** It runs `B precommit`, which is `lint`: errors block the commit. Errors include secrets, a missing summary, a summary over 140 characters, a broken synapse, a synapse with no reason, a wrong parent layer, a duplicate title or id, and a cycle.
 2. **Regenerates.** It rebuilds and stages `MAP.md`, `_brain/Panel.md`, `_brain/Panel.html`, `_brain/generated/` and `_brain/state/history.csv` (plus `_brain/proposals.md` if present).
 
 The pre-push hook (`.githooks/pre-push`) runs `B prepush <remote> <url>`: **a vault is never published**, because its graph exposes what the agents learned about their person. It asks the forge (GitHub, GitLab, Codeberg, Bitbucket) without credentials whether the repository is readable by anyone and refuses the push if it is. If the forge does not answer, the push is refused too; `CORTEX_ALLOW_UNVERIFIED_PUSH=1 git push` overrides that case once you have checked the repository yourself. A self-hosted remote passes with a reminder. `B doctor` also flags any public remote.
@@ -386,7 +386,7 @@ Every directory under `~/Vaults` with `_brain/scripts/brain.py` is covered (`COR
 
 The curator's week above can run as a weekly scheduled agent: `scripts/deep_sleep_prompt.md` is its prompt. It consolidates each vault on a `consolidation/<week>` branch in its own worktree, benches before and after, and never merges: the human does.
 
-Writing tools for the curator: `new`, `link`/`unlink` (typed: `depends_on`, `contradicts`, `supersedes`, `causes`, `example_of`, `related`; at most 7, each with a reason), `move --up`, `rename` (updates every link, including references in sibling vaults), `promote`, `demote`, and `lint --fix` (fills ids, dates and empty fields). Never move or rename files by hand.
+Writing tools for the curator: `new`, `link`/`unlink` (typed: `depends_on`, `contradicts`, `supersedes`, `causes`, `example_of`, `related`; no limit per node, each with a reason), `move --up`, `rename` (updates every link, including references in sibling vaults), `promote`, `demote`, and `lint --fix` (fills ids, dates and empty fields). Never move or rename files by hand.
 
 ## 7. Sibling vaults and external references
 
