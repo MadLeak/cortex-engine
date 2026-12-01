@@ -25,7 +25,7 @@ import unicodedata
 # a recall needs none of them, and each import costs a call several milliseconds on Windows
 from pathlib import Path
 
-VERSION = "2.29.0"
+VERSION = "2.29.1"
 
 # --------------------------------------------------------------------------- rules
 SYSTEM_FOLDERS = {"_brain", "_inbox", "_sources", "_log", "_archive", "_templates", "_attachments"}
@@ -3250,17 +3250,15 @@ SYN_WEAK, SYN_STRONG = (138, 143, 152), (217, 142, 4)   # gray to amber: mid-ton
 
 
 def weight_percentiles(ws: list[float]) -> list[float]:
-    """Each weight as its percentile rank in 0..1 (ties share their mean rank; all equal, or fewer than two, gives 0)."""
+    """Each weight as its percentile rank in 0..1 (ties share the lowest rank of their group, so unused synapses stay
+    faint; all equal, or fewer than two, gives 0)."""
     n = len(ws)
     if n < 2 or min(ws) == max(ws):
         return [0.0] * n
-    order = sorted(ws)
-    first = {}
-    last = {}
-    for i, w in enumerate(order):
+    first: dict[float, int] = {}
+    for i, w in enumerate(sorted(ws)):
         first.setdefault(w, i)
-        last[w] = i
-    return [(first[w] + last[w]) / 2 / (n - 1) for w in ws]
+    return [first[w] / (n - 1) for w in ws]
 
 
 def synapse_look(t: float) -> dict:

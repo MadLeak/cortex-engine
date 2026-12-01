@@ -596,14 +596,11 @@ footer .credit a { color: var(--ink2); }
     syns.push(o); a.syn.push(o); b.syn.push(o);
   }
   // a synapse's importance is its Hebbian weight, ranked by percentile so a skewed range still reads: the weakest
-  // are thin, faint gray, the strongest thicker, opaque, amber; ties share a rank, and an all-equal vault is all weak
+  // are thin, faint gray, the strongest thicker, opaque, amber. A tie takes the lowest rank of its group (so the many
+  // never-used synapses stay faint and the few used ones stand out); an all-equal vault is all weak.
   const synRank = ws => {
     const sorted = [...ws].sort((x, y) => x - y), n = sorted.length;
-    return w => {
-      if (n < 2 || sorted[0] === sorted[n - 1]) return 0;
-      const lo = sorted.indexOf(w), hi = sorted.lastIndexOf(w);
-      return (lo + hi) / 2 / (n - 1);
-    };
+    return w => (n < 2 || sorted[0] === sorted[n - 1]) ? 0 : sorted.indexOf(w) / (n - 1);
   };
   const SYN_WEAK = [138, 143, 152], SYN_STRONG = [217, 142, 4];   // mid-tones that read on light and dark
   const synLook = t => ({
