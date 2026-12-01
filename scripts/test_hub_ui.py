@@ -1,0 +1,79 @@
+"""The design tokens: one source, inlined into every page, and every colour pair readable in both themes (decision 19).
+Run: python3 -m unittest scripts/test_hub_ui.py"""
+import re
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cortex_hub  # noqa: E402
+import hub_oauth  # noqa: E402
+import hub_ui  # noqa: E402
+
+BACKGROUNDS = ("page", "surface", "raised", "plot", "well", "hover", "pressed", "selected", "btn2", "btn2-hover")
+MARKS = ("l0", "l1", "l2", "l3", "l4", "l5", "tool", "critical", "good", "warning", "dream", "muted")
+
+
+def theme(block: str, selector: str) -> dict:
+    m = re.search(re.escape(selector) + r"\s*\{(.*?)\n\s*\}", block, re.S)
+    return dict(re.findall(r"--([\w-]+):\s*(#[0-9A-Fa-f]{6})", m.group(1)))
+
+
+def ratio(a: str, b: str) -> float:
+    def lum(h):
+        c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+class TokensTest(unittest.TestCase):
+    def setUp(self):
+        self.block = hub_ui.TOKENS
+        light = theme(self.block, ":root")
+        self.themes = {"light": light, "dark": {**light, **theme(self.block, ':root[data-theme="dark"]')}}
+
+    def test_every_page_inlines_the_one_block(self):
+        for name, page in (("hub", cortex_hub.PAGE), ("sign-in", cortex_hub.LOGIN), ("approval", hub_oauth.APPROVE)):
+            with self.subTest(page=name):
+                self.assertIn(self.block, page)
+                self.assertNotIn("__TOKENS__", page)
+
+    def test_the_system_dark_theme_matches_the_chosen_one(self):
+        system = theme(self.block, ':root:not([data-theme="light"])')
+        chosen = theme(self.block, ':root[data-theme="dark"]')
+        self.assertEqual(system, chosen)
+
+    def check(self, fg: str, bg: str, need: float):
+        for name, t in self.themes.items():
+            with self.subTest(theme=name, fg=fg, bg=bg):
+                self.assertGreaterEqual(ratio(t[fg], t[bg]), need, f"{name}: {fg} {t[fg]} on {bg} {t[bg]}")
+
+    def test_text_clears_aa_on_every_surface(self):
+        for fg in ("ink", "ink2", "muted"):
+            for bg in BACKGROUNDS:
+                self.check(fg, bg, 4.5)
+        for bg in ("primary", "primary-hover"):
+            self.check("on-primary", bg, 4.5)
+        for fg in ("critical", "good", "warning", "serious", "dream"):
+            for bg in ("page", "surface", "raised"):
+                self.check(fg, bg, 4.5)
+
+    def test_orbit_marks_and_focus_clear_three_to_one(self):
+        for fg in MARKS:
+            self.check(fg, "plot", 3)
+        for bg in ("page", "surface", "raised", "well"):
+            self.check("focus", bg, 3)
+
+    def test_no_page_keeps_a_fixed_colour_of_the_old_look(self):
+        panel = hub_ui.PANEL.read_text(encoding="utf-8")
+        for name, page in (("hub", cortex_hub.PAGE), ("sign-in", cortex_hub.LOGIN), ("approval", hub_oauth.APPROVE),
+                           ("panel", panel)):
+            with self.subTest(page=name):
+                for old in ("#d03b3b", "#b07a00", "#0b0b0b", "GrayText", "Canvas"):
+                    self.assertNotIn(old, page)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -6,33 +6,56 @@
 <title>Brain panel</title>
 <!-- Template of brain.py: `build` writes _brain/Panel.html with the vault data inlined below. Self-contained, works offline. -->
 <style>
+/* cortex tokens: start
+   The one source of Cortex's colours, radii and type: the hub (cortex_hub.py, hub_oauth.py) inlines this block from
+   template-vault/_brain/scripts/panel.html into every page it serves, and the panel carries it as is, so a panel opened
+   from disk still needs nothing from the network. Warm tonal surfaces and no outlines: parts are told apart by the tone
+   of their surface; a border is kept only for focus and selection. Every text pair clears 4.5:1 and every orbit mark
+   3:1 against --plot, in both themes (decision 19). */
 :root {
   color-scheme: light;
-  --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --muted: #898781;
-  --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10); --wash: rgba(11,11,11,0.04);
-  --l0: #0b0b0b; --l1: #2a78d6; --l2: #eb6834; --l3: #1baf7a; --l4: #d1a21c; --l5: #d6527e; --tool: #8a4fd8;
-  --good: #0ca30c; --warning: #fab219; --serious: #ec835a; --critical: #d03b3b; --dream: #6a5cf0;
-  --shadow: 0 6px 24px rgba(11,11,11,0.12);
+  --page: #F3F1E9; --surface: #FAF9F4; --raised: #FFFFFF; --plot: #FAF9F4; --well: #ECE9DF;
+  --hover: #ECE9DF; --pressed: #E2DFD3; --selected: #DCE5D8;
+  --ink: #20251F; --ink2: #53594F; --muted: #585E53;
+  --primary: #2F3A2C; --primary-hover: #465442; --on-primary: #FFFFFF; --btn2: #E6E3D8; --btn2-hover: #DCD8CC;
+  --focus: #4E6B4A; --grid: #E6E3D9; --axis: #C5C1B3;
+  --l0: #20251F; --l1: #2468B4; --l2: #B94B23; --l3: #087A5B; --l4: #8A5F00; --l5: #A43D68; --tool: #5B53A6;
+  --good: #087A5B; --warning: #8A5A00; --serious: #B94B23; --critical: #B32636; --dream: #7044A5;
+  --border: transparent; --wash: var(--hover); --overlay: rgb(32 37 31 / 0.36);
+  --shadow: 0 16px 40px rgb(47 58 44 / 0.12), 0 4px 12px rgb(47 58 44 / 0.06);
+  --r-btn: 12px; --r-input: 12px; --r-box: 14px; --r-card: 20px; --r-dialog: 22px; --r-menu: 14px; --r-pill: 999px;
+  --ring: 0 0 0 2px var(--focus);
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-code: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
-    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --wash: rgba(255,255,255,0.05);
-    --l0: #f0efec; --l1: #3987e5; --l2: #d95926; --l3: #199e70; --l4: #e0b83a; --l5: #e86a92; --tool: #a57cf0; --dream: #8f86ff;
-    --shadow: 0 6px 24px rgba(0,0,0,0.5);
+    --page: #20251F; --surface: #2A3029; --raised: #343B33; --plot: #2A3029; --well: #1C211B;
+    --hover: #363E35; --pressed: #414A40; --selected: #3C4A3A;
+    --ink: #F1F0E8; --ink2: #C4C8BC; --muted: #BAC0B3;
+    --primary: #A9BBA3; --primary-hover: #BACAB4; --on-primary: #1B2019; --btn2: #394137; --btn2-hover: #444D42;
+    --focus: #A9BBA3; --grid: #343B33; --axis: #4D564A;
+    --l0: #F1F0E8; --l1: #79B7FF; --l2: #FF9A70; --l3: #56D6A9; --l4: #F1C65B; --l5: #F28AB3; --tool: #ABA4F5;
+    --good: #56D6A9; --warning: #F1C65B; --serious: #FF9A70; --critical: #FF7D83; --dream: #C6A0F6;
+    --overlay: rgb(0 0 0 / 0.55); --shadow: 0 16px 40px rgb(0 0 0 / 0.36), 0 4px 12px rgb(0 0 0 / 0.2);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
-  --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --wash: rgba(255,255,255,0.05);
-  --l0: #f0efec; --l1: #3987e5; --l2: #d95926; --l3: #199e70; --l4: #e0b83a; --l5: #e86a92; --tool: #a57cf0; --dream: #8f86ff;
-  --shadow: 0 6px 24px rgba(0,0,0,0.5);
+  --page: #20251F; --surface: #2A3029; --raised: #343B33; --plot: #2A3029; --well: #1C211B;
+  --hover: #363E35; --pressed: #414A40; --selected: #3C4A3A;
+  --ink: #F1F0E8; --ink2: #C4C8BC; --muted: #BAC0B3;
+  --primary: #A9BBA3; --primary-hover: #BACAB4; --on-primary: #1B2019; --btn2: #394137; --btn2-hover: #444D42;
+  --focus: #A9BBA3; --grid: #343B33; --axis: #4D564A;
+  --l0: #F1F0E8; --l1: #79B7FF; --l2: #FF9A70; --l3: #56D6A9; --l4: #F1C65B; --l5: #F28AB3; --tool: #ABA4F5;
+  --good: #56D6A9; --warning: #F1C65B; --serious: #FF9A70; --critical: #FF7D83; --dream: #C6A0F6;
+  --overlay: rgb(0 0 0 / 0.55); --shadow: 0 16px 40px rgb(0 0 0 / 0.36), 0 4px 12px rgb(0 0 0 / 0.2);
 }
+/* cortex tokens: end */
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+body { background: var(--page); color: var(--ink); font: 14px/1.5 var(--font-ui); }
 .wrap { max-width: 1440px; margin: 0 auto; padding: 16px; }
 header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 h1 { font-size: 20px; font-weight: 650; margin: 0; }
@@ -164,9 +187,9 @@ label.toggle { font-size: 12px; color: var(--ink2); display: inline-flex; gap: 6
 .embed .wrap { max-width: none; padding: 0; }
 .embed header, .embed .tiles, .embed #detail, .embed .grid2, .embed .wrap > section.card, .embed footer { display: none; }
 .embed .main { display: block; margin: 0; }
-.embed .orbit-card { border: 0; border-radius: 0; height: 100vh; }
+.embed .orbit-card { border-radius: 0; height: 100vh; }
 .embed .orbit-tools { padding: 6px 6px 0; }
-.embed .orbit-tools > :not(.seg:first-child):not(#t-sig) { display: none; }
+.embed .orbit-tools > :not(.grp), .embed .grp > :not(.seg), .embed .side, .embed .drawer, .embed #tiles-more, .embed .playback { display: none; }
 .embed #orbit, .embed #sphere { height: 0; flex: 1 1 0; min-height: 0; }
 .qlabel { fill: var(--ink); font-size: 13px; text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 4px;
   stroke-linejoin: round; transition: opacity .6s; pointer-events: none; }
@@ -226,12 +249,12 @@ svg.chart { width: 100%; height: auto; display: block; }
 .tool-row { margin-bottom: 8px; } .tool-row .bar-row { margin-bottom: 2px; } .tool-row .m { font-size: 11px; color: var(--muted); padding-left: 2px; }
 .num { font-variant-numeric: tabular-nums; text-align: right; color: var(--ink2); }
 .status { display: inline-flex; width: 18px; height: 18px; border-radius: 50%; align-items: center; justify-content: center;
-  font-size: 11px; font-weight: 700; color: #fff; flex: none; }
-.status.good { background: var(--good); } .status.warning { background: var(--warning); color: #0b0b0b; }
+  font-size: 11px; font-weight: 700; color: var(--plot); flex: none; }
+.status.good { background: var(--good); } .status.warning { background: var(--warning); }
 .status.serious { background: var(--serious); } .status.critical { background: var(--critical); }
 .health-row { display: flex; gap: 8px; align-items: center; padding: 3px 0; font-size: 13px; }
 .health-row .num { margin-left: auto; }
-.mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 12px; color: var(--ink2); }
+.mono { font-family: var(--font-code); font-size: 12px; color: var(--ink2); }
 .cold-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .cold-grid div { text-align: center; } .cold-grid b { display: block; font-size: 20px; }
 details > summary { cursor: pointer; font-weight: 650; font-size: 13px; }
@@ -245,6 +268,119 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 8px 
 footer .credit { margin-top: 4px; }
 footer .credit b { color: var(--ink2); font-weight: 650; letter-spacing: .02em; }
 footer .credit a { color: inherit; }
+/* ---------- surfaces (decision 19): tone, not lines; one primary action; the orbit first ---------- */
+body { background: var(--page); color: var(--ink); }
+h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+button, .chip { border: 0; background: var(--btn2); color: var(--ink); border-radius: var(--r-pill); padding: 5px 12px; min-height: 30px;
+  display: inline-flex; align-items: center; line-height: 1.2; }
+button:hover, .chip:hover { background: var(--btn2-hover); }
+.chip[aria-pressed="false"] { background: transparent; color: var(--muted); }
+.chip[aria-pressed="false"]:hover { background: var(--hover); }
+.chip[aria-pressed="true"] { background: var(--selected); color: var(--ink); }
+:is(button, .chip, a, summary, input, select):focus-visible { outline: none; box-shadow: var(--ring); }
+input[type=search] { border: 0; background: var(--well); border-radius: var(--r-input); padding: 8px 12px; min-height: 36px; }
+input[type=search]:focus { background: var(--raised); box-shadow: var(--ring); outline: none; }
+.tile, .card { border: 0; border-radius: var(--r-card); background: var(--surface); }
+.card { padding: 16px 18px; }
+.card h2 { font-size: 13px; font-weight: 650; color: var(--ink2); }
+.seg { background: var(--well); border-radius: var(--r-pill); padding: 2px; gap: 2px; margin-right: 6px; }
+.seg .chip, .seg .chip:first-child, .seg .chip:last-child { border-radius: var(--r-pill); margin-left: 0; }
+.seg .chip[aria-pressed="false"] { background: transparent; }
+.seg .chip[aria-pressed="true"] { background: var(--raised); }
+/* the stat strip: compact figures above the orbit */
+.tiles { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.tile { padding: 8px 12px; border-radius: var(--r-box); }
+.tile .k { font-size: 11px; color: var(--muted); }
+.tile .v { font-size: 18px; font-weight: 700; }
+.tile .d { font-size: 11px; }
+#tiles-more { display: none; }
+/* the orbit card: the plot ground, its toolbar in three groups, a small playback control */
+.main { grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; }
+.orbit-card { background: var(--plot); }
+.orbit-tools { padding: 12px 12px 0; align-items: center; gap: 6px; z-index: 3; }
+.tb-pop .rf > .chip[aria-pressed="false"] { background: var(--btn2); color: var(--ink); }
+.orbit-tools .grp { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.tb-more { display: contents; }
+.menu { position: relative; display: inline-block; }
+.menu-btn::after { content: "\25BE"; margin-left: 6px; color: var(--muted); font-size: 10px; }
+.tb-pop, .rf-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 4; min-width: 240px; background: var(--raised); border: 0;
+  border-radius: var(--r-menu); box-shadow: var(--shadow); padding: 10px; }
+.tb-pop { display: none; }
+.tb-pop.open { display: grid; gap: 8px; justify-items: start; }
+.tb-pop .tb-h { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.tb-pop .row { display: flex; flex-wrap: wrap; gap: 4px; }
+.tb-pop .rf { display: block; }
+.tb-pop .rf-pop { position: static; box-shadow: none; background: var(--surface); margin-top: 6px; }
+.rf-row { border-radius: 8px; padding: 4px 6px; }
+.rf-row:hover { background: var(--hover); }
+.rf-row .only { background: none; min-height: 0; }
+.active-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.active-chips button { background: var(--selected); font-size: 11px; padding: 3px 10px; min-height: 24px; }
+.active-chips button::after { content: "\00d7"; margin-left: 6px; color: var(--muted); }
+.playback { position: absolute; right: 12px; bottom: 12px; z-index: 2; width: 34px; height: 34px; min-height: 0; padding: 0;
+  justify-content: center; font-size: 12px; }
+.ticker { border: 0; background: var(--raised); border-radius: var(--r-box); padding: 6px 10px; }
+.phone-only { display: none !important; }
+/* the side column: a short legend; the long reading guide folds away */
+.side { display: flex; flex-direction: column; gap: 10px; align-self: start; }
+.side h2 { margin: 0; }
+.side .legend { font-size: 12px; gap: 4px; }
+.howto summary { font-size: 12px; color: var(--ink2); font-weight: 600; }
+.howto .legend { margin-top: 8px; font-size: 12px; }
+.howto p { font-size: 12px; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sheet-head button { background: transparent; }
+.sheet-head button:hover { background: var(--hover); }
+/* node detail: a drawer that opens on selection */
+.drawer { position: fixed; z-index: 8; top: 16px; right: 16px; bottom: 16px; width: min(380px, calc(100vw - 32px)); overflow: auto;
+  background: var(--raised); border-radius: var(--r-dialog); box-shadow: var(--shadow); padding: 14px 18px 18px; }
+.drawer[hidden] { display: none; }
+.pill { border: 0; background: var(--well); color: var(--ink2); padding: 2px 10px; }
+.meter { background: var(--well); }
+ul.plain li { border-top: 0; padding: 4px 0; }
+.btn-primary { background: var(--primary); color: var(--on-primary); border-radius: var(--r-btn) !important; }
+.btn-primary:hover { background: var(--primary-hover); }
+#tip { border: 0; background: var(--raised); border-radius: var(--r-box); }
+details > summary { font-size: 13px; color: var(--ink2); }
+th, td { border-top: 0; }
+th { background: var(--well); color: var(--ink2); }
+th:first-child { border-radius: var(--r-input) 0 0 var(--r-input); }
+th:last-child { border-radius: 0 var(--r-input) var(--r-input) 0; }
+tbody tr:nth-child(even) { background: color-mix(in srgb, var(--well) 45%, transparent); }
+tbody tr:hover { background: var(--hover); }
+footer .credit a { color: var(--ink2); }
+@media (max-width: 960px) {
+  .main { grid-template-columns: 1fr; }
+  .phone-only { display: inline-flex !important; }
+  .side { display: none; }
+  .side.open { display: flex; position: fixed; z-index: 8; left: 0; right: 0; bottom: 0; max-height: 72vh; overflow: auto;
+    border-radius: var(--r-dialog) var(--r-dialog) 0 0; background: var(--raised); box-shadow: var(--shadow); padding: 16px 18px 24px; }
+}
+@media (max-width: 640px) {
+  header { gap: 8px; margin-bottom: 10px; }
+  .controls { width: 100%; }
+  input[type=search] { flex: 1 1 100%; width: 100%; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 6px; }
+  .tile.minor { display: none; }
+  .tiles.open .tile.minor { display: block; }
+  #tiles-more { display: inline-flex; margin: 0 0 8px; background: transparent; color: var(--ink2); padding: 4px 8px; }
+  .orbit-tools { padding: 10px 10px 0; gap: 4px; }
+  .orbit-tools .grp { display: contents; }
+  .orbit-tools .seg { order: 0; }
+  #more-btn { order: 1; }
+  #legend-btn { order: 2; }
+  .orbit-tools .chip[data-layer] { order: 3; padding: 4px 10px; }
+  .seg .long { display: none; }
+  .tb-more { display: none; }
+  .tb-more.open { display: grid; gap: 14px; position: fixed; z-index: 8; left: 0; right: 0; bottom: 0; max-height: 72vh; overflow: auto;
+    background: var(--raised); border-radius: var(--r-dialog) var(--r-dialog) 0 0; box-shadow: var(--shadow); padding: 16px 18px 24px; }
+  .tb-more.open .menu { display: block; }
+  .tb-more.open .menu-btn { display: none; }
+  .tb-more.open .tb-pop { display: grid; position: static; box-shadow: none; padding: 0; min-width: 0; background: transparent; }
+  .active-chips { display: none; }
+  #orbit, #sphere { height: min(62vh, calc(100vw - 32px)); min-height: 300px; }
+  .drawer { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 72vh; border-radius: var(--r-dialog) var(--r-dialog) 0 0; }
+}
 @media (max-width: 520px) { .wrap { padding: 12px 16px; } input[type=search] { width: 100%; } .cold-grid { grid-template-columns: repeat(2, 1fr); } }
 </style>
 </head>
@@ -264,32 +400,55 @@ footer .credit a { color: inherit; }
   </header>
 
   <section class="tiles" id="tiles" aria-label="Key figures"></section>
+  <button type="button" id="tiles-more" aria-expanded="false" aria-controls="tiles">All figures</button>
 
   <section class="main">
     <div class="card orbit-card">
       <div class="orbit-tools" role="toolbar" aria-label="View controls">
-        <span class="seg" role="group" aria-label="View"><button type="button" class="chip" id="v-orbit" aria-pressed="true">2D orbit</button><button type="button" class="chip" id="v-sphere" aria-pressed="false">3D sphere</button></span>
-        <span id="layer-chips"></span>
-        <button type="button" class="chip" id="t-syn" aria-pressed="true"><span class="key line"></span>Synapses</button>
-        <button type="button" class="chip" id="t-spoke" aria-pressed="true"><span class="key spoke"></span>Hierarchy</button>
-        <button type="button" class="chip" id="t-sig" aria-pressed="true">Signals</button>
-        <span class="rf"><button type="button" class="chip" id="rf-btn" aria-haspopup="true" aria-expanded="false" title="Show or hide regions, alone or combined">Regions: all</button><div class="rf-pop" id="rf-pop" hidden role="group" aria-label="Region filter"></div></span>
-        <span class="rf"><button type="button" class="chip rf-drop" id="rfo-btn" aria-haspopup="true" aria-expanded="false" title="Light up one region or several in their colours, like Tools; the rest dims">Focus: none</button><div class="rf-pop" id="rfo-pop" hidden role="group" aria-label="Region focus"></div></span>
-        <span class="seg" role="group" aria-label="Colour by"><button type="button" class="chip" id="c-region" aria-pressed="true">Region colours</button><button type="button" class="chip" id="c-layer" aria-pressed="false">Layer colours</button></span>
-        <button type="button" class="chip" id="t-tools" aria-pressed="false" hidden title="Focus the Tools region: the agent's limbs"><span class="key tool"></span>Tools</button>
-        <button type="button" class="chip only3d" id="t-shell" aria-pressed="true" hidden>Spheres</button>
-        <button type="button" class="chip only3d" id="t-region" aria-pressed="true" hidden>Regions</button>
-        <button type="button" id="play" aria-label="Pause or resume the orbit">Pause orbit</button>
-        <button type="button" id="zin" aria-label="Zoom in">+</button>
-        <button type="button" id="zout" aria-label="Zoom out">−</button>
-        <button type="button" id="reset">Reset</button>
+        <span class="grp" role="group" aria-label="View">
+          <span class="seg" role="group" aria-label="2D or 3D"><button type="button" class="chip" id="v-orbit" aria-pressed="true">2D<span class="long">&nbsp;orbit</span></button><button type="button" class="chip" id="v-sphere" aria-pressed="false">3D<span class="long">&nbsp;sphere</span></button></span>
+          <span id="layer-chips"></span>
+        </span>
+        <button type="button" class="chip phone-only" id="more-btn" aria-expanded="false" aria-controls="tb-more">More</button>
+        <button type="button" class="chip phone-only" id="legend-btn" aria-expanded="false" aria-controls="side">Legend</button>
+        <div class="tb-more" id="tb-more">
+          <span class="menu"><button type="button" class="chip menu-btn" id="m-display" aria-haspopup="true" aria-expanded="false" aria-controls="p-display">Display</button>
+            <div class="tb-pop" id="p-display" role="group" aria-label="Display">
+              <div class="tb-h">Display</div>
+              <div class="row">
+                <button type="button" class="chip" id="t-syn" aria-pressed="true"><span class="key line"></span>Synapses</button>
+                <button type="button" class="chip" id="t-spoke" aria-pressed="true"><span class="key spoke"></span>Hierarchy</button>
+                <button type="button" class="chip" id="t-sig" aria-pressed="true">Signals</button>
+              </div>
+              <span class="seg" role="group" aria-label="Colour by"><button type="button" class="chip" id="c-region" aria-pressed="true">Region colours</button><button type="button" class="chip" id="c-layer" aria-pressed="false">Layer colours</button></span>
+              <div class="row">
+                <button type="button" class="chip only3d" id="t-shell" aria-pressed="true" hidden>Spheres</button>
+                <button type="button" class="chip only3d" id="t-region" aria-pressed="true" hidden>Regions</button>
+              </div>
+            </div></span>
+          <span class="menu"><button type="button" class="chip menu-btn" id="m-explore" aria-haspopup="true" aria-expanded="false" aria-controls="p-explore">Explore</button>
+            <div class="tb-pop" id="p-explore" role="group" aria-label="Explore">
+              <div class="tb-h">Explore</div>
+              <span class="rf"><button type="button" class="chip" id="rf-btn" aria-haspopup="true" aria-expanded="false" title="Show or hide regions, alone or combined">Regions: all</button><div class="rf-pop" id="rf-pop" hidden role="group" aria-label="Region filter"></div></span>
+              <span class="rf"><button type="button" class="chip rf-drop" id="rfo-btn" aria-haspopup="true" aria-expanded="false" title="Light up one region or several in their colours, like Tools; the rest dims">Focus: none</button><div class="rf-pop" id="rfo-pop" hidden role="group" aria-label="Region focus"></div></span>
+              <button type="button" class="chip" id="t-tools" aria-pressed="false" hidden title="Focus the Tools region: the agent's limbs"><span class="key tool"></span>Tools</button>
+              <div class="row"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="reset">Reset view</button></div>
+            </div></span>
+        </div>
+        <span class="active-chips" id="active-chips" aria-label="Changed view settings"></span>
       </div>
       <canvas id="sphere" hidden role="img" aria-label="Three-dimensional view of the vault: L1 domains on the inner sphere, L2 concepts on the middle one, L3 details on the outer one, each domain a region of the spheres"></canvas>
       <svg id="orbit" viewBox="0 0 1000 1000" role="img" aria-label="Orbital map of the vault: MAP at the center, then rings for L1 domains, L2 concepts, L3 details and the cold ring"></svg>
       <div class="ticker" id="ticker" aria-live="polite" hidden></div>
+      <button type="button" class="playback" id="play" aria-label="Pause the orbit" title="Pause the orbit">❚❚</button>
     </div>
-    <aside class="card" id="detail" aria-live="polite"></aside>
+    <aside class="card side" id="side" aria-label="Legend">
+      <div class="sheet-head"><h2>Legend</h2><button type="button" class="phone-only" id="legend-close" aria-label="Close the legend">✕</button></div>
+      <div class="legend" id="legend"></div>
+      <details class="howto"><summary>How to read the orbit</summary><div id="howto"></div></details>
+    </aside>
   </section>
+  <aside class="drawer" id="detail" aria-live="polite" aria-label="Node detail" hidden></aside>
 
   <section class="grid2">
     <div class="card"><h2>Agent queries</h2><div id="queries"></div></div>
@@ -812,39 +971,55 @@ footer .credit a { color: inherit; }
     svgEl('line', { x1: 1, y1: 5, x2: 21, y2: 5, stroke: color, 'stroke-width': 2, 'stroke-dasharray': dash || '' }, s);
     return s;
   }
+  let legendDone = false;
+  let closeMenus = () => {};   // set once the toolbar's menus exist; a selection closes them
+  function renderLegend() {   // the short key beside the orbit; the whole guide folds into "How to read the orbit"
+    if (legendDone) return;
+    legendDone = true;
+    const key = $('#legend'), box = $('#howto');
+    const keyRow = (svgNode, text) => { const d = el('div', {}, null, key); d.appendChild(svgNode); d.append(text); };
+    LAYERS.forEach(d => keyRow(dotSvg('l' + d.n), d.name));
+    keyRow(dotSvg('l' + CONCEPT, true), 'Hollow: seed or provisional');
+    keyRow(dotSvg('obsolete'), 'Gray: obsolete');
+    keyRow(lineSvg('var(--muted)'), 'Synapse');
+    keyRow(lineSvg('var(--critical)', '6 4'), 'Contradicts: check before trusting');
+    keyRow(lineSvg('var(--axis)'), 'Hierarchy (up → parent)');
+    el('p', { class: 'muted', style: 'margin-top:0' }, 'MAP sits at the center; each ring is a layer, from general (inside) to specific (outside). Size is weight: recent use, validations and incoming synapses. Hover for the summary, click to focus a node and its neighbors.', box);
+    const lg = el('div', { class: 'legend' }, null, box);
+    const row = (svgNode, text) => { const d = el('div', {}, null, lg); d.appendChild(svgNode); d.append(text); };
+    LAYERS.forEach(d => row(dotSvg('l' + d.n), `${d.name} — ${d.about}`));
+    row(dotSvg('l' + CONCEPT, true), 'Hollow: seed, awaiting validation');
+    row(dotSvg('l' + LEAF, true), 'Hollow detail: provisional, learned by an agent, not yet confirmed by use');
+    row(dotSvg('obsolete'), 'Gray: obsolete');
+    el('p', { class: 'muted', style: 'margin:2px 0' }, 'Region colours (default): each region of the brain — a top domain — has its own colour, shown on its nodes, its sector and its key in the dropdowns; Layer colours switches back to the L1/L2/L3 colours below. Regions shows or hides whole regions; Focus lights up the regions chosen, like Tools, and dims the rest.', lg);
+    row(dotSvg('tool'), 'Tools region — the agent\'s limbs: one concept per tool, its lessons below it or linked to it; faded = cooling or not used yet');
+    row(lineSvg('var(--muted)'), 'Synapse (typed, with a reason)');
+    row(lineSvg('var(--critical)', '6 4'), 'Contradicts — check before trusting');
+    row(lineSvg('var(--axis)'), 'Hierarchy (up → parent)');
+    row(sigSvg('var(--l3)'), 'Feed signal — flows from what feeds to what is fed: detail → concept → domain → MAP, cause → effect, dependency → dependent');
+    row(sigSvg('var(--ink)'), 'Query lightning — a recall strikes from MAP down every branch it reaches at once (dim, the nodes it only considered fizzle out); the nodes it reads flash, a bright return stroke runs back up their paths and particles carry what was read to MAP');
+    row(sigSvg('var(--l2)'), 'Used — a credited node sends its knowledge back up to MAP (the agent)');
+    row(sigSvg('var(--ink)'), 'Planting signal — when an agent creates a node, MAP sends a signal out to each node it relates to; they converge where the new node is born');
+    row(plantSvg(), 'Planted — a node just created by an agent, in the signal\'s colour and pulsing until its status changes');
+    el('p', { class: 'muted', style: 'margin:2px 0' }, 'Life cycle — what changed since this browser last drew the vault plays once on load; the sleep phases play live:', lg);
+    row(sigSvg('var(--ink)'), 'Capture and atomize — a note drops onto the cold ring (the inbox); atomized, it splits into fragments that fly to the nodes born from it. Link — a new synapse is drawn behind a spark');
+    row(dotSvg('good'), 'Confirm and consolidate — a provisional\'s dashed ring closes; a seed you validate fills from its centre with a green ripple');
+    row(sigSvg('var(--dream)'), 'Dream (REM) — violet twinkles on the nodes whose questions were dreamed, and a slow violet wave from MAP');
+    row(sigSvg('var(--warning)'), 'Measure (night bench) — an amber sweep around MAP; MAP pulses red when recall fell');
+    row(sigSvg('var(--muted)'), 'Rest (nap) — the rings breathe once in gray. Supersede — the new node signals the old one, which dims. Prune — a synapse retracts. Archive — a node drifts out to the cold ring. Expire — its colour drains to gray');
+    row(lineSvg('var(--critical)', '6 4'), 'A new contradiction — a red pulse both ways and the contradicted node trembles');
+    el('p', { class: 'muted' }, '3D sphere: the same layers as nested spheres, L1 inside and L3 outside; each domain is a region of the spheres. Drag to rotate, double-click a node to bring it to the front.', box);
+    el('p', { class: 'muted' }, 'Drag to pan, scroll to zoom. The panel is rebuilt on every commit.', box);
+  }
+  renderLegend();
   function renderDetail() {
     const box = $('#detail'); box.replaceChildren();
     const n = selected;
-    if (!n) {
-      el('h2', {}, 'How to read the orbit', box);
-      el('p', { class: 'muted', style: 'margin-top:0' }, 'MAP sits at the center; each ring is a layer, from general (inside) to specific (outside). Size is weight: recent use, validations and incoming synapses. Hover for the summary, click to focus a node and its neighbors.', box);
-      const lg = el('div', { class: 'legend' }, null, box);
-      const row = (svgNode, text) => { const d = el('div', {}, null, lg); d.appendChild(svgNode); d.append(text); };
-      LAYERS.forEach(d => row(dotSvg('l' + d.n), `${d.name} — ${d.about}`));
-      row(dotSvg('l' + CONCEPT, true), 'Hollow: seed, awaiting validation');
-      row(dotSvg('l' + LEAF, true), 'Hollow detail: provisional, learned by an agent, not yet confirmed by use');
-      row(dotSvg('obsolete'), 'Gray: obsolete');
-      el('p', { class: 'muted', style: 'margin:2px 0' }, 'Region colours (default): each region of the brain — a top domain — has its own colour, shown on its nodes, its sector and its key in the dropdowns; Layer colours switches back to the L1/L2/L3 colours below. Regions shows or hides whole regions; Focus lights up the regions chosen, like Tools, and dims the rest.', lg);
-      row(dotSvg('tool'), 'Tools region — the agent\'s limbs: one concept per tool, its lessons below it or linked to it; faded = cooling or not used yet');
-      row(lineSvg('var(--muted)'), 'Synapse (typed, with a reason)');
-      row(lineSvg('var(--critical)', '6 4'), 'Contradicts — check before trusting');
-      row(lineSvg('var(--axis)'), 'Hierarchy (up → parent)');
-      row(sigSvg('var(--l3)'), 'Feed signal — flows from what feeds to what is fed: detail → concept → domain → MAP, cause → effect, dependency → dependent');
-      row(sigSvg('var(--ink)'), 'Query lightning — a recall strikes from MAP down every branch it reaches at once (dim, the nodes it only considered fizzle out); the nodes it reads flash, a bright return stroke runs back up their paths and particles carry what was read to MAP');
-      row(sigSvg('var(--l2)'), 'Used — a credited node sends its knowledge back up to MAP (the agent)');
-      row(sigSvg('var(--ink)'), 'Planting signal — when an agent creates a node, MAP sends a signal out to each node it relates to; they converge where the new node is born');
-      row(plantSvg(), 'Planted — a node just created by an agent, in the signal\'s colour and pulsing until its status changes');
-      el('p', { class: 'muted', style: 'margin:2px 0' }, 'Life cycle — what changed since this browser last drew the vault plays once on load; the sleep phases play live:', lg);
-      row(sigSvg('var(--ink)'), 'Capture and atomize — a note drops onto the cold ring (the inbox); atomized, it splits into fragments that fly to the nodes born from it. Link — a new synapse is drawn behind a spark');
-      row(dotSvg('good'), 'Confirm and consolidate — a provisional\'s dashed ring closes; a seed you validate fills from its centre with a green ripple');
-      row(sigSvg('var(--dream)'), 'Dream (REM) — violet twinkles on the nodes whose questions were dreamed, and a slow violet wave from MAP');
-      row(sigSvg('var(--warning)'), 'Measure (night bench) — an amber sweep around MAP; MAP pulses red when recall fell');
-      row(sigSvg('var(--muted)'), 'Rest (nap) — the rings breathe once in gray. Supersede — the new node signals the old one, which dims. Prune — a synapse retracts. Archive — a node drifts out to the cold ring. Expire — its colour drains to gray');
-      row(lineSvg('var(--critical)', '6 4'), 'A new contradiction — a red pulse both ways and the contradicted node trembles');
-      el('p', { class: 'muted' }, '3D sphere: the same layers as nested spheres, L1 inside and L3 outside; each domain is a region of the spheres. Drag to rotate, double-click a node to bring it to the front.', box);
-      el('p', { class: 'muted' }, 'Drag to pan, scroll to zoom. The panel is rebuilt on every commit.', box);
-      return;
-    }
+    box.hidden = !n;
+    if (!n) return;
+    const head = el('div', { class: 'sheet-head' }, null, box);
+    el('span', { class: 'muted', style: 'font-size:12px' }, 'Node', head);
+    el('button', { type: 'button', 'aria-label': 'Close the node detail' }, '✕', head).addEventListener('click', () => select(null));
     const crumbs = el('div', { class: 'crumbs' }, null, box);
     const chain = []; for (let p = n.parent; p && p !== ROOT; p = p.parent) chain.unshift(p);
     crumbs.append('MAP');
@@ -889,6 +1064,7 @@ footer .credit a { color: inherit; }
   }
   function select(n, bring) {
     selected = n; store.set('sel', n ? n.id : null);
+    if (n) closeMenus();
     applyFocus(); renderDetail();
     if (bring && n && view === 'sphere') sphere.focus(n);
   }
@@ -933,8 +1109,10 @@ footer .credit a { color: inherit; }
   let playing = store.get('play', !reduced && nodes.length <= 500);
   const playBtn = $('#play');
   const syncPlay = () => {
-    if (view === 'sphere') playBtn.textContent = sphere && sphere.spin ? 'Pause rotation' : 'Play rotation';
-    else playBtn.textContent = playing ? 'Pause orbit' : 'Play orbit';
+    const on = view === 'sphere' ? !!(sphere && sphere.spin) : playing;
+    playBtn.textContent = on ? '❚❚' : '▶';
+    playBtn.title = (on ? 'Pause the ' : 'Play the ') + (view === 'sphere' ? 'rotation' : 'orbit');
+    playBtn.setAttribute('aria-label', playBtn.title);
   };
   playBtn.addEventListener('click', () => {
     if (view === 'sphere') sphere.spin = !sphere.spin; else { playing = !playing; store.set('play', playing); }
@@ -1503,7 +1681,7 @@ footer .credit a { color: inherit; }
     let COL = {};
     const readColors = () => {
       const cs = getComputedStyle(document.documentElement);
-      for (const k of ['page', 'ink', 'ink2', 'muted', 'axis', ...LNUMS.map(L => 'l' + L), 'tool', 'critical', 'good', 'dream', 'warning']) COL[k] = cs.getPropertyValue('--' + k).trim();
+      for (const k of ['page', 'ink', 'ink2', 'muted', 'axis', ...LNUMS.map(L => 'l' + L), 'tool', 'critical', 'good', 'dream', 'warning']) COL[k] = cs.getPropertyValue('--' + (k === 'page' ? 'plot' : k)).trim();
       dirty = true;
     };
     new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -1957,8 +2135,8 @@ footer .credit a { color: inherit; }
 
   // ---------- tiles ----------
   const H = DATA.health || {};
-  function tile(k, v, d, status) {
-    const t = el('div', { class: 'tile' }, null, $('#tiles'));
+  function tile(k, v, d, status, minor) {
+    const t = el('div', { class: minor ? 'tile minor' : 'tile' }, null, $('#tiles'));
     el('div', { class: 'k' }, k, t);
     const vv = el('div', { class: 'v' }, null, t);
     if (status) { el('span', { class: `status ${status[0]}`, style: 'margin-right:6px;vertical-align:middle', 'aria-hidden': 'true' }, status[1], vv); }
@@ -1968,14 +2146,61 @@ footer .credit a { color: inherit; }
   const seeds = nodes.filter(n => n.status === 'seed').length;
   const contra = syns.filter(s => s.type === 'contradicts').length;
   const errs = H.errors || 0, warns = H.warnings || 0;
-  tile('Nodes', nodes.length, LNUMS.map(L => `L${L} ${counts[L]}`).join(' · '));
-  tile('Synapses', syns.length, contra ? `${contra} contradicts` : 'no contradictions');
-  tile('Seeds to validate', seeds, 'awaiting the supervisor');
   tile('Health', errs ? `${errs} errors` : warns ? `${warns} warnings` : 'Clean', `lint: ${errs} errors · ${warns} warnings`,
     errs ? ['critical', '✕'] : warns ? ['warning', '!'] : ['good', '✓']);
+  tile('Seeds to validate', seeds, 'awaiting the supervisor');
+  tile('Nodes', nodes.length, LNUMS.map(L => `L${L} ${counts[L]}`).join(' · '), null, true);
+  tile('Synapses', syns.length, contra ? `${contra} contradicts` : 'no contradictions', null, true);
   const coldTotal = Object.values(cold).reduce((s, v) => s + v, 0);
-  tile('Cold ring', coldTotal, `${cold._inbox || 0} in the inbox`);
-  tile('Generated', (DATA.generated || '').slice(11, 16) || '—', (DATA.generated || '').slice(0, 10));
+  tile('Cold ring', coldTotal, `${cold._inbox || 0} in the inbox`, null, true);
+  tile('Generated', (DATA.generated || '').slice(11, 16) || '—', (DATA.generated || '').slice(0, 10), null, true);
+  {   // the toolbar's menus, the phone's sheets and the chips that show what differs from the default view
+    const tilesBox = $('#tiles'), moreTiles = $('#tiles-more');
+    moreTiles.addEventListener('click', () => {
+      const v = tilesBox.classList.toggle('open');
+      moreTiles.setAttribute('aria-expanded', String(v));
+      moreTiles.textContent = v ? 'Fewer figures' : 'All figures';
+    });
+    const menus = [['#m-display', '#p-display'], ['#m-explore', '#p-explore'], ['#more-btn', '#tb-more'], ['#legend-btn', '#side']]
+      .map(([b, p]) => [$(b), $(p)]);
+    const closeAll = except => {
+      for (const [b, p] of menus) if (p !== except && !p.contains(except)) { p.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); }
+    };
+    for (const [b, p] of menus) {
+      b.addEventListener('click', e => {
+        e.stopPropagation(); closeAll(p);
+        const v = p.classList.toggle('open');
+        b.setAttribute('aria-expanded', String(v));
+      });
+      p.addEventListener('click', e => e.stopPropagation());
+    }
+    closeMenus = () => closeAll(null);
+    $('#legend-close').addEventListener('click', () => closeAll(null));
+    document.addEventListener('click', () => closeAll(null));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAll(null); if (selected) select(null); } });
+    const chips = $('#active-chips');
+    const pressed = id => $(id).getAttribute('aria-pressed') === 'true';
+    const changed = [   // [the control, is it off its default, its chip's label, back to the default]
+      ['#t-syn', () => !pressed('#t-syn'), () => 'Synapses off', () => $('#t-syn').click()],
+      ['#t-spoke', () => !pressed('#t-spoke'), () => 'Hierarchy off', () => $('#t-spoke').click()],
+      ['#t-sig', () => !pressed('#t-sig'), () => 'Signals off', () => $('#t-sig').click()],
+      ['#c-layer', () => pressed('#c-layer'), () => 'Layer colours', () => $('#c-region').click()],
+      ['#rf-btn', () => pressed('#rf-btn'), () => $('#rf-btn').textContent, () => $('#rf-pop .rf-head .chip').click()],
+      ['#rfo-btn', () => pressed('#rfo-btn'), () => $('#rfo-btn').textContent, () => $('#rfo-pop .rf-head .chip').click()],
+      ['#t-tools', () => !$('#t-tools').hidden && pressed('#t-tools'), () => 'Tools', () => $('#t-tools').click()],
+    ];
+    const drawChips = () => {
+      chips.replaceChildren();
+      for (const [, on, label, undo] of changed) {
+        if (!on()) continue;
+        el('button', { type: 'button', title: 'Back to the default' }, label(), chips)
+          .addEventListener('click', undo);
+      }
+    };
+    const watch = new MutationObserver(drawChips);
+    for (const [id] of changed) watch.observe($(id), { attributes: true, attributeFilter: ['aria-pressed', 'hidden'], childList: true, characterData: true, subtree: true });
+    drawChips();
+  }
 
   $('#subtitle').textContent = `Vault ${DATA.vault} · engine v${DATA.version}` + ((DATA.siblings || []).length ? ` · sibling: ${DATA.siblings.join(', ')}` : '');
   $('#title').textContent = DATA.vault;
