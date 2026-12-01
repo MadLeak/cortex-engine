@@ -2369,7 +2369,7 @@ footer .credit a { color: var(--ink2); }
       ['Broken links', H.broken, 'serious'], ['Misplaced nodes', H.misplaced, 'serious'],
       ['Orphans', H.orphans, 'warning'], ['Oversized nodes', H.oversized, 'warning'],
       ['Not in English', H.not_english, 'warning'], ['Seeds older than 30 days', H.stale_seeds, 'warning'],
-      ['Nodes at the 7-synapse cap', H.full_synapses, 'warning'], ['Inbox pending', H.inbox, 'warning'],
+      ['Most synapses on one node', H.max_synapses || 0, 'good'], ['Inbox pending', H.inbox, 'warning'],
     ];
     for (const [label, v, bad] of rows) {
       const ok = !v;

@@ -21,4 +21,4 @@ On a clear day, 2026-07-14, Sam noted when direct sun left each bed: bed B at 14
 Sam's note to Fern on that date.
 
 ## Connections
-%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. Max 7. %%
+%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%

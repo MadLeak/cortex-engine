@@ -24,4 +24,4 @@ Two raised beds of 1.2 × 2.4 m. Bed A has full sun; bed B is shaded after 2 pm,
 - [[Surplus harvest goes to the kitchen]] — Gluts and end-of-season green tomatoes are handed to Basil, the kitchen agent.
 
 ## Connections
-%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. Max 7. %%
+%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%

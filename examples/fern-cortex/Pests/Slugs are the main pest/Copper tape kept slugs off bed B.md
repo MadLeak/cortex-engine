@@ -22,4 +22,4 @@ Sam fixed a 5 cm copper tape round the frame of bed B on 2026-05-10. No new slug
 Sam's photos and notes, May to June 2026.
 
 ## Connections
-%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. Max 7. %%
+%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%

@@ -22,4 +22,4 @@ Basil turns what the garden over-produces into food that keeps. Green tomatoes a
 - [[The household avoids cilantro]] — Sam dislikes cilantro: substitute flat-leaf parsley in every recipe.
 
 ## Connections
-%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. Max 7. %%
+%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%

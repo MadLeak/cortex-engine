@@ -25,7 +25,7 @@ import unicodedata
 # a recall needs none of them, and each import costs a call several milliseconds on Windows
 from pathlib import Path
 
-VERSION = "2.27.1"
+VERSION = "2.28.0"
 
 # --------------------------------------------------------------------------- rules
 SYSTEM_FOLDERS = {"_brain", "_inbox", "_sources", "_log", "_archive", "_templates", "_attachments"}
@@ -116,7 +116,6 @@ STATUS_FACTOR = {"provisional": 0.6, "seed": 0.8, "consolidated": 1.0, "obsolete
 TRUTH_FACTOR = {"current": 1.0, "historical": 1.0, "superseded": 0.4}
 CONFIRM_SESSIONS, CONFIRM_MIN_DAYS, MAX_PROVISIONAL = 3, 2, 50  # config: confirm_sessions, confirm_min_days, max_provisional
 SYNAPSES = {"depends_on": 1, "contradicts": 1, "supersedes": 1, "causes": 2, "example_of": 3, "related": 4}
-MAX_SYNAPSES = 7
 HEBB_THRESHOLD = 2.9  # ≈3 recent joint uses (decay takes off a few tenths)
 MAX_WORDS = {d["n"]: d["max_words"] for d in LAYERS}
 MAX_SUMMARY = 140
@@ -1379,8 +1378,6 @@ def audit(v: Vault, warnings: bool = True) -> list[tuple[str, str, str]]:
                     E(r, "cycle in the up chain")
         # synapses
         lateral = [x for x in n.synapses]
-        if len(lateral) > MAX_SYNAPSES:
-            E(r, f"{len(lateral)} synapses (max {MAX_SYNAPSES}): prune the weakest")
         seen = set()
         for x in lateral:
             if x.type not in SYNAPSES:
@@ -2384,7 +2381,7 @@ def cmd_learn(v: Vault, a) -> int:
     if a.system:
         fm["system"] = [x.strip().lower() for x in a.system]
     body = (f"\n## Content\n{content}\n\n## Evidence\n{evidence}\n\n## Connections\n"
-            "%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. Max 7. %%\n")
+            "%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n")
     if target:
         body += f"- contradicts:: [[{target.title}]] — learned by {by}: see Evidence\n"
     n = Node(rel, a.title, fm, body, [])
@@ -2469,11 +2466,6 @@ def cmd_link(v: Vault, a) -> int:
         raise BrainError("a node cannot be connected to itself")
     if any(norm(s.target) == m.k for s in n.synapses):
         raise BrainError(f'"{n.title}" already has a synapse to "{m.title}"')
-    if len(n.synapses) >= MAX_SYNAPSES:
-        co = Telemetry(v).coactivation()
-        weakest = min(n.synapses, key=lambda s: (co.get(pair(n.key, v.net[norm(s.target)].key), 0.0) if norm(s.target) in v.net else -1))
-        raise BrainError(f'"{n.title}" already has {MAX_SYNAPSES} synapses. The weakest is "{weakest.target}": '
-                         f"remove it with brain.py unlink if the new one matters more")
     n.body = add_to_section(n.body, "Connections", f"- {a.type}:: [[{m.title}]] — {a.reason.strip()}")
     with v.lock():
         save_node(v.root, n)
@@ -3523,7 +3515,7 @@ def render_panel(v: Vault, weights: dict, history: list[dict], findings: list, c
             f"- Orphans: {count('orphan')} · links without target: {count('link without target')} · misplaced: {count('expected location')}",
             f"- Oversized nodes: {count('words (max')} · not in English: {count('not_english')}",
             f"- Seeds > 30 days without review: {len(stale)}",
-            f"- Nodes at the cap of {MAX_SYNAPSES} synapses: {sum(len(n.synapses) >= MAX_SYNAPSES for n in net)}",
+            f"- Most synapses on one node: {max((len(n.synapses) for n in net), default=0)}",
             f"- Pending inbox: {cold['_inbox']}"]
     for level, path, msg in errors[:10]:
         out.append(f"    - ERROR `{path}`: {msg}")
@@ -3599,7 +3591,7 @@ def render_panel_html(v: Vault, weights: dict, history: list[dict], findings: li
                    "misplaced": count("expected location"), "oversized": count("words (max"),
                    "not_english": count("not_english"),
                    "stale_seeds": sum(n.status == "seed" and not n.fm.get("reviewed") and age_days(v, n) > 30 for n in net),
-                   "full_synapses": sum(len(n.synapses) >= MAX_SYNAPSES for n in net), "inbox": cold.get("_inbox", 0)},
+                   "max_synapses": max((len(n.synapses) for n in net), default=0), "inbox": cold.get("_inbox", 0)},
         "findings": [{"level": "error" if level == "ERROR" else "warning", "node": path, "message": msg}
                      for level, path, msg in findings[:40]],
         "coactivations": [{"a": keys[a].title, "b": keys[b].title, "score": round(val, 2)} for val, a, b in strongest],

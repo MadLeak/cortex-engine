@@ -21,4 +21,4 @@ reviewed:
 %% Where it comes from: file, query, session or role. No credentials or personal data. %%
 
 ## Connections
-%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. Max 7. %%
+%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%

@@ -24,5 +24,5 @@ Seedlings get a barrier at planting; no slug pellets (community-garden rule).
 - [[Copper tape kept slugs off bed B]] — A 5 cm copper tape round bed B in May 2026 stopped slug damage there for four weeks.
 
 ## Connections
-%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. Max 7. %%
+%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%
 - causes:: [[Water before 9 am]] — slugs feed on damp soil at night, which is why watering happens in the morning

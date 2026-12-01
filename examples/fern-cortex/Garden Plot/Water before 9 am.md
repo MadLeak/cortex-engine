@@ -25,4 +25,4 @@ Wet soil at night feeds slugs and mildew; Fern never suggests evening watering, 
 - [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.
 
 ## Connections
-%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. Max 7. %%
+%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%

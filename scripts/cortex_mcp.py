@@ -957,7 +957,7 @@ def curate(st, a: dict) -> tuple[bool, str]:
             argv = curate_argv(st.spec, "new", new, st.allow_consolidate)
             if not isinstance(links, list) or not all(isinstance(x, dict) for x in links):
                 raise BadCall("create's links is a list of {target, type, reason}")
-            link_argv = [curate_argv(st.spec, "link", dict(l, source=new.get("title")), False) for l in links[:7]]
+            link_argv = [curate_argv(st.spec, "link", dict(l, source=new.get("title")), False) for l in links]
             ok, why = approved(st, verb, args, a.get("approval"))
             if not ok:
                 return False, why
@@ -988,7 +988,7 @@ def curate_schema(spec: dict, approvals: bool = False) -> dict:
             "description": ("Cortex vault curator verbs: the engine's own commands that shape the graph. "
                             "verb names the command, args holds its fields by name (lists as arrays, flags as true). "
                             "verb=create runs new and then link for each of args.links ([{target, type, reason}], "
-                            "at most 7) in one call. Only the vault's owner marks a node consolidated. " + ask +
+                            "no limit on how many) in one call. Only the vault's owner marks a node consolidated. " + ask +
                             "isError means fix the arguments; the engine's own message says what was wrong.\n" + sigs),
             "inputSchema": {"type": "object", "required": ["verb"], "additionalProperties": False,
                             "properties": {"verb": {"type": "string", "enum": sorted(spec) + ["create"],

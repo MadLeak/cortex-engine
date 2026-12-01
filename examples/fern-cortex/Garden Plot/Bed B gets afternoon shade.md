@@ -27,4 +27,4 @@ Lettuce, spinach and coriander go in bed B from June to August; tomatoes and bea
 - [[Shade was measured on 2026-07-14]] — Episode: bed B lost direct sun at 14:05 and bed A at 19:30 on a clear July day.
 
 ## Connections
-%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. Max 7. %%
+%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%

@@ -205,13 +205,24 @@ class StructureTests(Base):
         path.write_text(original + "- related:: [[Orders]]\n", encoding="utf-8")
         self.assertEqual(self.code("lint"), 1, "a synapse without a reason must block")
         path.write_text(original, encoding="utf-8")
-        for i in range(8):
+        for i in range(60):
             write_node(self.v, f"Orders/Target {i}.md", 2, f"Target {i}", "Orders", f"Target number {i}.")
-        lines = "".join(f"- related:: [[Target {i}]] — cap test\n" for i in range(8))
+        lines = "".join(f"- related:: [[Target {i}]] — growth test\n" for i in range(60))
         path.write_text(original + lines, encoding="utf-8")
+        write_node(self.v, "Orders/Target 60.md", 2, "Target 60", "Orders", "Target number 60.")
         _, output, _ = run(self.v, "lint")
-        self.assertIn("8 synapses (max 7)", output)
-        self.assertEqual(self.code("link", "The shipping window limits the cutoff", "Orders", "--type", "causes", "--reason", "x"), 1)
+        self.assertNotIn("synapses (max", output, "no synapse cap: 60 synapses on one node are valid")
+        self.assertEqual(self.code("lint"), 0)
+        self.assertEqual(self.code("link", "The shipping window limits the cutoff", "Target 60", "--type", "causes", "--reason", "x"), 0,
+                         "a node past the old cap of 7 still accepts a new synapse")
+        self.assertEqual(self.code("lint"), 0)
+        self.assertEqual(self.code("link", "The shipping window limits the cutoff", "Target 60", "--type", "causes", "--reason", " "), 1,
+                         "the reason stays required")
+        with self.assertRaises(SystemExit, msg="the type stays validated"):
+            self.code("link", "The shipping window limits the cutoff", "Target 61", "--type", "bogus", "--reason", "x")
+        self.assertEqual(self.code("build", "--quiet"), 0, "build copes with a node holding many synapses")
+        self.assertEqual(self.code("consolidate"), 0, "consolidate copes with a node holding many synapses")
+        self.assertEqual(self.code("recall", "shipping window"), 0, "recall stays within its budget with many synapses")
 
     def test_tools_region(self):
         self.seed()

@@ -21,4 +21,4 @@ Slugs are the only pest that has cost whole sowings. Control relies on morning w
 - [[Slugs are the main pest]] — Slugs cause most losses, on lettuce and seedlings, on damp nights from April to June.
 
 ## Connections
-%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. Max 7. %%
+%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%

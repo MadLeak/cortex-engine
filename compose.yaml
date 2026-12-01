@@ -11,7 +11,7 @@ services:
   test:
     profiles: [tools]
     build: .
-    image: cortex-hub:2.27.1
+    image: cortex-hub:2.28.0
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -28,7 +28,7 @@ services:
   bench:
     profiles: [tools]
     build: .
-    image: cortex-hub:2.27.1
+    image: cortex-hub:2.28.0
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -39,7 +39,7 @@ services:
   # and when CORTEX_VAULTS points somewhere new and empty, copies the vaults over from CORTEX_VAULTS_FROM
   vaults:
     build: .
-    image: cortex-hub:2.27.1
+    image: cortex-hub:2.28.0
     user: "0:0"   # root, with only the rights to copy and hand over files
     read_only: true
     cap_drop: [ALL]
@@ -58,7 +58,7 @@ services:
   cli:
     profiles: [tools]
     build: .
-    image: cortex-hub:2.27.1
+    image: cortex-hub:2.28.0
     depends_on:
       vaults: {condition: service_completed_successfully}
     user: "${CORTEX_UID:-1000}:${CORTEX_GID:-1000}"
@@ -87,7 +87,7 @@ services:
 
   hub:
     build: .
-    image: cortex-hub:2.27.1
+    image: cortex-hub:2.28.0
     depends_on:
       vaults: {condition: service_completed_successfully}
     restart: unless-stopped

@@ -25,4 +25,4 @@ No lime this year. Re-test every spring before sowing brassicas.
 - [[The 2025 soil test read pH 5.8]] — Superseded: before liming the beds read pH 5.8, too acid for brassicas.
 
 ## Connections
-%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. Max 7. %%
+%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%

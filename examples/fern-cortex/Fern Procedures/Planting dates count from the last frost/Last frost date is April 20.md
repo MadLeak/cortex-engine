@@ -20,4 +20,4 @@ The average last frost for the plot is April 20. Tender plants (tomatoes, beans,
 Regional frost table used by the community garden, 2026.
 
 ## Connections
-%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. Max 7. %%
+%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%

@@ -20,4 +20,4 @@ reviewed:
 %% One line per concept: link to the concept — when to go down here. %%
 
 ## Connections
-%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. Max 7. %%
+%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%
