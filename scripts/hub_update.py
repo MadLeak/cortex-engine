@@ -92,7 +92,18 @@ def upgrade_one(v: Path, want: str, why: str = "upgraded by the Cortex hub on st
     git(v, "add", "--", "_brain/scripts", ".githooks")
     c = git(v, "commit", "-q", "-m", f"engine: v{want}", "-m", why)
     return f"{name}: engine v{have} -> v{want}" + ("" if c.returncode == 0 else
-                                                  f" (the commit was refused: {(c.stderr or c.stdout).strip()[-200:]})")
+                                                  f" (the commit was refused: {(c.stderr or c.stdout).strip()[-200:]})") + rebuild(v)
+
+
+def rebuild(v: Path) -> str:
+    """The generated views (Panel.html, graph.json, MAP) on the new engine: the hub serves Panel.html as built, and a vault
+    nobody writes to would otherwise keep the old panel until a note changes. '' when it worked, else why it did not."""
+    try:
+        r = subprocess.run([sys.executable, str(v / "_brain/scripts/brain.py"), "--vault", str(v), "build", "--quiet"],
+                           capture_output=True, text=True, timeout=300, env={**os.environ, **HUB_IDENTITY})
+    except (OSError, subprocess.SubprocessError) as e:
+        return f" (the build did not run: {e})"
+    return "" if r.returncode == 0 else f" (the build failed: {(r.stderr or r.stdout).strip()[-200:]})"
 
 
 def migrate_one(v: Path) -> list[str]:
