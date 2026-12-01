@@ -258,6 +258,11 @@ print(json.dumps(out))
 READER = set(ACTIONS) | {"session"}     # the funnel's verbs live on the cortex tool, never on cortex_curate
 NOT_HERE = {"precommit", "migrate", "import-memory"}   # the hook's and the hub's verbs: not for a model
 GUARDED = {("status", "consolidated")}  # only the owner marks a node consolidated: needs --allow-consolidate
+# The verbs that write the graph's nodes or layers: on a server with an approval store (the Cortex hub) each one needs
+# the vault owner's approval first (hub_approvals). The value names the argument that makes the verb write, or None
+# when it always writes. Housekeeping (build, lint, activity, ideas, questions, externals) stays free.
+WRITES = {"new": None, "create": None, "move": None, "promote": None, "demote": None, "rename": None,
+          "status": None, "link": None, "unlink": None, "layers": "to", "consolidate": "apply"}
 
 
 def engine_spec(brain: Path) -> dict:
@@ -868,9 +873,79 @@ def run(st, a: dict, depth: int = 0) -> tuple[bool, str]:
         return False, f"error: {e}"
 
 
+def curates(st) -> bool:
+    """Whether this server offers cortex_curate: a curator does, and on the hub (an approval store) every agent does,
+    because there each write waits for its owner's approval."""
+    return bool(st.spec) and (st.role == "curator" or getattr(st, "approvals", None) is not None)
+
+
+def node_layer(vault: Path, title) -> str:
+    """The layer of the node with this exact title, as its front matter says (L1..L5), or '' when it is not found."""
+    if not isinstance(title, str) or not title.strip() or any(c in title for c in '/\\*?[]'):
+        return ""
+    for f in vault.rglob(f"{title}.md"):
+        if any(part.startswith(("_", ".")) for part in f.relative_to(vault).parts[:-1]):
+            continue
+        try:
+            m = re.search(r"^layer:\s*(\d)\s*$", f.read_text(encoding="utf-8")[:600], re.M)
+        except OSError:
+            continue
+        if m:
+            return f"L{m.group(1)}"
+    return ""
+
+
+def write_layer(st, verb: str, args: dict) -> str | None:
+    """What a curator call writes, said for the owner (such as 'L2' or 'L3 -> L2'), or None when it writes nothing."""
+    if verb not in WRITES or (WRITES[verb] and not args.get(WRITES[verb])):
+        return None
+    if verb in ("new", "create"):
+        return f"L{args.get('layer')}"
+    if verb == "layers":
+        return f"the layers, up to L{args.get('to')}"
+    if verb == "consolidate":
+        return "the consolidation's marked proposals"
+    title = args.get({"rename": "old", "link": "source", "unlink": "source"}.get(verb, "title"))
+    here = node_layer(st.vault, title)
+    if not here:
+        return "a node"
+    if verb == "promote":
+        return f"{here} -> L{int(here[1:]) - 1}"
+    if verb == "demote":
+        return f"{here} -> L{int(here[1:]) + 1}"
+    return here
+
+
+def approved(st, verb: str, args: dict, approval) -> tuple[bool, str]:
+    """The owner's approval of this write: (True, '') when it needs none, or was approved and is now spent; else
+    (False, what the agent must do), with the request queued for the hub's Review view."""
+    layer = write_layer(st, verb, args)
+    store = getattr(st, "approvals", None)
+    if layer is None or store is None:
+        return True, ""
+    vault = st.vault.name
+    if approval:
+        if not isinstance(approval, str):
+            raise BadCall("approval is the request id the refusal gave, as a string")
+        ok, why = store.use(approval, vault, verb, args)
+        return (True, "") if ok else (False, f"error: {why}. Nothing was written.")
+    try:
+        r = store.ask(vault, st.by, verb, args, layer)
+    except OverflowError as e:
+        return False, f"error: {e}. Nothing was written: wait for the owner to decide them."
+    if r["status"] == "approved":
+        return False, (f"error: the owner already approved this write as request {r['id']}: call again with the same "
+                       f'verb and args and approval="{r["id"]}". Nothing was written.')
+    return False, (f"error: writing {layer} of this cortex ({verb}) needs its owner's approval. Request {r['id']} is "
+                   "waiting in the Cortex hub's Review view. Tell the human what you want to write and why, and ask "
+                   f"them to approve request {r['id']} there; once they have, call cortex_curate again with exactly "
+                   f'the same verb and args plus approval="{r["id"]}". Nothing was written.')
+
+
 def curate(st, a: dict) -> tuple[bool, str]:
-    """The cortex_curate tool: one of the engine's other verbs, or create (new and its links), on this vault only."""
-    if st.role != "curator":
+    """The cortex_curate tool: one of the engine's other verbs, or create (new and its links), on this vault only.
+    On the hub a write to the graph first needs its owner's approval (see approved)."""
+    if not curates(st):
         return False, "error: this server was started with --role reader: it does not curate"
     try:
         verb, args = a.get("verb"), a.get("args") or {}
@@ -883,6 +958,9 @@ def curate(st, a: dict) -> tuple[bool, str]:
             if not isinstance(links, list) or not all(isinstance(x, dict) for x in links):
                 raise BadCall("create's links is a list of {target, type, reason}")
             link_argv = [curate_argv(st.spec, "link", dict(l, source=new.get("title")), False) for l in links[:7]]
+            ok, why = approved(st, verb, args, a.get("approval"))
+            if not ok:
+                return False, why
             ok, got = run_engine(st.brain, st.vault, argv, st.timeout)
             parts = [f"## new\n{got}"]
             for la in link_argv:
@@ -891,23 +969,33 @@ def curate(st, a: dict) -> tuple[bool, str]:
                 ok, got = run_engine(st.brain, st.vault, la, st.timeout)
                 parts.append(f"## link {la[2]}\n{got}")
             return ok, "\n\n".join(parts)
-        return run_engine(st.brain, st.vault, curate_argv(st.spec, verb, args, st.allow_consolidate), st.timeout)
+        argv = curate_argv(st.spec, verb, args, st.allow_consolidate)
+        ok, why = approved(st, verb, args, a.get("approval"))
+        if not ok:
+            return False, why
+        return run_engine(st.brain, st.vault, argv, st.timeout)
     except BadCall as e:
         return False, f"error: {e}"
 
 
-def curate_schema(spec: dict) -> dict:
+def curate_schema(spec: dict, approvals: bool = False) -> dict:
     sigs = "\n".join(signature(v, s) for v, s in sorted(spec.items()))
+    ask = ("On this hub a write to the graph (new, create, move, promote, demote, rename, status, link, unlink, "
+           "layers to, consolidate apply), at any layer, first needs the owner's approval: the first call is refused "
+           "with a request id, the human approves it in the hub's Review view, and the same call with approval=<id> "
+           "then runs once. " if approvals else "")
     return {"name": "cortex_curate",
             "description": ("Cortex vault curator verbs: the engine's own commands that shape the graph. "
                             "verb names the command, args holds its fields by name (lists as arrays, flags as true). "
                             "verb=create runs new and then link for each of args.links ([{target, type, reason}], "
-                            "at most 7) in one call. Only the vault's owner marks a node consolidated. "
+                            "at most 7) in one call. Only the vault's owner marks a node consolidated. " + ask +
                             "isError means fix the arguments; the engine's own message says what was wrong.\n" + sigs),
             "inputSchema": {"type": "object", "required": ["verb"], "additionalProperties": False,
                             "properties": {"verb": {"type": "string", "enum": sorted(spec) + ["create"],
                                                     "description": "the engine command"},
-                                           "args": {"type": "object", "description": "its fields by name"}}}}
+                                           "args": {"type": "object", "description": "its fields by name"},
+                                           "approval": {"type": "string", "description": "the request id the owner "
+                                                        "approved, to repeat a write that needed approval"}}}}
 
 def tool_schema() -> dict:
     """One tool with an action enum, so an agent carries one schema instead of five."""
@@ -1076,6 +1164,10 @@ def server_instructions(st) -> str:
              "new vault has none), create the L1 domain and the L2 concept first with cortex_curate verb=create; a "
              "learning whose concept does not exist is kept in _inbox for the curator. " if st.role == "curator" else
              "end every task with action=finish and used = the titles that helped. ")
+    if getattr(st, "approvals", None) is not None and st.spec:
+        learn += ("Any cortex_curate write to the graph, at any layer, first needs the human owner's approval: the "
+                  "first call is refused with a request id; tell the human what you want to write and why, and once "
+                  "they approve it in the hub's Review view, repeat the same call with approval=<id>. ")
     return (f'This server is your long-term memory: the Cortex vault "{st.name}".{who} Use it on every task, '
             "unprompted: start with the cortex tool's action=brief, passing the task's question as query, and when "
             "what it returns covers the question, answer from it and cite it as [[Title]]; before researching "
@@ -1104,8 +1196,8 @@ def answer(msg: dict, st, headers=None, legacy_only: bool = True) -> dict | None
                             "instructions": server_instructions(st)})
     if method == "tools/list":
         tools = [tool_schema()]
-        if st.role == "curator" and st.spec:
-            tools.append(curate_schema(st.spec))
+        if curates(st):
+            tools.append(curate_schema(st.spec, getattr(st, "approvals", None) is not None))
         return result(rid, {"tools": tools})
     if method == "ping":
         return result(rid, {})
@@ -1113,7 +1205,7 @@ def answer(msg: dict, st, headers=None, legacy_only: bool = True) -> dict | None
         name, args = p.get("name"), p.get("arguments") or {}
         if name == "cortex":
             ok, text = run(st, args)
-        elif name == "cortex_curate" and st.role == "curator" and st.spec:
+        elif name == "cortex_curate" and curates(st):
             if not st.gate.acquire(timeout=max(1.0, st.timeout)):
                 ok, text = False, "error: another call to this vault is still running: try again in a moment"
             else:
@@ -1122,7 +1214,7 @@ def answer(msg: dict, st, headers=None, legacy_only: bool = True) -> dict | None
                 finally:
                     st.gate.release()
         else:
-            offered = "cortex and cortex_curate" if st.role == "curator" and st.spec else "one tool, cortex"
+            offered = "cortex and cortex_curate" if curates(st) else "one tool, cortex"
             return failure(rid, -32602, f"this server has {offered} (not {name})")
         return result(rid, {"content": [{"type": "text", "text": cap(text)}], "isError": not ok})
     return failure(rid, -32601, f"this server answers initialize, tools/list, tools/call and ping (not {method})")
@@ -1132,11 +1224,12 @@ class Server:
     """One process per vault: where its engine is, what the vault is called, who authors its learnings."""
 
     def __init__(self, vault: Path, by: str | None, timeout: float, role: str = "curator",
-                 allow_consolidate: bool = False):
+                 allow_consolidate: bool = False, approvals=None):
         self.vault, self.brain, self.by, self.timeout = vault, vault / "_brain" / "scripts" / "brain.py", by, timeout
         self.role, self.allow_consolidate = role, allow_consolidate
         self.commit = False                            # finish commits what the task learned (the Cortex hub sets it)
-        self.spec = engine_spec(self.brain) if role == "curator" else {}
+        self.approvals = approvals                     # hub_approvals.Store: each graph write waits for the owner
+        self.spec = engine_spec(self.brain) if role == "curator" or approvals is not None else {}
         self.gate = threading.Semaphore(1)             # one engine call at a time in this process (see call)
         try:  # the name the vault calls itself, the way the installer reads it (wire_agent.py)
             self.name = json.loads((vault / "_brain" / "config.json").read_text(encoding="utf-8")).get("vault") \
@@ -1198,8 +1291,9 @@ class Hub:
     """Every vault under one folder, served by one process. The gate is per vault and shared by every agent, so two
     agents reading the same vault wait for each other instead of trampling its session and telemetry."""
 
-    def __init__(self, root: Path, timeout: float, commit: bool = False):
+    def __init__(self, root: Path, timeout: float, commit: bool = False, approvals=None):
         self.root, self.timeout, self.commit = root, timeout, commit
+        self.approvals = approvals   # hub_approvals.Store: every agent curates, each graph write after the owner's yes
         self.gates: dict[Path, threading.Semaphore] = {}
         self.servers: dict[tuple, Server] = {}
         self.lock = threading.Lock()
@@ -1220,7 +1314,7 @@ class Hub:
         key = (v, by, role)
         with self.lock:
             if key not in self.servers:
-                st = Server(v, by, self.timeout, role)
+                st = Server(v, by, self.timeout, role, approvals=self.approvals)
                 st.gate = self.gates.setdefault(v, threading.Semaphore(1))
                 st.commit = self.commit
                 self.servers[key] = st

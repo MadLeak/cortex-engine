@@ -16,7 +16,8 @@ Routes: the hub is a single-page app: /, /agents (one card per agent), /wall (ev
 /api/vaults the figures the page polls · /v/<vault>/Panel.html, /v/<vault>/state/activity.js, /v/<vault>/generated/orbit.svg ·
 POST /api/connect creates a vault (scripts/new_vault.py) or picks one, and returns the prompt that has the agent wire
 itself · /api/review the verdicts (scripts/review_prep.py), POST /api/review/apply the owner's decisions
-(scripts/review_apply.py), both on this machine only · /ca.crt the local CA to trust · /login in the LAN scope.
+(scripts/review_apply.py), both on this machine only · /api/approvals the agents' write requests and POST
+/api/approvals/decide the owner's yes or no (scripts/hub_approvals.py) · /ca.crt the local CA to trust · /login in the LAN scope.
 
 Scope, chosen by the address browsers reach it at (--address, default --host): a loopback address is the localhost
 scope; a private one is the LAN scope, which needs --data and signs browsers in with the access key in
@@ -64,6 +65,7 @@ import hub_update  # noqa: E402  (every cortex on the latest engine; a newer Cor
 import hub_oauth  # noqa: E402  (agent sessions over OAuth 2.1, abuse checks on static tokens)
 import hub_users  # noqa: E402  (people: accounts, roles on each cortex, invitations, browser sessions)
 import hub_webauthn  # noqa: E402  (passkeys: WebAuthn verification, standard library only)
+import hub_approvals  # noqa: E402  (an agent's write to any layer waits for the owner's approval)
 import hub_ui  # noqa: E402  (the design tokens every page inlines, read from the panel template)
 
 ACTIVITY_PREFIX = "window.BRAIN_ACTIVITY = "
@@ -314,6 +316,11 @@ def mcp_setup(name: str, folder: str, kind: str, role: str, by: str, base: str, 
 def review_dir(root: Path, data: Path | None) -> Path:
     """Where scripts/review_prep.py leaves Strata's verdicts, one <vault>.jsonl each, and progress.json."""
     return (data or root / ".cortex-hub") / "review"
+
+
+def approvals_path(root: Path, data: Path | None) -> Path:
+    """Where the agents' write requests wait for the owner (scripts/hub_approvals.py)."""
+    return (data or root / ".cortex-hub") / "approvals.json"
 
 
 def review_list(root: Path, data: Path | None, shown: dict[str, Path]) -> dict:
@@ -913,6 +920,10 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
             except (ValueError, subprocess.TimeoutExpired) as e:
                 return self.send(HTTPStatus.BAD_REQUEST, json.dumps({"error": str(e)}).encode(), "application/json")
             return self.send(HTTPStatus.INTERNAL_SERVER_ERROR if "error" in out else 200, json.dumps(out).encode(), "application/json")
+        if path == "/api/approvals/decide":   # the owner's yes or no to an agent's write: a browser, never an agent
+            if not hmac.compare_digest(self.headers.get("X-Cortex-Csrf") or "", self.csrf):
+                return self.send(HTTPStatus.FORBIDDEN, b"stale page: reload it", TEXT)
+            return self.approvals_decide(raw)
         if path.startswith("/api/cortex/"):   # one cortex's settings: its editors (a token or deleting: its admins)
             v, action = self.cortex_target(path)
             right = "manage" if action in ("rotate-token", "delete") else "settings"
@@ -940,6 +951,29 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
                 return self.send(HTTPStatus.INTERNAL_SERVER_ERROR, json.dumps({"error": str(e)}).encode(), "application/json")
             return self.send(200, json.dumps(out).encode(), "application/json")
         self.send(404, b"not found", TEXT)
+
+    def approvals(self) -> "hub_approvals.Store | None":
+        """The store the MCP service queues the agents' write requests in, or None when the hub serves no MCP."""
+        return getattr(self.mcp_hub, "approvals", None) if self.mcp_hub is not None else None
+
+    def approvals_decide(self, raw: bytes):
+        """POST /api/approvals/decide {id, decision: approve|deny}: only a hub admin or the cortex's admins (manage)."""
+        store = self.approvals()
+        try:
+            req = json.loads(raw or b"{}")
+            if not isinstance(req, dict) or not isinstance(req.get("id"), str):
+                raise ValueError("name a request and a decision")
+            item = store.get(req["id"]) if store is not None else None
+            if item is None:
+                return self.send(404, b"no such request", TEXT)
+            if not self.may("manage", item["vault"]):
+                return self.send(HTTPStatus.FORBIDDEN, b"only the cortex's owner approves its writes", TEXT)
+            signer = (self.who() or {}).get("name") or self.owner
+            out = store.decide(req["id"], str(req.get("decision") or ""), signer)
+        except ValueError as e:
+            return self.send(HTTPStatus.BAD_REQUEST, json.dumps({"error": str(e)}).encode(), "application/json")
+        return self.send(200, json.dumps({k: v for k, v in out.items() if k != "fp"}, ensure_ascii=False).encode(),
+                         "application/json")
 
     def cortex_target(self, path: str) -> tuple[Path | None, str]:
         parts = path.split("/")   # /api/cortex/<folder>/<action>
@@ -1062,6 +1096,13 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
         if path in VIEWS or path.startswith("/panel/"):   # one shell; the client picks the view
             return self.send(200, PAGE.replace("__CSRF__", self.csrf).replace("__CREDIT__", CREDIT).encode("utf-8"),
                              "text/html; charset=utf-8")
+        if path == "/api/approvals":
+            store = self.approvals()
+            mine = {n for n in vaults(self.root) if self.may("manage", n)}
+            if store is None or not mine:
+                return self.send(200, json.dumps({"items": []}).encode(), "application/json")
+            return self.send(200, json.dumps({"items": store.listing(mine)}, ensure_ascii=False).encode(),
+                             "application/json")
         if path == "/api/review":
             mine = {n: v for n, v in vaults(self.root).items() if self.may("review", n)}
             if not mine:
@@ -1290,6 +1331,8 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
 .item .t { font-weight: 600; }
 .item .meta { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .item .sum { color: var(--ink2); font-size: 12px; }
+#ask-list pre.sum { white-space: pre-wrap; max-height: 180px; overflow: auto; margin: 4px 0 0; font-family: var(--font-code); }
+#asks { margin-bottom: 18px; }
 .item .why { font-size: 12px; }
 .chip { display: inline-block; font-size: 11px; border-radius: 999px; padding: 1px 7px; border: 1px solid var(--border); margin-right: 4px; }
 .a-consolidate { color: var(--good); border-color: currentColor; }
@@ -1382,6 +1425,13 @@ dialog textarea, dialog pre, code, kbd { font-family: var(--font-code); }
     <section class="grid" id="grid" aria-label="One card per agent"></section>
     <section class="wall" id="wall" aria-label="Every agent's panel" hidden></section>
     <section id="review" aria-label="Review" hidden>
+      <div id="asks" hidden>
+        <h2>Agents asking to write</h2>
+        <p class="intro">An agent may shape its cortex at any layer, but only with your approval: nothing below is written
+        until you approve it, and then only once, by the agent repeating the same call within a day.</p>
+        <div id="ask-list"></div>
+        <p class="err" id="ask-msg" role="status"></p>
+      </div>
       <div class="prog" id="prog"></div>
       <p class="intro">Strata, the local model, judged each seed with its parent and siblings in view. Its verdict is only a
       suggestion: nothing in the cortex changes until you press <b>Apply</b>. Consolidated and obsolete change the node's
@@ -1733,7 +1783,8 @@ dialog textarea, dialog pre, code, kbd { font-family: var(--font-code); }
     if (!hubInfo.review) return;
     try {
       const r = await (await fetch('/api/review', { cache: 'no-store' })).json();
-      const n = r.vaults.reduce((s, v) => s + v.open, 0);
+      const a = await (await fetch('/api/approvals', { cache: 'no-store' })).json();
+      const n = (r.vaults || []).reduce((s, v) => s + v.open, 0) + (a.items || []).filter(i => i.status === 'pending').length;
       $('#nav-review-n').textContent = n ? String(n) : '';
     } catch (e) { /* the page itself reports a hub that does not answer */ }
   }
@@ -1987,7 +2038,33 @@ Model server: ${rem.model}` : '');
         for (const i of its) row(i, body);
       }
     }
+    async function asks() {
+      const j = await (await fetch('/api/approvals', { cache: 'no-store' })).json();
+      const pending = (j.items || []).filter(i => i.status === 'pending');
+      $('#asks').hidden = !pending.length;
+      const list = $('#ask-list'); list.replaceChildren();
+      for (const i of pending) {
+        const r = el('div', { class: 'item' }, null, list);
+        const info = el('div', {}, null, r);
+        el('div', { class: 't' }, `${i.by} → ${i.vault}: ${i.verb} (${i.layer})`, info);
+        el('div', { class: 'meta' }, `request ${i.id} · ${new Date(i.t * 1000).toLocaleString()}`, info);
+        el('pre', { class: 'sum' }, JSON.stringify(i.args, null, 1), info);
+        const pick = el('div', { class: 'pick' }, null, r);
+        for (const [k, label] of [['approve', 'Approve'], ['deny', 'Deny']]) {
+          el('button', { type: 'button', class: k === 'approve' ? 'primary' : '' }, label, pick).addEventListener('click', async () => {
+            try {
+              const x = await fetch('/api/approvals/decide', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Cortex-Csrf': csrf },
+                                                                body: JSON.stringify({ id: i.id, decision: k }) });
+              if (!x.ok) throw new Error((await x.text()) || x.status);
+              $('#ask-msg').textContent = `Request ${i.id} ${k === 'approve' ? 'approved: the agent can now repeat its call' : 'denied'}.`;
+            } catch (e) { $('#ask-msg').textContent = String(e.message || e); }
+            asks(); reviewCount();
+          });
+        }
+      }
+    }
     async function load() {
+      asks().catch(() => {});
       const j = await (await fetch('/api/review', { cache: 'no-store' })).json();
       const p = j.progress || {};
       const prog = $('#prog'); prog.replaceChildren();
@@ -2438,7 +2515,9 @@ def main() -> None:
     Hub.rem_scheduler().start()   # REM dreaming for the cortexes that turned it on (Settings)
     Hub.sync_scheduler().start()  # sync with the remote for the cortexes that turned it on, at start and every few minutes
     if a.mcp:
-        Hub.mcp_hub, Hub.mcp_require_token = cortex_mcp.Hub(Hub.root, 60.0, commit=True), True
+        Hub.mcp_hub, Hub.mcp_require_token = cortex_mcp.Hub(
+            Hub.root, 60.0, commit=True,
+            approvals=hub_approvals.Store(approvals_path(Hub.root, Hub.data))), True   # every write waits for the owner
         cortex_mcp.RESIDENT = cortex_mcp.Resident(ENGINE / "template-vault" / "_brain" / "scripts",
                                                   scan_seconds=float(env("CORTEX_SCAN_SECONDS") or 5))
         for line in upgrade_engines(Hub.root, cortex_mcp.RESIDENT.version) + migrate_vaults(Hub.root):

@@ -1,0 +1,275 @@
+"""The owner's approval of an agent's writes to any layer. Run: python3 -m unittest scripts/test_hub_approvals.py
+
+The engine is the stub of test_cortex_mcp (it echoes the argv it got), so 'argv new ...' in an answer means the
+engine ran the write and its absence means nothing reached the vault.
+"""
+import json
+import shutil
+import tempfile
+import threading
+import time
+import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+import test_cortex_mcp as t   # the stub engine and the fake vault (sets CORTEX_UPDATE_CHECK=0)
+import cortex_mcp
+import cortex_hub
+import hub_approvals
+
+SPEC = cortex_mcp.engine_spec(t.ENGINE.parent / "brain.py")   # the template engine's verbs and arguments
+
+
+def new_args(layer: int) -> dict:
+    return {"layer": layer, "title": f"Node at L{layer}", "summary": "s", **({"up": "Parent"} if layer > 1 else {})}
+
+
+class Base(unittest.TestCase):
+    role = "curator"
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="cortex-approvals-"))
+        self.v = t.fake_vault(self.tmp)
+        self.store = hub_approvals.Store(None)
+        self.st = cortex_mcp.Server(self.v, "hermes", 10.0, self.role, approvals=self.store)
+        self.st.spec = SPEC          # the stub vault has no parser of its own
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def curate(self, verb, args, approval=None):
+        a = {"verb": verb, "args": args, **({"approval": approval} if approval else {})}
+        msg = {"method": "tools/call", "id": 1, "params": {"name": "cortex_curate", "arguments": a}}
+        r = cortex_mcp.answer(msg, self.st)["result"]
+        return not r["isError"], r["content"][0]["text"]
+
+    def request_id(self, text):
+        return text.split('approval="')[1].split('"')[0]
+
+
+class EveryLayerTests(Base):
+    def test_a_write_to_each_layer_is_refused_without_approval_and_runs_with_it(self):
+        for layer in (1, 2, 3, 4, 5):
+            with self.subTest(layer=layer):
+                ok, got = self.curate("new", new_args(layer))
+                self.assertFalse(ok)
+                self.assertIn(f"writing L{layer}", got)
+                self.assertNotIn("argv", got)              # the engine was never asked
+                rid = self.request_id(got)
+                ok, got = self.curate("new", new_args(layer), rid)
+                self.assertFalse(ok)
+                self.assertIn("still waiting", got)        # asking is not approving
+                self.store.decide(rid, "approve", "owner")
+                ok, got = self.curate("new", new_args(layer), rid)
+                self.assertTrue(ok, got)
+                self.assertIn(f"argv new --layer {layer}", got)
+                self.assertIn(f"--title Node at L{layer}", got)
+                ok, got = self.curate("new", new_args(layer), rid)
+                self.assertFalse(ok)                       # an approval works once
+                self.assertIn("used", got)
+
+    def test_create_and_its_links_wait_for_the_approval_too(self):
+        args = dict(new_args(2), links=[{"target": "Other", "type": "related", "reason": "r"}])
+        ok, got = self.curate("create", args)
+        self.assertFalse(ok)
+        self.assertNotIn("argv", got)
+        rid = self.request_id(got)
+        self.store.decide(rid, "approve", "owner")
+        ok, got = self.curate("create", args, rid)
+        self.assertTrue(ok, got)
+        self.assertIn("argv new --layer 2", got)
+        self.assertIn("argv link Node at L2 Other", got)
+
+    def test_a_denied_request_never_runs(self):
+        ok, got = self.curate("new", new_args(1))
+        rid = self.request_id(got)
+        self.store.decide(rid, "deny", "owner")
+        ok, got = self.curate("new", new_args(1), rid)
+        self.assertFalse(ok)
+        self.assertIn("denied", got)
+        self.assertNotIn("argv", got)
+
+    def test_an_approval_is_bound_to_the_exact_write(self):
+        ok, got = self.curate("new", new_args(3))
+        rid = self.request_id(got)
+        self.store.decide(rid, "approve", "owner")
+        ok, got = self.curate("new", new_args(1), rid)    # another layer with the same id
+        self.assertFalse(ok)
+        self.assertIn("another write", got)
+        ok, got = self.curate("new", new_args(3), rid)
+        self.assertTrue(ok, got)
+
+    def test_moves_between_layers_say_which_layers(self):
+        d = self.v / "Domain"
+        d.mkdir()
+        (d / "Deep Node.md").write_text("---\nlayer: 4\nstatus: seed\n---\n# Deep Node\n", encoding="utf-8")
+        for verb, args, said in (("promote", {"title": "Deep Node"}, "L4 -> L3"),
+                                 ("demote", {"title": "Deep Node", "up": "X"}, "L4 -> L5"),
+                                 ("rename", {"old": "Deep Node", "new": "Other"}, "writing L4"),
+                                 ("status", {"title": "Deep Node", "status": "obsolete"}, "writing L4"),
+                                 ("link", {"source": "Deep Node", "target": "B", "type": "related", "reason": "r"},
+                                  "writing L4"),
+                                 ("move", {"title": "Ghost", "up": "X"}, "writing a node")):
+            with self.subTest(verb=verb):
+                ok, got = self.curate(verb, args)
+                self.assertFalse(ok)
+                self.assertIn(said, got)
+                rid = self.request_id(got)
+                self.store.decide(rid, "approve", "owner")
+                ok, got = self.curate(verb, args, rid)
+                self.assertTrue(ok, got)
+                self.assertIn(f"argv {verb}", got)
+
+    def test_consolidated_stays_the_owners_own_even_with_an_approval(self):
+        ok, got = self.curate("status", {"title": "T", "status": "consolidated"})
+        self.assertFalse(ok)
+        self.assertIn("only the vault's owner", got)
+        self.assertEqual(self.store.listing({self.v.name}), [])   # not even queued
+
+    def test_housekeeping_and_reads_need_no_approval(self):
+        ok, got = self.curate("lint", {"quiet": True})
+        self.assertTrue(ok, got)
+        ok, got = self.curate("layers", {})
+        self.assertTrue(ok, got)                               # shows the layers: writes nothing
+        ok, got = self.curate("layers", {"to": 5})
+        self.assertFalse(ok)                                   # adds layers: a write
+        msg = {"method": "tools/call", "id": 1, "params": {"name": "cortex", "arguments": {
+            "action": "learn", "up": "C", "title": "T", "summary": "s", "content": "c", "evidence": "e"}}}
+        self.assertIn("argv learn", cortex_mcp.answer(msg, self.st)["result"]["content"][0]["text"])
+
+    def test_asking_twice_queues_one_request(self):
+        _, a = self.curate("new", new_args(2))
+        _, b = self.curate("new", new_args(2))
+        self.assertEqual(self.request_id(a), self.request_id(b))
+        self.assertEqual(len(self.store.listing({self.v.name})), 1)
+
+    def test_the_tool_offers_approval_and_says_so(self):
+        tools = cortex_mcp.answer({"method": "tools/list", "id": 1}, self.st)["result"]["tools"]
+        cur = next(x for x in tools if x["name"] == "cortex_curate")
+        self.assertIn("approval", cur["inputSchema"]["properties"])
+        self.assertIn("owner's approval", cur["description"])
+
+
+class ReaderTests(EveryLayerTests):
+    """A reader agent (Agents Cortex, Hermes...) curates too on the hub, under the same approvals."""
+    role = "reader"
+
+    def test_a_reader_is_offered_the_curate_tool_on_the_hub(self):
+        tools = cortex_mcp.answer({"method": "tools/list", "id": 1}, self.st)["result"]["tools"]
+        self.assertEqual([x["name"] for x in tools], ["cortex", "cortex_curate"])
+
+
+class NoStoreTests(Base):
+    """A server with no approval store (an owner's own stdio server) keeps today's behaviour."""
+
+    def setUp(self):
+        super().setUp()
+        self.st.approvals = None
+
+    def test_a_curator_writes_at_once(self):
+        ok, got = self.curate("new", new_args(1))
+        self.assertTrue(ok, got)
+        self.assertIn("argv new --layer 1", got)
+
+    def test_a_reader_still_does_not_curate(self):
+        self.st.role = "reader"
+        msg = {"method": "tools/call", "id": 1, "params": {"name": "cortex_curate", "arguments": {
+            "verb": "new", "args": new_args(1)}}}
+        self.assertIn("error", cortex_mcp.answer(msg, self.st))   # not offered: no such tool here
+
+
+class StoreTests(unittest.TestCase):
+    def test_it_survives_a_restart_and_lapses(self):
+        tmp = Path(tempfile.mkdtemp(prefix="cortex-approvals-"))
+        try:
+            s = hub_approvals.Store(tmp / "approvals.json")
+            r = s.ask("V", "a", "new", {"layer": 1}, "L1")
+            s.decide(r["id"], "approve", "owner")
+            s2 = hub_approvals.Store(tmp / "approvals.json")
+            self.assertEqual(s2.get(r["id"])["status"], "approved")
+            s2.items[r["id"]]["decided_t"] = time.time() - hub_approvals.APPROVED_LIFE - 1
+            ok, why = s2.use(r["id"], "V", "new", {"layer": 1})
+            self.assertFalse(ok)
+            self.assertIn("lapsed", why)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_a_request_is_decided_once_and_for_its_own_cortex(self):
+        s = hub_approvals.Store(None)
+        r = s.ask("V", "a", "new", {"layer": 1}, "L1")
+        s.decide(r["id"], "deny", "owner")
+        with self.assertRaises(ValueError):
+            s.decide(r["id"], "approve", "owner")
+        r2 = s.ask("V", "a", "new", {"layer": 2}, "L2")
+        s.decide(r2["id"], "approve", "owner")
+        self.assertFalse(s.use(r2["id"], "Other", "new", {"layer": 2})[0])
+
+    def test_the_queue_has_a_ceiling(self):
+        s = hub_approvals.Store(None)
+        for i in range(hub_approvals.MAX_PENDING):
+            s.ask("V", "a", "new", {"layer": 3, "i": i}, "L3")
+        with self.assertRaises(OverflowError):
+            s.ask("V", "a", "new", {"layer": 3, "i": "one more"}, "L3")
+
+
+class HubRouteTests(unittest.TestCase):
+    """The owner decides in the hub page: GET /api/approvals and POST /api/approvals/decide (with the page's CSRF)."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="cortex-approvals-"))
+        self.v = t.fake_vault(self.tmp)
+        self.store = hub_approvals.Store(None)
+        self.saved = (cortex_hub.Hub.root, cortex_hub.Hub.mcp_hub)
+        cortex_hub.Hub.root = self.tmp
+        cortex_hub.Hub.mcp_hub = cortex_mcp.Hub(self.tmp, 10.0, approvals=self.store)
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), cortex_hub.Hub)
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self.base = f"http://127.0.0.1:{self.httpd.server_address[1]}"
+
+    def tearDown(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        cortex_hub.Hub.root, cortex_hub.Hub.mcp_hub = self.saved
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def call(self, path, body=None, csrf=True):
+        h = {"Origin": self.base, "Content-Type": "application/json"}
+        if csrf:
+            h["X-Cortex-Csrf"] = cortex_hub.Hub.csrf
+        req = urllib.request.Request(self.base + path, data=None if body is None else json.dumps(body).encode(),
+                                     headers=h)
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status, json.loads(r.read() or b"null")
+        except urllib.error.HTTPError as e:
+            with e:
+                return e.code, e.read().decode()
+
+    def test_the_owner_lists_and_approves_a_request(self):
+        r = self.store.ask(self.v.name, "hermes", "new", new_args(1), "L1")
+        code, got = self.call("/api/approvals")
+        self.assertEqual((code, [i["id"] for i in got["items"]]), (200, [r["id"]]))
+        self.assertNotIn("fp", got["items"][0])
+        code, _ = self.call("/api/approvals/decide", {"id": r["id"], "decision": "approve"}, csrf=False)
+        self.assertEqual(code, 403)                        # a stale page, or anything but the hub's own page
+        self.assertEqual(self.store.get(r["id"])["status"], "pending")
+        code, got = self.call("/api/approvals/decide", {"id": r["id"], "decision": "approve"})
+        self.assertEqual((code, got["status"]), (200, "approved"))
+        code, _ = self.call("/api/approvals/decide", {"id": "nope", "decision": "approve"})
+        self.assertEqual(code, 404)
+
+    def test_an_agent_cannot_approve_over_mcp(self):
+        st = cortex_hub.Hub.mcp_hub.server("my", "hermes", "curator")
+        self.assertIs(st.approvals, self.store)
+        msg = {"method": "tools/call", "id": 1, "params": {"name": "cortex_curate", "arguments": {
+            "verb": "new", "args": new_args(1), "approval": "deadbeef"}}}
+        st.spec = SPEC
+        got = cortex_mcp.answer(msg, st)["result"]
+        self.assertTrue(got["isError"])
+        self.assertNotIn("argv", got["content"][0]["text"])
+
+
+if __name__ == "__main__":
+    unittest.main()
