@@ -64,6 +64,7 @@ import hub_update  # noqa: E402  (every cortex on the latest engine; a newer Cor
 import hub_oauth  # noqa: E402  (agent sessions over OAuth 2.1, abuse checks on static tokens)
 import hub_users  # noqa: E402  (people: accounts, roles on each cortex, invitations, browser sessions)
 import hub_webauthn  # noqa: E402  (passkeys: WebAuthn verification, standard library only)
+import hub_ui  # noqa: E402  (the design tokens every page inlines, read from the panel template)
 
 ACTIVITY_PREFIX = "window.BRAIN_ACTIVITY = "
 # the only files of a vault the hub serves, relative to its _brain folder
@@ -1139,16 +1140,16 @@ NAV = r"""<nav class="topnav" aria-label="Hub">
     <a href="/wall" id="m-wall" data-nav="wall" data-link>Wall</a>
     <a href="/review" data-nav="review" id="nav-review" data-link hidden>Review <span class="count" id="nav-review-n"></span></a>
     <details class="menu" id="nav-menu" data-nav="panel"><summary>Panels</summary><div class="drop" id="nav-vaults"></div></details>
-    <a href="/ca.crt" id="nav-ca" hidden title="The hub's local CA, to trust it on another device">CA</a>
   </div>
   <div class="tools">
-    <a class="btn primary" href="/connect" id="nav-connect" data-link hidden>Connect an agent</a>
-    <a class="btn" href="/people" id="nav-people" data-link hidden>People</a>
-    <details class="menu" id="nav-me" hidden><summary id="nav-me-name"></summary><div class="drop">
+    <a class="btn" href="/connect" id="nav-connect" data-link hidden>Connect an agent</a>
+    <details class="menu" id="nav-me" hidden><summary id="nav-me-name">Admin</summary><div class="drop">
+      <a href="/people" id="nav-people" data-link hidden>People</a>
+      <a href="/ca.crt" id="nav-ca" hidden title="The hub's local CA, to trust it on another device">Download the hub's CA</a>
       <button type="button" id="me-devices" hidden>Passkeys and devices</button>
       <button type="button" id="me-password" hidden>Change password</button>
-      <button type="button" id="me-signout">Sign out</button></div></details>
-    <button type="button" id="theme">Theme</button>
+      <button type="button" id="me-signout" hidden>Sign out</button></div></details>
+    <button type="button" class="quiet" id="theme">Theme</button>
   </div>
 </nav>"""
 
@@ -1161,30 +1162,10 @@ PAGE = r"""<!doctype html>
 <title>Cortex hub</title>
 <meta name="cortex-csrf" content="__CSRF__">
 <style>
-:root {
-  color-scheme: light;
-  --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --muted: #898781;
-  --border: rgba(11,11,11,0.10); --wash: rgba(11,11,11,0.04);
-  --l1: #2a78d6; --l2: #eb6834; --l3: #1baf7a; --l4: #d1a21c; --l5: #d6527e; --good: #0ca30c; --warning: #fab219;
-  --shadow: 0 6px 24px rgba(11,11,11,0.12);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
-    --border: rgba(255,255,255,0.10); --wash: rgba(255,255,255,0.05);
-    --l1: #3987e5; --l2: #d95926; --l3: #199e70; --l4: #e0b83a; --l5: #e86a92; --shadow: 0 6px 24px rgba(0,0,0,0.5);
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
-  --border: rgba(255,255,255,0.10); --wash: rgba(255,255,255,0.05);
-  --l1: #3987e5; --l2: #d95926; --l3: #199e70; --l4: #e0b83a; --l5: #e86a92; --shadow: 0 6px 24px rgba(0,0,0,0.5);
-}
+__TOKENS__
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+body { background: var(--page); color: var(--ink); font: 14px/1.5 var(--font-ui); }
 .wrap { max-width: 1600px; margin: 0 auto; padding: 16px; }
 header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 h1 { font-size: 20px; font-weight: 650; margin: 0; }
@@ -1240,8 +1221,6 @@ dialog::backdrop { background: rgba(0,0,0,0.35); }
 #settings h3 { font-size: 13px; margin: 14px 0 4px; }
 #settings section.form, #settings form.form { border-top: 1px solid var(--border); padding-top: 4px; margin-top: 10px; }
 #settings textarea { height: 90px; }
-#settings .danger h3, button.danger { color: #d03b3b; }
-button.danger:not(:disabled) { border-color: #d03b3b; }
 dialog h2 { font-size: 16px; margin: 0 0 4px; }
 .form { display: grid; gap: 10px; margin-top: 12px; }
 .form label { display: grid; gap: 4px; font-size: 12px; color: var(--ink2); }
@@ -1252,10 +1231,10 @@ dialog h2 { font-size: 16px; margin: 0 0 4px; }
 #c-mem { display: grid; gap: 4px; }
 #c-mem label { display: flex; flex-direction: row; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); }
 #c-mem input { width: auto; margin: 0; }
-dialog textarea { font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; height: min(46vh, 420px); resize: vertical; margin-top: 10px; }
+dialog textarea { font: 12px/1.45 var(--font-code); height: min(46vh, 420px); resize: vertical; margin-top: 10px; }
 dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow: auto; color: var(--ink2); }
 .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
-.err { color: #d03b3b; font-size: 12px; margin: 0; min-height: 1em; }
+.err { color: var(--critical); font-size: 12px; margin: 0; min-height: 1em; }
 [hidden] { display: none !important; }
 #people, #devices { width: min(760px, 94vw); max-height: 88vh; overflow: auto; }
 #devices table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
@@ -1283,7 +1262,7 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
 .topnav .links > a, .topnav summary { padding: 4px 10px; border-radius: 999px; font-size: 13px; cursor: pointer; }
 .topnav .links > a:hover, .topnav summary:hover { background: var(--wash); color: var(--ink); }
 .topnav [aria-current] { background: var(--ink); color: var(--surface) !important; }
-.topnav .count { font-size: 11px; font-variant-numeric: tabular-nums; background: var(--warning); color: #0b0b0b; border-radius: 999px; padding: 0 6px; margin-left: 2px; }
+.topnav .count { font-size: 11px; font-variant-numeric: tabular-nums; background: var(--warning); color: var(--plot); border-radius: 999px; padding: 0 6px; margin-left: 2px; }
 .topnav .count:empty { display: none; }
 .topnav .tools { margin-left: auto; display: flex; gap: 6px; }
 .menu { position: relative; }
@@ -1314,18 +1293,85 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
 .item .why { font-size: 12px; }
 .chip { display: inline-block; font-size: 11px; border-radius: 999px; padding: 1px 7px; border: 1px solid var(--border); margin-right: 4px; }
 .a-consolidate { color: var(--good); border-color: currentColor; }
-.a-fix, .a-merge { color: #b07a00; border-color: currentColor; }
-.a-obsolete { color: #d03b3b; border-color: currentColor; }
 .fail { color: var(--muted); }
 .pick { display: flex; gap: 4px; align-items: start; flex-wrap: wrap; justify-content: flex-end; }
-.pick button[aria-pressed="true"].d-consolidated { background: var(--good); border-color: var(--good); color: #fff; }
-.pick button[aria-pressed="true"].d-obsolete { background: #d03b3b; border-color: #d03b3b; color: #fff; }
 .done { color: var(--muted); font-size: 12px; }
 .rbar { position: sticky; bottom: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
   box-shadow: var(--shadow); padding: 10px 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
 .rbar .n { margin-right: auto; font-size: 13px; }
 @media (max-width: 640px) { .item { grid-template-columns: 1fr; } .pick { justify-content: flex-start; } }
 @media (max-width: 640px) { .topnav .tools { margin-left: 0; } .topnav { position: static; } }
+/* ---------- surfaces (decision 19): tone, not lines; one primary action per card ---------- */
+body { font: 14px/1.5 var(--font-ui); }
+button, a.btn { border: 0; background: var(--btn2); color: var(--ink); border-radius: var(--r-pill); padding: 6px 14px; min-height: 32px;
+  display: inline-flex; align-items: center; justify-content: center; line-height: 1.2; }
+button:hover, a.btn:hover { background: var(--btn2-hover); }
+button.primary, a.btn.primary { background: var(--primary); color: var(--on-primary); }
+button.primary:hover, a.btn.primary:hover { background: var(--primary-hover); }
+button.quiet, a.btn.quiet { background: transparent; color: var(--ink2); }
+button.quiet:hover, a.btn.quiet:hover { background: var(--hover); color: var(--ink); }
+button[aria-pressed="true"] { background: var(--selected); color: var(--ink); }
+button:disabled { opacity: .5; cursor: default; }
+:is(button, a, summary, input, select, textarea):focus-visible { outline: none; box-shadow: var(--ring); }
+.card, .frame, .dom, .topnav { border: 0; background: var(--surface); }
+.card { border-radius: var(--r-card); padding: 16px 18px; gap: 10px; }
+.card.ping { box-shadow: var(--ring); }
+.card h2 { font-size: 16px; }
+.thumb { border-radius: var(--r-box); background: var(--plot); }
+.thumb-link { color: inherit; text-decoration: none; }
+.starting { display: grid; place-content: center; gap: 6px; aspect-ratio: 2 / 1; border-radius: var(--r-box); background: var(--page);
+  text-align: center; padding: 16px; color: var(--ink2); font-size: 13px; }
+.starting .layers { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.starting .layers b { color: var(--ink); font-size: 18px; }
+.feed li { border-top: 0; padding: 3px 0; }
+.actions { gap: 6px; flex-wrap: wrap; }
+.host { border: 0; background: var(--raised); }
+.frame { border-radius: var(--r-card); }
+.frame iframe { background: var(--plot); }
+h1 .brand, .topnav .home .brand { border: 0; background: var(--page); }
+.topnav { border-radius: var(--r-card); padding: 8px 10px 8px 16px; }
+.topnav [aria-current] { background: var(--selected); color: var(--ink) !important; }
+.topnav .links > a:hover, .topnav summary:hover { background: var(--hover); }
+.topnav .count { color: var(--plot); }
+.topnav .tools { align-items: center; }
+.topnav summary { display: inline-flex; align-items: center; min-height: 32px; }
+.menu .drop { border: 0; background: var(--raised); border-radius: var(--r-menu); padding: 6px; gap: 2px; }
+.menu .drop a, .menu .drop button { border-radius: 10px; background: transparent; color: var(--ink); justify-content: flex-start; text-decoration: none; }
+.menu .drop a:hover, .menu .drop button:hover { background: var(--hover); }
+.menu .drop .sep { height: 6px; }
+#nav-me .drop { left: auto; right: 0; min-width: 220px; }
+#nav-me .drop a, #nav-me .drop button { display: flex; width: 100%; margin: 0; padding: 7px 10px; font-size: 13px; }
+dialog { border: 0; border-radius: var(--r-dialog); background: var(--raised); }
+dialog::backdrop { background: var(--overlay); }
+#settings section.form, #settings form.form { border-top: 0; background: var(--surface); border-radius: var(--r-box); padding: 4px 14px 14px; }
+#settings .danger h3, button.danger { color: var(--critical); }
+button.danger:not(:disabled) { background: color-mix(in srgb, var(--critical) 12%, var(--raised)); }
+.form input, .form select, dialog textarea, #people td select { border: 0; background: var(--well); border-radius: var(--r-input); padding: 8px 10px; }
+.form input:focus, .form select:focus, dialog textarea:focus { background: var(--surface); box-shadow: var(--ring); outline: none; }
+#c-mem-row { border: 0; background: var(--surface); border-radius: var(--r-box); padding: 8px 12px 10px; }
+dialog textarea, dialog pre, code, kbd { font-family: var(--font-code); }
+.err { color: var(--critical); }
+#devices td, #people th, #people td { border-top: 0; }
+#devices tbody tr:nth-child(even), #people tbody tr:nth-child(even) { background: var(--surface); }
+#people th { color: var(--ink2); font-weight: 600; }
+.dom { border-radius: var(--r-card); }
+.dom > header { border-bottom: 0; background: var(--well); }
+.item { border-top: 0; }
+.item:nth-of-type(even) { background: color-mix(in srgb, var(--well) 45%, transparent); }
+.chip { border: 0; background: var(--well); color: var(--ink2); padding: 2px 9px; }
+.a-consolidate { color: var(--good); background: color-mix(in srgb, var(--good) 12%, var(--surface)); }
+.a-fix, .a-merge { color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, var(--surface)); }
+.a-obsolete { color: var(--critical); background: color-mix(in srgb, var(--critical) 12%, var(--surface)); }
+.pick button[aria-pressed="true"].d-consolidated { background: var(--good); color: var(--plot); }
+.pick button[aria-pressed="true"].d-obsolete { background: var(--critical); color: var(--plot); }
+.rbar { border: 0; background: var(--raised); border-radius: var(--r-card); }
+.tabs button[aria-pressed="false"] { background: transparent; color: var(--ink2); }
+.foot a { color: var(--ink2); }
+@media (max-width: 640px) {
+  .grid { grid-template-columns: 1fr; }
+  .card .actions .btn.primary { flex: 1 1 100%; min-height: 40px; }
+  .topnav { border-radius: var(--r-box); }
+}
 </style>
 </head>
 <body>
@@ -1532,6 +1578,7 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
   const openUrl = (v, extra = '') => byIp && v.ip_url ? v.ip_url + extra : (v.url ? v.url + extra : panelUrl(v, extra));
   let hubInfo = {}, vaults = [], loaded = false, view = 'agents', slug = '';
   const seq = {}, cards = {};
+  const YOUNG = 8;   // below this many nodes a card shows its counts instead of the orbit
 
   function card(v) {
     const c = el('article', { class: 'card' });
@@ -1539,15 +1586,14 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
     el('span', { class: 'pulse', 'aria-hidden': 'true' }, null, h);
     el('span', { class: 'n' }, v.name.replace(/ Cortex$/, ''), h);
     el('span', { class: 'v' }, null, h);
-    const a = el('a', { href: openUrl(v), target: '_blank', rel: 'noopener', 'aria-label': `Open the ${v.name} panel` }, null, c);
-    el('img', { class: 'thumb', alt: `Orbit of ${v.name}`, loading: 'lazy', src: `/v/${v.slug}/generated/orbit.svg` }, null, a);
+    el('a', { class: 'thumb-link', href: openUrl(v), target: '_blank', rel: 'noopener', 'aria-label': `Open the ${v.name} panel` }, null, c);
     el('div', { class: 'stats' }, null, c);
     el('ul', { class: 'feed', 'aria-label': 'Latest activity' }, null, c);
     const act = el('div', { class: 'actions' }, null, c);
-    el('a', { class: 'btn', href: openUrl(v), target: '_blank', rel: 'noopener' }, 'Open panel', act);
-    el('a', { class: 'btn', href: openUrl(v, '#3d'), target: '_blank', rel: 'noopener' }, '3D', act);
+    el('a', { class: 'btn primary', href: openUrl(v), target: '_blank', rel: 'noopener' }, 'Open panel', act);
+    el('a', { class: 'btn quiet', href: openUrl(v, '#3d'), target: '_blank', rel: 'noopener' }, '3D', act);
     if ((v.can || []).includes('settings'))
-      el('button', { class: 'btn', type: 'button', title: `Settings of ${v.name}` }, 'Settings', act)
+      el('button', { class: 'btn quiet', type: 'button', title: `Settings of ${v.name}` }, 'Settings', act)
         .addEventListener('click', () => openSettings(v.name));
 
     return c;
@@ -1562,6 +1608,15 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
     if (v.ip_url && !ip) ip = el('a', { class: 'btn by-ip', target: '_blank', rel: 'noopener', title: 'When the network does not resolve the name' }, 'By IP', c.querySelector('.actions'));
     if (ip) ip.href = v.ip_url;
     c.querySelector('.v').textContent = v.version ? `engine ${v.version}` : '';
+    const pic = c.querySelector('.thumb-link'), young = (v.nodes || 0) < YOUNG;
+    if (young) {   // a few nodes make a nearly blank orbit: say what is there and that it grows
+      const box = el('div', { class: 'starting' });
+      const ls = el('div', { class: 'layers' }, null, box);
+      Object.keys(v.layers).sort().forEach(k => { const d = el('span', {}, null, ls); el('b', {}, String(v.layers[k]), d); d.append(' L' + k); });
+      el('div', {}, v.nodes ? 'A young cortex: its orbit fills in as agents learn.' : 'Empty so far: it grows as agents learn.', box);
+      pic.replaceChildren(box);
+    } else if (!pic.querySelector('img'))
+      pic.replaceChildren(el('img', { class: 'thumb', alt: `Orbit of ${v.name}`, loading: 'lazy', src: `/v/${v.slug}/generated/orbit.svg` }));
     const s = c.querySelector('.stats'); s.replaceChildren();
     const stat = (label, val, color) => { const d = el('span', {}, null, s); if (color) el('span', { class: 'key', style: `background:var(${color})` }, null, d); el('b', {}, String(val), d); d.append(' ' + label); };
     stat('nodes', v.nodes);
@@ -1644,11 +1699,13 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
   const menu = $('#nav-menu');
   document.addEventListener('click', e => {
     if (!menu.contains(e.target) || e.target.closest('a')) menu.open = false;
+    const mine = $('#nav-me');
+    if (!mine.contains(e.target) || e.target.closest('a')) mine.open = false;
     const a = e.target.closest('a[data-link]');
     if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault(); go(a.getAttribute('href'));
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.open = false; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.open = $('#nav-me').open = false; });
   addEventListener('popstate', () => go(location.pathname, false));
   let navKey = '';
   function fillNav() {
@@ -1666,8 +1723,10 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
     $('#nav-connect').hidden = !hubInfo.connect;
     $('#nav-people').hidden = !hubInfo.people;
     const me = hubInfo.user;
-    $('#nav-me').hidden = !me;
-    if (me) { $('#nav-me-name').textContent = me.name + (me.admin ? ' · admin' : ''); $('#me-password').hidden = $('#me-devices').hidden = !me.account; }
+    $('#nav-me').hidden = !(me || hubInfo.people || hubInfo.tls);   // the account and the hub's rare admin, one menu
+    $('#nav-me-name').textContent = me ? me.name + (me.admin ? ' · admin' : '') : 'Admin';
+    $('#me-password').hidden = $('#me-devices').hidden = !(me && me.account);
+    $('#me-signout').hidden = !me;
     $('#nav-ca').hidden = !hubInfo.tls;
   }
   async function reviewCount() {
@@ -2121,7 +2180,7 @@ Model server: ${rem.model}` : '');
 </html>
 """
 
-PAGE = PAGE.replace("__NAV__", NAV)
+PAGE = PAGE.replace("__NAV__", NAV).replace("__TOKENS__", hub_ui.TOKENS)
 
 
 class ToHttps(Hub):
@@ -2147,22 +2206,29 @@ LOGIN = r"""<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cortex hub</title>
 <style>
-:root { color-scheme: light dark; }
-body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: Canvas; color: CanvasText;
-  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-form { display: grid; gap: 10px; width: min(360px, calc(100vw - 32px)); }
-h1 { font-size: 20px; margin: 0; }
-p { margin: 0; color: GrayText; font-size: 12px; }
-input, button { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid GrayText; }
-button { cursor: pointer; }
-.err { color: #d03b3b; }
-.credit { position: fixed; bottom: 12px; left: 0; right: 0; text-align: center; }
-.credit a { color: inherit; }
+__TOKENS__
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--page); color: var(--ink);
+  font: 14px/1.5 var(--font-ui); padding: 16px; }
+form { display: grid; gap: 12px; width: min(380px, calc(100vw - 32px)); background: var(--surface); border-radius: var(--r-dialog);
+  padding: 24px; }
+h1 { font-size: 22px; margin: 0; }
+p { margin: 0; color: var(--ink2); font-size: 12px; }
+input, button { font: inherit; padding: 8px 12px; border-radius: var(--r-input); border: 0; min-height: 38px; }
+input { background: var(--well); color: var(--ink); }
+input:focus { background: var(--raised); outline: none; box-shadow: var(--ring); }
+button { cursor: pointer; background: var(--btn2); color: var(--ink); border-radius: var(--r-pill); }
+button:hover { background: var(--btn2-hover); }
+button[type=submit], #pk-btn { background: var(--primary); color: var(--on-primary); font-weight: 600; }
+button[type=submit]:hover, #pk-btn:hover { background: var(--primary-hover); }
+:is(button, input, summary, a):focus-visible { outline: none; box-shadow: var(--ring); }
+.err { color: var(--critical); }
+.credit { position: fixed; bottom: 12px; left: 0; right: 0; text-align: center; color: var(--muted); }
+.credit a { color: var(--ink2); }
 .by { font-weight: 650; }
-label { display: grid; gap: 4px; font-size: 13px; }
-details { font-size: 12px; color: GrayText; }
+label { display: grid; gap: 4px; font-size: 13px; color: var(--ink2); }
+details { font-size: 12px; color: var(--ink2); }
 details summary { cursor: pointer; }
-#pk-btn { font-weight: 600; }
 .or { text-align: center; }
 </style>
 </head>
@@ -2182,6 +2248,7 @@ details summary { cursor: pointer; }
 </body>
 </html>
 """
+LOGIN = LOGIN.replace("__TOKENS__", hub_ui.TOKENS)
 
 
 PASSKEY_LOGIN = r"""<div id="pk" hidden style="display:grid;gap:10px"><button type="button" id="pk-btn">Sign in with a passkey</button>

@@ -37,7 +37,7 @@ body:
     attributes:
       label: Cortex version
       description: The `VERSION` line of `template-vault/_brain/scripts/brain_core.py`, or what `./cortex.sh doctor` prints.
-      placeholder: "2.26.0"
+      placeholder: "2.27.0"
     validations:
       required: true
   - type: dropdown

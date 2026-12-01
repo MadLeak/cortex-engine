@@ -40,6 +40,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit, urlunsplit
 
 import cortex_mcp
+import hub_ui  # the design tokens the approval page inlines
 
 ACCESS_IDLE = 3600            # an access token unused this long is dead
 ACCESS_CAP = 24 * 3600        # and any access token this old
@@ -550,15 +551,22 @@ APPROVE = r"""<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cortex hub</title>
 <style>
-:root { color-scheme: light dark; }
-body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: Canvas; color: CanvasText;
-  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-form { display: grid; gap: 10px; width: min(420px, calc(100vw - 32px)); }
-h1 { font-size: 20px; margin: 0; }
+__TOKENS__
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--page); color: var(--ink);
+  font: 14px/1.5 var(--font-ui); padding: 16px; }
+form { display: grid; gap: 12px; width: min(440px, calc(100vw - 32px)); background: var(--surface); border-radius: var(--r-dialog);
+  padding: 24px; }
+h1 { font-size: 22px; margin: 0; }
 p { margin: 0; }
-.note { color: GrayText; font-size: 12px; }
+.note { color: var(--ink2); font-size: 12px; }
 .row { display: flex; gap: 8px; }
-button { font: inherit; padding: 7px 14px; border-radius: 8px; border: 1px solid GrayText; cursor: pointer; }
+button { font: inherit; padding: 8px 16px; min-height: 38px; border-radius: var(--r-pill); border: 0; cursor: pointer;
+  background: var(--btn2); color: var(--ink); }
+button:hover { background: var(--btn2-hover); }
+button[value=approve] { background: var(--primary); color: var(--on-primary); font-weight: 600; }
+button[value=approve]:hover { background: var(--primary-hover); }
+button:focus-visible { outline: none; box-shadow: var(--ring); }
 </style>
 </head>
 <body>
@@ -574,6 +582,7 @@ button { font: inherit; padding: 7px 14px; border-radius: 8px; border: 1px solid
 </body>
 </html>
 """
+APPROVE = APPROVE.replace("__TOKENS__", hub_ui.TOKENS)
 
 
 class OAuthRoutes:

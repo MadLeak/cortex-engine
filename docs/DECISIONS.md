@@ -170,6 +170,22 @@ stay as the fallback. *Apply:* new algorithms go in `cose_key` and `verify` with
 request's own host name, so a passkey works only on the name it was made on. *Next:* phase 3 (who approved each agent,
 per-cortex admins approving agents, SSO through the proxy).
 
+**19. Cortex's own look: warm tonal surfaces, the orbit first (engine 2.27.0).** The owner asked an outside designer which
+UI suits Cortex and approved the proposal: an identity of its own within MadLeak, calmer and warmer than the old
+black-and-white outline look but more instrument-like than Great Sage. Parts are told apart by the tone of their surface,
+never by a line; a ring is kept for focus and selection. System UI fonts: a web font would weigh on a panel that must open
+offline. One token block, between `/* cortex tokens: start` and `/* cortex tokens: end */` in
+`template-vault/_brain/scripts/panel.html`, is the only source: the panel carries it as is and `scripts/hub_ui.py` inlines
+the same block into the hub, sign-in and agent-approval pages. Every text pair clears 4.5:1 and every orbit mark 3:1 against
+`--plot`, in both themes, and `scripts/test_hub_ui.py` checks it (the proposal's muted text and light L4 were adjusted to
+pass). The hub's cards have one primary action (*Open panel*); *3D* and *Settings* are quiet; *People* and the hub's CA moved
+into the account menu; a cortex under 8 nodes shows its counts instead of a nearly blank orbit. The panel puts the orbit
+first: a compact stat strip (on a phone, health and seeds only, the rest behind *All figures*), the toolbar in three groups
+(View shown; *Display* and *Explore* as menus, with a chip for each setting off its default), pause as a small playback
+control, a short legend beside the orbit with the full guide folded under *How to read the orbit*, and the node detail in
+a drawer (a bottom sheet on a phone, as are the legend and *More*). Hub and panel stay separate pages. *Apply:* change a
+colour only in the token block and keep `test_hub_ui` green; a new control goes into one of the three toolbar groups.
+
 ## Environment lessons
 
 - Windows bind mounts show files as mode 0777: the engine detects the mount in `/proc/self/mounts` and sets
