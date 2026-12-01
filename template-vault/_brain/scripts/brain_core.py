@@ -3253,6 +3253,30 @@ def layout(v: Vault, weights: dict, max_l3: int = 150):
 COLORS = {0: "#EF9F27", **{d["n"]: d["color"] for d in LAYERS}, "synapse": "#898781", "contradicts": "#d03b3b"}
 
 
+NODE_RADIUS = 5
+SYN_WEAK, SYN_STRONG = (138, 143, 152), (217, 142, 4)   # gray to amber: mid-tones that read on light and dark
+
+
+def weight_percentiles(ws: list[float]) -> list[float]:
+    """Each weight as its percentile rank in 0..1 (ties share their mean rank; all equal, or fewer than two, gives 0)."""
+    n = len(ws)
+    if n < 2 or min(ws) == max(ws):
+        return [0.0] * n
+    order = sorted(ws)
+    first = {}
+    last = {}
+    for i, w in enumerate(order):
+        first.setdefault(w, i)
+        last[w] = i
+    return [(first[w] + last[w]) / 2 / (n - 1) for w in ws]
+
+
+def synapse_look(t: float) -> dict:
+    """How strong a synapse of percentile t looks: 0.5 to 3 px, 0.2 to 1 opacity, gray to amber (same as Panel.html)."""
+    c = "#" + "".join(f"{round(a + (b - a) * t):02x}" for a, b in zip(SYN_WEAK, SYN_STRONG))
+    return {"width": 0.5 + 2.5 * t, "opacity": 0.2 + 0.8 * t, "color": c}
+
+
 def render_panel_svg(v: Vault, weights: dict) -> str:
     pos, radii, _ = layout(v, weights, max_l3=400)
     scale = 270 / radii["cold"]
@@ -3273,20 +3297,23 @@ def render_panel_svg(v: Vault, weights: dict) -> str:
         else:
             continue
         p.append(f'<line x1="{cx + x * scale:.1f}" y1="{cy + y * scale:.1f}" x2="{cx + px * scale:.1f}" y2="{cy + py * scale:.1f}" stroke="#888780" stroke-opacity="0.35" stroke-width="0.8"/>')
-    for n in v.net.values():
-        for s in n.synapses:
-            m = v.net.get(norm(s.target))
-            if n.k in pos and m and m.k in pos:
-                (x1, y1), (x2, y2) = pos[n.k], pos[m.k]
-                color = COLORS["contradicts" if s.type == "contradicts" else "synapse"]
-                p.append(f'<line x1="{cx + x1 * scale:.1f}" y1="{cy + y1 * scale:.1f}" x2="{cx + x2 * scale:.1f}" y2="{cy + y2 * scale:.1f}" stroke="{color}" stroke-opacity="0.7" stroke-width="1.2"/>')
+    co = Telemetry(v).coactivation()
+    links = [(n, s, m) for n in v.net.values() for s in n.synapses
+             if n.k in pos and (m := v.net.get(norm(s.target))) and m.k in pos]
+    ranks = weight_percentiles([synapse_weight(v, co, n, s) for n, s, m in links])
+    # the weaker first, so the stronger synapses are drawn on top
+    for (n, s, m), t in sorted(zip(links, ranks), key=lambda x: x[1]):
+        (x1, y1), (x2, y2) = pos[n.k], pos[m.k]
+        look = synapse_look(t)
+        color = COLORS["contradicts"] if s.type == "contradicts" else look["color"]
+        dash = ' stroke-dasharray="6 4"' if s.type == "contradicts" else ""
+        p.append(f'<line x1="{cx + x1 * scale:.1f}" y1="{cy + y1 * scale:.1f}" x2="{cx + x2 * scale:.1f}" y2="{cy + y2 * scale:.1f}" stroke="{color}" stroke-opacity="{look["opacity"]:.2f}" stroke-width="{look["width"]:.2f}"{dash}/>')
     p.append(f'<circle cx="{cx}" cy="{cy}" r="12" fill="{COLORS[0]}"/>')
-    base = {d["n"]: d["dot"] for d in LAYERS}
     for n in sorted(v.net.values(), key=lambda x: -(x.layer or 0)):
         if n.k not in pos:
             continue
         x, y = pos[n.k]
-        r = base[n.layer] * (1 + 1.2 * weights.get(n.key, 0.0))
+        r = NODE_RADIUS   # every node has the same size: weight shows on the synapses
         border = ' fill-opacity="0.25" stroke="#898781" stroke-width="1.2"' if n.status == "seed" else ""
         p.append(f'<circle cx="{cx + x * scale:.1f}" cy="{cy + y * scale:.1f}" r="{r:.1f}" fill="{COLORS[n.layer]}"{border}/>')
     counts = {L: sum(1 for n in v.net.values() if n.layer == L) for L in sorted(v.layer_set)}
@@ -3529,6 +3556,12 @@ def recent_commits(v: Vault, limit: int = 10) -> list[tuple[str, str, str]]:
         return []
 
 
+def synapse_weight(v: Vault, co: dict, n: Node, s) -> float:
+    """The Hebbian weight of one synapse: how much its two nodes were used together, decayed (0 when never co-used)."""
+    m = v.net.get(norm(s.target))
+    return round(co.get(pair(n.key, m.key), 0.0), 3) if m else 0.0
+
+
 def render_panel_html(v: Vault, weights: dict, history: list[dict], findings: list, co: dict, commits: list) -> str:
     """Interactive panel, one page with both views (2D orbit and 3D sphere): panel.html with this vault's data inlined (works offline)."""
     net = sorted((n for n in v.net.values() if n.layer in v.layer_set), key=lambda x: x.k)
@@ -3557,7 +3590,8 @@ def render_panel_html(v: Vault, weights: dict, history: list[dict], findings: li
                    "tokens": n.tokens,
                    "aliases": n.aliases, "external": n.external,
                    **({"planted": planted[n.key]["t"][:19]} if n.key in planted else {})} for n in net],
-        "synapses": [{"source": n.title, "target": s.target, "type": s.type, "reason": s.reason}
+        "synapses": [{"source": n.title, "target": s.target, "type": s.type, "reason": s.reason,
+                      "weight": synapse_weight(v, co, n, s)}
                      for n in net for s in n.synapses],
         "history": [{k: (x if k == "date" else number(x)) for k, x in f.items()} for f in history[-180:]],
         "health": {"errors": sum(h[0] == "ERROR" for h in findings), "warnings": len(warns),

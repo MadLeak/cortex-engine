@@ -120,9 +120,10 @@ label.toggle { font-size: 12px; color: var(--ink2); display: inline-flex; gap: 6
 .area-label { fill: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
   text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
 .spoke { stroke: var(--axis); stroke-width: 1; }
-.syn { fill: none; stroke: var(--muted); stroke-width: 1.4; opacity: .38; }
-.syn.contradicts { stroke: var(--critical); stroke-dasharray: 6 4; opacity: .9; }
-.syn.hl { opacity: 1; stroke: var(--ink2); stroke-width: 2.2; }
+.syn { fill: none; stroke: var(--sc, var(--muted)); stroke-width: var(--sw, 1px); opacity: var(--so, .38); }
+.syn-hit { fill: none; stroke: transparent; stroke-width: 9px; pointer-events: stroke; }
+.syn.contradicts { stroke: var(--critical); stroke-dasharray: 6 4; opacity: max(var(--so, .9), .6); }
+.syn.hl { opacity: 1; stroke: var(--ink2); stroke-width: calc(var(--sw, 1px) + 1px); }
 .syn.contradicts.hl { stroke: var(--critical); }
 .center circle { fill: var(--l0); stroke: var(--surface); stroke-width: 3; }
 .center text { fill: var(--surface); font-size: 13px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
@@ -417,6 +418,7 @@ footer .credit a { color: var(--ink2); }
               <div class="tb-h">Display</div>
               <div class="row">
                 <button type="button" class="chip" id="t-syn" aria-pressed="true"><span class="key line"></span>Synapses</button>
+                <label class="chip" title="Hide the weakest synapses (percentile of weight)">Min weight <input type="range" id="min-syn" min="0" max="95" step="5" value="0" style="width:90px;vertical-align:middle"></label>
                 <button type="button" class="chip" id="t-spoke" aria-pressed="true"><span class="key spoke"></span>Hierarchy</button>
                 <button type="button" class="chip" id="t-sig" aria-pressed="true">Signals</button>
               </div>
@@ -583,9 +585,26 @@ footer .credit a { color: var(--ink2); }
   for (const s of DATA.synapses || []) {
     const a = byTitle.get(norm(s.source)), b = byTitle.get(norm(s.target));
     if (!a || !b || a === b) continue;
-    const o = { a, b, type: s.type, reason: s.reason || '' };
+    const o = { a, b, type: s.type, reason: s.reason || '', w: +s.weight || 0 };
     syns.push(o); a.syn.push(o); b.syn.push(o);
   }
+  // a synapse's importance is its Hebbian weight, ranked by percentile so a skewed range still reads: the weakest
+  // are thin, faint gray, the strongest thicker, opaque, amber; ties share a rank, and an all-equal vault is all weak
+  const synRank = ws => {
+    const sorted = [...ws].sort((x, y) => x - y), n = sorted.length;
+    return w => {
+      if (n < 2 || sorted[0] === sorted[n - 1]) return 0;
+      const lo = sorted.indexOf(w), hi = sorted.lastIndexOf(w);
+      return (lo + hi) / 2 / (n - 1);
+    };
+  };
+  const SYN_WEAK = [138, 143, 152], SYN_STRONG = [217, 142, 4];   // mid-tones that read on light and dark
+  const synLook = t => ({
+    width: 0.5 + 2.5 * t, opacity: 0.2 + 0.8 * t,
+    color: `rgb(${SYN_WEAK.map((c, i) => Math.round(c + (SYN_STRONG[i] - c) * t)).join(',')})`,
+  });
+  { const rank = synRank(syns.map(s => s.w)); for (const s of syns) { s.t = rank(s.w); s.look = synLook(s.t); } }
+  syns.sort((x, y) => x.t - y.t);   // the strongest are drawn last, on top
   const counts = Object.fromEntries(LNUMS.map(L => [L, 0]));
   nodes.forEach(n => { counts[n.layer] = (counts[n.layer] || 0) + 1; });
 
@@ -621,7 +640,8 @@ footer .credit a { color: var(--ink2); }
       n.rad = lo + (hi - lo) * (t + 0.5) / T;
     });
   }
-  const radius = n => { const d = LAYERS.find(x => x.n === n.layer); return d ? d.dot[0] + d.dot[1] * (n.weight || 0) : 5; };
+  const NODE_R = 5;   // every node has the same radius: weight shows on the synapses, not on the dots
+  const radius = () => NODE_R;
 
   // ---------- orbit rendering ----------
   const f1 = v => v.toFixed(1);
@@ -679,7 +699,25 @@ footer .credit a { color: var(--ink2); }
     g.addEventListener('pointerleave', () => { hovered = null; applyFocus(); hideTip(); });
     g.addEventListener('click', e => { e.stopPropagation(); select(selected === n ? null : n); });
   }
-  for (const s of syns) s.el = svgEl('path', { class: `syn ${s.type}` }, gSyn);
+  for (const s of syns) {
+    s.el = svgEl('path', { class: `syn ${s.type}` }, gSyn);
+    s.el.style.setProperty('--sw', s.look.width.toFixed(2) + 'px');
+    s.el.style.setProperty('--so', s.look.opacity.toFixed(2));
+    s.el.style.setProperty('--sc', s.look.color);
+  }
+  const synTip = s => {
+    const f = document.createDocumentFragment();
+    el('b', {}, `${s.type}: ${s.a.title} → ${s.b.title}`, f);
+    el('div', { class: 'm' }, `weight ${s.w.toFixed(3)} · stronger than ${Math.round(s.t * 100)}% of synapses`, f);
+    if (s.reason) el('div', {}, s.reason, f);
+    return f;
+  };
+  for (const s of syns) {   // a wide invisible stroke beside each thin line, so the edge can be hovered
+    s.hit = svgEl('path', { class: 'syn-hit' }, gSyn);
+    s.hit.addEventListener('pointerenter', e => { s.el.classList.add('hl'); showTip(e, synTip(s)); });
+    s.hit.addEventListener('pointermove', moveTip);
+    s.hit.addEventListener('pointerleave', () => { s.el.classList.remove('hl'); hideTip(); });
+  }
 
   let rot = store.get('rot', 0);
   // a connection follows the bands as an arc around MAP: its bend point sits at the angular midpoint, a little inside
@@ -714,7 +752,8 @@ footer .credit a { color: var(--ink2); }
     }
     for (const s of syns) {
       const { a, b } = s, [qx, qy] = ctrl(a, b);
-      s.el.setAttribute('d', `M${f1(a.x)},${f1(a.y)} Q${f1(qx)},${f1(qy)} ${f1(b.x)},${f1(b.y)}`);
+      const d = `M${f1(a.x)},${f1(a.y)} Q${f1(qx)},${f1(qy)} ${f1(b.x)},${f1(b.y)}`;
+      s.el.setAttribute('d', d); s.hit.setAttribute('d', d);
     }
   }
 
@@ -734,6 +773,8 @@ footer .credit a { color: var(--ink2); }
   };
   const shown = n => n === ROOT || (!hidden.has(n.layer) && !hiddenRegions.has(n.region.title));
   let showSyn = store.get('syn', true), showSpokes = store.get('spokes', true);
+  let minSyn = store.get('min-syn', 0);   // synapses weaker than this percentile are hidden
+  const synOn = s => s.t >= minSyn;
   let zoom = 1;
   const neighborhood = n => {
     const s = new Set([n]);
@@ -770,7 +811,8 @@ footer .credit a { color: var(--ink2); }
     }
     for (const s of areas) s.el.style.display = hiddenRegions.has(s.title) ? 'none' : '';
     for (const s of syns) {
-      s.el.style.display = showSyn && shown(s.a) && shown(s.b) ? '' : 'none';
+      const vis = showSyn && synOn(s) && shown(s.a) && shown(s.b);
+      s.el.style.display = s.hit.style.display = vis ? '' : 'none';
       const on = !!anchor && (s.a === anchor || s.b === anchor);
       s.el.classList.toggle('hl', on);
       s.el.classList.toggle('dim', anchor ? !on : !!focus && !(focus.has(s.a) || focus.has(s.b)));
@@ -801,6 +843,8 @@ footer .credit a { color: var(--ink2); }
     b.addEventListener('click', () => { set(!get()); b.setAttribute('aria-pressed', String(get())); applyFocus(); });
   };
   toggleBtn('#t-syn', () => showSyn, v => { showSyn = v; store.set('syn', v); });
+  { const r = $('#min-syn'); r.value = Math.round(minSyn * 100);
+    r.addEventListener('input', () => { minSyn = r.value / 100; store.set('min-syn', minSyn); applyFocus(); }); }
   toggleBtn('#t-spoke', () => showSpokes, v => { showSpokes = v; store.set('spokes', v); });
   if (limbs.size) {
     $('#t-tools').hidden = false;
@@ -984,7 +1028,7 @@ footer .credit a { color: var(--ink2); }
     keyRow(lineSvg('var(--muted)'), 'Synapse');
     keyRow(lineSvg('var(--critical)', '6 4'), 'Contradicts: check before trusting');
     keyRow(lineSvg('var(--axis)'), 'Hierarchy (up → parent)');
-    el('p', { class: 'muted', style: 'margin-top:0' }, 'MAP sits at the center; each ring is a layer, from general (inside) to specific (outside). Size is weight: recent use, validations and incoming synapses. Hover for the summary, click to focus a node and its neighbors.', box);
+    el('p', { class: 'muted', style: 'margin-top:0' }, 'MAP sits at the center; each ring is a layer, from general (inside) to specific (outside). Every node has the same size; the weight of a synapse (how often its two nodes are used together) shows on the line: thicker, more opaque and amber when strong, thin and gray when weak. Hover a node or a line for details, click to focus a node and its neighbors.', box);
     const lg = el('div', { class: 'legend' }, null, box);
     const row = (svgNode, text) => { const d = el('div', {}, null, lg); d.appendChild(svgNode); d.append(text); };
     LAYERS.forEach(d => row(dotSvg('l' + d.n), `${d.name} — ${d.about}`));
@@ -1382,7 +1426,7 @@ footer .credit a { color: var(--ink2); }
     if (!signalsOn || document.hidden || !feeds.length || now < nextFeed) return;
     nextFeed = now + feedEvery * (0.6 + Math.random() * 0.8);
     if (signals.length > 16) return;
-    const live = feeds.filter(f => (f.spoke ? showSpokes : showSyn) && shown(f.from) && shown(f.to));
+    const live = feeds.filter(f => (f.spoke ? showSpokes : showSyn && (!f.syn || synOn(f.syn))) && shown(f.from) && shown(f.to));
     if (!live.length) return;
     const odds = f => 0.15 + (f.from.weight || 0);   // heavier nodes feed more often
     let pick = Math.random() * live.reduce((s, f) => s + odds(f), 0), f = live[0];
@@ -1779,25 +1823,26 @@ footer .credit a { color: var(--ink2); }
     };
     const drawSynapses = () => {
       const anchor = selected || hovered;
-      for (const s of syns) {
-        if (!visible(s.a) || !visible(s.b) || s.unborn) continue;
+      for (const s of syns) {   // sorted weakest first, so the strongest are drawn on top
+        if (!visible(s.a) || !visible(s.b) || s.unborn || !synOn(s)) continue;
         const a = proj(s.a.p3), b = proj(s.b.p3), q = proj(synCtrl(s.a.p3, s.b.p3));
         const hl = anchor && (s.a === anchor || s.b === anchor), bad = s.type === 'contradicts';
-        ctx.strokeStyle = bad ? COL.critical : hl ? COL.ink2 : COL.muted; ctx.lineWidth = hl ? 2 : 1;
+        ctx.strokeStyle = bad ? COL.critical : hl ? COL.ink2 : s.look.color; ctx.lineWidth = s.look.width + (hl ? 1 : 0);
         ctx.setLineDash(bad ? [6, 4] : []);
-        ctx.globalAlpha = hl ? 0.95 : anchor ? 0.04 : (bad ? 0.8 : 0.22) * fog(q[2]);
+        ctx.globalAlpha = hl ? 0.95 : anchor ? 0.04 : (bad ? Math.max(0.6, s.look.opacity) : s.look.opacity) * fog(q[2]);
         ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(q[0], q[1], b[0], b[1]); ctx.stroke();
       }
       ctx.setLineDash([]);
     };
+    const NODE_R3 = 3.2;   // the same for every node
     let drawn = [];
     const drawNodes = (focus, now) => {
       drawn = [];
       for (const n of nodes) {
         if (!visible(n)) continue;
-        const q = proj(n.p3), base = (LAYERS.find(d => d.n === n.layer) || LAYERS[LAYERS.length - 1]).dot3;
+        const q = proj(n.p3);
         if (n.shakeUntil > now) q[0] += 2 * Math.sin(now / 20);
-        drawn.push({ n, x: q[0], y: q[1], z: q[2], r: Math.max(1.2, (base + Math.min(3, (n.weight || 0) * 3)) * q[3] * cam.dist / F * 1.6) });
+        drawn.push({ n, x: q[0], y: q[1], z: q[2], r: Math.max(1.2, NODE_R3 * q[3] * cam.dist / F * 1.6) });
       }
       drawn.sort((a, b) => a.z - b.z);
       for (const d of drawn) {
@@ -1872,7 +1917,7 @@ footer .credit a { color: var(--ink2); }
       if (!signalsOn || document.hidden || now < nextFeed) return;
       nextFeed = now + every * (0.6 + Math.random() * 0.8);
       if (sigs.length > 16) return;
-      const live = feeds3.filter(f => (f.spoke ? showSpokes : showSyn) && shown(f.from) && shown(f.to));
+      const live = feeds3.filter(f => (f.spoke ? showSpokes : showSyn && (!f.syn || synOn(f.syn))) && shown(f.from) && shown(f.to));
       if (!live.length) return;
       const odds = f => 0.15 + (f.from.weight || 0);   // heavier nodes feed more often
       let pick = Math.random() * live.reduce((s, f) => s + odds(f), 0), f = live[0];
