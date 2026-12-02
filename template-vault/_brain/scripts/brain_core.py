@@ -25,7 +25,7 @@ import unicodedata
 # a recall needs none of them, and each import costs a call several milliseconds on Windows
 from pathlib import Path
 
-VERSION = "2.29.1"
+VERSION = "2.30.0"
 
 # --------------------------------------------------------------------------- rules
 SYSTEM_FOLDERS = {"_brain", "_inbox", "_sources", "_log", "_archive", "_templates", "_attachments"}
@@ -117,6 +117,10 @@ TRUTH_FACTOR = {"current": 1.0, "historical": 1.0, "superseded": 0.4}
 CONFIRM_SESSIONS, CONFIRM_MIN_DAYS, MAX_PROVISIONAL = 3, 2, 50  # config: confirm_sessions, confirm_min_days, max_provisional
 SYNAPSES = {"depends_on": 1, "contradicts": 1, "supersedes": 1, "causes": 2, "example_of": 3, "related": 4}
 HEBB_THRESHOLD = 2.9  # ≈3 recent joint uses (decay takes off a few tenths)
+CO_READ = 0.25   # two bodies read in one session strengthen their synapse by this much; crediting both (a joint use) adds 1
+CO_READ_SESSION_MAX = 30   # bodies of one session that still pair up (a session reads at most ~20)
+CO_READ_SESSIONS_KEPT = 200   # sessions whose reads the running sums remember
+ACC_VERSION = 2   # a change to what the running sums count: older sums are rebuilt from the log
 MAX_WORDS = {d["n"]: d["max_words"] for d in LAYERS}
 MAX_SUMMARY = 140
 MAX_TITLE = 80
@@ -936,8 +940,9 @@ class Telemetry:
             size = self.path.stat().st_size
         except OSError:
             size = 0
-        if acc.get("hl") != hl or acc.get("off", 0) > size or time.time() - acc.get("t0", 0) > 365 * 86400:
-            acc = {"hl": hl, "t0": time.time(), "off": 0, "w": {}, "co": {}}
+        if (acc.get("hl") != hl or acc.get("v") != ACC_VERSION or acc.get("off", 0) > size
+                or time.time() - acc.get("t0", 0) > 365 * 86400):
+            acc = {"hl": hl, "v": ACC_VERSION, "t0": time.time(), "off": 0, "w": {}, "co": {}, "rs": {}}
         if size > acc["off"]:
             with open(self.path, "rb") as f:
                 f.seek(acc["off"])
@@ -958,6 +963,15 @@ class Telemetry:
                     acc["w"][e["k"]] = acc["w"].get(e["k"], 0.0) + w * f2
                 if e.get("e") == "used" and e.get("g"):
                     groups.setdefault(e["g"], [f2, set()])[1].add(e["k"])
+                elif e.get("e") == "read" and e.get("s"):
+                    seen = acc["rs"].setdefault(e["s"], [])
+                    if e["k"] not in seen and len(seen) < CO_READ_SESSION_MAX:
+                        for o in seen:   # read together in one session: a weaker joint use
+                            p = pair(o, e["k"])
+                            acc["co"][p] = acc["co"].get(p, 0.0) + CO_READ * f2
+                        seen.append(e["k"])
+                    while len(acc["rs"]) > CO_READ_SESSIONS_KEPT:
+                        del acc["rs"][next(iter(acc["rs"]))]
             for f2, keys in groups.values():
                 ks = sorted(keys)
                 for i in range(len(ks)):
@@ -1001,10 +1015,17 @@ class Telemetry:
     def coactivation_from_log(self) -> dict[tuple[str, str], float]:
         hl = float(self.v.cfg.get("half_life_days", 30))
         groups: dict[str, tuple[dt.datetime, set]] = {}
+        co: dict[tuple[str, str], float] = {}
+        read: dict[str, list] = {}
         for e in self.events():
             if e.get("e") == "used" and e.get("g"):
                 groups.setdefault(e["g"], (e["_t"], set()))[1].add(e["k"])
-        co: dict[tuple[str, str], float] = {}
+            elif e.get("e") == "read" and e.get("s"):
+                seen = read.setdefault(e["s"], [])
+                if e["k"] not in seen and len(seen) < CO_READ_SESSION_MAX:
+                    for o in seen:
+                        co[pair(o, e["k"])] = co.get(pair(o, e["k"]), 0.0) + CO_READ * decay(e["_t"], hl)
+                    seen.append(e["k"])
         for t, keys in groups.values():
             f, ks = decay(t, hl), sorted(keys)
             for i in range(len(ks)):

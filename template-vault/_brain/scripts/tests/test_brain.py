@@ -509,6 +509,31 @@ class LearningTests(Base):
         co, co_full = tel.coactivation(), tel.coactivation_from_log()
         self.assertEqual(set(co), set(co_full))
 
+    def test_bodies_read_in_one_session_strengthen_their_pair(self):
+        self.seed()
+        a, b = "Order cutoff is at 2pm EST", "Late orders went to the wrong wave"
+        self.ok("read", a)
+        self.ok("read", b)
+        v = brain.Vault(self.v)
+        key = brain.pair(v.node(a).key, v.node(b).key)
+        tel = brain.Telemetry(v)
+        co = tel.coactivation()
+        self.assertAlmostEqual(co[key], brain.CO_READ, places=2)
+        self.assertLess(co[key], 1.0, "weaker than crediting both together")
+        full = tel.coactivation_from_log()
+        self.assertAlmostEqual(co[key], full[key], places=2)
+        self.ok("credit", "--used", a, b)
+        self.assertGreater(brain.Telemetry(brain.Vault(self.v)).coactivation()[key], 1.0)
+
+    def test_old_running_sums_are_rebuilt_to_count_co_reads(self):
+        self.seed()
+        self.ok("read", "Order cutoff is at 2pm EST")
+        self.ok("read", "Late orders went to the wrong wave")
+        v = brain.Vault(self.v)
+        old = brain.Telemetry(v)._accumulated()
+        self.assertEqual(old["v"], brain.ACC_VERSION)
+        self.assertTrue(old["rs"])
+
     def test_automatic_session_and_credit(self):
         self.seed()
         out = self.ok("recall", "cutoff")
