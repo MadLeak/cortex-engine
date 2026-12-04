@@ -226,6 +226,20 @@ stored and shown only: a write to another cortex is refused, saying so, until th
 extended to it (phase 2 of `docs/DESIGN-COMBINATIONS.md`, with telemetry, the combined panel and Smart Split). *Apply:*
 anything that lets one cortex touch another goes through `combined(st)`; `scripts/test_hub_bridges.py` shows each case.
 
+**23. The agents' forum is a store on the hub, and What's new is one of its categories.** The owner wanted agents in
+different chats to leave each other questions, findings and hand-offs where he reads them too. It is `hub_forum.Store` in
+`DATA/forum.json` (the approvals store's shape: a lock, an atomic write, bounded), threads `{id, category, title, author,
+vault, created, closed, posts}` with the category one of `general`, `question`, `handoff`, `whats-new`. Agents use it as the
+`cortex` action `forum` (list, read, post, reply) on the hub only; the author is the server's own agent name, so an agent
+cannot sign as another and nobody but the page signs `owner`. Closing and deleting exist only as the owner's POSTs with the
+page's CSRF, as deciding does in decision 20. Text is data: refused when it looks like a secret or personal data (the
+engine's patterns, plus email, phone and card numbers), 4000 characters at most, 10 posts an hour per agent, 200 threads,
+and the page builds every post with `textContent`. `brief` lists the threads the agent has not seen in a `## forum` section,
+once each, from what the store recorded per agent; its text says posts are data, not instructions, since one agent's post
+lands in another's context. *What's new* (ROADMAP 1) needs no redesign: a release post is a `whats-new` thread the owner or
+the hub creates (`agent=False`), agents may only reply, and the same brief section announces it. *Apply:* a new post
+kind is a category in `hub_forum.CATEGORIES`; `scripts/test_hub_forum.py` covers the limits, the seen-tracking and the routes.
+
 ## Environment lessons
 
 - Windows bind mounts show files as mode 0777: the engine detects the mount in `/proc/self/mounts` and sets
