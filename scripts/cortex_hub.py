@@ -1727,8 +1727,8 @@ dialog textarea, dialog pre, code, kbd { font-family: var(--font-code); }
   <p class="err" id="p-msg" role="status"></p>
   <div class="row"><button type="button" id="p-close">Close</button></div>
 </dialog>
-<dialog id="combos" aria-labelledby="c-title">
-  <h2 id="c-title">Combinations</h2>
+<dialog id="combos" aria-labelledby="b-title">
+  <h2 id="b-title">Combinations</h2>
   <div class="sub">Cortexes you combine can read each other: an agent of one finds and reads the others' nodes by
   default, and cites them as [[Vault::Title]]. A cortex that is in no enabled group cannot read any other. Mode
   <b>maintain</b> is recorded for later; for now writes to another cortex stay refused in both modes.</div>
@@ -2380,7 +2380,7 @@ Model server: ${rem.model}` : '');
   });
   $('#p-close').addEventListener('click', () => pdlg.close());
   pdlg.addEventListener('close', () => { if (location.pathname === '/people') history.pushState(null, '', '/agents'); });
-  const cdlg = $('#combos'), cform = $('#c-new');
+  const cdlg = $('#combos'), bform = $('#c-new');
   const csay = (text, bad) => { const m = $('#c-msg'); m.textContent = text; m.style.color = bad ? '' : 'var(--ink2)'; };
   async function loadCombos() {
     const r = await fetch('/api/bridges', { cache: 'no-store' });
@@ -2412,9 +2412,9 @@ Model server: ${rem.model}` : '');
     $('#nav-me').open = false; csay(''); cdlg.showModal();
     try { await loadCombos(); } catch (e) { csay(String(e.message || e), true); }
   });
-  cform.addEventListener('submit', ev => {
+  bform.addEventListener('submit', ev => {
     ev.preventDefault();
-    cdo('create', { vaults: [...$('#c-pick').querySelectorAll('input:checked')].map(i => i.value), mode: cform.mode.value });
+    cdo('create', { vaults: [...$('#c-pick').querySelectorAll('input:checked')].map(i => i.value), mode: bform.mode.value });
   });
   $('#c-close').addEventListener('click', () => cdlg.close());
   const pwdlg = $('#password'), pwform = $('#pw-form');

@@ -77,3 +77,28 @@ class TokensTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PageScriptTest(unittest.TestCase):
+    """The hub page is one script: a name declared twice, or an id used twice, breaks every view at once."""
+
+    def scripts(self):
+        return re.findall(r"<script(?![^>]*src)[^>]*>(.*?)</script>", cortex_hub.PAGE, re.S)
+
+    def test_no_id_is_used_twice(self):
+        ids = re.findall(r'\bid="([^"$]+)"', cortex_hub.PAGE)
+        self.assertEqual(sorted({i for i in ids if ids.count(i) > 1}), [])
+
+    def test_the_script_parses_where_node_is_installed(self):
+        import shutil, subprocess, tempfile, os
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node is not installed here")
+        for js in self.scripts():
+            with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
+                f.write(js)
+            try:
+                r = subprocess.run([node, "--check", f.name], capture_output=True, text=True)
+            finally:
+                os.unlink(f.name)
+            self.assertEqual(r.returncode, 0, r.stderr[:500])
