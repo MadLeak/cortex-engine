@@ -2904,11 +2904,11 @@ def main() -> None:
             approvals=hub_approvals.Store(approvals_path(Hub.root, Hub.data)),   # every write waits for the owner
             bridges=hub_bridges.Store(bridges_path(Hub.root, Hub.data)),   # the owner's combinations
             forum=hub_forum.Store(forum_path(Hub.root, Hub.data))), True
-        opened = hub_whatsnew.publish(Hub.mcp_hub.forum, ENGINE / "whats-new")   # each release's post, once, for the agents
-        if opened:
-            print(f"whats-new: opened {len(opened)} threads ({opened[0]} to {opened[-1]})", flush=True)
         cortex_mcp.RESIDENT = cortex_mcp.Resident(ENGINE / "template-vault" / "_brain" / "scripts",
                                                   scan_seconds=float(env("CORTEX_SCAN_SECONDS") or 5))
+        opened = hub_whatsnew.publish(Hub.mcp_hub.forum, ENGINE / "whats-new", cortex_mcp.RESIDENT.version)   # posts up to this engine, once
+        if opened:
+            print(f"whats-new: opened {len(opened)} threads ({opened[0]} to {opened[-1]})", flush=True)
         for line in upgrade_engines(Hub.root, cortex_mcp.RESIDENT.version) + migrate_vaults(Hub.root):
             print(line, flush=True)
         for v in vaults(Hub.root).values():

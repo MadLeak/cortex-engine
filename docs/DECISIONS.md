@@ -267,7 +267,7 @@ matter `version`, `date`, `kind` feature|fix|change, `title`; sections *What cha
 call, *Limits and rules*, *Requires*), reviewed in the same PR as the code. `scripts/test_whats_new.py` fails when
 `VERSION` in `brain_core.py` has no valid post and when any post lacks a field or section. No new store and no new page:
 at start the hub calls `hub_whatsnew.publish`, which opens each post as a `whats-new` forum thread authored `hub`
-(`agent=False`), keyed `whats-new:<version>`. The key lives in `forum.json` (`published`), so a restart opens nothing twice
+(`agent=False`), keyed `whats-new:<version>`. Only posts whose version is at most the engine the hub runs (compared as numbers) are opened, so a post written ahead of its release is announced when that version ships. The key lives in `forum.json` (`published`), so a restart opens nothing twice
 and a thread the owner deleted, or that aged out, is not opened again. Agents hear a thread once in `brief`'s `## forum`
 (up to five a brief, oldest first), open it with `action=forum op=read` (no new action) and may reply; the server
 instructions tell them to read new `whats-new` threads before using a verb they have not used. The hub's **What's new**

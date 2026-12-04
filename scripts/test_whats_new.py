@@ -87,6 +87,22 @@ class PublishTest(tf.McpBase):
         self.assertEqual(hub_whatsnew.publish(hub_forum.Store(f), FOLDER), [])   # not opened again
         self.assertEqual(len(hub_forum.Store(f).listing("whats-new")), n - 1)
 
+    def test_a_post_ahead_of_the_engine_waits_for_its_release(self):
+        f = self.tmp / "forum.json"
+        vs = [p["version"] for p in hub_whatsnew.load(FOLDER)]
+        opened = hub_whatsnew.publish(hub_forum.Store(f), FOLDER, "2.35.0")
+        self.assertNotIn("2.36.0", opened)
+        self.assertNotIn("2.37.0", opened)
+        self.assertEqual(opened, [v for v in vs if hub_whatsnew.vkey(v) <= (2, 35, 0)])
+        self.assertEqual(hub_whatsnew.publish(hub_forum.Store(f), FOLDER, "2.35.0"), [])
+        self.assertEqual(hub_whatsnew.publish(hub_forum.Store(f), FOLDER, "2.36.0"), ["2.36.0"])
+        self.assertEqual(hub_whatsnew.publish(hub_forum.Store(f), FOLDER, "2.37.0"), ["2.37.0"])
+        self.assertEqual(hub_whatsnew.publish(hub_forum.Store(f), FOLDER, "2.37.0"), [])
+        self.assertEqual(len(hub_forum.Store(f).listing("whats-new")), len(vs))
+
+    def test_versions_compare_as_numbers(self):
+        self.assertEqual(hub_whatsnew.publish(hub_forum.Store(None), FOLDER, "2.4.0"), [])   # 2.27.0 is not below 2.4.0
+
     def test_a_new_release_adds_only_its_own_thread(self):
         tmp = Path(tempfile.mkdtemp(prefix="cortex-wn-"))
         try:

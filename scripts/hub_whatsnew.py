@@ -88,12 +88,15 @@ def thread_text(p: dict) -> str:
     return f"What's new in Cortex {p['version']} ({p['kind']}, {p['date']})\n\n{p['body']}"
 
 
-def publish(store, folder: Path) -> list[str]:
-    """Open a whats-new thread for every post the forum has not published; returns the versions opened. A post the
-    forum refuses (too long, looks like a secret) is skipped and does not stop the others."""
+def publish(store, folder: Path, engine: str | None = None) -> list[str]:
+    """Open a whats-new thread for every post the forum has not published; returns the versions opened. Only posts whose
+    version is at most `engine` (the engine the hub runs, compared as numbers) are opened: a post written ahead of its
+    release waits until that version ships. A post the forum refuses (too long, looks like a secret) is skipped."""
     import hub_forum
     opened = []
     for p in load(folder):
+        if engine is not None and vkey(p["version"]) > vkey(engine):
+            continue
         try:
             th = store.create(AUTHOR, "whats-new", thread_title(p), thread_text(p), agent=False,
                               key="whats-new:" + p["version"])
