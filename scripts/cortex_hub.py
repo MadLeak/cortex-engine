@@ -13,7 +13,7 @@ _brain/state/activity.js and the orbit.svg thumbnail. No note, config or usage l
 Routes: the hub is a single-page app: /, /agents (one card per agent), /wall (every panel embedded at once), /review
 (the local model's verdicts on the seeds, this machine only), /connect (the connect dialog over Agents) and /panel/<slug>
 (one cortex's panel) all answer the same page, and its navigation bar switches the view in place with the History API ·
-/api/vaults the figures the page polls · /v/<vault>/Panel.html, /v/<vault>/state/activity.js, /v/<vault>/generated/orbit.svg ·
+/api/vaults the figures the page polls · /v/<vault>/Panel.html, /v/<vault>/state/activity.js, /v/<vault>/combined.json (+ combined-activity.json), /v/<vault>/generated/orbit.svg ·
 POST /api/connect creates a vault (scripts/new_vault.py) or picks one, and returns the prompt that has the agent wire
 itself · /api/review the verdicts (scripts/review_prep.py), POST /api/review/apply the owner's decisions
 (scripts/review_apply.py), both on this machine only · /api/approvals the agents' write requests and POST
@@ -75,6 +75,8 @@ ACTIVITY_PREFIX = "window.BRAIN_ACTIVITY = "
 # the only files of a vault the hub serves, relative to its _brain folder
 SERVED = {"Panel.html": "text/html; charset=utf-8", "state/activity.js": "text/javascript; charset=utf-8",
           "generated/orbit.svg": "image/svg+xml"}
+# the combined panel's data, served beside a panel of a cortex in an enabled group (hub_bridges.combined_json)
+COMBINED = ("combined.json", "combined-activity.json")
 # the layers a card counts, by number: three to five, as the vault's config says (a vault that does not say has three)
 DEFAULT_LAYER_NUMBERS = (1, 2, 3)
 
@@ -984,6 +986,21 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
         """The combinations the MCP service obeys, or None when the hub serves no MCP."""
         return getattr(self.mcp_hub, "bridges", None) if self.mcp_hub is not None else None
 
+    def combined(self, v: Path, rel: str):
+        """GET /v/<vault>/combined.json and combined-activity.json[?since=<ISO time>]: what the combined panel draws, for the
+        cortexes of the enabled groups this person may see. 404 when the cortex sits in no enabled group."""
+        store, shown = self.bridges(), self.shown()
+        out = None
+        if store is not None and v.name in shown:
+            if rel == "combined.json":
+                out = hub_bridges.combined_json(store, v.name, shown)
+            else:
+                since = (parse_qs(urlsplit(self.path).query).get("since") or [""])[0][:32]
+                out = hub_bridges.combined_activity(store, v.name, shown, since)
+        if out is None:
+            return self.send(404, b"not found", TEXT)
+        return self.send(200, json.dumps(out, ensure_ascii=False).encode(), "application/json")
+
     def bridges_post(self, action: str, raw: bytes):
         """POST /api/bridges/create {vaults, mode, name?} · enabled {id, enabled} · mode {id, mode} · delete {id}."""
         store = self.bridges()
@@ -1144,6 +1161,8 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
             return self.send(404, b"not found", TEXT)
         if own is not None:   # an agent's own host: its panel at the root
             rel = "Panel.html" if path in ("/", "/Panel.html") else path.lstrip("/")
+            if rel in COMBINED:
+                return self.combined(own, rel)
             if rel in SERVED:
                 f = own / "_brain" / rel
                 if f.is_file():
@@ -1262,6 +1281,8 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
             name, rel = unquote(m.group(1)), m.group(2) or "Panel.html"
             shown = self.shown()
             v = shown.get(name) or next((v for n, v in shown.items() if subdomain(n) == name), None)
+            if v and rel in COMBINED:
+                return self.combined(v, rel)
             if v and rel in SERVED:
                 f = v / "_brain" / rel
                 if f.is_file():

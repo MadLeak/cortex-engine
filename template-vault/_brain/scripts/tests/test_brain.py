@@ -726,6 +726,43 @@ class SynapseLookTests(unittest.TestCase):
         self.assertEqual((weak["color"], strong["color"]), ("#8a8f98", "#d98e04"))
 
 
+class CombinedPanelTests(Base):
+    """The combined view (a hub serves combined.json for a cortex in an enabled group) is inert in a page opened from disk."""
+
+    def inline_scripts(self, html):
+        return re.findall(r"<script>(.*?)</script>", html, re.S)
+
+    def test_template_script_parses_and_ids_are_unique(self):
+        html = (HERE.parent / "panel.html").read_text(encoding="utf-8")
+        ids = re.findall(r'\sid="([^"]+)"', html)
+        self.assertEqual(len(ids), len(set(ids)), "an id used twice")
+        scripts = self.inline_scripts(html)
+        self.assertEqual(len(scripts), 1, "one inline script")
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node is not installed")
+        f = self.tmp / "panel-script.js"
+        f.write_text(scripts[0], encoding="utf-8")
+        r = subprocess.run([node, "--check", str(f)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_generated_panel_parses_and_solo_is_unchanged(self):
+        self.seed()
+        self.ok("build")
+        html = (self.v / "_brain" / "Panel.html").read_text(encoding="utf-8")
+        self.assertNotIn("__BRAIN_DATA__", html)
+        self.assertEqual(html.count("fetch('combined.json'"), 1, "asked for only on http(s), once")
+        self.assertIn("/^https?:$/.test(location.protocol)", html, "a page from disk never asks the hub")
+        start = html.index('type="application/json">') + len('type="application/json">')
+        data = json.loads(html[start:html.index("</script>", start)])
+        self.assertEqual(data["vault"], "Test")
+        self.assertNotIn("members", data, "the vault's own data carries nothing of a group")
+        self.assertIn('id="cmb-row" hidden', html, "the Combined / Solo switch stays hidden until the hub answers")
+        self.assertIn('id="cmb-2d" viewBox="-30 -60 1060 1060" hidden', html)
+        self.assertIn('<svg id="orbit"', html)
+        self.assertNotIn('id="orbit" hidden', html, "the solo orbit is the default")
+
+
 class VisualizationTests(Base):
     def test_build_generates_everything(self):
         self.seed()

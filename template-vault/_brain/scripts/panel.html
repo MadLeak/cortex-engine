@@ -104,8 +104,28 @@ label.toggle { font-size: 12px; color: var(--ink2); display: inline-flex; gap: 6
 #orbit .lit .sector-edge { stroke: var(--c); stroke-dasharray: none; opacity: .8; }
 #orbit .lit .area-label { fill: var(--c); font-weight: 750; }
 #orbit .off .sector, #orbit .off .sector.odd { opacity: .03; } #orbit .off .area-label { opacity: .3; }
-#orbit, #sphere { display: block; width: 100%; flex: 1 1 auto; height: min(72vh, 740px); min-height: 360px; touch-action: none; cursor: grab; user-select: none; }
-#orbit[hidden], #sphere[hidden], .only3d[hidden] { display: none; }
+#orbit, #sphere, #cmb-2d, #cmb-3d { display: block; width: 100%; flex: 1 1 auto; height: min(72vh, 740px); min-height: 360px; touch-action: none; cursor: grab; user-select: none; }
+#orbit[hidden], #sphere[hidden], #cmb-2d[hidden], #cmb-3d[hidden], .only3d[hidden] { display: none; }
+/* the combined view (hub only): the cortexes of a group and the weighted synapses between them */
+.tb-pop #cmb-row[hidden] { display: none; }
+.cmb-title { font-size: 20px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+.cmb-spoke { fill: none; stroke: var(--axis); stroke-width: .6; opacity: .55; pointer-events: none; }
+.cmb-arc { fill: none; stroke: var(--sc, var(--muted)); stroke-width: var(--sw, 1px); opacity: var(--so, .38); pointer-events: none; }
+.cmb-arc.hl { opacity: 1; stroke: var(--ink2); stroke-width: calc(var(--sw, 1px) + 1px); }
+.cmb-node { cursor: pointer; }
+.cmb-node .hit { fill: transparent; }
+.cmb-node .dot { fill: var(--c); stroke: var(--surface); stroke-width: 2; }
+.cmb-node.seed .dot, .cmb-node.provisional .dot { fill: var(--surface); stroke: var(--c); stroke-width: 2.5; }
+.cmb-node.provisional .dot { stroke-dasharray: 2 1.5; }
+.cmb-node.obsolete .dot { fill: var(--muted); }
+.cmb-node .halo { fill: none; stroke: var(--c); stroke-width: 1.2; opacity: .55; pointer-events: none; }
+.cmb-node.sel .dot { stroke: var(--ink); stroke-width: 3; }
+.cmb-ray { pointer-events: none; animation: cmbray 3s ease-out forwards; }
+.cmb-ray line { stroke: var(--c); stroke-width: 2.4; stroke-dasharray: 8 6; }
+.cmb-ray circle { fill: none; stroke: var(--c); stroke-width: 2.4; }
+.cmb-ray text { fill: var(--ink); font-size: 12px; font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+@keyframes cmbray { 0% { opacity: 1; } 70% { opacity: .9; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cmb-ray { animation-duration: 3s; animation-timing-function: steps(1, end); } }
 .seg { display: inline-flex; gap: 0; margin-right: 4px; }
 .seg .chip:first-child { border-radius: 999px 0 0 999px; } .seg .chip:last-child { border-radius: 0 999px 999px 0; margin-left: -1px; }
 .ring { fill: none; stroke: var(--axis); stroke-width: 1; }
@@ -423,6 +443,7 @@ footer .credit a { color: var(--ink2); }
           <span class="menu"><button type="button" class="chip menu-btn" id="m-display" aria-haspopup="true" aria-expanded="false" aria-controls="p-display">Display</button>
             <div class="tb-pop" id="p-display" role="group" aria-label="Display">
               <div class="tb-h">Display</div>
+              <div class="row" id="cmb-row" hidden><span class="seg" role="group" aria-label="Combined or solo"><button type="button" class="chip" id="c-combined" aria-pressed="true" title="Show this cortex with the other cortexes of its group and the synapses between them">Combined</button><button type="button" class="chip" id="c-solo" aria-pressed="false" title="Show this cortex alone">Solo</button></span></div>
               <div class="row">
                 <button type="button" class="chip" id="t-syn" aria-pressed="true"><span class="key line"></span>Synapses</button>
                 <label class="chip" title="Hide the weakest synapses (percentile of weight)">Min weight <input type="range" id="min-syn" min="0" max="95" step="5" value="0" style="width:90px;vertical-align:middle"></label>
@@ -446,6 +467,8 @@ footer .credit a { color: var(--ink2); }
         </div>
         <span class="active-chips" id="active-chips" aria-label="Changed view settings"></span>
       </div>
+      <canvas id="cmb-3d" hidden role="img" aria-label="Three-dimensional view of the combined cortexes: one sphere for each cortex of the group, with the weighted synapses between them as arcs"></canvas>
+      <svg id="cmb-2d" viewBox="-30 -60 1060 1060" hidden role="img" aria-label="The cortexes of the group side by side, with the weighted synapses between them as arcs"></svg>
       <canvas id="sphere" hidden role="img" aria-label="Three-dimensional view of the vault: L1 domains on the inner sphere, L2 concepts on the middle one, L3 details on the outer one, each domain a region of the spheres"></canvas>
       <svg id="orbit" viewBox="0 0 1000 1000" role="img" aria-label="Orbital map of the vault: MAP at the center, then rings for L1 domains, L2 concepts, L3 details and the cold ring"></svg>
       <div class="ticker" id="ticker" aria-live="polite" hidden></div>
@@ -763,6 +786,7 @@ footer .credit a { color: var(--ink2); }
 
   // ---------- focus, filters, search (shared by both views) ----------
   let sphere = null;   // the 3D view, built further down
+  let combo = null;    // the combined view of a group of cortexes (hub only), built further down
   let view = /#3d|#sphere/i.test(location.hash) ? 'sphere' : store.get('view', 'orbit');
   let hovered = null, selected = null, query = '', matches = new Set();
   const hidden = new Set(store.get('hidden', []));
@@ -1106,6 +1130,7 @@ footer .credit a { color: var(--ink2); }
         el('a', { href: u, class: 'node-link' }, mm ? `${decodeURIComponent(mm[1])} › ${decodeURIComponent(mm[2])}` : u, li);
       });
     }
+    if (combo) combo.cross(n, box);
     el('div', { class: 'sect' }, 'Record', box);
     el('div', { class: 'mono' }, `id ${n.id} · updated ${n.updated || '—'}`, box);
     el('a', { class: 'btn-primary', href: obsidianUri(n) , role: 'button', style: 'border-radius:999px;padding:5px 12px;font-size:12px' }, 'Open in Obsidian', box);
@@ -1114,6 +1139,7 @@ footer .credit a { color: var(--ink2); }
     selected = n; store.set('sel', n ? n.id : null);
     if (n) closeMenus();
     applyFocus(); renderDetail();
+    if (combo) combo.markTitle(n ? n.title : null);
     if (bring && n && view === 'sphere') sphere.focus(n);
   }
 
@@ -2201,6 +2227,7 @@ footer .credit a { color: var(--ink2); }
     const groupTop = limbFocus ? nodes.find(n => n.limb && n.type === 'tools')
       : focusRegions.size === 1 ? regionList.find(r => focusRegions.has(r.title)) : null;
     if (v === 'sphere' && (selected || groupTop)) sphere.focus(selected || groupTop);
+    if (combo) combo.sync();
   }
   $('#v-orbit').addEventListener('click', () => setView('orbit'));
   $('#v-sphere').addEventListener('click', () => setView('sphere'));
@@ -2495,6 +2522,383 @@ footer .credit a { color: var(--ink2); }
   setInterval(() => {
     if (auto.checked && !document.hidden && Date.now() - lastInput > 20000) location.reload();
   }, 60000);
+
+  // ---------- combined view: only when the hub serves this page for a cortex in an enabled group ----------
+  // The hub answers combined.json (the group's cortexes, the weighted synapses between them, recent peer events) and
+  // combined-activity.json (their live feeds merged). A page opened from disk, or a cortex in no group, gets no answer and
+  // never reaches this code's visible parts: the Solo view above is all there is. Every node keeps the one size; a cross
+  // synapse takes the look of an internal one (synRank / synLook), by its weight among the cross synapses.
+  combo = (() => {
+    const svgC = $('#cmb-2d'), cv3 = $('#cmb-3d'), row = $('#cmb-row');
+    const bCombined = $('#c-combined'), bSolo = $('#c-solo');
+    const FRAC = [0.27, 0.6, 0.86, 0.93, 0.99], FRAC3 = [0.35, 0.66, 0.93, 0.97, 1.0];
+    const frac = (tbl, L) => tbl[clamp((L || 3) - 1, 0, tbl.length - 1)];
+    let data = null, ready = false, on = false, sig = '', mems = [], arcs = [], marked = null;
+    const HOME2 = { x: -30, y: -60, w: 1060, h: 1060 };
+    let vb2 = { ...HOME2 };
+    const mode = () => store.get('combo', 'combined');
+    const memberOf = name => mems.find(m => m.name === name);
+    const nodeOf = (m, title) => (m ? m.byTitle.get(norm(title)) : null);
+    const CX_ORDER = [0, 3, 1, 5, 6, 4, 7, 8, 2, 9, 10, 11];   // neighbours differ in hue
+    const color = m => REGION_COLORS[CX_ORDER[m.i % CX_ORDER.length]];
+    const lnName = L => LAYER[L] || 'L' + L;
+
+    // ---- model and layout ----
+    function build(d) {
+      data = d;
+      mems = d.members.slice(0, 12).map((m, i) => {
+        const nodes = (m.nodes || []).map(n => ({ ...n, kids: [], parent: null, cross: [], member: null }));
+        const mm = { name: m.name, i, nodes, byTitle: new Map(nodes.map(n => [norm(n.title), n])) };
+        nodes.forEach(n => { n.member = mm; });
+        const tops = [];
+        for (const n of nodes) {
+          const p = norm(n.up) === 'map' ? null : mm.byTitle.get(norm(n.up));
+          if (p && p !== n) { n.parent = p; p.kids.push(n); } else tops.push(n);
+        }
+        const span = n => (n._s = n.kids.length ? n.kids.sort(byName).reduce((s, c) => s + span(c), 0) : 1);
+        tops.sort(byName);
+        const total = tops.reduce((s, n) => s + span(n), 0) || 1;
+        const assign = (n, a0, a1) => {
+          n.angle = (a0 + a1) / 2;
+          let a = a0;
+          for (const c of n.kids) { const w = (a1 - a0) * c._s / n._s; assign(c, a, a + w); a += w; }
+        };
+        let a0 = -Math.PI / 2;
+        for (const t of tops) { const w = 2 * Math.PI * t._s / total; assign(t, a0, a0 + w); a0 += w; }
+        nodes.forEach((n, k) => { if (n.angle == null) n.angle = (k / nodes.length) * 2 * Math.PI; });   // a cycle of `up`: still drawn
+        for (const L of new Set(nodes.map(n => n.layer))) nodes.filter(n => n.layer === L).sort((a, b) => a.angle - b.angle).forEach((n, k) => { n.k = k; });
+        return mm;
+      });
+      const N = mems.length;
+      const Rr = N === 2 ? 235 : 290, Rc = N === 2 ? 215 : Math.min(190, Rr * Math.sin(Math.PI / N) * 0.92);
+      mems.forEach((m, i) => {
+        const a = N === 2 ? (i ? 0 : Math.PI) : -Math.PI / 2 + (2 * Math.PI * i) / N;
+        m.cx = 500 + Rr * Math.cos(a); m.cy = 500 + Rr * Math.sin(a); m.R = Rc;
+        for (const n of m.nodes) {
+          const f = frac(FRAC, n.layer) + ((n.k % 3) - 1) * 0.035;
+          n.x = m.cx + Rc * f * Math.cos(n.angle); n.y = m.cy + Rc * f * Math.sin(n.angle);
+        }
+      });
+      arcs = [];
+      for (const p of d.pairs || []) {
+        const a = nodeOf(memberOf(p.a), p.an), b = nodeOf(memberOf(p.b), p.bn);
+        if (!a || !b || a === b) continue;
+        const o = { a, b, w: +p.w || 0 };
+        arcs.push(o); a.cross.push(o); b.cross.push(o);
+      }
+      const rank = synRank(arcs.map(s => s.w));
+      for (const s of arcs) { s.t = rank(s.w); s.look = synLook(s.t); }
+      arcs.sort((x, y) => x.t - y.t);   // the strongest are drawn last, on top
+      draw2d(); build3(); sync();
+    }
+
+    // ---- 2D: cortexes side by side (two) or on a ring (three or more), arcs between them ----
+    let gRays = null;
+    function applyVB2() { svgC.setAttribute('viewBox', `${f1(vb2.x)} ${f1(vb2.y)} ${f1(vb2.w)} ${f1(vb2.h)}`); }
+    function arcPath(a, b) {
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+      const sign = (a.member.i + b.member.i + a.k + b.k) % 2 ? 1 : -1;
+      const cxp = mx + (-dy / len) * len * 0.2 * sign + (500 - mx) * 0.22, cyp = my + (dx / len) * len * 0.2 * sign + (500 - my) * 0.22;
+      return `M${f1(a.x)},${f1(a.y)} Q${f1(cxp)},${f1(cyp)} ${f1(b.x)},${f1(b.y)}`;
+    }
+    const arcTip = s => {
+      const f = document.createDocumentFragment();
+      el('b', {}, `${s.a.title} (${s.a.member.name}) ↔ ${s.b.title} (${s.b.member.name})`, f);
+      el('div', { class: 'm' }, `cross-cortex weight ${s.w.toFixed(3)} · stronger than ${Math.round(s.t * 100)}% of cross synapses`, f);
+      return f;
+    };
+    const cNodeTip = n => {
+      const f = document.createDocumentFragment();
+      el('b', {}, n.title, f);
+      el('div', { class: 'm' }, `${n.member.name} · ${lnName(n.layer)}${n.type ? ' · ' + n.type : ''} · ${n.status || 'seed'} · weight ${fmt(n.weight || 0)}${n.cross.length ? ' · ' + n.cross.length + ' cross-cortex' : ''}`, f);
+      return f;
+    };
+    function draw2d() {
+      svgC.replaceChildren();
+      const gR = svgEl('g', {}, svgC), gS = svgEl('g', {}, svgC), gA = svgEl('g', {}, svgC), gN = svgEl('g', {}, svgC), gT = svgEl('g', {}, svgC);
+      gRays = svgEl('g', {}, svgC);
+      for (const m of mems) {
+        const c = color(m);
+        for (const f of FRAC.slice(0, Math.max(...m.nodes.map(n => n.layer || 3), 3))) svgEl('circle', { class: 'ring', cx: f1(m.cx), cy: f1(m.cy), r: f1(m.R * f) }, gR);
+        svgEl('circle', { class: 'ring cold', cx: f1(m.cx), cy: f1(m.cy), r: f1(m.R * 1.06), style: `stroke:${c};opacity:.55` }, gR);
+        const t = svgEl('text', { class: 'cmb-title', x: f1(m.cx), y: f1(m.cy - m.R * 1.06 - 10), style: `fill:${c}` }, gT);
+        t.textContent = m.name + (m.i === 0 ? ' · this cortex' : '');
+        svgEl('text', { class: 'ring-label', x: f1(m.cx), y: f1(m.cy + m.R * 1.06 + 16) }, gT).textContent = `${m.nodes.length} nodes`;
+        const d = m.nodes.filter(n => n.parent).map(n => `M${f1(n.parent.x)},${f1(n.parent.y)}L${f1(n.x)},${f1(n.y)}`).join('');
+        if (d) svgEl('path', { class: 'cmb-spoke', d }, gS);
+      }
+      for (const s of arcs) {
+        s.el = svgEl('path', { class: 'cmb-arc', d: arcPath(s.a, s.b) }, gA);
+        s.el.style.setProperty('--sw', s.look.width.toFixed(2) + 'px'); s.el.style.setProperty('--so', s.look.opacity.toFixed(2)); s.el.style.setProperty('--sc', s.look.color);
+      }
+      for (const s of arcs) {   // a wide invisible stroke beside each thin one, so the arc can be hovered
+        const h = svgEl('path', { class: 'syn-hit', d: arcPath(s.a, s.b) }, gA);
+        h.addEventListener('pointerenter', e => { s.el.classList.add('hl'); showTip(e, arcTip(s)); });
+        h.addEventListener('pointermove', moveTip);
+        h.addEventListener('pointerleave', () => { s.el.classList.remove('hl'); hideTip(); });
+      }
+      for (const m of mems) for (const n of m.nodes) {
+        const g = n.el = svgEl('g', { class: `cmb-node ${n.status || 'seed'}${n.cross.length ? ' x' : ''}`, transform: `translate(${f1(n.x)},${f1(n.y)})` }, gN);
+        g.style.setProperty('--c', color(m));
+        svgEl('circle', { class: 'hit', r: NODE_R + 8 }, g);
+        if (n.cross.length) svgEl('circle', { class: 'halo', r: NODE_R + 4 }, g);
+        svgEl('circle', { class: 'dot', r: NODE_R }, g);
+        g.addEventListener('pointerenter', e => { showTip(e, cNodeTip(n)); n.cross.forEach(s => s.el && s.el.classList.add('hl')); });
+        g.addEventListener('pointermove', moveTip);
+        g.addEventListener('pointerleave', () => { hideTip(); n.cross.forEach(s => s.el && s.el.classList.remove('hl')); });
+        g.addEventListener('click', e => { e.stopPropagation(); choose(n); });
+      }
+      mark(marked);
+    }
+    function ray2(from, n, by) {
+      if (!gRays || !from || !n || !n.el) return;
+      const g = svgEl('g', { class: 'cmb-ray' }, gRays);
+      g.style.setProperty('--c', color(from));
+      svgEl('line', { x1: f1(from.cx), y1: f1(from.cy), x2: f1(n.x), y2: f1(n.y) }, g);
+      svgEl('circle', { cx: f1(n.x), cy: f1(n.y), r: NODE_R + 3 }, g);
+      if (by) svgEl('text', { x: f1(n.x + 9), y: f1(n.y - 9) }, g).textContent = by;
+      setTimeout(() => g.remove(), 3000);
+    }
+    svgC.addEventListener('wheel', e => {
+      e.preventDefault();
+      const p = svgC.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(svgC.getScreenCTM().inverse());
+      const nw = clamp(vb2.w * Math.exp(e.deltaY * 0.0015), 130, 1800), s = nw / vb2.w;
+      vb2 = { x: q.x - (q.x - vb2.x) * s, y: q.y - (q.y - vb2.y) * s, w: nw, h: nw }; applyVB2();
+    }, { passive: false });
+    let drag2 = null;
+    svgC.addEventListener('pointerdown', e => {
+      if (e.target.closest('.cmb-node')) return;
+      drag2 = { x: e.clientX, y: e.clientY, vb: { ...vb2 }, moved: false, k: svgC.getScreenCTM().a }; svgC.setPointerCapture(e.pointerId);
+    });
+    svgC.addEventListener('pointermove', e => {
+      if (!drag2) return;
+      const dx = e.clientX - drag2.x, dy = e.clientY - drag2.y;
+      if (Math.abs(dx) + Math.abs(dy) > 4) drag2.moved = true;
+      vb2 = { ...drag2.vb, x: drag2.vb.x - dx / drag2.k, y: drag2.vb.y - dy / drag2.k }; applyVB2();
+    });
+    const end2 = () => { if (drag2 && !drag2.moved) { choose(null); } drag2 = null; };
+    svgC.addEventListener('pointerup', end2); svgC.addEventListener('pointercancel', () => { drag2 = null; });
+
+    // ---- 3D: one sphere per cortex, on a ring, arcs between them ----
+    const g3 = { yaw: 0.5, pitch: 0.3, dist: 1700, spin: !reduced }, HOME3 = { yaw: 0.5, pitch: 0.3, dist: 1700 };
+    let ctx3 = null, W3 = 0, H3 = 0, DPR3 = 1, F3 = 1, ext3 = 1, dirty3 = true, loop3 = false, dragging3 = null, hits3 = [], rays3 = [], colors3 = {};
+    function build3() {
+      const N = mems.length, Rs = N <= 4 ? 210 : N <= 8 ? 160 : 120;
+      const Rr = N === 2 ? Rs * 1.4 : (Rs * 1.18) / Math.sin(Math.PI / N);
+      mems.forEach((m, i) => {
+        const a = N === 2 ? (i ? 0 : Math.PI) : (2 * Math.PI * i) / N;
+        m.c3 = [Rr * Math.cos(a), 0, Rr * Math.sin(a)]; m.R3 = Rs;
+        for (const n of m.nodes) {
+          const zz = (((n.k * 7) % 11) / 10 - 0.5) * 1.8, rr = Math.sqrt(Math.max(0, 1 - zz * zz)), r = Rs * frac(FRAC3, n.layer);
+          n.p3 = [m.c3[0] + r * rr * Math.cos(n.angle), m.c3[1] + r * zz, m.c3[2] + r * rr * Math.sin(n.angle)];
+        }
+      });
+      ext3 = Rr + Rs; dirty3 = true;
+    }
+    const proj3 = p => {
+      const cy = Math.cos(g3.yaw), sy = Math.sin(g3.yaw), cp = Math.cos(g3.pitch), sp = Math.sin(g3.pitch);
+      const x1 = p[0] * cy + p[2] * sy, z1 = -p[0] * sy + p[2] * cy, y2 = p[1] * cp - z1 * sp, z2 = p[1] * sp + z1 * cp;
+      const s = F3 / (g3.dist - z2);
+      return [W3 / 2 + x1 * s, H3 / 2 - y2 * s, z2, s];
+    };
+    function readColors3() {
+      const cs = getComputedStyle(document.documentElement);
+      for (const k of ['plot', 'ink', 'ink2', 'muted', 'axis', 'surface']) colors3[k] = cs.getPropertyValue('--' + k).trim() || '#888';
+    }
+    function draw3() {
+      if (!ctx3 || !W3) return;
+      readColors3();
+      F3 = Math.min(W3, H3) * 0.47 * HOME3.dist / ext3;
+      const k0 = F3 / HOME3.dist, cx = ctx3;
+      cx.setTransform(DPR3, 0, 0, DPR3, 0, 0);
+      cx.fillStyle = colors3.plot; cx.fillRect(0, 0, W3, H3);
+      hits3 = [];
+      const order = mems.map(m => ({ m, p: proj3(m.c3) })).sort((a, b) => a.p[2] - b.p[2]);
+      for (const { m, p } of order) {
+        const c = color(m);
+        cx.globalAlpha = 0.07; cx.fillStyle = c; cx.beginPath(); cx.arc(p[0], p[1], m.R3 * p[3], 0, 6.2832); cx.fill();
+        cx.globalAlpha = 0.5; cx.strokeStyle = c; cx.lineWidth = 1.2; cx.stroke();
+        cx.globalAlpha = 1; cx.fillStyle = c; cx.font = '700 15px system-ui, sans-serif'; cx.textAlign = 'center';
+        cx.fillText(m.name + (m.i === 0 ? ' · this cortex' : ''), p[0], p[1] - m.R3 * p[3] - 10);
+        const pts = m.nodes.map(n => ({ n, q: proj3(n.p3) })).sort((a, b) => a.q[2] - b.q[2]);
+        for (const { n, q } of pts) {
+          const r = NODE_R * 0.7 * q[3] / k0, depth = 0.35 + 0.65 * clamp((q[2] + m.R3) / (2 * m.R3), 0, 1);
+          n.q = q;
+          cx.globalAlpha = depth; cx.beginPath(); cx.arc(q[0], q[1], r, 0, 6.2832);
+          if (n.status === 'seed' || n.status === 'provisional') { cx.fillStyle = colors3.surface; cx.fill(); cx.strokeStyle = c; cx.lineWidth = 1.6; cx.stroke(); }
+          else { cx.fillStyle = n.status === 'obsolete' ? colors3.muted : c; cx.fill(); }
+          if (marked === n) { cx.globalAlpha = 1; cx.strokeStyle = colors3.ink; cx.lineWidth = 2; cx.beginPath(); cx.arc(q[0], q[1], r + 3, 0, 6.2832); cx.stroke(); }
+          hits3.push([q[0], q[1], q[2], n]);
+        }
+      }
+      cx.globalAlpha = 1;
+      for (const s of arcs) {   // the weakest first, the strongest on top
+        const a = proj3(s.a.p3), b = proj3(s.b.p3), mid = [(s.a.p3[0] + s.b.p3[0]) / 2, (s.a.p3[1] + s.b.p3[1]) / 2, (s.a.p3[2] + s.b.p3[2]) / 2];
+        const c = proj3([mid[0] * 0.55, mid[1] * 0.55 - 40, mid[2] * 0.55]);
+        cx.globalAlpha = s.look.opacity; cx.strokeStyle = s.look.color; cx.lineWidth = s.look.width;
+        cx.beginPath(); cx.moveTo(a[0], a[1]); cx.quadraticCurveTo(c[0], c[1], b[0], b[1]); cx.stroke();
+      }
+      const now = performance.now();
+      rays3 = rays3.filter(r => now - r.t0 < 2800);
+      for (const r of rays3) {
+        const a = proj3(r.from.c3), b = proj3(r.n.p3), life = 1 - (now - r.t0) / 2800;
+        cx.globalAlpha = Math.max(0, life); cx.strokeStyle = color(r.from); cx.lineWidth = 2.4; cx.setLineDash([8, 6]);
+        cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke(); cx.setLineDash([]);
+        cx.beginPath(); cx.arc(b[0], b[1], 7 + 10 * (1 - life), 0, 6.2832); cx.stroke();
+        if (r.by) { cx.fillStyle = colors3.ink; cx.font = '600 12px system-ui, sans-serif'; cx.textAlign = 'left'; cx.fillText(r.by, b[0] + 10, b[1] - 10); }
+      }
+      cx.globalAlpha = 1;
+    }
+    function frame3() {
+      if (!loop3) return;
+      if (!cv3.hidden && !document.hidden) {
+        if (g3.spin && !dragging3) { g3.yaw += 0.0025; dirty3 = true; }
+        if (dirty3 || rays3.length) { draw3(); dirty3 = false; }
+      }
+      requestAnimationFrame(frame3);
+    }
+    const near3 = e => {
+      const r = cv3.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      let best = null, bd = 100;
+      for (const h of hits3) { const d = (h[0] - x) ** 2 + (h[1] - y) ** 2; if (d < bd || (d === bd && best && h[2] > best[2])) { bd = d; best = h; } }
+      return best ? best[3] : null;
+    };
+    cv3.addEventListener('pointerdown', e => { dragging3 = { x: e.clientX, y: e.clientY, yaw: g3.yaw, pitch: g3.pitch, moved: false }; cv3.setPointerCapture(e.pointerId); });
+    cv3.addEventListener('pointermove', e => {
+      if (dragging3) {
+        const dx = e.clientX - dragging3.x, dy = e.clientY - dragging3.y;
+        if (Math.abs(dx) + Math.abs(dy) > 4) dragging3.moved = true;
+        g3.yaw = dragging3.yaw + dx * 0.006; g3.pitch = clamp(dragging3.pitch + dy * 0.006, -1.3, 1.3); dirty3 = true; return;
+      }
+      const n = near3(e);
+      if (n) showTip(e, cNodeTip(n)); else hideTip();
+    });
+    cv3.addEventListener('pointerup', e => { const d = dragging3; dragging3 = null; if (d && !d.moved) choose(near3(e)); });
+    cv3.addEventListener('pointerleave', hideTip);
+    cv3.addEventListener('wheel', e => { e.preventDefault(); g3.dist = clamp(g3.dist * Math.exp(e.deltaY * 0.001), 700, 4200); dirty3 = true; }, { passive: false });
+    new ResizeObserver(() => {
+      const r = cv3.getBoundingClientRect();
+      DPR3 = Math.min(2, window.devicePixelRatio || 1); W3 = r.width; H3 = r.height;
+      cv3.width = Math.round(W3 * DPR3); cv3.height = Math.round(H3 * DPR3); dirty3 = true;
+    }).observe(cv3);
+    ctx3 = cv3.getContext('2d');
+    $('#theme').addEventListener('click', () => { dirty3 = true; });
+
+    // ---- selecting, the drawer ----
+    function mark(n) {
+      marked = n || null;
+      for (const m of mems) for (const x of m.nodes) if (x.el) x.el.classList.toggle('sel', x === marked);
+      dirty3 = true;
+    }
+    function choose(n) {
+      if (!n) { mark(null); select(null); return; }
+      if (n.member.i === 0) { const own = byTitle.get(norm(n.title)); if (own) { select(own); mark(n); return; } }
+      mark(n); renderPeer(n);
+    }
+    function crossList(n, box) {
+      const rows = [...(n.cross || [])].sort((a, b) => b.w - a.w);
+      el('div', { class: 'sect' }, `Cross-cortex synapses · ${rows.length}`, box);
+      if (!rows.length) { el('p', { class: 'empty' }, 'None yet: they appear when an agent reads or credits this node with a node of another cortex of the group.', box); return; }
+      const ul = el('ul', { class: 'plain' }, null, box);
+      for (const s of rows) {
+        const other = s.a === n ? s.b : s.a, li = el('li', {}, null, ul);
+        el('span', { class: 'mono' }, `${s.w.toFixed(2)} `, li);
+        const a = el('a', { class: 'node-link', role: 'button', tabindex: '0' }, other.title, li);
+        const go = () => choose(other);
+        a.addEventListener('click', go); a.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+        el('span', { class: 'reason' }, ` — ${other.member.name} · stronger than ${Math.round(s.t * 100)}% of cross synapses`, li);
+      }
+    }
+    function renderPeer(n) {
+      const box = $('#detail'); box.replaceChildren(); box.hidden = false;
+      const head = el('div', { class: 'sheet-head' }, null, box);
+      el('span', { class: 'muted', style: 'font-size:12px' }, `Node in ${n.member.name}`, head);
+      el('button', { type: 'button', 'aria-label': 'Close the node detail' }, '✕', head).addEventListener('click', () => choose(null));
+      const crumbs = el('div', { class: 'crumbs' }, null, box);
+      const chain = []; for (let p = n.parent; p; p = p.parent) chain.unshift(p);
+      crumbs.append(n.member.name); chain.forEach(p => crumbs.append(' › ' + p.title));
+      el('h2', { class: 'title' }, n.title, box);
+      const pills = el('div', { class: 'pills' }, null, box);
+      [n.member.name, lnName(n.layer), n.type, n.status].filter(Boolean).forEach(t => el('span', { class: 'pill' }, t, pills));
+      el('div', { class: 'sect' }, `Weight ${fmt(n.weight || 0)}`, box);
+      const mt = el('div', { class: 'meter' }, null, box);
+      el('i', { class: `L${n.layer}`, style: `width:${Math.round((n.weight || 0) * 100)}%` }, null, mt);
+      crossList(n, box);
+    }
+
+    // ---- live: a peer event draws a ray from the acting cortex to the node it touched ----
+    let since = '', seen = new Set(), primed = false;
+    function onEvent(e) {
+      if (!String(e.e).startsWith('peer-')) return;
+      const target = nodeOf(memberOf(e.v), e.title), from = memberOf(e.from);
+      if (!target || !from) return;
+      ray2(from, target, e.by);
+      rays3 = rays3.filter(r => performance.now() - r.t0 < 2800);
+      rays3.push({ from, n: target, by: e.by, t0: performance.now() }); dirty3 = true;
+    }
+    async function pollFeed() {
+      if (!on || document.hidden) return;
+      try {
+        const r = await fetch('combined-activity.json' + (since ? '?since=' + encodeURIComponent(since) : ''), { cache: 'no-store' });
+        if (!r.ok) return;
+        const d = await r.json();
+        for (const e of d.events || []) {
+          const k = e.v + '|' + e.i;
+          if (seen.has(k)) continue;
+          seen.add(k);
+          if (primed) onEvent(e);
+          if (String(e.t || '') > since) since = String(e.t);
+        }
+        if (seen.size > 3000) seen = new Set([...seen].slice(-1500));
+        primed = true;
+      } catch (err) { /* the hub is away: the next poll tries again */ }
+    }
+    async function load() {
+      try {
+        const r = await fetch('combined.json', { cache: 'no-store' });
+        if (!r.ok) return false;
+        const d = await r.json();
+        if (!d || !Array.isArray(d.members) || d.members.length < 2) return false;
+        const s = JSON.stringify([d.members, d.pairs]);
+        if (s === sig) return true;
+        sig = s; build(d); return true;
+      } catch (err) { return false; }
+    }
+
+    // ---- switching ----
+    function sync() {
+      const show = ready && on;
+      svgC.toggleAttribute('hidden', !(show && view !== 'sphere'));
+      cv3.toggleAttribute('hidden', !(show && view === 'sphere'));
+      row.hidden = !ready;
+      bCombined.setAttribute('aria-pressed', String(on)); bSolo.setAttribute('aria-pressed', String(!on));
+      if (show) {
+        $('#orbit').setAttribute('hidden', ''); $('#sphere').setAttribute('hidden', ''); sphere.setActive(false);
+        document.querySelectorAll('.only3d').forEach(b => { b.hidden = true; });
+        dirty3 = true;
+        if (!loop3) { loop3 = true; requestAnimationFrame(frame3); }
+      } else loop3 = false;
+    }
+    function setMode(m) {
+      store.set('combo', m); on = ready && m === 'combined';
+      setView(view);
+      if (on) pollFeed();
+    }
+    bCombined.addEventListener('click', () => setMode('combined'));
+    bSolo.addEventListener('click', () => setMode('solo'));
+    $('#zin').addEventListener('click', () => { if (!on) return; if (view === 'sphere') { g3.dist = clamp(g3.dist * 0.8, 700, 4200); dirty3 = true; } else { const c = vb2.w * 0.375; vb2 = { x: vb2.x + vb2.w / 2 - c, y: vb2.y + vb2.h / 2 - c, w: c * 2, h: c * 2 }; applyVB2(); } });
+    $('#zout').addEventListener('click', () => { if (!on) return; if (view === 'sphere') { g3.dist = clamp(g3.dist * 1.25, 700, 4200); dirty3 = true; } else { const c = Math.min(vb2.w * 0.667, 850); vb2 = { x: vb2.x + vb2.w / 2 - c, y: vb2.y + vb2.h / 2 - c, w: c * 2, h: c * 2 }; applyVB2(); } });
+    $('#reset').addEventListener('click', () => { if (!on) return; vb2 = { ...HOME2 }; applyVB2(); Object.assign(g3, HOME3); dirty3 = true; mark(null); });
+    // a page opened from disk has no hub to ask
+    if (/^https?:$/.test(location.protocol)) {
+      load().then(ok => {
+        ready = ok; on = ok && mode() === 'combined';
+        sync();
+        if (ok) { setView(view); setInterval(() => { if (!document.hidden) load(); }, 30000); setInterval(pollFeed, 3000); pollFeed(); }
+      });
+    }
+    return { sync, mark, markTitle: t => { const c = t && mems[0] ? nodeOf(mems[0], t) : null; if (c !== marked) mark(c); }, cross: (n, box) => { const m = mems[0], c = m && nodeOf(m, n.title); if (on && c) crossList(c, box); }, get on() { return ready && on; } };
+  })();
 
   // ---------- start ----------
   place();

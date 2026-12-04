@@ -428,11 +428,18 @@ switch it on. A cortex may be in several groups. The groups live in `DATA/bridge
   pair to `DATA/bridge_telemetry.jsonl` (+0.25 for two bodies read, +1.0 for a joint credit; the file is rewritten
   smaller past 1 MiB, dropping lines older than 400 days). Weights halve every `half_life_days`, as in the engine.
   `hub_bridges.Store.cross_pairs(vault)` returns the weighted pairs of enabled groups only: disabling a group keeps its
-  pairs but stops using and recording them; enabling it again resumes them (phase 3 draws them).
+  pairs but stops using and recording them; enabling it again resumes them (the combined panel draws them).
 - **What agents see of each other.** An agent that reads, credits or writes a node in another cortex leaves a labelled
   event (`peer-read`, `peer-used`, `peer-wrote`, with `by` and `from`) in that cortex's `_brain/state/activity.js`
   (gitignored); `brief` lists them under `## combined`: what other agents lately did in this cortex and, per peer, what
   happened there.
+- **The combined panel.** Open a cortex's panel from the hub (`/v/<cortex>/` or its own host) while it sits in an enabled
+  group: *Display > Combined / Solo* appears and Combined is the default. Two cortexes show as two orbits side by side,
+  three or more as a ring (3D: one sphere each); the weighted synapses between them are arcs in the same grey-to-amber
+  scale as inner synapses, a peer's read, credit or write draws a ray from the acting cortex to the node, and a node's
+  drawer lists its *Cross-cortex synapses*. Only cortexes you may see appear. A `Panel.html` opened from disk, or a cortex
+  in no enabled group, shows the usual panel. The data: `GET /v/<cortex>/combined.json` and `combined-activity.json`
+  (same sign-in and scope as the panel; 404 without an enabled group).
 - **The config.** Switching a group changes the members' `_brain/config.json` `siblings` (the engine's `recall --all` reads
   it); the hub removes only the entries it added. The vault's git sees that edit like any other.
 - **API.** `GET /api/bridges`, `POST /api/bridges/create|enabled|mode|delete` (hub admins, the page's CSRF).
