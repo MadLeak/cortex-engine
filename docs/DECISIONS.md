@@ -240,6 +240,23 @@ lands in another's context. *What's new* (ROADMAP 1) needs no redesign: a releas
 the hub creates (`agent=False`), agents may only reply, and the same brief section announces it. *Apply:* a new post
 kind is a category in `hub_forum.CATEGORIES`; `scripts/test_hub_forum.py` covers the limits, the seen-tracking and the routes.
 
+**24. Combinations, phase 2: agents maintain a combined cortex, and the pairs between cortexes are remembered.** In a
+`maintain` group an agent may write to the other cortex, never past that cortex's owner. `learn` and `finish(learnings)` take
+`vault=<name>`: the learning lands provisional with `learned_by` the calling agent (a `by` argument cannot say otherwise) and is
+committed as the owner, like one in the agent's own cortex. `cortex_curate vault=<name>` runs the same verbs on that cortex
+through decision 20's approval: the request is made in the target's name (so its own owner or admins decide it, and an
+approval of one cortex opens no other), records the asking agent and `origin`, and the refusal reads `agent -> Cortex`. In
+`read` mode, in a disabled group or with none, all of it is refused with a message that says why. `finish(used)` takes
+`Vault::Title` and credits the node in its own cortex under the agent's name (also in `read` mode: crediting is bookkeeping).
+Within one task, bodies read from two combined cortexes (+0.25) and nodes credited together (+1.0) append a pair to
+`DATA/bridge_telemetry.jsonl` on the hub (append-only, rewritten smaller past 1 MiB, nothing older than 400 days);
+`hub_bridges.Store.cross_pairs(vault, half_life_days)` sums them with the engine's half-life and counts only pairs whose
+cortexes share an enabled group, so disabling a group freezes its pairs (kept, unused, nothing new recorded) and enabling it
+resumes them. A touch of another cortex also leaves a labelled `peer-*` event in that cortex's gitignored `activity.js`, and
+`brief` shows what other agents lately did there. *Apply:* a new cross-cortex write goes through `write_target(st, name)`
+(maintain only) and, for the graph, `approved(..., target)`; `scripts/test_hub_bridges_maintain.py` shows each case. *Next:*
+phase 3 draws `cross_pairs` in the panel; phase 4 settles them when a group is split.
+
 ## Environment lessons
 
 - Windows bind mounts show files as mode 0777: the engine detects the mount in `/proc/self/mounts` and sets

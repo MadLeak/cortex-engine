@@ -38,6 +38,7 @@ Test: python3 -m unittest scripts/test_cortex_mcp.py
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hmac
 import io
 import json
@@ -92,7 +93,8 @@ def describe() -> str:
             "points at; action=finish(used, learnings=[learn objects]) credits and stores at the end of a task; "
             "action=health is stats, session, lint and broken sibling references at once; action=batch(steps) runs "
             "up to 12 calls in order (a step with verb and args is a cortex_curate call) and stops at the first "
-            "failure. action=session shows the budget left. vault=<sibling name> runs a read on a sibling vault. "
+            "failure. action=session shows the budget left. vault=<combined cortex> runs a read there; learn and finish "
+            "learnings store there too when the combination's mode is maintain. "
             "On the hub action=forum(op=list|read|post|reply) is the agents' forum.")
 
 
@@ -159,13 +161,18 @@ ARGS["forum"] = {"op": "list, read, post or reply", "id": "read and reply: the t
                  "title": "post: the thread's title, up to 120 characters",
                  "text": "post and reply: what you say, up to 4000 characters; never a secret or personal data"}
 for _a in SIBLING_OK:
-    ARGS[_a]["vault"] = "a sibling vault's name, such as Agents Cortex, to read there instead (reads only)"
+    ARGS[_a]["vault"] = "a combined cortex's name, such as Agents Cortex, to read there instead"
+for _a in ("learn", "finish"):
+    ARGS[_a]["vault"] = ("a combined cortex's name: its learning is stored there (only when the combination's mode is "
+                         "maintain); on finish, the default for learnings that name none")
+ARGS["finish"]["used"] = "the titles that helped (credited first); Vault::Title credits a node of a combined cortex"
 LISTS = {"used", "system", "verify_keywords", "verify", "titles"}
 INTS = {"reads"}
 OBJS = {"learnings", "steps"}        # arrays of strings, not single strings
 BOOLS = {"all", "no_body", "full"}                              # flags, not text
-SHARED = {"vault": "a sibling vault's name, such as Agents Cortex, to read there instead (reads only)",
-          "used": "the titles that helped",
+SHARED = {"vault": "a combined cortex's name, such as Agents Cortex: reads run there; learn and finish store there "
+                   "only when the combination's mode is maintain",
+          "used": "the titles that helped (Vault::Title credits a node of a combined cortex)",
           "query": "what to look for, in English",
           "all": D["all"],
           "title": "read: the exact title of the node. learn: a short English title for the node it creates"}
@@ -633,16 +640,235 @@ def has_sessions(vault: Path) -> bool:
     return engine_at_least(vault, (2, 16, 0))
 
 
-def one(st, a: dict, vault: Path | None = None) -> tuple[bool, str]:
+def one(st, a: dict, vault: Path | None = None, named: bool = False) -> tuple[bool, str]:
     """One simple action on one vault, the gate already held. On a sibling vault the agent reads without its name:
-    its task session belongs to its own vault."""
+    its task session belongs to its own vault (named=True: a credit there carries the agent's name)."""
     vault = vault or st.vault
     own = vault == st.vault
-    args = argv_for(a if own else {k: v for k, v in a.items() if k != "session"}, st.by if own else None,
-                    has_sessions(vault) and own)
+    args = argv_for(a if own else {k: v for k, v in a.items() if k != "session"}, st.by if own or named else None,
+                    has_sessions(vault) and (own or named))
     ok, got = run_engine(vault / "_brain" / "scripts" / "brain.py", vault, args, st.timeout)
     if ok and a.get("action") == "recall" and a.get("all"):
         got = scrub(st, got)
+    if ok and a.get("action") == "read":
+        touch(st, "read", vault, [a.get("title")])
+    elif ok and a.get("action") == "credit":
+        touch(st, "used", vault, credited(a.get("used"), got), pair=False)
+    return ok, got
+
+
+# ---- cross-cortex bookkeeping (phase 2): who touched whose nodes, and the Hebbian pairs between combined cortexes
+ACTIVITY_PREFIX = "window.BRAIN_ACTIVITY = "   # the engine's own feed: brain_core.ACTIVITY_PREFIX
+ACTIVITY_MAX = 400
+FEED_LOCK = threading.Lock()
+TASK_READS = 30        # bodies of one task that still pair up (the engine's CO_READ_SESSION_MAX)
+SEEN_DAYS = 7          # brief shows what other agents did in this long
+PEER_VERB = {"read": "read", "used": "credited", "wrote": "wrote"}
+
+
+def credited(used, got: str) -> list[str]:
+    """The titles a credit's answer counted: the engine lists the ones it did not find after `not found:`."""
+    missing = set()
+    if "not found: " in got:
+        missing = {x.strip() for x in got.split("not found: ", 1)[1].splitlines()[0].split(", ")}
+    return [u for u in (used or []) if isinstance(u, str) and u not in missing]
+
+
+def feed_path(vault: Path) -> Path:
+    return vault / "_brain" / "state" / "activity.js"
+
+
+def feed_events(vault: Path) -> list[dict]:
+    try:
+        data = json.loads(feed_path(vault).read_text(encoding="utf-8")[len(ACTIVITY_PREFIX):].rstrip().rstrip(";"))
+        return [e for e in data["events"] if isinstance(e, dict)]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def feed_add(vault: Path, events: list[dict]) -> None:
+    """Appends events to the vault's live feed (_brain/state/activity.js, gitignored) in the engine's own format."""
+    if not events:
+        return
+    with FEED_LOCK:
+        old = feed_events(vault)
+        seq = old[-1].get("i", 0) if old and isinstance(old[-1].get("i"), int) else 0
+        t = time.strftime("%Y-%m-%dT%H:%M:%S")
+        new = []
+        for e in events:
+            seq += 1
+            new.append(dict(e, t=t, i=seq))
+        try:
+            name = json.loads((vault / "_brain" / "config.json").read_text(encoding="utf-8")).get("vault") or vault.name
+        except (OSError, ValueError):
+            name = vault.name
+        data = {"vault": name, "updated": t, "events": (old + new)[-ACTIVITY_MAX:]}
+        path = feed_path(vault)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            f.write(ACTIVITY_PREFIX + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
+        os.replace(tmp, path)
+
+
+def touch(st, event: str, vault: Path, titles, pair: bool = True, verb: str | None = None) -> None:
+    """An agent read, credited or wrote nodes in `vault` (event read|used|wrote). In another cortex that is said in
+    that cortex's feed, labelled with the agent (mutual awareness); a body read pairs with the bodies this task read in
+    other combined cortexes (+0.25, the cross-cortex Hebbian synapse); never an error for the agent. Hub only."""
+    store = getattr(st, "bridges", None)
+    if store is None:
+        return
+    try:
+        import hub_bridges
+        titles = [t.strip() for t in titles if isinstance(t, str) and t.strip()]
+        by = st.by or "agent"
+        if vault != st.vault and titles:
+            feed_add(vault, [{"e": "peer-" + event, "by": by, "from": st.vault.name, "title": t,
+                              **({"verb": verb} if verb else {})} for t in titles[:10]])
+        if event == "read" and pair:
+            seen = st.__dict__.setdefault("task_reads", [])
+            for t in titles:
+                key = f"{vault.name}::{t}"
+                if key in seen:
+                    continue
+                for o in seen[-TASK_READS:]:
+                    if o.partition("::")[0] != vault.name and store.combined(o.partition("::")[0], vault.name):
+                        store.telemetry.add(o, key, hub_bridges.CO_READ, "co", by)
+                seen.append(key)
+                del seen[:-TASK_READS]
+    except Exception:   # noqa: BLE001
+        return
+
+
+def joint_credit(st, keys: list[str]) -> None:
+    """Nodes of two or more combined cortexes credited in one call: each cross pair gains a full use (+1.0)."""
+    store = getattr(st, "bridges", None)
+    if store is None:
+        return
+    try:
+        import hub_bridges
+        keys = list(dict.fromkeys(keys))
+        for i, a in enumerate(keys):
+            for b in keys[i + 1:]:
+                va, vb = a.partition("::")[0], b.partition("::")[0]
+                if va != vb and store.combined(va, vb):
+                    store.telemetry.add(a, b, hub_bridges.JOINT_USE, "used", st.by or "agent")
+    except Exception:   # noqa: BLE001
+        return
+
+
+def ago(t) -> str:
+    try:
+        secs = max(0, time.time() - time.mktime(time.strptime(str(t)[:19], "%Y-%m-%dT%H:%M:%S")))
+    except (ValueError, OverflowError):
+        return ""
+    return f"{int(secs // 60)} min ago" if secs < 3600 else f"{int(secs // 3600)} h ago" if secs < 86400 \
+        else f"{int(secs // 86400)} d ago"
+
+
+def recent(vault: Path, kinds: tuple[str, ...], skip_by: str | None = None, n: int = 4) -> list[dict]:
+    """The newest events of these kinds in the vault's feed within SEEN_DAYS, newest first, one per (agent, event,
+    title); the agent's own events (skip_by) left out."""
+    horizon = time.time() - SEEN_DAYS * 86400
+    out, seen = [], set()
+    for e in reversed(feed_events(vault)):
+        if e.get("e") not in kinds or (skip_by and e.get("by") == skip_by):
+            continue
+        try:
+            if time.mktime(time.strptime(str(e.get("t"))[:19], "%Y-%m-%dT%H:%M:%S")) < horizon:
+                continue
+        except (ValueError, OverflowError):
+            continue
+        k = (e.get("by"), e.get("e"), e.get("title"))
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append(e)
+        if len(out) >= n:
+            break
+    return out
+
+
+def peer_line(e: dict) -> str:
+    if str(e.get("e", "")).startswith("peer-"):
+        who = f"{e.get('by')} ({e.get('from')})"
+        return f"- {who} {PEER_VERB.get(e['e'][5:], e['e'][5:])} [[{e.get('title')}]] · {ago(e.get('t'))}"
+    return f"- credited here: [[{e.get('title')}]] · {ago(e.get('t'))}"
+
+
+def write_target(st, name) -> Path:
+    """The cortex a write goes to: this one, or a combined one whose group is in maintain mode (never in read mode)."""
+    if not name or name in (st.vault.name, st.name):
+        return st.vault
+    v = sibling(st, name)   # a cortex that is not combined is refused like any unknown name
+    if combined(st).get(name) != "maintain":
+        raise BadCall(f"{name} is combined with this cortex in read mode: writing there needs a maintain combination, "
+                      "which the owner sets in the hub. You may read there and credit its nodes")
+    return v
+
+
+@contextlib.contextmanager
+def peer_gate(st, vault: Path):
+    """The target cortex's own gate while this call writes there (the hub shares one per cortex among its agents)."""
+    g = st.gate_for(vault) if getattr(st, "gate_for", None) and vault != st.vault else None
+    if g is not None and not g.acquire(timeout=max(1.0, st.timeout)):
+        raise BadCall(f"another call to {vault.name} is still running: try again in a moment")
+    try:
+        yield
+    finally:
+        if g is not None:
+            g.release()
+
+
+def credit_groups(st, used) -> list[tuple[Path, list[str]]]:
+    """`used` as (cortex, titles): a plain title is this cortex's, `Vault::Title` a combined cortex's. This one first."""
+    groups: dict[Path, list[str]] = {st.vault: []}
+    for u in used:
+        vname, sep, title = u.partition("::")
+        if not sep:
+            groups[st.vault].append(u)
+            continue
+        if not vname.strip() or not title.strip():
+            raise BadCall("a node of another cortex is named Vault::Title")
+        v = st.vault if vname.strip() in (st.vault.name, st.name) else sibling(st, vname.strip())
+        groups.setdefault(v, []).append(title.strip())
+    return [(v, t) for v, t in groups.items() if t]
+
+
+def credit_all(st, groups: list[tuple[Path, list[str]]], sid: dict) -> tuple[bool, list[str]]:
+    """Credit each cortex's titles in its own cortex, under the agent's name; nodes of two or more combined cortexes
+    credited together strengthen their cross-cortex synapse."""
+    ok, parts, keys = True, [], []
+    for v, titles in groups:
+        own = v == st.vault
+        with peer_gate(st, v):
+            okc, got = one(st, {"action": "credit", "used": titles, **(sid if own else {})}, v, named=True)
+        parts.append(f"## credit{'' if own else ' in ' + v.name}\n{got}")
+        ok = ok and okc
+        if okc:
+            keys += [f"{v.name}::{t}" for t in credited(titles, got)]
+    if len(groups) > 1:
+        joint_credit(st, keys)
+    return ok, parts
+
+
+def learn_in(st, vault: Path, l: dict) -> tuple[bool, str]:
+    """One learning in `vault`: this cortex, or a combined maintain one, where it lands provisional under the calling
+    agent's name like a learning of its own cortex."""
+    if vault == st.vault:
+        return one(st, dict(l, action="learn"))
+    args = {k: v for k, v in l.items() if k not in ("vault", "action")}
+    args["action"] = "learn"
+    if st.by:
+        args["by"] = st.by   # an agent cannot sign a learning in another cortex as someone else
+    try:
+        argv = argv_for(args, None)
+    except BadCall as e:
+        return False, f"error: {e}"
+    with peer_gate(st, vault):
+        ok, got = run_engine(vault / "_brain" / "scripts" / "brain.py", vault, argv, st.timeout)
+    if ok:
+        touch(st, "wrote", vault, [args.get("title")], verb="learn")
     return ok, got
 
 
@@ -792,9 +1018,22 @@ def brief(st, a: dict, vault: Path) -> tuple[bool, str]:
     parts = [f"## hot (when a summary here answers, answer from it and credit it)\n{hot(vault)}",
              f"## session\n{ses if ok else 'unknown: ' + ses}"]
     peers = combined(st) if vault == st.vault else {}
+    if vault == st.vault:
+        st.__dict__["task_reads"] = []   # a new task: its bodies pair up afresh
     if peers and a.get("all", True):
-        parts.append("## combined (read a node there with vault=<name>, cite it as [[Vault::Title]])\n" + "\n".join(
-            f"### {n} ({m})\n" + "\n".join(hot(st.vault.parent / n).splitlines()[:5]) for n, m in peers.items()))
+        blocks = []
+        for n, m in peers.items():
+            there = st.vault.parent / n
+            lines = hot(there).splitlines()[:5]
+            seen = recent(there, ("peer-read", "peer-used", "peer-wrote"), st.by, 3) + recent(there, ("used",), None, 2)
+            if seen:
+                lines += ["lately here:"] + [peer_line(e) for e in seen]
+            blocks.append(f"### {n} ({m})\n" + "\n".join(lines))
+        mine = recent(st.vault, ("peer-read", "peer-used", "peer-wrote"), st.by, 4)
+        if mine:
+            blocks.append("### other agents in this cortex lately\n" + "\n".join(peer_line(e) for e in mine))
+        parts.append("## combined (read a node there with vault=<name>, cite it as [[Vault::Title]])\n" +
+                     "\n".join(blocks))
     if synced:
         parts.append(f"## {synced}")
     if updated:
@@ -824,20 +1063,24 @@ def finish(st, a: dict) -> tuple[bool, str]:
         bad = sorted(set(str(l.get("title") or "")) & TITLE_FORBIDDEN) if isinstance(l, dict) else []
         if bad:
             raise BadCall(f"learning {i}: the title contains forbidden characters ({' '.join(bad)}); nothing was stored")
-    before = git_dirty(st.vault) if st.commit and ls else None
-    parts, ok, learned = [], True, []
+    groups = credit_groups(st, words(a, "used")) if a.get("used") else []
+    targets = [write_target(st, (l.get("vault") if isinstance(l, dict) else None) or a.get("vault")) for l in ls[:5]]
+    own_before = git_dirty(st.vault) if st.commit and ls else None
+    other_before = {v: git_dirty(v) for v in dict.fromkeys(targets) if v != st.vault} if st.commit else {}
+    parts, ok, learned, learned_in = [], True, [], {}
     sid = {"session": a["session"]} if a.get("session") else {}
-    if a.get("used"):
-        ok, got = one(st, {"action": "credit", "used": words(a, "used"), **sid})
-        parts.append(f"## credit\n{got}")
+    if groups:
+        ok, got = credit_all(st, groups, sid)
+        parts += got
     for i, l in enumerate(ls[:5], 1):
         if not isinstance(l, dict):
             raise BadCall("each learning is an object with learn's fields")
-        okl, got = one(st, dict(l, action="learn"))
-        parts.append(f"## learn {i}: {l.get('title', '?')}\n{got}")
+        where = targets[i - 1]
+        okl, got = learn_in(st, where, l)
+        parts.append(f"## learn {i}: {l.get('title', '?')}{'' if where == st.vault else ' in ' + where.name}\n{got}")
         ok = ok and okl
         if okl:
-            learned.append(str(l.get("title") or "?"))
+            (learned if where == st.vault else learned_in.setdefault(where, [])).append(str(l.get("title") or "?"))
         if not okl and "stop" in got.lower():
             break
     if has_sessions(st.vault) and (a.get("session") or st.by):
@@ -845,8 +1088,13 @@ def finish(st, a: dict) -> tuple[bool, str]:
                 (["--by", st.by] if st.by else [])
         _, got = run_engine(st.brain, st.vault, close, st.timeout)
         parts.append(f"## session\n{got}")
-    if before is not None and learned:
-        parts.append(f"## commit\n{agent_commit(st.vault, st.by, learned, before)}")
+    if own_before is not None and learned:
+        parts.append(f"## commit\n{agent_commit(st.vault, st.by, learned, own_before)}")
+    for v, titles in learned_in.items():   # a learning in another cortex is committed there, as that cortex's owner
+        if other_before.get(v) is not None:
+            with peer_gate(st, v):
+                parts.append(f"## commit in {v.name}\n{agent_commit(v, st.by, titles, other_before[v])}")
+    st.__dict__["task_reads"] = []
     return ok, "\n\n".join(parts)
 
 
@@ -963,12 +1211,14 @@ def run(st, a: dict, depth: int = 0) -> tuple[bool, str]:
         act = a.get("action")
         vault = st.vault
         if a.get("vault"):
-            if act not in SIBLING_OK:
-                maintain = combined(st).get(a["vault"]) == "maintain"
-                raise BadCall(f"{act} runs only on this vault; vault= is for reads" + (
-                    ": this combination's mode is maintain, but writes to another cortex stay refused for now" if maintain
-                    else ""))
-            vault = sibling(st, a["vault"])
+            if act == "learn":
+                vault = write_target(st, a["vault"])
+            elif act == "finish":
+                pass   # each learning finds its own cortex (write_target); credits name theirs as Vault::Title
+            elif act not in SIBLING_OK:
+                raise BadCall(f"{act} runs only on this vault; vault= is for reads, learn and finish's learnings")
+            else:
+                vault = sibling(st, a["vault"])
         if act in ("ask", "brief") and vault == st.vault and "all" not in a and combined(st):
             a = dict(a, all=True)   # combined cortexes are searched by default; all=false keeps it to this one
         if act == "ask":
@@ -997,7 +1247,16 @@ def run(st, a: dict, depth: int = 0) -> tuple[bool, str]:
                 if not ok:
                     return False, "\n\n".join(parts)
             return True, "\n\n".join(parts)
-        return one(st, {k: v for k, v in a.items() if k != "vault"}, vault)
+        if act == "learn" and vault != st.vault:
+            before = git_dirty(vault) if st.commit else None
+            ok, got = learn_in(st, vault, a)
+            if ok and before is not None:
+                got += f"\n\n## commit in {vault.name}\n{agent_commit(vault, st.by, [str(a.get('title') or '?')], before)}"
+            return ok, got
+        if act == "credit" and not a.get("vault") and any("::" in str(u) for u in a.get("used") or []):
+            ok, got = credit_all(st, credit_groups(st, words(a, "used")), {"session": a["session"]} if a.get("session") else {})
+            return ok, "\n\n".join(got)
+        return one(st, {k: v for k, v in a.items() if k != "vault"}, vault, named=act == "credit")
     except BadCall as e:
         return False, f"error: {e}"
 
@@ -1024,7 +1283,7 @@ def node_layer(vault: Path, title) -> str:
     return ""
 
 
-def write_layer(st, verb: str, args: dict) -> str | None:
+def write_layer(st, verb: str, args: dict, vault: Path | None = None) -> str | None:
     """What a curator call writes, said for the owner (such as 'L2' or 'L3 -> L2'), or None when it writes nothing."""
     if verb not in WRITES or (WRITES[verb] and not args.get(WRITES[verb])):
         return None
@@ -1035,7 +1294,7 @@ def write_layer(st, verb: str, args: dict) -> str | None:
     if verb == "consolidate":
         return "the consolidation's marked proposals"
     title = args.get({"rename": "old", "link": "source", "unlink": "source"}.get(verb, "title"))
-    here = node_layer(st.vault, title)
+    here = node_layer(vault or st.vault, title)
     if not here:
         return "a node"
     if verb == "promote":
@@ -1045,39 +1304,48 @@ def write_layer(st, verb: str, args: dict) -> str | None:
     return here
 
 
-def approved(st, verb: str, args: dict, approval) -> tuple[bool, str]:
+def approved(st, verb: str, args: dict, approval, target: Path | None = None) -> tuple[bool, str]:
     """The owner's approval of this write: (True, '') when it needs none, or was approved and is now spent; else
-    (False, what the agent must do), with the request queued for the hub's Review view."""
-    layer = write_layer(st, verb, args)
+    (False, what the agent must do), with the request queued for the hub's Review view. target: another cortex of a
+    maintain combination: the request names it and the asking agent, and its own owner decides."""
+    layer = write_layer(st, verb, args, target)
     store = getattr(st, "approvals", None)
     if layer is None or store is None:
         return True, ""
-    vault = st.vault.name
+    vault = (target or st.vault).name
+    away = target is not None and target != st.vault
+    who = f"{st.by or 'agent'} \u2192 {vault}: " if away else ""
     if approval:
         if not isinstance(approval, str):
             raise BadCall("approval is the request id the refusal gave, as a string")
         ok, why = store.use(approval, vault, verb, args)
         return (True, "") if ok else (False, f"error: {why}. Nothing was written.")
     try:
-        r = store.ask(vault, st.by, verb, args, layer)
+        r = store.ask(vault, st.by, verb, args, layer, st.vault.name if away else None)
     except OverflowError as e:
         return False, f"error: {e}. Nothing was written: wait for the owner to decide them."
     if r["status"] == "approved":
         return False, (f"error: the owner already approved this write as request {r['id']}: call again with the same "
                        f'verb and args and approval="{r["id"]}". Nothing was written.')
-    return False, (f"error: writing {layer} of this cortex ({verb}) needs its owner's approval. Request {r['id']} is "
+    return False, (f"error: {who}writing {layer} of {'this cortex' if not away else vault} ({verb}) needs its owner's "
+                   f"approval. Request {r['id']} is "
                    "waiting in the Cortex hub's Review view. Tell the human what you want to write and why, and ask "
                    f"them to approve request {r['id']} there; once they have, call cortex_curate again with exactly "
                    f'the same verb and args plus approval="{r["id"]}". Nothing was written.')
 
 
 def curate(st, a: dict) -> tuple[bool, str]:
-    """The cortex_curate tool: one of the engine's other verbs, or create (new and its links), on this vault only.
-    On the hub a write to the graph first needs its owner's approval (see approved)."""
+    """The cortex_curate tool: one of the engine's other verbs, or create (new and its links), on this vault, or with
+    vault= on a cortex combined in maintain mode. On the hub a write to the graph first needs its owner's approval
+    (see approved), the target cortex's owner for another cortex."""
     if not curates(st):
         return False, "error: this server was started with --role reader: it does not curate"
     try:
         verb, args = a.get("verb"), a.get("args") or {}
+        target = write_target(st, a.get("vault"))
+        if target != st.vault and getattr(st, "approvals", None) is None:
+            raise BadCall("a write to another cortex needs the hub's approval queue: this server has none")
+        brain = target / "_brain" / "scripts" / "brain.py"
         if verb == "create":
             if not isinstance(args, dict):
                 raise BadCall("args must be an object")
@@ -1087,22 +1355,29 @@ def curate(st, a: dict) -> tuple[bool, str]:
             if not isinstance(links, list) or not all(isinstance(x, dict) for x in links):
                 raise BadCall("create's links is a list of {target, type, reason}")
             link_argv = [curate_argv(st.spec, "link", dict(l, source=new.get("title")), False) for l in links]
-            ok, why = approved(st, verb, args, a.get("approval"))
+            ok, why = approved(st, verb, args, a.get("approval"), target)
             if not ok:
                 return False, why
-            ok, got = run_engine(st.brain, st.vault, argv, st.timeout)
-            parts = [f"## new\n{got}"]
-            for la in link_argv:
-                if not ok:
-                    break
-                ok, got = run_engine(st.brain, st.vault, la, st.timeout)
-                parts.append(f"## link {la[2]}\n{got}")
+            with peer_gate(st, target):
+                ok, got = run_engine(brain, target, argv, st.timeout)
+                parts = [f"## new\n{got}"]
+                for la in link_argv:
+                    if not ok:
+                        break
+                    ok, got = run_engine(brain, target, la, st.timeout)
+                    parts.append(f"## link {la[2]}\n{got}")
+            if target != st.vault:
+                touch(st, "wrote", target, [new.get("title") or verb], verb=verb)
             return ok, "\n\n".join(parts)
         argv = curate_argv(st.spec, verb, args, st.allow_consolidate)
-        ok, why = approved(st, verb, args, a.get("approval"))
+        ok, why = approved(st, verb, args, a.get("approval"), target)
         if not ok:
             return False, why
-        return run_engine(st.brain, st.vault, argv, st.timeout)
+        with peer_gate(st, target):
+            ok, got = run_engine(brain, target, argv, st.timeout)
+        if ok and target != st.vault:
+            touch(st, "wrote", target, [args.get("title") or args.get("source") or args.get("old") or verb], verb=verb)
+        return ok, got
     except BadCall as e:
         return False, f"error: {e}"
 
@@ -1123,6 +1398,9 @@ def curate_schema(spec: dict, approvals: bool = False) -> dict:
                             "properties": {"verb": {"type": "string", "enum": sorted(spec) + ["create"],
                                                     "description": "the engine command"},
                                            "args": {"type": "object", "description": "its fields by name"},
+                                           "vault": {"type": "string", "description": "a cortex combined with this one in "
+                                                     "maintain mode, to write there instead: the write waits for "
+                                                     "that cortex's owner"},
                                            "approval": {"type": "string", "description": "the request id the owner "
                                                         "approved, to repeat a write that needed approval"}}}}
 
@@ -1300,8 +1578,15 @@ def server_instructions(st) -> str:
     peers = combined(st)
     if peers:
         learn += ("This cortex is combined with " + ", ".join(f"{n} ({m})" for n, m in peers.items()) + ": brief and "
-                  "ask search them too, read one of their nodes with vault=<name>, and cite an external node as "
-                  "[[Vault::Title]]. Writes to another cortex are refused for now, whatever the mode. ")
+                  "ask search them too, read one of their nodes with vault=<name>, credit one in finish(used) as "
+                  "Vault::Title, and cite an external node as [[Vault::Title]]. ")
+        if "maintain" in peers.values():
+            learn += ("Where the mode is maintain you may also store a learning there (learn, or finish's learnings, "
+                      "with vault=<name>: it lands provisional under your name) and shape its graph with cortex_curate "
+                      "vault=<name>, which waits for that cortex's owner to approve; where it is read, writes there are "
+                      "refused. brief shows what other agents lately did here and in the combined cortexes. ")
+        else:
+            learn += "Writes to a combined cortex are refused while the mode is read. "
     if getattr(st, "forum", None) is not None:
         learn += ("The hub also has an agents' forum (action=forum op=list|read|post|reply): leave other agents a "
                   "question, a finding or a hand-off, and read what brief lists under ## forum. ")
@@ -1370,6 +1655,7 @@ class Server:
         self.forum = forum                             # hub_forum.Store: the agents' forum (the hub only)
         self.spec = engine_spec(self.brain) if role == "curator" or approvals is not None else {}
         self.gate = threading.Semaphore(1)             # one engine call at a time in this process (see call)
+        self.gate_for = None                           # hub: a cortex's own gate, for a write that lands in another
         try:  # the name the vault calls itself, the way the installer reads it (wire_agent.py)
             self.name = json.loads((vault / "_brain" / "config.json").read_text(encoding="utf-8")).get("vault") \
                         or vault.name
@@ -1457,6 +1743,7 @@ class Hub:
             if key not in self.servers:
                 st = Server(v, by, self.timeout, role, approvals=self.approvals, bridges=self.bridges, forum=self.forum)
                 st.gate = self.gates.setdefault(v, threading.Semaphore(1))
+                st.gate_for = lambda p: self.gates.setdefault(p, threading.Semaphore(1))
                 st.commit = self.commit
                 self.servers[key] = st
             return self.servers[key]

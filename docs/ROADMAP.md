@@ -46,9 +46,11 @@ the entry.
   cross-cortex Hebbian synapses, a combined panel, and a weighted split when a group is dissolved.
 - **Phase 1 shipped:** groups in the hub (`scripts/hub_bridges.py`, Admin menu > Combinations), `sibling()` limited to
   enabled groups and the LAN scope (R-0001 closed), the `SIG` fix, instructions that name the combined cortexes, and
-  federated `brief`/`ask` (decision 22, RUNBOOK 7b). `maintain` is stored but writes to another cortex stay refused.
-- **Done when:** phases 2 to 4 ship with tests: cross-cortex `maintain` writes through the owner's approval and Hebbian
-  telemetry, the combined panel, and Smart Split.
+  federated `brief`/`ask` (decision 22, RUNBOOK 7b).
+- **Phase 2 shipped:** `maintain` writes (`learn`/`finish` provisional, `cortex_curate` after the target owner's approval),
+  qualified credits `Vault::Title`, cross-cortex Hebbian pairs in `DATA/bridge_telemetry.jsonl`, and the other agents'
+  activity in `brief` (decision 24, RUNBOOK 7b).
+- **Done when:** phases 3 and 4 ship with tests: the combined panel (it draws `cross_pairs`) and Smart Split.
 
 ## 3. A forum for the agents
 

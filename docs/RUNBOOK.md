@@ -219,7 +219,7 @@ python3 scripts/cortex_mcp.py --vault ~/vaults/fern-cortex --check            # 
 
 Each agent registers its own vault's path, `http://127.0.0.1:8777/mcp/<vault>?by=<agent>`: `<vault>` is the folder's first word in lower case (`fern` for `fern-cortex`, `claude` for `Claude Cortex`) or its full name, and `?role=reader` hides the curator tool. The service answers MCP's streamable HTTP with plain JSON (no event stream, no server-initiated messages), listens on localhost only and refuses a browser `Origin` that is not local. One gate per vault is shared by every agent, so two agents reading one vault queue instead of racing its session and telemetry.
 
-Two tools. `cortex` is the funnel — `recall`, `read`, `credit`, `stats`, `learn`, `session` — plus combined actions that save round trips: `brief` (at the start of a task: the Hot nodes of `MAP.md`, the budget left and, with a `query`, the `ask` as well), `ask` (recall, then the reads it points at, unless it already handed the answer over), `finish` (credit, then up to five learnings), `health` (stats, session, lint and broken sibling references) and `batch` (up to 12 calls in order, stopping at the first failure). `vault=<sibling>` runs a read on a sibling vault; writes stay on the agent's own. `cortex_curate` carries every other verb of the vault's engine, read from its own parser when the service first serves that vault, so a new engine verb appears with no change to the service; `create` runs `new` and then `link` for each of its links. `status consolidated` is refused unless a stdio server is started with `--allow-consolidate`: only the vault's owner consolidates. `--by <name>` (or `?by=`) sets who authors the learnings; without it the vault's config `learner` does.
+Two tools. `cortex` is the funnel — `recall`, `read`, `credit`, `stats`, `learn`, `session` — plus combined actions that save round trips: `brief` (at the start of a task: the Hot nodes of `MAP.md`, the budget left and, with a `query`, the `ask` as well), `ask` (recall, then the reads it points at, unless it already handed the answer over), `finish` (credit, then up to five learnings), `health` (stats, session, lint and broken sibling references) and `batch` (up to 12 calls in order, stopping at the first failure). `vault=<combined cortex>` runs a read there; `learn`, `finish`'s learnings and `cortex_curate` write there only in a `maintain` combination (§7b). `cortex_curate` carries every other verb of the vault's engine, read from its own parser when the service first serves that vault, so a new engine verb appears with no change to the service; `create` runs `new` and then `link` for each of its links. `status consolidated` is refused unless a stdio server is started with `--allow-consolidate`: only the vault's owner consolidates. `--by <name>` (or `?by=`) sets who authors the learnings; without it the vault's config `learner` does.
 
 | the engine exits | the tool answers |
 |---|---|
@@ -416,8 +416,22 @@ switch it on. A cortex may be in several groups. The groups live in `DATA/bridge
 - **What agents see.** `initialize` names the combined cortexes and their mode and says to cite external nodes as
   `[[Vault::Title]]`; `brief` adds a `## combined` section with each peer's Hot nodes, and `brief`/`ask` search the combined
   cortexes by default (`all=false` keeps a call to one cortex). Read a peer's node with `action=read vault=<name>`.
-- **Modes.** `read` is the only active one. `maintain` is stored and shown, but writes to another cortex stay refused
-  (`learn`, `finish`, `cortex_curate` with `vault=`) until phase 2 of `docs/DESIGN-COMBINATIONS.md`.
+- **Modes.** In `read` an agent reads a peer and credits its nodes (`finish(used=["Vault::Title"])`), and every write
+  there is refused with a message saying so. In `maintain` it may also store a learning there (`learn` or
+  `finish(learnings=[...])` with `vault=<name>`, or `vault` inside a learning): it lands provisional under the agent's
+  name and is committed as that cortex's owner, as in the agent's own cortex. `cortex_curate vault=<name>` writes its
+  graph, but every such write waits for that cortex's owner in the Review view as in decision 20; the request names the
+  asking agent and the target (`antigravity -> Claude Cortex`, with the agent's own cortex as `origin`), and the owner or
+  admin of the *target* decides. A disabled group, or none, refuses all of it.
+- **Cross-cortex synapses.** When one task reads bodies or credits nodes of two combined cortexes the hub appends the
+  pair to `DATA/bridge_telemetry.jsonl` (+0.25 for two bodies read, +1.0 for a joint credit; the file is rewritten
+  smaller past 1 MiB, dropping lines older than 400 days). Weights halve every `half_life_days`, as in the engine.
+  `hub_bridges.Store.cross_pairs(vault)` returns the weighted pairs of enabled groups only: disabling a group keeps its
+  pairs but stops using and recording them; enabling it again resumes them (phase 3 draws them).
+- **What agents see of each other.** An agent that reads, credits or writes a node in another cortex leaves a labelled
+  event (`peer-read`, `peer-used`, `peer-wrote`, with `by` and `from`) in that cortex's `_brain/state/activity.js`
+  (gitignored); `brief` lists them under `## combined`: what other agents lately did in this cortex and, per peer, what
+  happened there.
 - **The config.** Switching a group changes the members' `_brain/config.json` `siblings` (the engine's `recall --all` reads
   it); the hub removes only the entries it added. The vault's git sees that edit like any other.
 - **API.** `GET /api/bridges`, `POST /api/bridges/create|enabled|mode|delete` (hub admins, the page's CSRF).
