@@ -17,7 +17,7 @@ Routes: the hub is a single-page app: /, /agents (one card per agent), /wall (ev
 POST /api/connect creates a vault (scripts/new_vault.py) or picks one, and returns the prompt that has the agent wire
 itself · /api/review the verdicts (scripts/review_prep.py), POST /api/review/apply the owner's decisions
 (scripts/review_apply.py), both on this machine only · /api/approvals the agents' write requests and POST
-/api/approvals/decide the owner's yes or no (scripts/hub_approvals.py) · /api/bridges and POST /api/bridges/<create|enabled|mode|delete>
+/api/approvals/decide the owner's yes or no (scripts/hub_approvals.py) · /api/bridges and POST /api/bridges/<create|enabled|mode|delete|split-preview|split>
 the combinations of cortexes, hub admins only (scripts/hub_bridges.py) · /ca.crt the local CA to trust · /login in the LAN scope.
 
 Scope, chosen by the address browsers reach it at (--address, default --host): a loopback address is the localhost
@@ -1003,7 +1003,9 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
         return self.send(200, json.dumps(out, ensure_ascii=False).encode(), "application/json")
 
     def bridges_post(self, action: str, raw: bytes):
-        """POST /api/bridges/create {vaults, mode, name?} · enabled {id, enabled} · mode {id, mode} · delete {id}."""
+        """POST /api/bridges/create {vaults, mode, name?} · enabled {id, enabled} · mode {id, mode} · delete {id} ·
+        split-preview {id} (read-only settlement table) · split {id, items:[item ids]} (Smart Split: transfer notes into
+        the peers' _inbox, archive proposals, owner commits, the group switched off)."""
         store = self.bridges()
         if store is None:
             return self.send(404, json.dumps({"error": "this hub serves no MCP, so it has no combinations"}).encode(),
@@ -1015,6 +1017,14 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
             with self.creating:
                 if action == "create":
                     out = store.create(req.get("vaults"), req.get("mode") or "read", req.get("name"), set(self.shown()))
+                elif action in ("split-preview", "split") and isinstance(req.get("id"), str):
+                    if store.get(req["id"]) is None:
+                        return self.send(404, json.dumps({"error": "no such combination"}).encode(), "application/json")
+                    if action == "split-preview":
+                        out = hub_bridges.settlement(store, req["id"], self.shown())
+                    else:
+                        out = hub_bridges.apply_split(store, req["id"], self.shown(), req.get("items"),
+                                                      hub_settings.commit_paths)
                 elif action in ("enabled", "mode", "delete") and isinstance(req.get("id"), str):
                     if store.get(req["id"]) is None:
                         return self.send(404, json.dumps({"error": "no such combination"}).encode(), "application/json")
@@ -1026,7 +1036,7 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
                     else:
                         out = store.set_mode(req["id"], req.get("mode"))
                 else:
-                    raise ValueError("create, enabled, mode or delete, with the combination's id")
+                    raise ValueError("create, enabled, mode, delete, split-preview or split, with the combination's id")
                 for name in store.sync(self.root):   # each member's config.json siblings follow the enabled groups
                     hub_settings.commit_paths(self.root / name, ["_brain/config.json"],
                                               "combinations: siblings follow the hub's groups")
@@ -1458,6 +1468,11 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
 .err { color: var(--critical); font-size: 12px; margin: 0; min-height: 1em; }
 [hidden] { display: none !important; }
 #people, #devices, #combos { width: min(760px, 94vw); max-height: 88vh; overflow: auto; }
+#split { width: min(960px, 96vw); max-height: 88vh; overflow: auto; }
+#split table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+#split th { text-align: left; color: var(--muted); font-weight: 600; }
+#split td, #split th { padding: 5px 4px; vertical-align: top; }
+#split .muted, #split .sub { color: var(--muted); font-size: 11px; }
 #combos table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
 #combos td { padding: 6px 4px; vertical-align: top; }
 #combos tbody tr:nth-child(even) { background: var(--surface); }
@@ -1813,6 +1828,18 @@ dialog textarea, dialog pre, code, kbd { font-family: var(--font-code); }
   <table><tbody id="c-list"></tbody></table>
   <p class="err" id="c-msg" role="status"></p>
   <div class="row"><button type="button" id="c-close">Close</button></div>
+</dialog>
+<dialog id="split" aria-labelledby="sp-title">
+  <h2 id="sp-title">Smart Split</h2>
+  <div class="sub">Nodes that the combined cortexes used together are listed with their pull inside their own cortex
+  (local) and toward the other one (external). <b>copy</b> leaves the node where it is and writes a transfer note into
+  the other cortex's _inbox; <b>migrate</b> does the same and also proposes archiving the original (nothing is ever
+  deleted); <b>keep</b> changes nothing. Applying commits as the owner and switches the combination off. To pause
+  without touching any node, use Switch off instead.</div>
+  <table><thead><tr><th></th><th>Cortex</th><th>Node</th><th>Toward</th><th>Local</th><th>External</th><th>Action</th><th>Goes under</th></tr></thead>
+  <tbody id="sp-list"></tbody></table>
+  <p class="err" id="sp-msg" role="status"></p>
+  <div class="row"><button type="button" id="sp-close">Cancel</button><button type="button" id="sp-apply" class="primary">Apply split</button></div>
 </dialog>
 <dialog id="devices" aria-labelledby="d-title">
   <h2 id="d-title">Passkeys and devices</h2>
@@ -2555,6 +2582,7 @@ Model server: ${rem.model}` : '');
       sel.value = g.mode; sel.addEventListener('change', () => cdo('mode', { id: g.id, mode: sel.value }));
       const act = (label, fn, cls) => el('button', { type: 'button', class: cls || '' }, label, acts).addEventListener('click', fn);
       act(g.enabled ? 'Switch off' : 'Switch on', () => cdo('enabled', { id: g.id, enabled: !g.enabled }));
+      act('Split…', () => openSplit(g.id));
       act('Delete', async () => await confirmBox('Delete this combination? The cortexes stop reading each other.', 'Delete') && cdo('delete', { id: g.id }), 'danger');
     }
   }
@@ -2563,6 +2591,42 @@ Model server: ${rem.model}` : '');
     try { await papi('/api/bridges/' + action, body); csay('Done.'); await loadCombos(); }
     catch (e) { csay(String(e.message || e), true); }
   }
+  const spdlg = $('#split');
+  let splitGroup = null;
+  const spsay = (text, bad) => { const m = $('#sp-msg'); m.textContent = text; m.style.color = bad ? '' : 'var(--ink2)'; };
+  async function openSplit(gid) {
+    splitGroup = gid; spsay('Reading the cortexes…'); $('#sp-apply').disabled = true;
+    const tb = $('#sp-list'); tb.replaceChildren(); spdlg.showModal();
+    try {
+      const out = await papi('/api/bridges/split-preview', { id: gid });
+      if (!out.items.length) el('td', { class: 'muted', colspan: '8' }, 'No node of these cortexes was used with the other one yet: nothing to settle. You can still switch the combination off.', el('tr', {}, null, tb));
+      for (const i of out.items) {
+        const tr = el('tr', {}, null, tb), keep = i.action === 'keep';
+        const box = el('input', { type: 'checkbox', value: i.id, style: 'width:auto', 'aria-label': 'Settle ' + i.node }, null, el('td', {}, null, tr));
+        box.checked = !keep; box.disabled = keep;
+        el('td', {}, i.vault.replace(/ Cortex$/, ''), tr);
+        const nc = el('td', {}, i.node, tr);
+        if (i.top.length) el('div', { class: 'muted' }, i.top.map(t => `${t.node} ${t.w}`).join(' · '), nc);
+        el('td', {}, i.peer.replace(/ Cortex$/, ''), tr);
+        el('td', {}, String(i.w_local), tr);
+        el('td', {}, `${i.w_ext} (${Math.round(i.share * 100)}%)`, tr);
+        el('td', {}, i.action + (i.action === 'migrate' ? ' (leaf)' : ''), tr);
+        el('td', {}, i.up || 'the curator decides', tr);
+      }
+      $('#sp-apply').disabled = false; spsay('');
+    } catch (e) { spsay(String(e.message || e), true); }
+  }
+  $('#sp-close').addEventListener('click', () => spdlg.close());
+  $('#sp-apply').addEventListener('click', async () => {
+    const items = [...$('#sp-list').querySelectorAll('input:checked')].map(i => i.value);
+    if (!await confirmBox(`Write ${items.length} transfer notes into the other cortexes' _inbox, commit them, and switch this combination off?`, 'Apply split', false)) return;
+    spsay('Working…');
+    try {
+      const out = await papi('/api/bridges/split', { id: splitGroup, items });
+      spdlg.close(); csay(`Split done: ${out.written.length} notes written, ${out.proposals.length} archive proposals, the combination is off.`);
+      await loadCombos();
+    } catch (e) { spsay(String(e.message || e), true); }
+  });
   $('#me-combos').addEventListener('click', async () => {
     $('#nav-me').open = false; csay(''); cdlg.showModal();
     try { await loadCombos(); } catch (e) { csay(String(e.message || e), true); }

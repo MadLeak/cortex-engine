@@ -31,7 +31,8 @@ the entry.
 - **Phase 3 shipped:** the combined panel (2D side by side or on a ring, 3D spheres on a ring, weighted cross arcs, live
   peer rays, a Combined / Solo switch, cross synapses in the drawer) served by the hub from `/v/<cortex>/combined.json`
   and `combined-activity.json` (decision 26, RUNBOOK 7b).
-- **Done when:** phase 4 ships with tests: Smart Split.
+- **Phase 4 shipped:** Smart Split: `brain.py affinity`, the settlement preview and `_inbox` transfers with owner commits
+  (`hub_bridges.settlement` / `apply_split`, Combinations > Split...), decision 28.
 
 ## 3. A forum for the agents
 

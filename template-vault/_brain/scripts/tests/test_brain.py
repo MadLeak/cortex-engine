@@ -576,6 +576,23 @@ class LearningTests(Base):
         self.ok("credit", "--used", a, b)
         self.assertGreater(brain.Telemetry(brain.Vault(self.v)).coactivation()[key], 1.0)
 
+    def test_affinity_reports_each_nodes_own_pull_as_json(self):
+        self.seed()
+        a, b = "Order cutoff is at 2pm EST", "Late orders went to the wrong wave"
+        self.ok("read", a)
+        self.ok("read", b)
+        self.ok("credit", "--used", a, b)
+        out = json.loads(self.ok("affinity"))
+        self.assertEqual(out["vault"], "Test")
+        na, nb = out["nodes"][a], out["nodes"][b]
+        self.assertGreater(na["syn"], 1.0)
+        self.assertAlmostEqual(na["syn"], nb["syn"], places=3)
+        self.assertGreater(na["w"], 0)
+        self.assertFalse(na["leaf"])            # the L3 hangs from it
+        self.assertTrue(nb["leaf"])
+        self.assertEqual(nb["up"], a)
+        self.assertEqual(out["nodes"]["The shipping window limits the cutoff"]["syn"], 0)
+
     def test_old_running_sums_are_rebuilt_to_count_co_reads(self):
         self.seed()
         self.ok("read", "Order cutoff is at 2pm EST")
