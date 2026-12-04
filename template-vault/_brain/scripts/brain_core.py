@@ -342,7 +342,20 @@ def write_atomic(path: Path, text: str) -> None:
         f = open(tmp, "w", encoding="utf-8", newline="\n")
     with f:
         f.write(text)
-    os.replace(tmp, path)
+    replace_retry(tmp, path)
+
+
+def replace_retry(src: Path, dest: Path) -> None:
+    """os.replace, but on Windows a destination another process or thread has open or is replacing at that moment
+    raises PermissionError (POSIX never does): wait a few milliseconds and retry. Elsewhere it is a plain replace."""
+    for attempt in range(40):
+        try:
+            os.replace(src, dest)
+            return
+        except PermissionError:
+            if os.name != "nt" or attempt == 39:
+                raise
+            time.sleep(0.005 * (attempt + 1))
 
 
 def link_target(raw: str) -> str | None:
@@ -637,7 +650,7 @@ def save_state(path: Path, items: dict) -> None:
             f = open(tmp, "wb")
         with f:
             pickle.dump({"key": state_key(), "items": items}, f, pickle.HIGHEST_PROTOCOL)
-        os.replace(tmp, path)
+        replace_retry(tmp, path)
     except OSError:
         pass
 
