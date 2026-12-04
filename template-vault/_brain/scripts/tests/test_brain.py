@@ -287,6 +287,57 @@ class StructureTests(Base):
         self.assertEqual(self.code("lint"), 0)
 
 
+class EditTests(Base):
+    """edit works a node's own text; the engine keeps its synapses and its children list."""
+    L3 = "Late orders went to the wrong wave"
+
+    def text(self, title=None):
+        return next(self.v.rglob(f"{title or self.L3}.md")).read_text(encoding="utf-8")
+
+    def test_a_section_is_replaced_or_extended(self):
+        self.seed()
+        self.ok("edit", self.L3, "--section", "Content", "--text", "The server clock ran in UTC, so 2pm EST came early.")
+        self.assertIn("The server clock ran in UTC", self.text())
+        self.ok("edit", self.L3, "--section", "Content", "--append", "It was set to EST on 2026-11-02.")
+        body = self.text()
+        self.assertIn("The server clock ran in UTC", body)
+        self.assertIn("It was set to EST on 2026-11-02.", body)
+        self.assertLess(body.index("UTC, so"), body.index("set to EST"))
+        self.ok("edit", self.L3, "--section", "Content", "--text", "Only this now.")
+        self.assertNotIn("UTC, so", self.text())
+        self.assertEqual(self.code("lint"), 0)
+
+    def test_a_missing_section_is_added_before_connections(self):
+        self.seed()
+        self.ok("edit", self.L3, "--section", "Evidence", "--text", "The dispatch log of 2026-11-01.")
+        body = self.text()
+        self.assertLess(body.index("## Evidence"), body.index("## Connections"))
+
+    def test_a_new_summary_reaches_the_parents_list(self):
+        self.seed()
+        self.ok("edit", self.L3, "--summary", "Fixed error: the server clock ran in UTC, not EST.")
+        self.assertIn('summary: "Fixed error: the server clock ran in UTC, not EST."', self.text())
+        parent = self.text("Order cutoff is at 2pm EST")
+        self.assertIn(f"- [[{self.L3}]] — Fixed error: the server clock ran in UTC, not EST.", parent)
+        self.assertEqual(self.code("lint"), 0)
+
+    def test_what_the_engine_keeps_and_unchecked_text_are_refused(self):
+        self.seed()
+        before = self.text()
+        for args in (["--section", "Connections", "--text", "- related:: x"],
+                     ["--section", "Content", "--text", "See [[Orders]]"],
+                     ["--section", "Content", "--text", "## Two\nsections"],
+                     ["--section", "Content", "--text", "El reloj del servidor estaba en la hora equivocada para los pedidos"],
+                     ["--section", "Content", "--text", "a", "--append", "b"],
+                     ["--section", "Content"],
+                     ["--text", "no section"],
+                     []):
+            self.assertNotEqual(self.code("edit", self.L3, *args), 0, args)
+        self.assertNotEqual(self.code("edit", "Order cutoff is at 2pm EST", "--section", "Details", "--text", "x"), 0)
+        self.assertNotEqual(self.code("edit", self.L3, "--section", "Content", "--text", "word " * 400), 0)
+        self.assertEqual(self.text(), before, "a refused edit writes nothing")
+
+
 class MobilityTests(Base):
     def test_promote_and_demote(self):
         self.seed()

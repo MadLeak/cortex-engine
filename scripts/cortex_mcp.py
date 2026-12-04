@@ -261,7 +261,7 @@ GUARDED = {("status", "consolidated")}  # only the owner marks a node consolidat
 # The verbs that write the graph's nodes or layers: on a server with an approval store (the Cortex hub) each one needs
 # the vault owner's approval first (hub_approvals). The value names the argument that makes the verb write, or None
 # when it always writes. Housekeeping (build, lint, activity, ideas, questions, externals) stays free.
-WRITES = {"new": None, "create": None, "move": None, "promote": None, "demote": None, "rename": None,
+WRITES = {"new": None, "create": None, "edit": None, "move": None, "promote": None, "demote": None, "rename": None,
           "status": None, "link": None, "unlink": None, "layers": "to", "consolidate": "apply"}
 
 
@@ -981,7 +981,7 @@ def curate(st, a: dict) -> tuple[bool, str]:
 
 def curate_schema(spec: dict, approvals: bool = False) -> dict:
     sigs = "\n".join(signature(v, s) for v, s in sorted(spec.items()))
-    ask = ("On this hub a write to the graph (new, create, move, promote, demote, rename, status, link, unlink, "
+    ask = ("On this hub a write to the graph (new, create, edit, move, promote, demote, rename, status, link, unlink, "
            "layers to, consolidate apply), at any layer, first needs the owner's approval: the first call is refused "
            "with a request id, the human approves it in the hub's Review view, and the same call with approval=<id> "
            "then runs once. " if approvals else "")

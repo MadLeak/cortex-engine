@@ -70,6 +70,20 @@ class EveryLayerTests(Base):
                 self.assertFalse(ok)                       # an approval works once
                 self.assertIn("used", got)
 
+    def test_editing_a_nodes_text_waits_for_the_approval_too(self):
+        args = {"title": "Cold One", "section": "Content", "text": "The new text."}
+        ok, got = self.curate("edit", args)
+        self.assertFalse(ok)
+        self.assertIn("(edit) needs its owner's approval", got)
+        self.assertNotIn("argv", got)
+        rid = self.request_id(got)
+        self.store.decide(rid, "approve", "owner")
+        ok, got = self.curate("edit", args, rid)
+        self.assertTrue(ok, got)
+        self.assertIn("argv edit Cold One --section Content --text The new text.", got)
+        ok, got = self.curate("edit", dict(args, text="Other text."), rid)
+        self.assertFalse(ok)                       # the approval is bound to that exact text
+
     def test_create_and_its_links_wait_for_the_approval_too(self):
         args = dict(new_args(2), links=[{"target": "Other", "type": "related", "reason": "r"}])
         ok, got = self.curate("create", args)

@@ -386,7 +386,7 @@ Every directory under `~/Vaults` with `_brain/scripts/brain.py` is covered (`COR
 
 The curator's week above can run as a weekly scheduled agent: `scripts/deep_sleep_prompt.md` is its prompt. It consolidates each vault on a `consolidation/<week>` branch in its own worktree, benches before and after, and never merges: the human does.
 
-Writing tools for the curator: `new`, `link`/`unlink` (typed: `depends_on`, `contradicts`, `supersedes`, `causes`, `example_of`, `related`; no limit per node, each with a reason), `move --up`, `rename` (updates every link, including references in sibling vaults), `promote`, `demote`, and `lint --fix` (fills ids, dates and empty fields). Never move or rename files by hand.
+Writing tools for the curator: `new`, `edit` (replaces with `--text` or extends with `--append` one section of a node, and/or its `--summary`; it never touches Connections or the children list, and checks the text as `learn` does: no links, no secrets, English, the layer's word cap), `link`/`unlink` (typed: `depends_on`, `contradicts`, `supersedes`, `causes`, `example_of`, `related`; no limit per node, each with a reason), `move --up`, `rename` (updates every link, including references in sibling vaults), `promote`, `demote`, and `lint --fix` (fills ids, dates and empty fields). Never move or rename files by hand.
 
 ## 7. Sibling vaults and external references
 
@@ -672,7 +672,7 @@ Each one is parked on purpose, with what to do later and how to know it worked, 
 
 ## 12. Reference
 
-Commands, in the order the parser takes them: `session`, `stats`, `recall`, `read`, `credit`, `new`, `learn`, `link`, `unlink`, `move`, `promote`, `demote`, `rename`, `status`, `activity`, `questions`, `lint`, `build`, `precommit`, `prepush`, `consolidate`, `external`, `externals`, `import-memory`, `ideas`, `migrate`, `doctor`. Global flags: `--vault <path>` and `--version`. Over MCP (§4): one tool `cortex`, with `action` among `brief`, `recall`, `read`, `credit`, `stats`, `learn`, `finish`.
+Commands, in the order the parser takes them: `session`, `stats`, `recall`, `read`, `credit`, `new`, `learn`, `link`, `unlink`, `move`, `promote`, `demote`, `rename`, `edit`, `status`, `activity`, `questions`, `lint`, `build`, `precommit`, `prepush`, `consolidate`, `external`, `externals`, `import-memory`, `ideas`, `migrate`, `doctor`. Global flags: `--vault <path>` and `--version`. Over MCP (§4): one tool `cortex`, with `action` among `brief`, `recall`, `read`, `credit`, `stats`, `learn`, `finish`.
 
 Exit codes: 0 ok · 1 usage or validation error · 2 budget or limit spent.
 
