@@ -212,7 +212,7 @@ class HubTest(unittest.TestCase):
         v = cortex_hub.Hub.root / "Kale Cortex"
         self.assertTrue(out["created"])
         self.assertTrue((v / "_brain/scripts/brain.py").is_file() and (v / "_brain/Panel.html").is_file())
-        self.assertIn("~/.codex/AGENTS.md", out["prompt"])
+        self.assertIn("~/.codex/AGENTS.md", out["prompt"].replace("\\", "/"))
         self.assertIn("Curate (you are this vault's curator)", out["prompt"])
         self.assertEqual(self.post("/api/connect", json.dumps({"agent": "Kale", "kind": "codex"}).encode())[0], 400,
                          "an existing folder is never overwritten")

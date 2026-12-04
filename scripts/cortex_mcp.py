@@ -361,7 +361,8 @@ def run_engine(brain: Path, vault: Path, args: list[str], timeout: float) -> tup
     try:
         r = subprocess.run([sys.executable, str(brain), "--vault", str(vault), *args], cwd=str(vault.parent),
                            # beside the vault, never inside it: a stray relative path cannot write in the vault
-                           capture_output=True, text=True, timeout=timeout, encoding="utf-8")
+                           capture_output=True, text=True, timeout=timeout, encoding="utf-8",
+                           env={**os.environ, "PYTHONUTF8": "1"})   # the engine's ✖ must not turn into ✖ on a cp1252 console
     except subprocess.TimeoutExpired:
         return False, f"error: the engine took over {timeout:.0f} seconds and was stopped. Try a narrower query."
     except OSError as e:
