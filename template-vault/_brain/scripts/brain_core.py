@@ -25,7 +25,7 @@ import unicodedata
 # a recall needs none of them, and each import costs a call several milliseconds on Windows
 from pathlib import Path
 
-VERSION = "2.37.1"
+VERSION = "2.38.0"
 
 # --------------------------------------------------------------------------- rules
 SYSTEM_FOLDERS = {"_brain", "_inbox", "_sources", "_log", "_archive", "_templates", "_attachments"}
@@ -2225,6 +2225,26 @@ def cmd_stats(v: Vault, a) -> int:
     return 0
 
 
+def cmd_affinity(v: Vault, a) -> int:
+    """Read-only, for the hub's Smart Split (docs/DESIGN-COMBINATIONS.md, section E): each node's own pull inside this
+    vault as JSON. `w` is its raw decayed use plus 0.5 per incoming synapse (the weight before normalizing), `syn`
+    the decayed co-activation of every pair it is in (co-reads and joint credits), `leaf` whether no node hangs from it."""
+    tel = Telemetry(v)
+    acc = tel._accumulated()
+    f = 0.5 ** ((time.time() - acc["t0"]) / acc["hl"])
+    syn: dict[str, float] = {}
+    for (x, y), w in tel.coactivation().items():
+        syn[x] = syn.get(x, 0.0) + w
+        syn[y] = syn.get(y, 0.0) + w
+    nodes = {}
+    for k, n in sorted(v.net.items()):
+        nodes[n.title] = {"w": round(acc["w"].get(n.key, 0.0) * f + 0.5 * len(v.incoming.get(k, [])), 4),
+                          "syn": round(syn.get(n.key, 0.0), 4), "layer": n.layer, "up": n.up or None,
+                          "leaf": not v.children.get(k), "path": n.path.as_posix()}
+    print(json.dumps({"vault": v.name, "nodes": nodes}, ensure_ascii=False, sort_keys=True))
+    return 0
+
+
 def cmd_read(v: Vault, a) -> int:
     ses = Sessions(v)
     if not a.session:
@@ -4255,6 +4275,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("stats", help="token sizes and cumulative tokens read")
     p.set_defaults(func=cmd_stats)
+    p = sub.add_parser("affinity", help="read-only: each node's own weight and co-activation, as JSON (Smart Split)")
+    p.set_defaults(func=cmd_affinity)
 
     p = sub.add_parser("recall", help="read funnel: signatures by relevance × weight")
     p.add_argument("query")

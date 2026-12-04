@@ -1,6 +1,6 @@
 # Combining N cortexes: federated memory, inter-cortex synapses, and smart split (2026-12)
 
-Status (2026-12-04): **approved; phases 1, 2 and 3 shipped (2.32.0; phase 2 with decision 24, phase 3 with decision 26), 4 planned.**
+Status (2026-12-04): **approved; all four phases shipped (2.32.0; phase 2 with decision 24, phase 3 with decision 26, phase 4 with decision 28).**
 
 Three design decisions are settled with the owner:
 
@@ -125,7 +125,7 @@ Disconnecting or dissolving a group offers two explicit modes:
    `vault=` in `learn`/`finish` (provisional) and `cortex_curate` (via `Review` approvals), `DATA/bridge_telemetry.jsonl`, cross-agent summary in `brief`, and tests.
 3. **Phase 3 — Multi-cortex panel (2D & 3D) (shipped, decision 26):**
    `/v/<vault>/combined.json` and combined activity stream, coupled hemispheres (2) and constellation (3+), weighted bridge arcs, cross-hemisphere live lightning, `Display` toggle, and UI/golden tests.
-4. **Phase 4 — Deterministic Disconnect & Smart Split:**
+4. **Phase 4 — Deterministic Disconnect & Smart Split (shipped, decision 28):**
    Affinity calculator, Hub preview dialog, `_inbox/` settlement with owner commits, and tests.
 
 **Verification gate (every phase):** `docker compose --profile tools build test` and `docker compose --profile tools run --rm test` must pass completely, and uncombined vaults must preserve golden-output neutrality.
