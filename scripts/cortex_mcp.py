@@ -549,20 +549,62 @@ def call(vault: Path, brain: Path, by: str | None, timeout: float, a: dict,
 
 
 # ---- combined actions: several engine calls under one gate, one round trip for the agent
-SIG = re.compile(r"^\[L\d\]\s+(?:(?P<vault>[^:\n]+?)::)?(?P<title>.+?)\s+—\s")
+class _Sig:
+    """A line of recall's ranking: `[L2] Title — summary`, `[L2] Vault::Title — summary`, or, from `recall --all`, a
+    sibling's `{Vault} [L2] Title — summary`. match() -> a match with the groups `vault` (or None) and `title`."""
+    PLAIN = re.compile(r"^\[L\d\]\s+(?:(?P<vault>[^:\n]+?)::)?(?P<title>.+?)\s+—\s")
+    BRACED = re.compile(r"^\{(?P<vault>[^{}\n]+)\}\s+\[L\d\]\s+(?P<title>.+?)\s+—\s")
+
+    def match(self, line: str):
+        return self.BRACED.match(line) or self.PLAIN.match(line)
+
+
+SIG = _Sig()
+_CTX = threading.local()   # the listener serving this call: its mcp_allows narrows what a cortex may reach (LAN scope)
+
+
+def combined(st) -> dict[str, str]:
+    """The cortexes this one is combined with -> their mode: the enabled groups of the hub's store (hub_bridges), kept to
+    what this listener serves. A server with no store (the owner's stdio process) has the siblings its config declares."""
+    store = getattr(st, "bridges", None)
+    if store is not None:
+        peers = store.peers(st.vault.name)
+    else:
+        try:
+            cfg = json.loads((st.vault / "_brain" / "config.json").read_text(encoding="utf-8"))
+            peers = {Path(str(r)).name: "read" for r in (cfg.get("siblings") or {}).values()}
+        except (OSError, ValueError, AttributeError):
+            peers = {}
+    allows = getattr(_CTX, "allows", None)
+    return {n: m for n, m in sorted(peers.items())
+            if (st.vault.parent / n / "_brain" / "scripts" / "brain.py").is_file() and (allows is None or allows(n))}
 
 
 def sibling(st, name) -> Path:
-    """A sibling vault by its folder name: beside this one, with its own engine. Never this vault's parent itself."""
+    """A combined vault by its folder name: beside this one, with its own engine, and in an enabled group with this
+    one (the owner's switch in the hub) that this listener serves. Never this vault's parent itself."""
     if not isinstance(name, str) or not name.strip() or "/" in name or "\\" in name or name.startswith("."):
-        raise BadCall("vault takes a sibling vault's name, such as Agents Cortex")
+        raise BadCall("vault takes the name of a cortex combined with this one, such as Agents Cortex")
     v = st.vault.parent / name
     if v == st.vault:
         return v
-    if not (v / "_brain" / "scripts" / "brain.py").is_file():
-        sibs = sorted(x.name for x in st.vault.parent.iterdir() if (x / "_brain/scripts/brain.py").is_file())
-        raise BadCall(f"no vault named {name}; the vaults beside this one: {', '.join(sibs)}")
+    if name not in combined(st):   # the same answer for a vault that is not there and one that is not combined
+        raise BadCall(f"no vault named {name} is combined with this cortex: the owner combines cortexes in the hub")
     return v
+
+
+def scrub(st, got: str) -> str:
+    """recall --all reads the config's siblings; keep only the combined ones in what the agent is shown."""
+    if getattr(st, "bridges", None) is None and getattr(_CTX, "allows", None) is None:
+        return got
+    ok = set(combined(st))
+    keep = []
+    for line in got.splitlines():
+        m = re.match(r"^\{([^{}\n]+)\} ", line) or re.match(r"^# sibling vault (.+?) \(", line)
+        if m and m.group(1) not in ok:
+            continue
+        keep.append(line)
+    return "\n".join(keep)
 
 
 _ENGINE_VERSIONS: dict = {}
@@ -593,7 +635,10 @@ def one(st, a: dict, vault: Path | None = None) -> tuple[bool, str]:
     own = vault == st.vault
     args = argv_for(a if own else {k: v for k, v in a.items() if k != "session"}, st.by if own else None,
                     has_sessions(vault) and own)
-    return run_engine(vault / "_brain" / "scripts" / "brain.py", vault, args, st.timeout)
+    ok, got = run_engine(vault / "_brain" / "scripts" / "brain.py", vault, args, st.timeout)
+    if ok and a.get("action") == "recall" and a.get("all"):
+        got = scrub(st, got)
+    return ok, got
 
 
 def titles_from(recall_text: str, n: int) -> list[tuple[str | None, str]]:
@@ -623,7 +668,10 @@ def ask(st, a: dict, vault: Path) -> tuple[bool, str]:
         raise BadCall("ask's reads is 0, 1 or 2")
     picks = [(None, t) for t in words(a, "titles")][:2] if a.get("titles") else titles_from(got, n)
     for vname, title in picks:
-        where = sibling(st, vname) if vname else vault
+        try:
+            where = sibling(st, vname) if vname else vault
+        except BadCall:   # a result from a cortex that is not combined (any more): not read
+            continue
         r = {"action": "read", "title": title, **({"session": a["session"]} if a.get("session") else {})}
         ok2, body = one(st, r, where)
         parts.append(f"## read {title}\n{body}")
@@ -676,6 +724,10 @@ def brief(st, a: dict, vault: Path) -> tuple[bool, str]:
         ok, ses = one(st, {"action": "session"}, vault)
     parts = [f"## hot (when a summary here answers, answer from it and credit it)\n{hot(vault)}",
              f"## session\n{ses if ok else 'unknown: ' + ses}"]
+    peers = combined(st) if vault == st.vault else {}
+    if peers and a.get("all", True):
+        parts.append("## combined (read a node there with vault=<name>, cite it as [[Vault::Title]])\n" + "\n".join(
+            f"### {n} ({m})\n" + "\n".join(hot(st.vault.parent / n).splitlines()[:5]) for n, m in peers.items()))
     if synced:
         parts.append(f"## {synced}")
     if updated:
@@ -843,8 +895,13 @@ def run(st, a: dict, depth: int = 0) -> tuple[bool, str]:
         vault = st.vault
         if a.get("vault"):
             if act not in SIBLING_OK:
-                raise BadCall(f"{act} runs only on this vault; vault= is for reads")
+                maintain = combined(st).get(a["vault"]) == "maintain"
+                raise BadCall(f"{act} runs only on this vault; vault= is for reads" + (
+                    ": this combination's mode is maintain, but writes to another cortex stay refused for now" if maintain
+                    else ""))
             vault = sibling(st, a["vault"])
+        if act in ("ask", "brief") and vault == st.vault and "all" not in a and combined(st):
+            a = dict(a, all=True)   # combined cortexes are searched by default; all=false keeps it to this one
         if act == "ask":
             return ask(st, {k: v for k, v in a.items() if k != "vault"}, vault)
         if act == "brief":
@@ -1169,6 +1226,11 @@ def server_instructions(st) -> str:
         learn += ("Any cortex_curate write to the graph, at any layer, first needs the human owner's approval: the "
                   "first call is refused with a request id; tell the human what you want to write and why, and once "
                   "they approve it in the hub's Review view, repeat the same call with approval=<id>. ")
+    peers = combined(st)
+    if peers:
+        learn += ("This cortex is combined with " + ", ".join(f"{n} ({m})" for n, m in peers.items()) + ": brief and "
+                  "ask search them too, read one of their nodes with vault=<name>, and cite an external node as "
+                  "[[Vault::Title]]. Writes to another cortex are refused for now, whatever the mode. ")
     return (f'This server is your long-term memory: the Cortex vault "{st.name}".{who} Use it on every task, '
             "unprompted: start with the cortex tool's action=brief, passing the task's question as query, and when "
             "what it returns covers the question, answer from it and cite it as [[Title]]; before researching "
@@ -1225,7 +1287,8 @@ class Server:
     """One process per vault: where its engine is, what the vault is called, who authors its learnings."""
 
     def __init__(self, vault: Path, by: str | None, timeout: float, role: str = "curator",
-                 allow_consolidate: bool = False, approvals=None):
+                 allow_consolidate: bool = False, approvals=None, bridges=None):
+        self.bridges = bridges                         # hub_bridges.Store: which cortexes may read each other
         self.vault, self.brain, self.by, self.timeout = vault, vault / "_brain" / "scripts" / "brain.py", by, timeout
         self.role, self.allow_consolidate = role, allow_consolidate
         self.commit = False                            # finish commits what the task learned (the Cortex hub sets it)
@@ -1292,8 +1355,9 @@ class Hub:
     """Every vault under one folder, served by one process. The gate is per vault and shared by every agent, so two
     agents reading the same vault wait for each other instead of trampling its session and telemetry."""
 
-    def __init__(self, root: Path, timeout: float, commit: bool = False, approvals=None):
+    def __init__(self, root: Path, timeout: float, commit: bool = False, approvals=None, bridges=None):
         self.root, self.timeout, self.commit = root, timeout, commit
+        self.bridges = bridges       # hub_bridges.Store: the owner's combinations, the only way one cortex reads another
         self.approvals = approvals   # hub_approvals.Store: every agent curates, each graph write after the owner's yes
         self.gates: dict[Path, threading.Semaphore] = {}
         self.servers: dict[tuple, Server] = {}
@@ -1315,7 +1379,7 @@ class Hub:
         key = (v, by, role)
         with self.lock:
             if key not in self.servers:
-                st = Server(v, by, self.timeout, role, approvals=self.approvals)
+                st = Server(v, by, self.timeout, role, approvals=self.approvals, bridges=self.bridges)
                 st.gate = self.gates.setdefault(v, threading.Semaphore(1))
                 st.commit = self.commit
                 self.servers[key] = st
@@ -1478,6 +1542,13 @@ class McpRoutes:
                 what = ar.get("verb") or ar.get("action") if isinstance(ar, dict) else None
                 sys.stderr.write(f"call {st.vault.name} by={st.by or '-'} {pa.get('name')} {what}\n")
         replies, status = [], 200
+        _CTX.allows = self.mcp_allows   # what this listener serves narrows what a cortex may reach beside itself
+        try:
+            return self.mcp_replies(msgs, msg, st, replies, status)
+        finally:
+            _CTX.allows = None
+
+    def mcp_replies(self, msgs, msg, st, replies, status):
         for m in msgs:
             r = answer(m, st, self.headers) if isinstance(m, dict) else failure(None, -32600, "a message is an object")
             if r is not None:

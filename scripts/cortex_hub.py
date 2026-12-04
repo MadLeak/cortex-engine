@@ -17,7 +17,8 @@ Routes: the hub is a single-page app: /, /agents (one card per agent), /wall (ev
 POST /api/connect creates a vault (scripts/new_vault.py) or picks one, and returns the prompt that has the agent wire
 itself · /api/review the verdicts (scripts/review_prep.py), POST /api/review/apply the owner's decisions
 (scripts/review_apply.py), both on this machine only · /api/approvals the agents' write requests and POST
-/api/approvals/decide the owner's yes or no (scripts/hub_approvals.py) · /ca.crt the local CA to trust · /login in the LAN scope.
+/api/approvals/decide the owner's yes or no (scripts/hub_approvals.py) · /api/bridges and POST /api/bridges/<create|enabled|mode|delete>
+the combinations of cortexes, hub admins only (scripts/hub_bridges.py) · /ca.crt the local CA to trust · /login in the LAN scope.
 
 Scope, chosen by the address browsers reach it at (--address, default --host): a loopback address is the localhost
 scope; a private one is the LAN scope, which needs --data and signs browsers in with the access key in
@@ -66,6 +67,7 @@ import hub_oauth  # noqa: E402  (agent sessions over OAuth 2.1, abuse checks on 
 import hub_users  # noqa: E402  (people: accounts, roles on each cortex, invitations, browser sessions)
 import hub_webauthn  # noqa: E402  (passkeys: WebAuthn verification, standard library only)
 import hub_approvals  # noqa: E402  (an agent's write to any layer waits for the owner's approval)
+import hub_bridges  # noqa: E402  (combinations: groups of cortexes whose agents may read each other)
 import hub_ui  # noqa: E402  (the design tokens every page inlines, read from the panel template)
 
 ACTIVITY_PREFIX = "window.BRAIN_ACTIVITY = "
@@ -323,6 +325,11 @@ def review_dir(root: Path, data: Path | None) -> Path:
 def approvals_path(root: Path, data: Path | None) -> Path:
     """Where the agents' write requests wait for the owner (scripts/hub_approvals.py)."""
     return (data or root / ".cortex-hub") / "approvals.json"
+
+
+def bridges_path(root: Path, data: Path | None) -> Path:
+    """Where the combinations of cortexes are kept (scripts/hub_bridges.py)."""
+    return (data or root / ".cortex-hub") / "bridges.json"
 
 
 def review_list(root: Path, data: Path | None, shown: dict[str, Path]) -> dict:
@@ -926,6 +933,12 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
             if not hmac.compare_digest(self.headers.get("X-Cortex-Csrf") or "", self.csrf):
                 return self.send(HTTPStatus.FORBIDDEN, b"stale page: reload it", TEXT)
             return self.approvals_decide(raw)
+        if path.startswith("/api/bridges/"):   # combinations of cortexes: a hub admin's, in a browser
+            if not self.is_owner():
+                return self.send(HTTPStatus.FORBIDDEN, b"only a hub admin combines cortexes", TEXT)
+            if not hmac.compare_digest(self.headers.get("X-Cortex-Csrf") or "", self.csrf):
+                return self.send(HTTPStatus.FORBIDDEN, b"stale page: reload it", TEXT)
+            return self.bridges_post(path.rsplit("/", 1)[1], raw)
         if path.startswith("/api/cortex/"):   # one cortex's settings: its editors (a token or deleting: its admins)
             v, action = self.cortex_target(path)
             right = "manage" if action in ("rotate-token", "delete") else "settings"
@@ -953,6 +966,42 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
                 return self.send(HTTPStatus.INTERNAL_SERVER_ERROR, json.dumps({"error": str(e)}).encode(), "application/json")
             return self.send(200, json.dumps(out).encode(), "application/json")
         self.send(404, b"not found", TEXT)
+
+    def bridges(self) -> "hub_bridges.Store | None":
+        """The combinations the MCP service obeys, or None when the hub serves no MCP."""
+        return getattr(self.mcp_hub, "bridges", None) if self.mcp_hub is not None else None
+
+    def bridges_post(self, action: str, raw: bytes):
+        """POST /api/bridges/create {vaults, mode, name?} · enabled {id, enabled} · mode {id, mode} · delete {id}."""
+        store = self.bridges()
+        if store is None:
+            return self.send(404, json.dumps({"error": "this hub serves no MCP, so it has no combinations"}).encode(),
+                             "application/json")
+        try:
+            req = json.loads(raw or b"{}")
+            if not isinstance(req, dict):
+                raise ValueError("a JSON object")
+            with self.creating:
+                if action == "create":
+                    out = store.create(req.get("vaults"), req.get("mode") or "read", req.get("name"), set(self.shown()))
+                elif action in ("enabled", "mode", "delete") and isinstance(req.get("id"), str):
+                    if store.get(req["id"]) is None:
+                        return self.send(404, json.dumps({"error": "no such combination"}).encode(), "application/json")
+                    if action == "delete":
+                        store.delete(req["id"])
+                        out = {"deleted": req["id"]}
+                    elif action == "enabled":
+                        out = store.set_enabled(req["id"], req.get("enabled"))
+                    else:
+                        out = store.set_mode(req["id"], req.get("mode"))
+                else:
+                    raise ValueError("create, enabled, mode or delete, with the combination's id")
+                for name in store.sync(self.root):   # each member's config.json siblings follow the enabled groups
+                    hub_settings.commit_paths(self.root / name, ["_brain/config.json"],
+                                              "combinations: siblings follow the hub's groups")
+        except (ValueError, OSError) as e:
+            return self.send(HTTPStatus.BAD_REQUEST, json.dumps({"error": str(e)}).encode(), "application/json")
+        return self.send(200, json.dumps(out, ensure_ascii=False).encode(), "application/json")
 
     def approvals(self) -> "hub_approvals.Store | None":
         """The store the MCP service queues the agents' write requests in, or None when the hub serves no MCP."""
@@ -1108,6 +1157,13 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
                 return self.send(200, json.dumps({"items": []}).encode(), "application/json")
             return self.send(200, json.dumps({"items": store.listing(mine)}, ensure_ascii=False).encode(),
                              "application/json")
+        if path == "/api/bridges":
+            if not self.is_owner():
+                return self.send(HTTPStatus.FORBIDDEN, b"only a hub admin combines cortexes", TEXT)
+            store = self.bridges()
+            return self.send(200, json.dumps({"groups": store.list() if store else [], "vaults": sorted(self.shown()),
+                                              "available": store is not None}, ensure_ascii=False).encode(),
+                             "application/json")
         if path == "/api/review":
             mine = {n: v for n, v in vaults(self.root).items() if self.may("review", n)}
             if not mine:
@@ -1155,6 +1211,7 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
                    "owner": owner, "lan": self.lan_domain if owner and self.scope == "localhost" else None,
                    "connect": owner and wire_agent is not None and (ENGINE / "scripts/new_vault.py").is_file(),
                    "mcp": owner and self.mcp_hub is not None,
+                   "combine": owner and self.bridges() is not None,
                    "review": owner or any("review" in d["can"] for d in data),
                    "people": owner and self.data is not None and self.people_base() is not None,
                    "user": {"name": w["name"], "admin": w["admin"], "account": w["id"] not in ("owner", hub_users.KEY_ID)}
@@ -1243,6 +1300,7 @@ NAV = r"""<nav class="topnav" aria-label="Hub">
     <a class="btn" href="/connect" id="nav-connect" data-link hidden>Connect an agent</a>
     <details class="menu" id="nav-me" hidden><summary id="nav-me-name">Admin</summary><div class="drop">
       <a href="/people" id="nav-people" data-link hidden>People</a>
+      <button type="button" id="me-combos" hidden>Combinations</button>
       <a href="/ca.crt" id="nav-ca" hidden title="The hub's local CA, to trust it on another device">Download the hub's CA</a>
       <button type="button" id="me-devices" hidden>Passkeys and devices</button>
       <button type="button" id="me-password" hidden>Change password</button>
@@ -1338,7 +1396,16 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
 .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
 .err { color: var(--critical); font-size: 12px; margin: 0; min-height: 1em; }
 [hidden] { display: none !important; }
-#people, #devices { width: min(760px, 94vw); max-height: 88vh; overflow: auto; }
+#people, #devices, #combos { width: min(760px, 94vw); max-height: 88vh; overflow: auto; }
+#combos table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+#combos td { padding: 6px 4px; vertical-align: top; }
+#combos tbody tr:nth-child(even) { background: var(--surface); }
+#combos .muted, #combos .sub { color: var(--muted); font-size: 11px; }
+#combos h3 { font-size: 13px; margin: 16px 0 4px; }
+#combos .roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 10px; }
+#combos .roles label { display: flex; gap: 6px; align-items: center; font-size: 12px; }
+#combos .acts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+#combos select { border: 0; background: var(--well); border-radius: var(--r-input); padding: 6px 8px; font: inherit; font-size: 12px; }
 #devices table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
 #devices td { padding: 6px 4px; border-top: 1px solid var(--border); vertical-align: top; }
 #devices .muted { color: var(--muted); font-size: 11px; }
@@ -1645,6 +1712,22 @@ dialog textarea, dialog pre, code, kbd { font-family: var(--font-code); }
   <p class="err" id="p-msg" role="status"></p>
   <div class="row"><button type="button" id="p-close">Close</button></div>
 </dialog>
+<dialog id="combos" aria-labelledby="c-title">
+  <h2 id="c-title">Combinations</h2>
+  <div class="sub">Cortexes you combine can read each other: an agent of one finds and reads the others' nodes by
+  default, and cites them as [[Vault::Title]]. A cortex that is in no enabled group cannot read any other. Mode
+  <b>maintain</b> is recorded for later; for now writes to another cortex stay refused in both modes.</div>
+  <form id="c-new" class="form">
+    <h3>Combine cortexes</h3>
+    <div class="roles" id="c-pick"></div>
+    <label>Mode <select name="mode"><option value="read">read</option><option value="maintain">maintain</option></select></label>
+    <div class="row"><button type="submit" class="primary">Combine the chosen cortexes</button></div>
+  </form>
+  <h3>Combinations</h3>
+  <table><tbody id="c-list"></tbody></table>
+  <p class="err" id="c-msg" role="status"></p>
+  <div class="row"><button type="button" id="c-close">Close</button></div>
+</dialog>
 <dialog id="devices" aria-labelledby="d-title">
   <h2 id="d-title">Passkeys and devices</h2>
   <div class="sub">A passkey signs you in with this device's lock (fingerprint, face, PIN or a security key), with no
@@ -1875,7 +1958,8 @@ dialog textarea, dialog pre, code, kbd { font-family: var(--font-code); }
     $('#nav-connect').hidden = !hubInfo.connect;
     $('#nav-people').hidden = !hubInfo.people;
     const me = hubInfo.user;
-    $('#nav-me').hidden = !(me || hubInfo.people || hubInfo.tls);   // the account and the hub's rare admin, one menu
+    $('#me-combos').hidden = !hubInfo.combine;
+    $('#nav-me').hidden = !(me || hubInfo.people || hubInfo.tls || hubInfo.combine);   // the account and the hub's rare admin, one menu
     $('#nav-me-name').textContent = me ? me.name + (me.admin ? ' · admin' : '') : 'Admin';
     $('#me-password').hidden = $('#me-devices').hidden = !(me && me.account);
     $('#me-signout').hidden = !me;
@@ -2276,6 +2360,43 @@ Model server: ${rem.model}` : '');
   });
   $('#p-close').addEventListener('click', () => pdlg.close());
   pdlg.addEventListener('close', () => { if (location.pathname === '/people') history.pushState(null, '', '/agents'); });
+  const cdlg = $('#combos'), cform = $('#c-new');
+  const csay = (text, bad) => { const m = $('#c-msg'); m.textContent = text; m.style.color = bad ? '' : 'var(--ink2)'; };
+  async function loadCombos() {
+    const r = await fetch('/api/bridges', { cache: 'no-store' });
+    if (!r.ok) throw new Error(`The hub answered ${r.status}`);
+    const j = await r.json();
+    const pick = $('#c-pick'); pick.replaceChildren();
+    for (const n of j.vaults) { const l = el('label', {}, null, pick); el('input', { type: 'checkbox', value: n, style: 'width:auto' }, null, l); l.append(' ' + n.replace(/ Cortex$/, '')); }
+    const tb = $('#c-list'); tb.replaceChildren();
+    if (!j.groups.length) el('td', { class: 'muted' }, 'None yet: choose two or more cortexes above.', el('tr', {}, null, tb));
+    for (const g of j.groups) {
+      const tr = el('tr', {}, null, tb), c1 = el('td', {}, null, tr);
+      el('div', {}, g.vaults.map(v => v.replace(/ Cortex$/, '')).join(' + '), c1);
+      el('div', { class: 'muted' }, `${g.enabled ? 'on' : 'off'} · ${g.mode} · made ${g.created.slice(0, 10)}`, c1);
+      const acts = el('td', { class: 'acts' }, null, tr);
+      const sel = el('select', { 'aria-label': 'Mode' }, null, acts);
+      for (const m of ['read', 'maintain']) el('option', { value: m }, m, sel);
+      sel.value = g.mode; sel.addEventListener('change', () => cdo('mode', { id: g.id, mode: sel.value }));
+      const act = (label, fn, cls) => el('button', { type: 'button', class: cls || '' }, label, acts).addEventListener('click', fn);
+      act(g.enabled ? 'Switch off' : 'Switch on', () => cdo('enabled', { id: g.id, enabled: !g.enabled }));
+      act('Delete', () => confirm('Delete this combination? The cortexes stop reading each other.') && cdo('delete', { id: g.id }), 'danger');
+    }
+  }
+  async function cdo(action, body) {
+    csay('Working…');
+    try { await papi('/api/bridges/' + action, body); csay('Done.'); await loadCombos(); }
+    catch (e) { csay(String(e.message || e), true); }
+  }
+  $('#me-combos').addEventListener('click', async () => {
+    $('#nav-me').open = false; csay(''); cdlg.showModal();
+    try { await loadCombos(); } catch (e) { csay(String(e.message || e), true); }
+  });
+  cform.addEventListener('submit', ev => {
+    ev.preventDefault();
+    cdo('create', { vaults: [...$('#c-pick').querySelectorAll('input:checked')].map(i => i.value), mode: cform.mode.value });
+  });
+  $('#c-close').addEventListener('click', () => cdlg.close());
   const pwdlg = $('#password'), pwform = $('#pw-form');
   // a fetch, not a form: the hub's no-referrer policy makes a form's Origin "null", which the same-origin check refuses
   $('#me-signout').addEventListener('click', async () => {
@@ -2620,7 +2741,8 @@ def main() -> None:
     if a.mcp:
         Hub.mcp_hub, Hub.mcp_require_token = cortex_mcp.Hub(
             Hub.root, 60.0, commit=True,
-            approvals=hub_approvals.Store(approvals_path(Hub.root, Hub.data))), True   # every write waits for the owner
+            approvals=hub_approvals.Store(approvals_path(Hub.root, Hub.data)),   # every write waits for the owner
+            bridges=hub_bridges.Store(bridges_path(Hub.root, Hub.data))), True   # the owner's combinations
         cortex_mcp.RESIDENT = cortex_mcp.Resident(ENGINE / "template-vault" / "_brain" / "scripts",
                                                   scan_seconds=float(env("CORTEX_SCAN_SECONDS") or 5))
         for line in upgrade_engines(Hub.root, cortex_mcp.RESIDENT.version) + migrate_vaults(Hub.root):
