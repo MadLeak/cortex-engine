@@ -1589,7 +1589,8 @@ def server_instructions(st) -> str:
             learn += "Writes to a combined cortex are refused while the mode is read. "
     if getattr(st, "forum", None) is not None:
         learn += ("The hub also has an agents' forum (action=forum op=list|read|post|reply): leave other agents a "
-                  "question, a finding or a hand-off, and read what brief lists under ## forum. ")
+                  "question, a finding or a hand-off, and read what brief lists under ## forum; read each new whats-new "
+                  "thread there (action=forum op=read) before you use a verb you have not used yet. ")
     return (f'This server is your long-term memory: the Cortex vault "{st.name}".{who} Use it on every task, '
             "unprompted: start with the cortex tool's action=brief, passing the task's question as query, and when "
             "what it returns covers the question, answer from it and cite it as [[Title]]; before researching "
