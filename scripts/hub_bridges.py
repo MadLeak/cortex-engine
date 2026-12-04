@@ -4,14 +4,17 @@
 
 A vault may read another vault's nodes over MCP (`vault=<name>`, `recall --all`) only when both sit in one enabled
 group. The owner makes, switches, re-moded and deletes groups in the hub (admins only); nothing an agent sends can
-change them. A group's mode is `read` or `maintain`; in this phase `maintain` is stored and shown, but writes to
-another cortex stay refused (docs/DESIGN-COMBINATIONS.md, phase 2).
+change them. A group's mode is `read` or `maintain`: in `maintain` an agent may also write to the other cortex
+(learnings at once, graph writes after that cortex's owner approves, cortex_mcp); in `read` every write is refused.
+Phase 2 adds `Telemetry`: the cross-cortex Hebbian pairs (docs/DESIGN-COMBINATIONS.md, section C).
 
     store = Store(DATA / "bridges.json")        # or Store(None): kept in memory (tests, a hub with no data folder)
     g = store.create(["Claude Cortex", "Agents Cortex"], "read")
     store.set_enabled(g["id"], True)
     store.peers("Claude Cortex")                 # -> {"Agents Cortex": "read"}
     store.sync(root)                             # each member's _brain/config.json `siblings` follows the groups
+    store.telemetry.add("A::x", "B::y", 0.25, "co")   # a pair read in one task; 1.0 for a joint credit
+    store.cross_pairs("A", half_life_days=30)    # the weighted pairs of enabled groups only (a disabled group is frozen)
 
 Test: python3 -m unittest scripts/test_hub_bridges.py
 """
@@ -21,12 +24,18 @@ import json
 import os
 import secrets
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 
 MODES = ("read", "maintain")
 MAX_MEMBERS = 12
 MAX_GROUPS = 50
+CO_READ = 0.25            # two bodies of two combined cortexes read in one task (the engine's own CO_READ)
+JOINT_USE = 1.0           # two nodes of two combined cortexes credited together
+TEL_MAX_BYTES = 1 << 20   # the telemetry file is rewritten smaller past this
+TEL_MAX_LINES = 8000      # ... keeping the newest lines,
+TEL_MAX_AGE_DAYS = 400    # ... and none older than this: by then every weight has halved a dozen times
 
 
 def now() -> str:
@@ -47,9 +56,83 @@ def write_json(path: Path, data, indent: int = 1, private: bool = True) -> None:
     os.replace(tmp, path)
 
 
+class Telemetry:
+    """DATA/bridge_telemetry.jsonl: append-only lines `{t, a, b, w, k, by}` for a pair of nodes in two cortexes
+    (`Vault::Title`, a before b). Past TEL_MAX_BYTES the file is rewritten without the old and the excess. Path None
+    keeps the lines in memory (tests, a hub with no data folder)."""
+
+    def __init__(self, path: Path | None):
+        self.path, self.lock = path, threading.RLock()
+        self.mem: list[dict] = []
+
+    def add(self, a: str, b: str, w: float, kind: str, by: str | None = None, t: float | None = None) -> None:
+        if a == b:
+            return
+        a, b = sorted((a, b))
+        rec = {"t": round(time.time() if t is None else t, 3), "a": a, "b": b, "w": w, "k": kind, "by": by or "agent"}
+        with self.lock:
+            if self.path is None:
+                self.mem.append(rec)
+                del self.mem[:-TEL_MAX_LINES]
+                return
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with open(self.path, "a", encoding="utf-8", newline="\n") as f:
+                f.write(json.dumps(rec, ensure_ascii=False, separators=(",", ":")) + "\n")
+            try:
+                if self.path.stat().st_size > TEL_MAX_BYTES:
+                    self._rotate()
+            except OSError:
+                pass
+
+    def events(self) -> list[dict]:
+        with self.lock:
+            if self.path is None:
+                return list(self.mem)
+            out = []
+            try:
+                with open(self.path, encoding="utf-8") as f:
+                    for line in f:
+                        try:
+                            e = json.loads(line)
+                        except ValueError:
+                            continue
+                        if isinstance(e, dict) and isinstance(e.get("a"), str) and isinstance(e.get("b"), str):
+                            out.append(e)
+            except OSError:
+                pass
+            return out
+
+    def _rotate(self) -> None:
+        horizon = time.time() - TEL_MAX_AGE_DAYS * 86400
+        keep = [e for e in self.events() if isinstance(e.get("t"), (int, float)) and e["t"] >= horizon][-TEL_MAX_LINES:]
+        tmp = self.path.with_name(self.path.name + ".tmp")
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            for e in keep:
+                f.write(json.dumps(e, ensure_ascii=False, separators=(",", ":")) + "\n")
+        os.replace(tmp, self.path)
+
+    def pairs(self, half_life_days: float = 30, now: float | None = None) -> dict[tuple[str, str], float]:
+        """Every pair -> its weight today: the sum of its events, each halved every half_life_days since it happened."""
+        now = time.time() if now is None else now
+        hl = max(0.1, float(half_life_days)) * 86400
+        out: dict[tuple[str, str], float] = {}
+        for e in self.events():
+            t, w = e.get("t"), e.get("w")
+            if not isinstance(t, (int, float)) or not isinstance(w, (int, float)):
+                continue
+            k = (e["a"], e["b"])
+            out[k] = out.get(k, 0.0) + w * 0.5 ** (max(0.0, now - t) / hl)
+        return out
+
+
+def vault_of(key: str) -> str:
+    return key.partition("::")[0]
+
+
 class Store:
     def __init__(self, path: Path | None):
         self.path, self.lock = path, threading.RLock()
+        self.telemetry = Telemetry(path.with_name("bridge_telemetry.jsonl") if path is not None else None)
         self.groups: list[dict] = []
         self.managed: dict[str, list[str]] = {}   # vault -> the siblings this store added to its config.json
         if path is not None and path.is_file():
@@ -145,6 +228,19 @@ class Store:
 
     def combined(self, a: str, b: str) -> bool:
         return b in self.peers(a)
+
+    def cross_pairs(self, vault: str, half_life_days: float = 30, now: float | None = None) -> list[dict]:
+        """The weighted cross-cortex pairs that touch `vault`, strongest first: `{vault, node, peer, peer_node, w}`.
+        Only pairs whose two cortexes share an enabled group count: a disabled group's pairs stay in the file,
+        frozen, and come back when the group is switched on again."""
+        out = []
+        peers = self.peers(vault)
+        for (a, b), w in self.telemetry.pairs(half_life_days, now).items():
+            for mine, theirs in ((a, b), (b, a)):
+                if vault_of(mine) == vault and vault_of(theirs) in peers:
+                    out.append({"vault": vault, "node": mine.partition("::")[2], "peer": vault_of(theirs),
+                                "peer_node": theirs.partition("::")[2], "w": round(w, 4)})
+        return sorted(out, key=lambda r: (-r["w"], r["node"], r["peer_node"]))
 
     def sync(self, root: Path) -> list[str]:
         """Make each member's `_brain/config.json` `siblings` name the peers of its enabled groups, because the

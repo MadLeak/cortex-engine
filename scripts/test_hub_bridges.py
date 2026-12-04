@@ -158,13 +158,16 @@ class IsolationTests(McpBase):
         cortex_mcp._CTX.allows = lambda n: True
         self.assertIn("argv stats", self.say({"action": "stats", "vault": "Sib Cortex"}))
 
-    def test_a_write_to_a_peer_stays_refused_even_in_maintain_mode(self):
-        self.group("maintain")
-        out = self.say({"action": "learn", "vault": "Sib Cortex", "up": "a", "title": "b", "summary": "c",
-                        "content": "d", "evidence": "e"})
-        self.assertIn("runs only on this vault", out)
-        self.assertIn("writes to another cortex stay refused", out)
+    def test_a_write_to_a_peer_is_refused_in_read_mode_and_goes_through_in_maintain_mode(self):
+        g = self.group("read")
+        learn = {"action": "learn", "vault": "Sib Cortex", "up": "a", "title": "b", "summary": "c", "content": "d",
+                 "evidence": "e"}
+        out = self.say(learn)
+        self.assertIn("read mode", out)
         self.assertNotIn("argv learn", out)
+        self.store.set_mode(g["id"], "maintain")
+        self.assertIn("argv learn --up a --title b", self.say(learn))
+        self.assertIn("by claude", self.say(learn), "under the calling agent's name")
 
     def test_a_server_with_no_store_keeps_to_the_siblings_its_config_declares(self):
         st = cortex_mcp.Server(self.own, "claude", 10.0)
@@ -217,7 +220,7 @@ class FederatedTests(McpBase):
         text = cortex_mcp.server_instructions(self.st)
         self.assertIn("combined with Other Cortex (read), Sib Cortex (maintain)", text)
         self.assertIn("[[Vault::Title]]", text)
-        self.assertIn("refused for now", text)
+        self.assertIn("writes there are refused", text)
 
 
 class HubApiTests(unittest.TestCase):

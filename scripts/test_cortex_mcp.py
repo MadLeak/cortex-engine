@@ -478,7 +478,7 @@ class CombinedTests(Base):
     def test_a_sibling_is_read_and_never_written_once_combined(self):
         store, g = self.combine()
         self.assertIn("argv stats", self.ran(call("stats", vault="Sib Cortex")))
-        self.assertIn("runs only on this vault", self.ran(call("learn", vault="Sib Cortex", up="a", title="b",
+        self.assertIn("read mode", self.ran(call("learn", vault="Sib Cortex", up="a", title="b",
                                                              summary="c", content="d", evidence="e")))
         self.assertIn("no vault named", self.ran(call("stats", vault="Nope")))
         self.assertIn("combined with this one", self.ran(call("stats", vault="../etc")))

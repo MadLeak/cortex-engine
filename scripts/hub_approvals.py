@@ -71,8 +71,9 @@ class Store:
             elif st in ("denied", "used", "lapsed") and now - r.get("decided_t", r.get("t", 0)) > DECIDED_KEEP:
                 del self.items[k]
 
-    def ask(self, vault: str, by: str | None, verb: str, args: dict, layer: str) -> dict:
-        """A pending request for this write; asking again for the same write returns the same request."""
+    def ask(self, vault: str, by: str | None, verb: str, args: dict, layer: str, origin: str | None = None) -> dict:
+        """A pending request for this write; asking again for the same write returns the same request. origin: the
+        asking agent's own cortex when it writes to another one (a combination in maintain mode)."""
         fp = fingerprint(vault, verb, args)
         with self.lock:
             now = time.time()
@@ -87,6 +88,8 @@ class Store:
                 rid = secrets.token_hex(4)
             self.items[rid] = {"id": rid, "vault": vault, "by": by or "agent", "verb": verb, "args": args,
                                "layer": layer, "fp": fp, "status": "pending", "t": now}
+            if origin:
+                self.items[rid]["origin"] = origin
             self._save()
             return dict(self.items[rid])
 
