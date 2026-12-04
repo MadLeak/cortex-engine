@@ -227,6 +227,23 @@ class StoreTests(unittest.TestCase):
         with self.assertRaises(OverflowError):
             s.ask("V", "a", "new", {"layer": 3, "i": "one more"}, "L3")
 
+    def test_decide_many_reports_each_item_and_never_stops(self):
+        s = hub_approvals.Store(None)
+        a, b, c, d = (s.ask("V", "a", "new", new_args(i), f"L{i}") for i in (1, 2, 3, 4))
+        s.ask("Other", "a", "new", new_args(1), "L1")
+        o = [r for r in s.items.values() if r["vault"] == "Other"][0]
+        s.decide(c["id"], "deny", "owner")
+        s.items[d["id"]]["status"], s.items[d["id"]]["decided_t"] = "approved", time.time() - hub_approvals.APPROVED_LIFE - 1
+        got = s.decide_many([{"id": a["id"], "decision": "approve"}, {"id": b["id"], "decision": "deny"},
+                             {"id": c["id"], "decision": "approve"}, {"id": d["id"], "decision": "deny"},
+                             {"id": "nope", "decision": "deny"}, {"id": o["id"], "decision": "approve"},
+                             {"id": a["id"], "decision": "maybe"}, "junk"], "owner", lambda v: v == "V")
+        self.assertEqual([r["result"] for r in got], ["applied", "applied", "already_decided", "lapsed", "lapsed",
+                                                       "forbidden", "error", "error"])
+        self.assertEqual((s.get(a["id"])["status"], s.get(b["id"])["status"]), ("approved", "denied"))
+        self.assertEqual(s.get(o["id"])["status"], "pending")      # a request the caller may not decide is untouched
+        self.assertEqual(s.get(a["id"])["decided_by"], "owner")
+
 
 class HubRouteTests(unittest.TestCase):
     """The owner decides in the hub page: GET /api/approvals and POST /api/approvals/decide (with the page's CSRF)."""
@@ -273,6 +290,38 @@ class HubRouteTests(unittest.TestCase):
         self.assertEqual((code, got["status"]), (200, "approved"))
         code, _ = self.call("/api/approvals/decide", {"id": "nope", "decision": "approve"})
         self.assertEqual(code, 404)
+
+    def test_a_batch_decides_many_and_reports_each(self):
+        rs = [self.store.ask(self.v.name, "hermes", "new", new_args(i), f"L{i}") for i in (1, 2, 3)]
+        theirs = self.store.ask("Someone Else", "x", "new", new_args(1), "L1")
+        self.store.decide(rs[2]["id"], "approve", "owner")
+        body = {"decisions": [{"id": rs[0]["id"], "decision": "approve"}, {"id": rs[1]["id"], "decision": "deny"},
+                              {"id": rs[2]["id"], "decision": "deny"}, {"id": theirs["id"], "decision": "approve"},
+                              {"id": "nope", "decision": "approve"}]}
+        code, _ = self.call("/api/approvals/decide-batch", body, csrf=False)
+        self.assertEqual(code, 403)
+        self.assertEqual(self.store.get(rs[0]["id"])["status"], "pending")
+        real = cortex_hub.Hub.may
+        cortex_hub.Hub.may = lambda me, right, vault: vault == self.v.name    # the caller manages this cortex only
+        try:
+            code, got = self.call("/api/approvals/decide-batch", body)
+        finally:
+            cortex_hub.Hub.may = real
+        self.assertEqual(code, 200)
+        self.assertEqual([r["result"] for r in got["results"]],
+                         ["applied", "applied", "already_decided", "forbidden", "lapsed"])
+        self.assertEqual(got["counts"], {"applied": 2, "already_decided": 1, "forbidden": 1, "lapsed": 1})
+        self.assertEqual([self.store.get(r["id"])["status"] for r in rs[:2]], ["approved", "denied"])
+        self.assertEqual(self.store.get(theirs["id"])["status"], "pending")
+
+    def test_a_batch_is_capped_and_must_be_a_list(self):
+        many = [{"id": "x%d" % i, "decision": "deny"} for i in range(hub_approvals.MAX_BATCH + 1)]
+        self.assertEqual(self.call("/api/approvals/decide-batch", {"decisions": many})[0], 400)
+        self.assertEqual(self.call("/api/approvals/decide-batch", {"decisions": []})[0], 400)
+        self.assertEqual(self.call("/api/approvals/decide-batch", {"decisions": "x"})[0], 400)
+        ok = many[:hub_approvals.MAX_BATCH]
+        code, got = self.call("/api/approvals/decide-batch", {"decisions": ok})
+        self.assertEqual((code, len(got["results"])), (200, hub_approvals.MAX_BATCH))
 
     def test_an_agent_cannot_approve_over_mcp(self):
         st = cortex_hub.Hub.mcp_hub.server("my", "hermes", "curator")

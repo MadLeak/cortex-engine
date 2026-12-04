@@ -942,6 +942,10 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
             if not hmac.compare_digest(self.headers.get("X-Cortex-Csrf") or "", self.csrf):
                 return self.send(HTTPStatus.FORBIDDEN, b"stale page: reload it", TEXT)
             return self.approvals_decide(raw)
+        if path == "/api/approvals/decide-batch":   # many yes/no at once: the same browser-only rule and CSRF
+            if not hmac.compare_digest(self.headers.get("X-Cortex-Csrf") or "", self.csrf):
+                return self.send(HTTPStatus.FORBIDDEN, b"stale page: reload it", TEXT)
+            return self.approvals_decide_batch(raw)
         if path.startswith("/api/bridges/"):   # combinations of cortexes: a hub admin's, in a browser
             if not self.is_owner():
                 return self.send(HTTPStatus.FORBIDDEN, b"only a hub admin combines cortexes", TEXT)
@@ -1034,6 +1038,27 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
             return self.send(HTTPStatus.BAD_REQUEST, json.dumps({"error": str(e)}).encode(), "application/json")
         return self.send(200, json.dumps({k: v for k, v in out.items() if k != "fp"}, ensure_ascii=False).encode(),
                          "application/json")
+
+    def approvals_decide_batch(self, raw: bytes):
+        """POST /api/approvals/decide-batch {decisions:[{id, decision}]}: each applied on its own, with the permission
+        /decide asks (hub admin or the cortex's managers); a request the caller may not decide is reported, not applied."""
+        store = self.approvals()
+        try:
+            req = json.loads(raw or b"{}")
+            ds = req.get("decisions") if isinstance(req, dict) else None
+            if not isinstance(ds, list) or not ds:
+                raise ValueError("send decisions: a list of {id, decision}")
+            if len(ds) > hub_approvals.MAX_BATCH:
+                raise ValueError(f"at most {hub_approvals.MAX_BATCH} decisions per call")
+        except ValueError as e:
+            return self.send(HTTPStatus.BAD_REQUEST, json.dumps({"error": str(e)}).encode(), "application/json")
+        signer = (self.who() or {}).get("name") or self.owner
+        results = store.decide_many(ds, signer, lambda vault: self.may("manage", vault)) if store is not None else \
+            [{"id": d.get("id") if isinstance(d, dict) else None, "result": "error", "detail": "this hub serves no approvals"} for d in ds]
+        counts: dict[str, int] = {}
+        for r in results:
+            counts[r["result"]] = counts.get(r["result"], 0) + 1
+        return self.send(200, json.dumps({"results": results, "counts": counts}, ensure_ascii=False).encode(), "application/json")
 
     def cortex_target(self, path: str) -> tuple[Path | None, str]:
         parts = path.split("/")   # /api/cortex/<folder>/<action>
@@ -1496,6 +1521,21 @@ __FORUM_CSS__
 .rbar { position: sticky; bottom: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
   box-shadow: var(--shadow); padding: 10px 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
 .rbar .n { margin-right: auto; font-size: 13px; }
+.rb-bar { position: sticky; top: 64px; z-index: 4; background: var(--raised); border-radius: var(--r-card); box-shadow: var(--shadow);
+  padding: 8px 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.rb-bar .n { margin-right: auto; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rb-sw { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; align-self: start; }
+.rb-sw label { position: relative; cursor: pointer; display: block; }
+.rb-sw input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.rb-sw span { display: block; padding: 4px 11px; font-size: 12px; color: var(--ink2); background: var(--btn2); }
+.rb-sw input:checked + span { color: var(--ink); background: var(--selected); font-weight: 600; }
+.rb-sw input.rb-approve:checked + span { background: var(--good); color: var(--plot); }
+.rb-sw input.rb-deny:checked + span { background: var(--critical); color: var(--plot); }
+.rb-sw input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: -2px; }
+.rb-results { list-style: none; margin: 8px 0 0; padding: 0; font-size: 12px; }
+.rb-results li { padding: 2px 0; }
+.rb-results .ok { color: var(--good); } .rb-results .bad { color: var(--critical); } .rb-results .skip { color: var(--warning); }
+@media (max-width: 640px) { .rb-bar { top: 0; } .rb-bar .n { flex-basis: 100%; } }
 @media (max-width: 640px) { .item { grid-template-columns: 1fr; } .pick { justify-content: flex-start; } }
 @media (max-width: 640px) { .topnav .tools { margin-left: 0; } .topnav { position: relative; top: 0; }
   #nav-menu { position: static; } #nav-menu .drop { left: 8px; right: 8px; min-width: 0; max-height: 60vh; overflow: auto; } }
@@ -1586,7 +1626,15 @@ dialog textarea, dialog pre, code, kbd { font-family: var(--font-code); }
         <h2>Agents asking to write</h2>
         <p class="intro">An agent may shape its cortex at any layer, but only with your approval: nothing below is written
         until you approve it, and then only once, by the agent repeating the same call within a day.</p>
+        <div class="rb-bar" id="rb-bar" role="region" aria-label="Bulk decisions">
+          <span class="n" id="rb-count" role="status" aria-live="polite">Nothing marked</span>
+          <button type="button" id="rb-all-approve" title="Mark every request below as approve">Mark all approve</button>
+          <button type="button" id="rb-all-deny" title="Mark every request below as deny">Mark all deny</button>
+          <button type="button" id="rb-clear">Clear marks</button>
+          <button type="button" class="primary" id="rb-submit">Submit decisions</button>
+        </div>
         <div id="ask-list"></div>
+        <ul class="rb-results" id="rb-results" aria-label="Result of the last submit"></ul>
         <p class="err" id="ask-msg" role="status"></p>
       </div>
       <div class="prog" id="prog"></div>
@@ -2243,11 +2291,46 @@ Model server: ${rem.model}` : '');
         for (const i of its) row(i, body);
       }
     }
-    async function asks() {
+    const RB_KEY = 'review-marks';   // request id -> approve | deny, kept until submitted or cleared
+    const rbMarks = () => { const m = store.get(RB_KEY, {}); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; };
+    const rbSave = m => store.set(RB_KEY, m);
+    let rbPending = [];
+    function rbCount() {
+      const m = rbMarks(); const ids = new Set(rbPending.map(i => i.id));
+      const a = Object.keys(m).filter(k => ids.has(k) && m[k] === 'approve').length;
+      const d = Object.keys(m).filter(k => ids.has(k) && m[k] === 'deny').length;
+      $('#rb-count').textContent = a + d ? [a ? a + ' approve' : '', d ? d + ' deny' : ''].filter(Boolean).join(' \u00b7 ') : 'Nothing marked';
+      $('#rb-submit').disabled = $('#rb-clear').disabled = !(a + d);
+      $('#rb-all-approve').disabled = $('#rb-all-deny').disabled = !rbPending.length;
+    }
+    function rbSet(id, v) {
+      const m = rbMarks(); if (v === 'approve' || v === 'deny') m[id] = v; else delete m[id];
+      rbSave(m); rbCount();
+    }
+    function rbSwitch(i, parent) {
+      const g = el('div', { class: 'rb-sw', role: 'radiogroup', 'aria-label': `Decision for request ${i.id}` }, null, parent);
+      const cur = rbMarks()[i.id] || 'none';
+      for (const [k, label] of [['approve', 'Approve'], ['none', 'Undecided'], ['deny', 'Deny']]) {
+        const lab = el('label', {}, null, g);
+        const inp = el('input', { type: 'radio', name: 'rb-' + i.id, value: k, class: 'rb-' + k }, null, lab);
+        inp.checked = k === cur;
+        el('span', {}, label, lab);
+        inp.addEventListener('change', () => { if (inp.checked) rbSet(i.id, k); });
+      }
+    }
+    async function asks(auto) {
       const j = await (await fetch('/api/approvals', { cache: 'no-store' })).json();
       const pending = (j.items || []).filter(i => i.status === 'pending');
+      rbPending = pending;
+      const ids = new Set(pending.map(i => i.id)); const m = rbMarks();
+      let dropped = false;
+      for (const k of Object.keys(m)) if (!ids.has(k)) { delete m[k]; dropped = true; }   // decided elsewhere or lapsed
+      if (dropped) rbSave(m);
       $('#asks').hidden = !pending.length;
-      const list = $('#ask-list'); list.replaceChildren();
+      rbCount();
+      const list = $('#ask-list');
+      if (auto && list.contains(document.activeElement)) return;   // do not pull a switch from under the reader
+      list.replaceChildren();
       for (const i of pending) {
         const r = el('div', { class: 'item' }, null, list);
         const info = el('div', {}, null, r);
@@ -2255,12 +2338,14 @@ Model server: ${rem.model}` : '');
         el('div', { class: 'meta' }, `request ${i.id} · ${new Date(i.t * 1000).toLocaleString()}`, info);
         el('pre', { class: 'sum' }, JSON.stringify(i.args, null, 1), info);
         const pick = el('div', { class: 'pick' }, null, r);
+        rbSwitch(i, pick);
         for (const [k, label] of [['approve', 'Approve'], ['deny', 'Deny']]) {
           el('button', { type: 'button', class: k === 'approve' ? 'primary' : '' }, label, pick).addEventListener('click', async () => {
             try {
               const x = await fetch('/api/approvals/decide', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Cortex-Csrf': csrf },
                                                                 body: JSON.stringify({ id: i.id, decision: k }) });
               if (!x.ok) throw new Error((await x.text()) || x.status);
+              rbSet(i.id, 'none');
               $('#ask-msg').textContent = `Request ${i.id} ${k === 'approve' ? 'approved: the agent can now repeat its call' : 'denied'}.`;
             } catch (e) { $('#ask-msg').textContent = String(e.message || e); }
             asks(); reviewCount();
@@ -2268,8 +2353,37 @@ Model server: ${rem.model}` : '');
         }
       }
     }
-    async function load() {
-      asks().catch(() => {});
+    for (const [btn, v] of [['#rb-all-approve', 'approve'], ['#rb-all-deny', 'deny']]) {
+      $(btn).addEventListener('click', () => { const m = rbMarks(); for (const i of rbPending) m[i.id] = v; rbSave(m); asks(); });
+    }
+    $('#rb-clear').addEventListener('click', () => { rbSave({}); $('#rb-results').replaceChildren(); asks(); });
+    $('#rb-submit').addEventListener('click', async () => {
+      const ids = new Set(rbPending.map(i => i.id)); const m = rbMarks();
+      const decisions = Object.keys(m).filter(k => ids.has(k)).map(k => ({ id: k, decision: m[k] }));
+      if (!decisions.length) return;
+      $('#rb-submit').disabled = true; $('#ask-msg').textContent = 'Submitting…';
+      const out = $('#rb-results'); out.replaceChildren();
+      const label = { applied: 'applied', already_decided: 'already decided', lapsed: 'lapsed', forbidden: 'not yours to decide', error: 'error' };
+      const cls = { applied: 'ok', already_decided: 'skip', lapsed: 'skip', forbidden: 'bad', error: 'bad' };
+      try {
+        for (let n = 0; n < decisions.length; n += 200) {
+          const chunk = decisions.slice(n, n + 200);
+          const x = await fetch('/api/approvals/decide-batch', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Cortex-Csrf': csrf },
+                                                                  body: JSON.stringify({ decisions: chunk }) });
+          if (!x.ok) throw new Error((await x.text()).replace(/^\{"error": "(.*)"\}$/, '$1') || x.status);
+          const j = await x.json(); const m2 = rbMarks();
+          for (const r of j.results || []) {
+            delete m2[r.id];   // each answered request leaves the marks
+            el('li', { class: cls[r.result] || 'bad' }, `${r.id} (${r.decision || '?'}): ${label[r.result] || r.result}` + (r.detail ? ` \u2014 ${r.detail}` : ''), out);
+          }
+          rbSave(m2);
+        }
+        $('#ask-msg').textContent = 'Decisions submitted.';
+      } catch (e) { $('#ask-msg').textContent = String(e.message || e); }
+      asks(); reviewCount();
+    });
+    async function load(auto) {
+      asks(auto).catch(() => {});
       const j = await (await fetch('/api/review', { cache: 'no-store' })).json();
       const p = j.progress || {};
       const prog = $('#prog'); prog.replaceChildren();
@@ -2302,7 +2416,7 @@ Model server: ${rem.model}` : '');
       finally { $('#apply').disabled = false; }
     });
     load();
-    return { refresh() { if (!document.hidden && !picks.size) load(); } };
+    return { refresh() { if (document.hidden) return; if (!picks.size) load(true); else asks(true).catch(() => {}); } };
   }
   setInterval(() => { if (view === 'review' && reviewApi) reviewApi.refresh(); }, 30000);
   setInterval(() => { if (view === 'forum' && forumApi) forumApi.refresh(); }, 30000);
