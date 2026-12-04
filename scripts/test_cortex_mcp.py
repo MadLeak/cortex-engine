@@ -459,7 +459,10 @@ class CombinedTests(Base):
 
     def test_a_sibling_is_read_and_never_written(self):
         sib = fake_vault(self.tmp / "other")
-        (self.tmp / "Sib Cortex").symlink_to(sib, target_is_directory=True)
+        try:
+            (self.tmp / "Sib Cortex").symlink_to(sib, target_is_directory=True)
+        except OSError as e:   # Windows lets only an elevated user or Developer Mode make a symlink
+            self.skipTest(f"cannot create a symlink here: {e}")
         self.assertIn("argv stats", self.ran(call("stats", vault="Sib Cortex")))
         self.assertIn("runs only on this vault", self.ran(call("learn", vault="Sib Cortex", up="a", title="b",
                                                              summary="c", content="d", evidence="e")))

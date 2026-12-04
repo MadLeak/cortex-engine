@@ -24,12 +24,12 @@ class ReviewPrepTest(unittest.TestCase):
         shutil.copytree(TEMPLATE, self.vault)
         d = self.vault / "Garden"
         d.mkdir()
-        (d / "Garden.md").write_text(note(1, "", "The garden domain.", "current"))
-        (d / "Watering.md").write_text(note(2, "Garden", "How the beds are watered.", "current"))
-        (d / "Soil.md").write_text(note(2, "Garden", "What the soil is.", "current"))
+        (d / "Garden.md").write_text(note(1, "", "The garden domain.", "current"), encoding="utf-8")
+        (d / "Watering.md").write_text(note(2, "Garden", "How the beds are watered.", "current"), encoding="utf-8")
+        (d / "Soil.md").write_text(note(2, "Garden", "What the soil is.", "current"), encoding="utf-8")
         (d / "Water at dawn.md").write_text(note(3, "Watering", "Beds are watered at 6:00.", "historical",
-                                                 links="- depends_on:: [[Soil]] — clay holds water"))
-        (d / "Hose length.md").write_text(note(3, "Watering", "The hose is 20 m."))
+                                                 links="- depends_on:: [[Soil]] — clay holds water"), encoding="utf-8")
+        (d / "Hose length.md").write_text(note(3, "Watering", "The hose is 20 m."), encoding="utf-8")
         self.items = {it["title"]: it for it in review_prep.items(self.vault, "Fern")}
 
     def tearDown(self):

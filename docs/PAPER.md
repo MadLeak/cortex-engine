@@ -33,7 +33,7 @@ _brain/generated/ Panel.* state/          derived views and runtime state
 .githooks/pre-commit                      lint + regenerate
 ```
 
-The engine is a CLI (`bc:2840–2961`) with read commands (`session`, `recall`, `read`, `credit`), an agent-write command (`learn`), curator commands (`new`, `link`, `unlink`, `move`, `promote`, `demote`, `rename`, `status`, `consolidate`, `external`), and maintenance commands (`lint`, `build`, `precommit`, `doctor`). Exit codes carry meaning: 0 ok, 1 usage or validation error, 2 budget or limit spent (`bc:7`). An agent therefore learns "stop and answer" from the exit status, without parsing any text.
+The engine is a CLI (`bc:2840–2961`) with read commands (`session`, `recall`, `read`, `credit`), an agent-write command (`learn`), curator commands (`new`, `edit`, `link`, `unlink`, `move`, `promote`, `demote`, `rename`, `status`, `consolidate`, `external`), and maintenance commands (`lint`, `build`, `precommit`, `doctor`). Exit codes carry meaning: 0 ok, 1 usage or validation error, 2 budget or limit spent (`bc:7`). An agent therefore learns "stop and answer" from the exit status, without parsing any text.
 
 `brain.py` is a 15-line shim that imports `brain_core`. A script run directly is recompiled on every call, while an imported module's bytecode is cached, so the shim keeps the per-call cost of the large file low. The vault loader walks the tree with `os.scandir` and pickles the parsed vault to `state/snapshot.pickle`, keyed by every file's mtime and size (`bc:591–660`). An unchanged vault loads with one unpickle, and a changed one re-parses only the files that changed. The BM25 index (`bc:1266–1311`) and the usage accumulators (`bc:757–801`) are cached the same way. Cached state is keyed by engine version, engine file mtime and size, and Python version (`bc:470–476`), so an upgrade invalidates it automatically.
 
@@ -170,7 +170,7 @@ The two axes are independent. A consolidated node can be historical, and a provi
 | Actor | May |
 |---|---|
 | reader agent | `recall`, `read`, `credit`, `learn`, write to `_inbox/` |
-| curator agent | all of the above, plus `new`, `link`, `move`, `promote`, `demote`, `rename`, `consolidate`, commits |
+| curator agent | all of the above, plus `new`, `edit`, `link`, `move`, `promote`, `demote`, `rename`, `consolidate`, commits |
 | human owner | everything, and alone `status … consolidated` |
 
 The engine does not enforce these roles: any process with file access can run any command. They are enforced by the instructions each agent receives (`installers/wire_agent.py` writes a reader or curator block), by `learn` being the only write path documented for readers, and by git history, which shows who changed what.

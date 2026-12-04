@@ -25,7 +25,7 @@ import unicodedata
 # a recall needs none of them, and each import costs a call several milliseconds on Windows
 from pathlib import Path
 
-VERSION = "2.30.0"
+VERSION = "2.31.0"
 
 # --------------------------------------------------------------------------- rules
 SYSTEM_FOLDERS = {"_brain", "_inbox", "_sources", "_log", "_archive", "_templates", "_attachments"}
@@ -2708,6 +2708,89 @@ def cmd_status(v: Vault, a) -> int:
     return 0
 
 
+def cmd_edit(v: Vault, a) -> int:
+    """Works a node's own text: replaces (--text) or extends (--append) one section of its body, and/or its summary.
+    The engine keeps what it owns: Connections changes only through link and unlink, the children list only through
+    new, move and the rest, and the text is checked the way a learning is (no links, no secrets, English, word cap)."""
+    n = v.node(a.title)
+    if a.text is not None and a.append is not None:
+        raise BrainError("give --text (replace the section) or --append (add to it), not both")
+    text = a.text if a.text is not None else a.append
+    if text is None and a.summary is None:
+        raise BrainError("nothing to edit: give --section with --text or --append, and/or --summary")
+    if text is not None and not a.section:
+        raise BrainError("--text and --append need --section: the heading whose text changes, such as Content")
+    if a.section and text is None:
+        raise BrainError("--section needs --text or --append")
+    changed = []
+    if a.summary is not None:
+        validate_summary(a.summary)
+        spanish = looks_spanish(a.summary)
+        if spanish:
+            raise BrainError(f"summary looks Spanish ({spanish}): the vault is written in English")
+    if text is not None:
+        section = a.section.strip().lstrip("#").strip()
+        if not re.fullmatch(r"[A-Za-z][\w ,'()-]{0,40}", section):
+            raise BrainError(f'"{a.section}" is not a section heading')
+        own = {"connections", child_section(n.layer).lower()} if n.layer else {"connections"}
+        if section.lower() in own:
+            raise BrainError(f'"{section}" is kept by the engine: change synapses with link and unlink, and children '
+                             "with new, move, promote or demote")
+        text = text.strip()
+        if not text and a.append is not None:
+            raise BrainError("--append needs some text")
+        if "[[" in text:
+            raise BrainError("no links in the text: add synapses with link, so they carry a type and a reason")
+        if re.search(r"^#{1,6}\s", text, re.M):
+            raise BrainError("the text must not hold headings: edit one section per call")
+        spanish = looks_spanish(text)
+        if spanish:
+            raise BrainError(f"the text looks Spanish ({spanish}): the vault is written in English")
+    found = sensitive("\n".join(x for x in (a.summary, text) if x), {x.lower() for x in v.cfg.get("allowed_addresses", {})})
+    if found:
+        raise BrainError(f"possible {found}: never store credentials or personal data")
+    body = n.body
+    if text is not None:
+        lines = body.rstrip("\n").split("\n")
+        bounds = _section_bounds(lines, section)
+        if bounds is None:
+            if a.text is not None and not text:
+                raise BrainError(f'"{n.title}" has no {section} section to empty')
+            body = add_to_section(body, section, text)
+        else:
+            start, end = bounds
+            old = [l for l in lines[start + 1:end] if l.strip()]
+            new = text.split("\n") if a.text is not None else old + text.split("\n")
+            lines[start + 1:end] = [*new, ""] if end < len(lines) else new
+            body = "\n".join(lines) + "\n"
+        words = len(re.findall(r"\w+", re.sub(r"(?ms)^##\s+Connections\s*$.*?(?=^## |\Z)", "", body)))
+        cap = MAX_WORDS.get(n.layer)
+        if cap and words > cap:
+            raise BrainError(f"the node would have {words} words (max {cap} for L{n.layer}): split it instead")
+        changed.append(f"{section} {'replaced' if a.text is not None else 'extended'}")
+    if a.summary is not None and a.summary.strip() != n.summary:
+        n.fm["summary"] = a.summary.strip()
+        changed.append("summary")
+    if body == n.body and "summary" not in changed:
+        print(f'"{n.title}" already says that: nothing changed')
+        return 0
+    n.body = body
+    parent = v.parent(n) if "summary" in changed else None
+    with v.lock():
+        save_node(v.root, n)
+        if parent is not None:   # the parent lists each child with its summary: keep that line in step
+            plines = parent.body.split("\n")
+            mark = f"- [[{n.title}]]"
+            for i, l in enumerate(plines):
+                if l.startswith(mark + " ") or l == mark:
+                    plines[i] = f"{mark} — {n.summary}"
+            if "\n".join(plines) != parent.body:
+                parent.body = "\n".join(plines)
+                save_node(v.root, parent, touch=False)
+    print(f'edited "{n.title}" (L{n.layer}): ' + ", ".join(changed))
+    return 0
+
+
 PHASES = ("dreamed", "rested", "measured")
 
 
@@ -4249,6 +4332,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("old")
     p.add_argument("new")
     p.set_defaults(func=cmd_rename)
+
+    p = sub.add_parser("edit", help="works a node's text: replaces or extends one section, and/or its summary")
+    p.add_argument("title")
+    p.add_argument("--section", help="the heading whose text changes, such as Content or Evidence")
+    p.add_argument("--text", help="the section's new text (replaces what it held)")
+    p.add_argument("--append", help="text added at the end of the section")
+    p.add_argument("--summary", help="the node's new one-line summary")
+    p.set_defaults(func=cmd_edit)
 
     p = sub.add_parser("status", help="changes the status (consolidated records your validation)")
     p.add_argument("title")

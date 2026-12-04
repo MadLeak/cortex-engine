@@ -193,7 +193,7 @@ Three ways were weighed: an MCP elicitation (the client asks the human mid-call)
 this streamable HTTP service does not send (answers ride their POST), and many agents' clients cannot show one; an
 `approved` flag the agent passes is a promise the agent makes to itself; a queue the owner decides in the hub was chosen.
 On the hub (`cortex_mcp.Hub` with a `hub_approvals.Store` in `DATA/approvals.json`) every agent, reader or curator, gets
-`cortex_curate`; a write to the graph (new, create, move, promote, demote, rename, status, link, unlink, `layers --to`,
+`cortex_curate`; a write to the graph (new, create, edit, move, promote, demote, rename, status, link, unlink, `layers --to`,
 `consolidate --apply`) is refused with a request id and queued, a hub admin or the cortex's admins (`manage`) approve or
 deny it in the Review view (`GET /api/approvals`, `POST /api/approvals/decide`, the page's CSRF), and the same call with
 `approval=<id>` runs once. An approval is bound to the vault, the verb and the exact arguments, lapses after a day, and a
@@ -201,6 +201,16 @@ cortex holds at most 50 waiting requests. Unchanged: `learn`/`finish` (provision
 housekeeping verbs stay free, `status consolidated` stays the owner's own even with an approval, and an owner's stdio
 server (no store) behaves as before. *Apply:* a new engine verb that writes nodes goes into `WRITES` in `cortex_mcp.py`;
 `scripts/test_hub_approvals.py` shows each layer refused without approval and written with it.
+
+**21. Agents work a node's text through `edit`, after the owner's yes.** Until 2.31.0 nothing but a human editor could
+change what a node says: an agent answered a wrong node with a learning that contradicts it, and the curator merged by
+hand. `brain.py edit <title>` replaces (`--text`) or extends (`--append`) one section of a node's body, and/or its
+`--summary`, whose line in the parent's children list follows. The engine keeps what it owns: Connections changes only
+through `link`/`unlink`, the children list only through `new`, `move`, `promote` and `demote`. The text is checked as a
+learning is (no links, no headings, no secrets, English, the layer's word cap) and a refused edit writes nothing. Over
+MCP it is a `cortex_curate` verb, so on the hub every edit waits for the owner's approval like any other write (decision
+20), and the Review view shows the exact new text; the approval is bound to it. `learn --contradicts` stays the way to
+dispute a node without rewriting it. *Apply:* `EditTests` in the engine's tests and `test_hub_approvals.py`.
 
 ## Environment lessons
 
