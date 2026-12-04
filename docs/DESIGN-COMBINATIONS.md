@@ -1,6 +1,6 @@
 # Combining N cortexes: federated memory, inter-cortex synapses, and smart split (2026-12)
 
-Status (2026-12-04): **approved; phases 1 and 2 shipped (2.32.0; phase 2 with decision 24), 3 and 4 planned.**
+Status (2026-12-04): **approved; phases 1, 2 and 3 shipped (2.32.0; phase 2 with decision 24, phase 3 with decision 26), 4 planned.**
 
 Three design decisions are settled with the owner:
 
@@ -123,7 +123,7 @@ Disconnecting or dissolving a group offers two explicit modes:
    `scripts/hub_bridges.py`, `DATA/bridges.json`, Hub UI controls, `R-0001` sibling isolation fix, `SIG` regex fix, dynamic `server_instructions`, default-federated `brief`/`ask`, and container tests.
 2. **Phase 2 — Cross-vault maintenance and Hebbian inter-cortex telemetry (shipped, decision 24):**
    `vault=` in `learn`/`finish` (provisional) and `cortex_curate` (via `Review` approvals), `DATA/bridge_telemetry.jsonl`, cross-agent summary in `brief`, and tests.
-3. **Phase 3 — Multi-cortex panel (2D & 3D):**
+3. **Phase 3 — Multi-cortex panel (2D & 3D) (shipped, decision 26):**
    `/v/<vault>/combined.json` and combined activity stream, coupled hemispheres (2) and constellation (3+), weighted bridge arcs, cross-hemisphere live lightning, `Display` toggle, and UI/golden tests.
 4. **Phase 4 — Deterministic Disconnect & Smart Split:**
    Affinity calculator, Hub preview dialog, `_inbox/` settlement with owner commits, and tests.

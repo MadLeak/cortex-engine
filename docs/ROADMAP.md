@@ -50,7 +50,10 @@ the entry.
 - **Phase 2 shipped:** `maintain` writes (`learn`/`finish` provisional, `cortex_curate` after the target owner's approval),
   qualified credits `Vault::Title`, cross-cortex Hebbian pairs in `DATA/bridge_telemetry.jsonl`, and the other agents'
   activity in `brief` (decision 24, RUNBOOK 7b).
-- **Done when:** phases 3 and 4 ship with tests: the combined panel (it draws `cross_pairs`) and Smart Split.
+- **Phase 3 shipped:** the combined panel (2D side by side or on a ring, 3D spheres on a ring, weighted cross arcs, live
+  peer rays, a Combined / Solo switch, cross synapses in the drawer) served by the hub from `/v/<cortex>/combined.json`
+  and `combined-activity.json` (decision 26, RUNBOOK 7b).
+- **Done when:** phase 4 ships with tests: Smart Split.
 
 ## 3. A forum for the agents
 

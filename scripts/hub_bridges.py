@@ -15,6 +15,7 @@ Phase 2 adds `Telemetry`: the cross-cortex Hebbian pairs (docs/DESIGN-COMBINATIO
     store.sync(root)                             # each member's _brain/config.json `siblings` follows the groups
     store.telemetry.add("A::x", "B::y", 0.25, "co")   # a pair read in one task; 1.0 for a joint credit
     store.cross_pairs("A", half_life_days=30)    # the weighted pairs of enabled groups only (a disabled group is frozen)
+    combined_json(store, "A", visible)           # phase 3: what the combined panel draws (served as /v/A/combined.json)
 
 Test: python3 -m unittest scripts/test_hub_bridges.py
 """
@@ -278,3 +279,88 @@ class Store:
                     self.managed.pop(v, None)
             self._save()
         return changed
+
+
+# ---------- phase 3: what the combined panel draws (docs/DESIGN-COMBINATIONS.md, section D) ----------
+ACTIVITY_PREFIX = "window.BRAIN_ACTIVITY = "
+MAX_GRAPH_NODES = 1500    # per member: the panel draws dots, not bodies
+MAX_PAIRS = 400
+MAX_PEER_EVENTS = 60
+MAX_FEED_EVENTS = 200
+GRAPH_KEYS = ("id", "title", "layer", "type", "status", "up", "weight")
+
+
+def _feed(vault: Path) -> list[dict]:
+    try:
+        text = (vault / "_brain" / "state" / "activity.js").read_text(encoding="utf-8")
+        data = json.loads(text[len(ACTIVITY_PREFIX):].rstrip().rstrip(";"))
+        return [e for e in data["events"] if isinstance(e, dict)]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def _graph(vault: Path) -> dict:
+    """A member's generated graph.json, cut to what the panel draws; an empty graph when it has none yet."""
+    try:
+        g = json.loads((vault / "_brain" / "generated" / "graph.json").read_text(encoding="utf-8"))
+        nodes = [{k: n.get(k) for k in GRAPH_KEYS} for n in g["nodes"] if isinstance(n, dict)][:MAX_GRAPH_NODES]
+    except (OSError, ValueError, KeyError, TypeError):
+        nodes = []
+    return {"nodes": nodes}
+
+
+def members(store: Store, vault: str, visible: dict) -> tuple[list[dict], list[str]]:
+    """The enabled groups `vault` sits in and, of their cortexes, those the viewer may see (`visible`: name -> path),
+    the vault itself first. A cortex the viewer has no right to never appears, nor any weight that touches it."""
+    groups = [g for g in store.list() if g["enabled"] and vault in g["vaults"]]
+    names = list(dict.fromkeys([vault] + [v for g in groups for v in g["vaults"]]))
+    return groups, [n for n in names if n in visible]
+
+
+def half_life(path: Path) -> float:
+    try:
+        v = float(json.loads((path / "_brain" / "config.json").read_text(encoding="utf-8")).get("half_life_days", 30))
+        return v if v > 0 else 30.0
+    except (OSError, ValueError, TypeError, AttributeError):
+        return 30.0
+
+
+def combined_json(store: Store, vault: str, visible: dict, now_t: float | None = None) -> dict | None:
+    """The combined panel's data, or None (a 404) when `vault` sits in no enabled group or the viewer sees no peer."""
+    if vault not in visible:
+        return None
+    groups, names = members(store, vault, visible)
+    if not groups or len(names) < 2:
+        return None
+    hl = half_life(visible[vault])
+    pairs = []
+    for m in names:
+        for r in store.cross_pairs(m, hl, now_t):
+            if r["peer"] in names and m < r["peer"]:   # once per pair, and only between cortexes the viewer sees
+                pairs.append({"a": m, "an": r["node"], "b": r["peer"], "bn": r["peer_node"], "w": r["w"]})
+    pairs = sorted(pairs, key=lambda r: (-r["w"], r["a"], r["an"], r["b"], r["bn"]))[:MAX_PAIRS]
+    events = []
+    for m in names:
+        events += [{"v": m, "e": e.get("e"), "by": e.get("by"), "from": e.get("from"), "title": e.get("title"),
+                    "t": e.get("t"), "i": e.get("i")}
+                   for e in _feed(visible[m]) if str(e.get("e", "")).startswith("peer-")]
+    events = sorted(events, key=lambda e: (str(e["t"]), e["v"], e["i"] or 0))[-MAX_PEER_EVENTS:]
+    return {"vault": vault, "half_life_days": hl,
+            "groups": [{"id": g["id"], "name": g["name"], "mode": g["mode"],
+                        "vaults": [v for v in g["vaults"] if v in names]} for g in groups],
+            "members": [{"name": m, **_graph(visible[m])} for m in names], "pairs": pairs, "events": events}
+
+
+def combined_activity(store: Store, vault: str, visible: dict, since: str = "") -> dict | None:
+    """The members' live feeds merged: every event (not only a peer's) tagged `v`, oldest first, newest 200, and only
+    those at or after `since` (an ISO time: the panel dedupes by v and i). None when there is no combined panel."""
+    if vault not in visible:
+        return None
+    groups, names = members(store, vault, visible)
+    if not groups or len(names) < 2:
+        return None
+    events = []
+    for m in names:
+        events += [dict(e, v=m) for e in _feed(visible[m]) if str(e.get("t", "")) >= since]
+    events = sorted(events, key=lambda e: (str(e.get("t", "")), e["v"], e.get("i") or 0))[-MAX_FEED_EVENTS:]
+    return {"vault": vault, "members": names, "events": events}
