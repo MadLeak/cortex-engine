@@ -1840,9 +1840,24 @@ dialog textarea, dialog pre, code, kbd { font-family: var(--font-code); }
     <div class="row"><button type="button" id="pw-close">Close</button><button type="submit" class="primary">Save</button></div>
   </form>
 </dialog>
+<dialog id="confirm-box" aria-labelledby="cb-title">
+  <form method="dialog" class="form">
+    <h2 id="cb-title">Are you sure?</h2>
+    <p id="cb-text"></p>
+    <div class="row"><button value="no" id="cb-no">Cancel</button><button value="yes" id="cb-yes" class="danger">Confirm</button></div>
+  </form>
+</dialog>
 <script>
 (() => {
   const $ = s => document.querySelector(s);
+  // The platform's own yes-or-no modal: the hub never opens the browser's native popups.
+  const confirmBox = (text, ok = 'Confirm', danger = true) => new Promise(done => {
+    const d = $('#confirm-box'), yes = $('#cb-yes');
+    $('#cb-text').textContent = text; yes.textContent = ok; yes.className = danger ? 'danger' : 'primary';
+    d.returnValue = '';
+    d.addEventListener('close', () => done(d.returnValue === 'yes'), { once: true });
+    d.showModal(); $('#cb-no').focus();
+  });
   const el = (tag, attrs = {}, text, parent) => {
     const e = document.createElement(tag);
     for (const k in attrs) k === 'class' ? (e.className = attrs[k]) : e.setAttribute(k, attrs[k]);
@@ -2224,20 +2239,21 @@ Model server: ${rem.model}` : '');
   $('#s-find-ideas').addEventListener('click', ev => run(ev.target, 'ideas', {}));
   $('#s-dream').addEventListener('click', ev => run(ev.target, 'rem-run', {}));
   $('#s-sync-now').addEventListener('click', ev => run(ev.target, 'sync-run', {}));
-  $('#s-rotate').addEventListener('click', ev => {
-    if (!confirm('Make a new MCP token? The agent stops reaching this cortex until its MCP client gets the new one.')) return;
+  $('#s-rotate').addEventListener('click', async ev => {
+    if (!await confirmBox('Make a new MCP token? The agent stops reaching this cortex until its MCP client gets the new one.', 'Make a new token')) return;
     run(ev.target, 'rotate-token', {}, out => { const t = $('#s-token'); t.hidden = false;
       t.value = `URL: ${out.url}\nAuthorization: Bearer ${out.token}`; });
   });
   rform.addEventListener('submit', ev => { ev.preventDefault(); run(rform.querySelector('button[type=submit]'), 'remote', { url: rform.url.value }); });
   $('#s-token-save').addEventListener('click', ev => { if (rform.token.value.trim()) run(ev.target, 'push-token', { token: rform.token.value }); });
-  $('#s-token-clear').addEventListener('click', ev => { if (confirm('Remove the push token of this cortex?')) run(ev.target, 'push-token', { token: '' }); });
-  $('#s-push').addEventListener('click', ev => {
-    if (confirm(`Save ${sname} to ${sdata.remote}? Its history is pushed there (the vault refuses a public repository).`)) run(ev.target, 'push', {});
+  $('#s-token-clear').addEventListener('click', async ev => { const b = ev.target; if (await confirmBox('Remove the push token of this cortex?', 'Remove')) run(b, 'push-token', { token: '' }); });
+  $('#s-push').addEventListener('click', async ev => {
+    const b = ev.target;
+    if (await confirmBox(`Save ${sname} to ${sdata.remote}? Its history is pushed there (the vault refuses a public repository).`, 'Save', false)) run(b, 'push', {});
   });
   $('#s-del-input').addEventListener('input', ev => { $('#s-delete').disabled = ev.target.value !== sname; });
-  $('#s-delete').addEventListener('click', ev => {
-    if (!confirm(`Delete ${sname} for good? This cannot be undone.`)) return;
+  $('#s-delete').addEventListener('click', async ev => {
+    if (!await confirmBox(`Delete ${sname} for good? This cannot be undone.`, 'Delete')) return;
     run(ev.target, 'delete', { confirm: $('#s-del-input').value }, () => {
       if (cards[sname]) { cards[sname].remove(); delete cards[sname]; }
       setTimeout(() => sdlg.close(), 1200);
@@ -2428,7 +2444,7 @@ Model server: ${rem.model}` : '');
     $('#apply').addEventListener('click', async () => {
       const decisions = Object.fromEntries(picks);
       const n = Object.values(decisions).filter(d => d === 'consolidated' || d === 'obsolete').length;
-      if (n && !confirm(`Change the status of ${n} nodes in ${vault} and commit it?`)) return;
+      if (n && !await confirmBox(`Change the status of ${n} nodes in ${vault} and commit it?`, 'Apply', false)) return;
       $('#apply').disabled = true; $('#msg').textContent = 'Applying…';
       try {
         const r = await fetch('/api/review/apply', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Cortex-Csrf': csrf },
@@ -2487,7 +2503,7 @@ Model server: ${rem.model}` : '');
       act('Save', () => pdo(`/api/users/${u.id}/access`, { admin: cb.checked, roles: picked(box) }));
       act('Password link', () => pdo(`/api/users/${u.id}/reset`, {}, true));
       act('Sign out', () => pdo(`/api/users/${u.id}/signout`));
-      act('Delete', () => confirm(`Delete the account of ${u.name}? Their sessions end at once.`) && pdo(`/api/users/${u.id}/delete`), 'danger');
+      act('Delete', async () => await confirmBox(`Delete the account of ${u.name}? Their sessions end at once.`, 'Delete') && pdo(`/api/users/${u.id}/delete`), 'danger');
     }
     const ib = $('#p-invites'); ib.replaceChildren();
     if (!people.invites.length) el('td', { class: 'muted' }, 'None.', el('tr', {}, null, ib));
@@ -2539,7 +2555,7 @@ Model server: ${rem.model}` : '');
       sel.value = g.mode; sel.addEventListener('change', () => cdo('mode', { id: g.id, mode: sel.value }));
       const act = (label, fn, cls) => el('button', { type: 'button', class: cls || '' }, label, acts).addEventListener('click', fn);
       act(g.enabled ? 'Switch off' : 'Switch on', () => cdo('enabled', { id: g.id, enabled: !g.enabled }));
-      act('Delete', () => confirm('Delete this combination? The cortexes stop reading each other.') && cdo('delete', { id: g.id }), 'danger');
+      act('Delete', async () => await confirmBox('Delete this combination? The cortexes stop reading each other.', 'Delete') && cdo('delete', { id: g.id }), 'danger');
     }
   }
   async function cdo(action, body) {
@@ -2590,8 +2606,8 @@ Model server: ${rem.model}` : '');
       const c = el('td', {}, null, tr); el('div', {}, k.name, c);
       el('div', { class: 'muted' }, `added ${when(k.created)} · last used ${when(k.last_used)}`, c);
       const a = el('td', { style: 'text-align:right' }, null, tr);
-      el('button', { type: 'button', class: 'danger' }, 'Remove', a).addEventListener('click', () =>
-        confirm(`Remove the passkey ${k.name}? It stops signing you in here.`) && ddo(`/api/me/passkeys/${encodeURIComponent(k.id)}/delete`));
+      el('button', { type: 'button', class: 'danger' }, 'Remove', a).addEventListener('click', async () =>
+        await confirmBox(`Remove the passkey ${k.name}? It stops signing you in here.`, 'Remove') && ddo(`/api/me/passkeys/${encodeURIComponent(k.id)}/delete`));
     }
     const sb = $('#d-sessions'); sb.replaceChildren();
     for (const x of me.sessions) {

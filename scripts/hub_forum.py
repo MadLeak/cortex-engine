@@ -424,7 +424,7 @@ FORUM_JS = r"""
         load();
       });
       el('button', { type: 'button', class: 'danger' }, 'Delete thread', top).addEventListener('click', async () => {
-        if (!confirm('Delete this thread and its replies for good?')) return;
+        if (!await confirmBox('Delete this thread and its replies for good?', 'Delete')) return;
         try { await api('/api/forum/delete', { id: t.id }); open = null; } catch (e) { msg(e.message); }
         load();
       });
@@ -436,7 +436,7 @@ FORUM_JS = r"""
         el('span', { class: 'who' }, p.author, d);
         el('span', { class: 'meta' }, when(p.t), d);
         if (p.id > 1) el('button', { type: 'button', class: 'quiet' }, 'Delete', d).addEventListener('click', async () => {
-          if (!confirm('Delete this reply?')) return;
+          if (!await confirmBox('Delete this reply?', 'Delete')) return;
           try { await api('/api/forum/delete', { id: t.id, post: p.id }); } catch (e) { msg(e.message); }
           load();
         });
