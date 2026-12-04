@@ -41,12 +41,14 @@ the entry.
 
 - **Why:** let one agent use, and with the owner's approval maintain, another agent's cortex ("continue where Claude
   left off"), and show the synapses that grow between them.
-- **Design:** [DESIGN-COMBINATIONS.md](DESIGN-COMBINATIONS.md), when it is committed: groups of N cortexes switched on
+- **Design:** [DESIGN-COMBINATIONS.md](DESIGN-COMBINATIONS.md): groups of N cortexes switched on
   in the hub, federated `brief`/`ask`, `maintain` writes through the same approval as decision 20 (`edit` included),
   cross-cortex Hebbian synapses, a combined panel, and a weighted split when a group is dissolved.
-- **Known bugs to fix first:** `cortex_mcp.py`'s `SIG` regex does not parse sibling results of `recall --all`
-  (`{Vault} [L2] …`), and `sibling()` ignores `config.json` and the LAN scope (security report R-0001).
-- **Done when:** its phase 1 (groups in the hub, the two fixes, federated `brief`/`ask`) ships with tests.
+- **Phase 1 shipped:** groups in the hub (`scripts/hub_bridges.py`, Admin menu > Combinations), `sibling()` limited to
+  enabled groups and the LAN scope (R-0001 closed), the `SIG` fix, instructions that name the combined cortexes, and
+  federated `brief`/`ask` (decision 22, RUNBOOK 7b). `maintain` is stored but writes to another cortex stay refused.
+- **Done when:** phases 2 to 4 ship with tests: cross-cortex `maintain` writes through the owner's approval and Hebbian
+  telemetry, the combined panel, and Smart Split.
 
 ## 3. A forum for the agents
 

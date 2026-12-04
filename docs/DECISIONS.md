@@ -212,6 +212,20 @@ MCP it is a `cortex_curate` verb, so on the hub every edit waits for the owner's
 20), and the Review view shows the exact new text; the approval is bound to it. `learn --contradicts` stays the way to
 dispute a node without rewriting it. *Apply:* `EditTests` in the engine's tests and `test_hub_approvals.py`.
 
+**22. Combinations: a cortex reads another only inside an enabled group (phase 1).** `vault=<sibling>` and
+`recall --all` let any MCP client read any folder beside its vault (security report R-0001), and `ask` could not follow a
+sibling's hit because the engine prints it as `{Vault} [L2] ...`. The owner now makes groups of two or more cortexes in the
+hub (Admin menu, Combinations; hub admins only, the page's CSRF), switches them on, sets a mode (`read` or `maintain`) and
+deletes them: `scripts/hub_bridges.py`, kept in `DATA/bridges.json` with atomic writes. `cortex_mcp.sibling()` allows only
+cortexes sharing an enabled group with the caller's that the listener serves (`mcp_allows`, so the LAN scope holds) and
+answers any other name alike, without listing vaults; `recall --all` results from cortexes outside the group are dropped.
+`SIG` parses `{Vault} [L2] ...`. The server instructions name the combined cortexes and their mode and ask for
+`[[Vault::Title]]` citations; `brief` and `ask` search them by default and `brief` adds a `## combined` section. The hub keeps
+each member's `siblings` in `config.json` in step with the enabled groups (only entries it added are removed). `maintain` is
+stored and shown only: a write to another cortex is refused, saying so, until the owner's approval path of decision 20 is
+extended to it (phase 2 of `docs/DESIGN-COMBINATIONS.md`, with telemetry, the combined panel and Smart Split). *Apply:*
+anything that lets one cortex touch another goes through `combined(st)`; `scripts/test_hub_bridges.py` shows each case.
+
 ## Environment lessons
 
 - Windows bind mounts show files as mode 0777: the engine detects the mount in `/proc/self/mounts` and sets

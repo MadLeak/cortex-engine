@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Adhonys Diaz · By MadLeak · PolyForm Noncommercial 1.0.0 (see LICENSE.md)
+"""Cortex combinations: groups of two or more cortexes the owner switches on, standard library only.
+
+A vault may read another vault's nodes over MCP (`vault=<name>`, `recall --all`) only when both sit in one enabled
+group. The owner makes, switches, re-moded and deletes groups in the hub (admins only); nothing an agent sends can
+change them. A group's mode is `read` or `maintain`; in this phase `maintain` is stored and shown, but writes to
+another cortex stay refused (docs/DESIGN-COMBINATIONS.md, phase 2).
+
+    store = Store(DATA / "bridges.json")        # or Store(None): kept in memory (tests, a hub with no data folder)
+    g = store.create(["Claude Cortex", "Agents Cortex"], "read")
+    store.set_enabled(g["id"], True)
+    store.peers("Claude Cortex")                 # -> {"Agents Cortex": "read"}
+    store.sync(root)                             # each member's _brain/config.json `siblings` follows the groups
+
+Test: python3 -m unittest scripts/test_hub_bridges.py
+"""
+from __future__ import annotations
+
+import json
+import os
+import secrets
+import threading
+from datetime import datetime
+from pathlib import Path
+
+MODES = ("read", "maintain")
+MAX_MEMBERS = 12
+MAX_GROUPS = 50
+
+
+def now() -> str:
+    return datetime.now().isoformat(timespec="seconds")
+
+
+def write_json(path: Path, data, indent: int = 1, private: bool = True) -> None:
+    """Atomic: a temp file beside the target, then a replace; LF endings."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(data, ensure_ascii=False, indent=indent) + "\n")
+    if private:
+        try:
+            os.chmod(tmp, 0o600)
+        except OSError:
+            pass
+    os.replace(tmp, path)
+
+
+class Store:
+    def __init__(self, path: Path | None):
+        self.path, self.lock = path, threading.RLock()
+        self.groups: list[dict] = []
+        self.managed: dict[str, list[str]] = {}   # vault -> the siblings this store added to its config.json
+        if path is not None and path.is_file():
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                data = {}
+            if isinstance(data, dict):
+                self.groups = [g for g in data.get("groups", []) if self._valid(g)]
+                m = data.get("managed")
+                self.managed = {k: [x for x in v if isinstance(x, str)] for k, v in m.items()
+                                if isinstance(k, str) and isinstance(v, list)} if isinstance(m, dict) else {}
+
+    @staticmethod
+    def _valid(g) -> bool:
+        return (isinstance(g, dict) and isinstance(g.get("id"), str) and g.get("mode") in MODES
+                and isinstance(g.get("vaults"), list) and len(g["vaults"]) >= 2
+                and all(isinstance(v, str) and v for v in g["vaults"]))
+
+    def _save(self) -> None:
+        if self.path is not None:
+            write_json(self.path, {"groups": self.groups, "managed": self.managed})
+
+    def list(self) -> list[dict]:
+        with self.lock:
+            return [dict(g, vaults=list(g["vaults"])) for g in self.groups]
+
+    def get(self, gid: str) -> dict | None:
+        with self.lock:
+            return next((g for g in self.groups if g["id"] == gid), None)
+
+    def create(self, vaults, mode: str = "read", name: str | None = None, known=None) -> dict:
+        if not isinstance(vaults, list) or not all(isinstance(v, str) and v.strip() for v in vaults):
+            raise ValueError("name the cortexes to combine")
+        vs = list(dict.fromkeys(v.strip() for v in vaults))
+        if len(vs) < 2:
+            raise ValueError("a combination takes at least two different cortexes")
+        if len(vs) > MAX_MEMBERS:
+            raise ValueError(f"a combination takes at most {MAX_MEMBERS} cortexes")
+        if known is not None and any(v not in known for v in vs):
+            raise ValueError("no such cortex in the list")
+        if mode not in MODES:
+            raise ValueError("mode is read or maintain")
+        label = (name or "").strip()[:60] if isinstance(name, str) else ""
+        with self.lock:
+            if len(self.groups) >= MAX_GROUPS:
+                raise ValueError("too many combinations: delete one first")
+            if any(sorted(g["vaults"]) == sorted(vs) for g in self.groups):
+                raise ValueError("these cortexes are already combined")
+            t = now()
+            g = {"id": "br-" + secrets.token_hex(3), "name": label, "vaults": vs, "mode": mode, "enabled": False,
+                 "created": t, "updated": t}
+            self.groups.append(g)
+            self._save()
+            return dict(g, vaults=list(vs))
+
+    def _change(self, gid: str, **fields) -> dict:
+        with self.lock:
+            g = self.get(gid)
+            if g is None:
+                raise KeyError(gid)
+            g.update(fields, updated=now())
+            self._save()
+            return dict(g, vaults=list(g["vaults"]))
+
+    def set_enabled(self, gid: str, enabled) -> dict:
+        if not isinstance(enabled, bool):
+            raise ValueError("enabled is true or false")
+        return self._change(gid, enabled=enabled)
+
+    def set_mode(self, gid: str, mode) -> dict:
+        if mode not in MODES:
+            raise ValueError("mode is read or maintain")
+        return self._change(gid, mode=mode)
+
+    def delete(self, gid: str) -> None:
+        with self.lock:
+            if self.get(gid) is None:
+                raise KeyError(gid)
+            self.groups = [g for g in self.groups if g["id"] != gid]
+            self._save()
+
+    def peers(self, vault: str) -> dict[str, str]:
+        """The cortexes combined with `vault` through an enabled group -> their mode (maintain wins over read)."""
+        out: dict[str, str] = {}
+        with self.lock:
+            for g in self.groups:
+                if g["enabled"] and vault in g["vaults"]:
+                    for v in g["vaults"]:
+                        if v != vault and out.get(v) != "maintain":
+                            out[v] = g["mode"]
+        return out
+
+    def combined(self, a: str, b: str) -> bool:
+        return b in self.peers(a)
+
+    def sync(self, root: Path) -> list[str]:
+        """Make each member's `_brain/config.json` `siblings` name the peers of its enabled groups, because the
+        engine's `recall --all` reads that map. Only entries this store added are ever removed. -> vaults changed."""
+        changed = []
+        with self.lock:
+            names = {v for g in self.groups for v in g["vaults"]} | set(self.managed)
+            for v in sorted(names):
+                want = set(self.peers(v))
+                cfg = root / v / "_brain" / "config.json"
+                try:
+                    data = json.loads(cfg.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    continue
+                if not isinstance(data, dict):
+                    continue
+                sibs = data.get("siblings") if isinstance(data.get("siblings"), dict) else {}
+                mine = set(self.managed.get(v, []))
+                new = dict(sibs)
+                for p in sorted(want):
+                    if p not in new:
+                        new[p] = f"../{p}"
+                        mine.add(p)
+                for p in sorted(mine - want):
+                    if new.get(p) == f"../{p}":
+                        del new[p]
+                    mine.discard(p)
+                if new != sibs:
+                    data["siblings"] = new
+                    write_json(cfg, data, indent=2, private=False)
+                    changed.append(v)
+                if mine:
+                    self.managed[v] = sorted(mine)
+                else:
+                    self.managed.pop(v, None)
+            self._save()
+        return changed

@@ -404,6 +404,24 @@ Several agents on one machine each get their own vault. Siblings are declared by
 
 Point at a sibling's node; never copy it. Create siblings before or alongside each other: `doctor` in the first vault fails until the second exists.
 
+## 7b. Cortex combinations (the hub)
+
+On the hub, one cortex reads another only when the owner combines them. In the hub's **Admin** menu choose
+**Combinations** (hub admins only), tick two or more cortexes, pick a mode and combine them; a new group starts off, so
+switch it on. A cortex may be in several groups. The groups live in `DATA/bridges.json`.
+
+- **Isolation.** The MCP `vault=<name>` argument and `recall --all` reach only cortexes that share an *enabled* group with
+  the caller's cortex and that the listener serves (on the LAN listener only the cortexes marked lan). Any other name is
+  refused without listing the vaults. Disabling or deleting a group closes the door at once. This closes security report R-0001.
+- **What agents see.** `initialize` names the combined cortexes and their mode and says to cite external nodes as
+  `[[Vault::Title]]`; `brief` adds a `## combined` section with each peer's Hot nodes, and `brief`/`ask` search the combined
+  cortexes by default (`all=false` keeps a call to one cortex). Read a peer's node with `action=read vault=<name>`.
+- **Modes.** `read` is the only active one. `maintain` is stored and shown, but writes to another cortex stay refused
+  (`learn`, `finish`, `cortex_curate` with `vault=`) until phase 2 of `docs/DESIGN-COMBINATIONS.md`.
+- **The config.** Switching a group changes the members' `_brain/config.json` `siblings` (the engine's `recall --all` reads
+  it); the hub removes only the entries it added. The vault's git sees that edit like any other.
+- **API.** `GET /api/bridges`, `POST /api/bridges/create|enabled|mode|delete` (hub admins, the page's CSRF).
+
 ## 8. The panel
 
 `B build` (and every commit) regenerates:

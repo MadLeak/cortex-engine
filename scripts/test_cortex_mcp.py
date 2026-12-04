@@ -457,17 +457,48 @@ class CombinedTests(Base):
         self.assertIn("never a batch", self.ran(call("batch", steps=[call("batch", steps=[])])))
         self.assertIn("at most", self.ran(call("batch", steps=[call("stats")] * 13)))
 
-    def test_a_sibling_is_read_and_never_written(self):
-        sib = fake_vault(self.tmp / "other")
-        try:
-            (self.tmp / "Sib Cortex").symlink_to(sib, target_is_directory=True)
-        except OSError as e:   # Windows lets only an elevated user or Developer Mode make a symlink
-            self.skipTest(f"cannot create a symlink here: {e}")
+    def combine(self, enabled=True, mode="read"):
+        """A sibling vault beside this one, and a hub_bridges group that combines the two."""
+        import hub_bridges
+        fake = fake_vault(self.tmp / "other")
+        sib = self.tmp / "Sib Cortex"
+        shutil.copytree(fake, sib)
+        store = hub_bridges.Store(None)
+        g = store.create(["My Cortex", "Sib Cortex"], mode)
+        store.set_enabled(g["id"], enabled)
+        self.st.bridges = store
+        return store, g
+
+    def test_a_sibling_is_refused_without_an_enabled_group(self):
+        self.combine(enabled=False)
+        out = self.ran(call("stats", vault="Sib Cortex"))
+        self.assertIn("no vault named Sib Cortex is combined", out)
+        self.assertNotIn("argv", out)
+
+    def test_a_sibling_is_read_and_never_written_once_combined(self):
+        store, g = self.combine()
         self.assertIn("argv stats", self.ran(call("stats", vault="Sib Cortex")))
         self.assertIn("runs only on this vault", self.ran(call("learn", vault="Sib Cortex", up="a", title="b",
                                                              summary="c", content="d", evidence="e")))
         self.assertIn("no vault named", self.ran(call("stats", vault="Nope")))
-        self.assertIn("sibling vault's name", self.ran(call("stats", vault="../etc")))
+        self.assertIn("combined with this one", self.ran(call("stats", vault="../etc")))
+        store.set_enabled(g["id"], False)
+        self.assertIn("is combined", self.ran(call("stats", vault="Sib Cortex")))
+
+    def test_sig_parses_the_sibling_line_of_recall_all(self):
+        m = cortex_mcp.SIG.match("{Claude Cortex} [L2] Hub TLS — how the hub speaks HTTPS")
+        self.assertEqual((m.group("vault"), m.group("title")), ("Claude Cortex", "Hub TLS"))
+        self.assertEqual(cortex_mcp.titles_from("[L2] Own — x" + chr(10) + "{Sib Cortex} [L3] Theirs — y", 2),
+                         [(None, "Own"), ("Sib Cortex", "Theirs")])
+
+    def test_the_instructions_list_the_enabled_group_and_its_mode(self):
+        self.assertNotIn("combined with", cortex_mcp.server_instructions(self.st))
+        store, g = self.combine(mode="maintain")
+        text = cortex_mcp.server_instructions(self.st)
+        self.assertIn("combined with Sib Cortex (maintain)", text)
+        self.assertIn("[[Vault::Title]]", text)
+        store.set_enabled(g["id"], False)
+        self.assertNotIn("combined with", cortex_mcp.server_instructions(self.st))
 
 
 class CurateTests(unittest.TestCase):
