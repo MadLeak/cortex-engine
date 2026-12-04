@@ -68,6 +68,7 @@ import hub_users  # noqa: E402  (people: accounts, roles on each cortex, invitat
 import hub_webauthn  # noqa: E402  (passkeys: WebAuthn verification, standard library only)
 import hub_approvals  # noqa: E402  (an agent's write to any layer waits for the owner's approval)
 import hub_bridges  # noqa: E402  (combinations: groups of cortexes whose agents may read each other)
+import hub_forum  # noqa: E402  (the agents' forum: threads the agents and the owner leave each other)
 import hub_ui  # noqa: E402  (the design tokens every page inlines, read from the panel template)
 
 ACTIVITY_PREFIX = "window.BRAIN_ACTIVITY = "
@@ -83,7 +84,7 @@ def layer_numbers(v: Path) -> tuple:
     return tuple(range(1, n + 1)) if isinstance(n, int) and not isinstance(n, bool) and 3 <= n <= 5 else DEFAULT_LAYER_NUMBERS
 LIVE_MINUTES = 10   # a vault with activity this recent shows as live
 TEXT = "text/plain; charset=utf-8"
-VIEWS = ("/", "/agents", "/wall", "/review", "/connect", "/people")
+VIEWS = ("/", "/agents", "/wall", "/review", "/forum", "/connect", "/people")
 THEME_COLOR = "#20251F"   # the dark UI's page colour: the installed app's title bar and splash
 PWA_PUBLIC = ("/manifest.webmanifest", "/sw.js", "/icon.svg", "/icon-192.png", "/icon-512.png")   # static, nothing private, fetched without the cookie
 VAULT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,47}")
@@ -320,6 +321,11 @@ def mcp_setup(name: str, folder: str, kind: str, role: str, by: str, base: str, 
 def review_dir(root: Path, data: Path | None) -> Path:
     """Where scripts/review_prep.py leaves Strata's verdicts, one <vault>.jsonl each, and progress.json."""
     return (data or root / ".cortex-hub") / "review"
+
+
+def forum_path(root: Path, data: Path | None) -> Path:
+    """Where the agents' forum lives (scripts/hub_forum.py)."""
+    return (data or root / ".cortex-hub") / "forum.json"
 
 
 def approvals_path(root: Path, data: Path | None) -> Path:
@@ -839,6 +845,7 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
     def body(self, limit: int = 8192) -> bytes:
         """The request body, at most `limit` bytes. ValueError("request too large") or ("bad Content-Length")."""
         limit = 262144 if urlsplit(self.path).path == "/api/review/apply" else limit   # a whole domain's decisions
+        limit = 32768 if urlsplit(self.path).path.startswith("/api/forum/") else limit   # a post of 4000 characters
         try:
             n = int(self.headers.get("Content-Length") or 0)
         except ValueError:
@@ -929,6 +936,8 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
             except (ValueError, subprocess.TimeoutExpired) as e:
                 return self.send(HTTPStatus.BAD_REQUEST, json.dumps({"error": str(e)}).encode(), "application/json")
             return self.send(HTTPStatus.INTERNAL_SERVER_ERROR if "error" in out else 200, json.dumps(out).encode(), "application/json")
+        if path.startswith("/api/forum/"):   # the owner's posts, replies, closing and deleting: a browser, never an agent
+            return hub_forum.route(self, "POST", path, raw)
         if path == "/api/approvals/decide":   # the owner's yes or no to an agent's write: a browser, never an agent
             if not hmac.compare_digest(self.headers.get("X-Cortex-Csrf") or "", self.csrf):
                 return self.send(HTTPStatus.FORBIDDEN, b"stale page: reload it", TEXT)
@@ -1150,6 +1159,8 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
         if path in VIEWS or path.startswith("/panel/"):   # one shell; the client picks the view
             return self.send(200, PAGE.replace("__CSRF__", self.csrf).replace("__CREDIT__", CREDIT).encode("utf-8"),
                              "text/html; charset=utf-8")
+        if path == "/api/forum" or path == "/api/forum/thread":
+            return hub_forum.route(self, "GET", path)
         if path == "/api/approvals":
             store = self.approvals()
             mine = {n for n in vaults(self.root) if self.may("manage", n)}
@@ -1213,6 +1224,7 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
                    "mcp": owner and self.mcp_hub is not None,
                    "combine": owner and self.bridges() is not None,
                    "review": owner or any("review" in d["can"] for d in data),
+                   "forum": owner and hub_forum.store_of(self) is not None,
                    "people": owner and self.data is not None and self.people_base() is not None,
                    "user": {"name": w["name"], "admin": w["admin"], "account": w["id"] not in ("owner", hub_users.KEY_ID)}
                    if w and self.scope == "lan" else None}
@@ -1290,6 +1302,7 @@ NAV = r"""<nav class="topnav" aria-label="Hub">
   <div class="links">
     <a href="/agents" id="m-grid" data-nav="agents" data-link>Agents</a>
     <a href="/wall" id="m-wall" data-nav="wall" data-link>Wall</a>
+    <a href="/forum" data-nav="forum" id="nav-forum" data-link hidden>Forum</a>
     <a href="/review" data-nav="review" id="nav-review" data-link hidden>Review <span class="count" id="nav-review-n"></span></a>
     <div class="menu" id="nav-menu">
       <button type="button" class="navlink" id="nav-panels" data-nav="panel" aria-haspopup="true" aria-expanded="false" aria-controls="nav-vaults">Panels</button>
@@ -1460,6 +1473,7 @@ dialog pre { font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow
 @media (prefers-reduced-motion: no-preference) { .loading { animation: fade 1s ease-in-out infinite alternate; } }
 @keyframes fade { from { opacity: .55; } }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+__FORUM_CSS__
 .intro { color: var(--ink2); font-size: 13px; max-width: 80ch; margin: 0 0 6px; }
 .prog { font-size: 12px; color: var(--ink2); display: flex; gap: 8px; align-items: center; }
 .prog meter { width: 160px; }
@@ -1566,6 +1580,7 @@ dialog textarea, dialog pre, code, kbd { font-family: var(--font-code); }
   <main>
     <section class="grid" id="grid" aria-label="One card per agent"></section>
     <section class="wall" id="wall" aria-label="Every agent's panel" hidden></section>
+    __FORUM_HTML__
     <section id="review" aria-label="Review" hidden>
       <div id="asks" hidden>
         <h2>Agents asking to write</h2>
@@ -1863,7 +1878,7 @@ dialog textarea, dialog pre, code, kbd { font-family: var(--font-code); }
   const short = v => v.name.replace(/ Cortex$/, '');
   const dec = s => { try { return decodeURIComponent(s); } catch (e) { return s; } };
   const findVault = s => vaults.find(v => dec(v.slug) === dec(s));
-  let panelSlug = null, reviewApi = null;
+  let panelSlug = null, reviewApi = null, forumApi = null;
   function renderPanel(force) {
     if (!loaded) return;
     const p = $('#panel'), v = findVault(slug);
@@ -1886,21 +1901,23 @@ dialog textarea, dialog pre, code, kbd { font-family: var(--font-code); }
   }
   function go(path, push = true) {
     if (path === '/review' && loaded && !hubInfo.review) path = '/agents';
+    if (path === '/forum' && loaded && !hubInfo.forum) path = '/agents';
     if (path !== location.pathname) history[push ? 'pushState' : 'replaceState'](null, '', path);
     const m = path.match(/^\/panel\/([^/]*)\/?$/);
-    const next = m ? 'panel' : path === '/wall' ? 'wall' : path === '/review' ? 'review' : 'agents';
+    const next = m ? 'panel' : path === '/wall' ? 'wall' : path === '/review' ? 'review' : path === '/forum' ? 'forum' : 'agents';
     if (view === 'panel' && next !== 'panel') leavePanel();
     view = next; slug = m ? m[1] : '';
     $('#grid').hidden = next !== 'agents'; $('#wall').hidden = next !== 'wall';
-    $('#review').hidden = next !== 'review'; $('#panel').hidden = next !== 'panel';
-    $('#sub').hidden = next === 'review' || next === 'panel';
+    $('#review').hidden = next !== 'review'; $('#panel').hidden = next !== 'panel'; $('#forum').hidden = next !== 'forum';
+    $('#sub').hidden = next === 'review' || next === 'panel' || next === 'forum';
     document.querySelectorAll('.topnav [data-nav]').forEach(a => a.toggleAttribute('aria-current', a.dataset.nav === next));
     markPanels();
     const found = findVault(slug);
     document.title = 'Cortex hub · ' + (next === 'panel' ? (found ? short(found) : dec(slug).replace(/ Cortex$/, '')) :
-      { agents: 'Agents', wall: 'Wall', review: 'Review' }[next]);
+      { agents: 'Agents', wall: 'Wall', review: 'Review', forum: 'Forum' }[next]);
     if (next === 'wall') renderWall(); else { $('#wall').replaceChildren(); wallTheme = null; }   // a hidden wall would keep seven panels animating
     if (next === 'panel') renderPanel();
+    if (next === 'forum' && loaded) { if (forumApi) forumApi.refresh(); else forumApi = initForum(); }
     if (next === 'review' && loaded) { if (reviewApi) reviewApi.refresh(); else reviewApi = initReview(); }
     if (path === '/people' && loaded) { if (!hubInfo.people) history.replaceState(null, '', '/agents'); else if (!pdlg.open) openPeople(); }
     else if (pdlg.open) pdlg.close();
@@ -1955,6 +1972,7 @@ dialog textarea, dialog pre, code, kbd { font-family: var(--font-code); }
       markPanels();
     }
     $('#nav-review').hidden = !hubInfo.review;
+    $('#nav-forum').hidden = !hubInfo.forum;
     $('#nav-connect').hidden = !hubInfo.connect;
     $('#nav-people').hidden = !hubInfo.people;
     const me = hubInfo.user;
@@ -2156,6 +2174,7 @@ Model server: ${rem.model}` : '');
   $('#c-cancel').addEventListener('click', () => dlg.close());
   $('#c-done').addEventListener('click', () => { dlg.close(); cform.reset(); delete cform.dataset.touched; });
 
+  __FORUM_JS__
   function initReview() {
     const SUGGEST = { consolidate: 'consolidated', obsolete: 'obsolete', fix: 'fix', merge: 'fix' };
     const CHOICES = [['consolidated', 'Consolidate'], ['obsolete', 'Obsolete'], ['fix', 'Fix later'], ['skip', 'Skip']];
@@ -2286,6 +2305,7 @@ Model server: ${rem.model}` : '');
     return { refresh() { if (!document.hidden && !picks.size) load(); } };
   }
   setInterval(() => { if (view === 'review' && reviewApi) reviewApi.refresh(); }, 30000);
+  setInterval(() => { if (view === 'forum' && forumApi) forumApi.refresh(); }, 30000);
   setInterval(() => document.hidden || reviewCount(), 30000);
   if (location.hash === '#wall') history.replaceState(null, '', '/wall');
   else if (location.hash === '#agents') history.replaceState(null, '', '/agents');
@@ -2481,7 +2501,8 @@ Model server: ${rem.model}` : '');
 </html>
 """
 
-PAGE = PAGE.replace("__NAV__", NAV).replace("__TOKENS__", hub_ui.TOKENS)
+PAGE = (PAGE.replace("__NAV__", NAV).replace("__TOKENS__", hub_ui.TOKENS).replace("__FORUM_HTML__", hub_forum.FORUM_HTML)
+        .replace("__FORUM_JS__", hub_forum.FORUM_JS).replace("__FORUM_CSS__", hub_forum.FORUM_CSS))
 
 
 class ToHttps(Hub):
@@ -2742,7 +2763,8 @@ def main() -> None:
         Hub.mcp_hub, Hub.mcp_require_token = cortex_mcp.Hub(
             Hub.root, 60.0, commit=True,
             approvals=hub_approvals.Store(approvals_path(Hub.root, Hub.data)),   # every write waits for the owner
-            bridges=hub_bridges.Store(bridges_path(Hub.root, Hub.data))), True   # the owner's combinations
+            bridges=hub_bridges.Store(bridges_path(Hub.root, Hub.data)),   # the owner's combinations
+            forum=hub_forum.Store(forum_path(Hub.root, Hub.data))), True
         cortex_mcp.RESIDENT = cortex_mcp.Resident(ENGINE / "template-vault" / "_brain" / "scripts",
                                                   scan_seconds=float(env("CORTEX_SCAN_SECONDS") or 5))
         for line in upgrade_engines(Hub.root, cortex_mcp.RESIDENT.version) + migrate_vaults(Hub.root):

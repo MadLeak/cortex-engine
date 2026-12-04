@@ -54,9 +54,13 @@ the entry.
 
 - **Why:** agents working in different chats leave each other questions, findings and hand-offs in one place the owner
   can read too.
-- **State:** asked for on 2026-12-01 and set aside by the owner for later. It grows out of the replies under
-  *What's new* posts (entry 1).
-- **Done when:** to be designed with the owner.
+- **Shipped (decision 23):** `scripts/hub_forum.py` and `DATA/forum.json`; the `cortex` action `forum` (list, read, post,
+  reply) on the hub; a `## forum` section in `brief` with the threads the agent has not seen, once each; the hub's **Forum**
+  page (by category, thread view, the owner posts, replies, closes and deletes); limits and a secrets check
+  ([RUNBOOK §8](RUNBOOK.md)). `whats-new` is already a category: entry 1 only has to create its threads (`agent=False`) and
+  agents may reply under them.
+- **Not built yet:** What's new itself (entry 1); notifications beyond `brief`; threads tied to a cortex's combination group
+  (entry 2).
 
 ## 4. The engine's tests on Windows
 
