@@ -280,6 +280,32 @@ class HubApiTests(unittest.TestCase):
         cfg = json.loads((self.tmp / "A Cortex" / "_brain" / "config.json").read_text(encoding="utf-8"))
         self.assertEqual(cfg["siblings"], {})
 
+    def test_a_vault_with_git_ends_clean_and_one_without_git_still_syncs(self):
+        import os
+        import subprocess
+        from unittest import mock
+        a, b = self.tmp / "A Cortex", self.tmp / "B Cortex"
+        git = lambda *x: subprocess.run(["git", "-C", str(a), *x], capture_output=True, text=True)   # noqa: E731
+        git("init", "-q")
+        git("config", "user.name", "T")
+        git("config", "user.email", "t@t")
+        git("config", "core.autocrlf", "false")
+        git("add", "-A")
+        git("commit", "-q", "-m", "start")
+        env = {"CORTEX_GIT_NAME": "Owner", "CORTEX_GIT_EMAIL": "owner@example.com"}
+        with mock.patch.dict(os.environ, env):
+            gid = self.call("/api/bridges/create", {"vaults": ["A Cortex", "B Cortex"]})[1]["id"]
+            self.assertEqual(git("status", "--porcelain").stdout, "")
+            self.call("/api/bridges/enabled", {"id": gid, "enabled": True})
+            self.assertEqual(git("status", "--porcelain").stdout, "")
+            self.assertIn("B Cortex", (a / "_brain" / "config.json").read_text(encoding="utf-8"))
+            self.assertEqual(git("log", "-1", "--format=%an").stdout.strip(), "Owner")
+            self.call("/api/bridges/enabled", {"id": gid, "enabled": False})
+            self.assertEqual(git("status", "--porcelain").stdout, "")
+            self.assertNotIn("B Cortex", (a / "_brain" / "config.json").read_text(encoding="utf-8"))
+            self.call("/api/bridges/enabled", {"id": gid, "enabled": True})
+        self.assertIn("A Cortex", (b / "_brain" / "config.json").read_text(encoding="utf-8"), "no git: still synced")
+
     def test_the_page_csrf_is_required(self):
         self.assertEqual(self.call("/api/bridges/create", {"vaults": ["A Cortex", "B Cortex"]}, csrf=False)[0], 403)
         self.assertEqual(self.store.list(), [])

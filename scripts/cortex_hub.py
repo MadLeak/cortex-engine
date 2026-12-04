@@ -996,7 +996,9 @@ class Hub(hub_oauth.OAuthRoutes, cortex_mcp.McpRoutes, BaseHTTPRequestHandler):
                         out = store.set_mode(req["id"], req.get("mode"))
                 else:
                     raise ValueError("create, enabled, mode or delete, with the combination's id")
-                store.sync(self.root)   # each member's config.json siblings follow the enabled groups
+                for name in store.sync(self.root):   # each member's config.json siblings follow the enabled groups
+                    hub_settings.commit_paths(self.root / name, ["_brain/config.json"],
+                                              "combinations: siblings follow the hub's groups")
         except (ValueError, OSError) as e:
             return self.send(HTTPStatus.BAD_REQUEST, json.dumps({"error": str(e)}).encode(), "application/json")
         return self.send(200, json.dumps(out, ensure_ascii=False).encode(), "application/json")
