@@ -98,7 +98,7 @@ class PublishTest(tf.McpBase):
         self.assertEqual(hub_whatsnew.publish(hub_forum.Store(f), FOLDER, "2.36.0"), ["2.36.0"])
         self.assertEqual(hub_whatsnew.publish(hub_forum.Store(f), FOLDER, "2.37.0"), ["2.37.0"])
         self.assertEqual(hub_whatsnew.publish(hub_forum.Store(f), FOLDER, "2.37.0"), [])
-        self.assertEqual(len(hub_forum.Store(f).listing("whats-new")), len(vs))
+        self.assertEqual(len(hub_forum.Store(f).listing("whats-new")), len([v for v in vs if hub_whatsnew.vkey(v) <= (2, 37, 0)]))
 
     def test_versions_compare_as_numbers(self):
         self.assertEqual(hub_whatsnew.publish(hub_forum.Store(None), FOLDER, "2.4.0"), [])   # 2.27.0 is not below 2.4.0

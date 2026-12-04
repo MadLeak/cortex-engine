@@ -104,6 +104,27 @@ class PageScriptTest(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr[:500])
 
 
+class NoNativePopupTest(unittest.TestCase):
+    """The owner's rule: every question goes through the platform's own modal, never confirm(), alert() or prompt()."""
+
+    NATIVE = re.compile(r"(?<![.\w$])(?:window\.)?(confirm|alert|prompt)\s*\(")
+
+    def sources(self):
+        panel = Path(__file__).resolve().parents[1] / "template-vault" / "_brain" / "scripts" / "panel.html"
+        return {"PAGE": cortex_hub.PAGE, "LOGIN": cortex_hub.LOGIN, "PASSKEY_LOGIN": cortex_hub.PASSKEY_LOGIN,
+                "APPROVE": hub_oauth.APPROVE, "panel.html": panel.read_text(encoding="utf-8")}
+
+    def test_no_page_opens_a_native_popup(self):
+        for name, src in self.sources().items():
+            self.assertEqual(self.NATIVE.findall(src), [], name)
+
+    def test_the_hub_has_its_own_confirm_modal(self):
+        page = cortex_hub.PAGE
+        self.assertEqual(page.count('id="confirm-box"'), 1)
+        self.assertIn("const confirmBox = ", page)
+        self.assertIn('method="dialog"', page)
+
+
 class ReviewBulkMarkupTest(unittest.TestCase):
     """The Review view's bulk switches (decision 25): the bar, the switch markup and the one route they post to."""
 
