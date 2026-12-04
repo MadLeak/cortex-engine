@@ -173,6 +173,7 @@ vault to a public repository, and you should never share a vault's notes or page
 | Why it is designed this way | [docs/PAPER.md](docs/PAPER.md) |
 | Decisions and the rules for changing them | [docs/DECISIONS.md](docs/DECISIONS.md) |
 | What is not tested yet | [docs/PENDING.md](docs/PENDING.md) |
+| What is planned next | [docs/ROADMAP.md](docs/ROADMAP.md) |
 
 <details>
 <summary><b>Advanced install options</b></summary>
