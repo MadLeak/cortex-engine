@@ -15,6 +15,7 @@ import datetime as _dt
 import hashlib
 import io
 import json
+import os
 import re
 import shutil
 import sys
@@ -75,9 +76,14 @@ def fixed_world():
         return f"20261120-120000-{counter[0]:08x}"
 
     brain.dt, brain.time, brain.new_id = _shim_dt(), _shim_time(), new_id
+    # doctor prints the git identity of whoever runs it: read no user or system git config, so every machine sees none
+    env_saved = {k: os.environ.get(k) for k in ("GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_CONFIG_NOSYSTEM")}
+    os.environ.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_SYSTEM=os.devnull, GIT_CONFIG_NOSYSTEM="1")
     try:
         yield
     finally:
+        for k, val in env_saved.items():
+            os.environ.pop(k, None) if val is None else os.environ.__setitem__(k, val)
         for k, val in saved.items():
             setattr(brain, k, val)
         brain.WARM.clear() if hasattr(brain, "WARM") else None
@@ -204,7 +210,7 @@ def normalize(text: str, tmp: Path) -> str:
     text = text.replace(str(tmp), "<TMP>").replace(str(tmp).replace("\\", "/"), "<TMP>")
     text = re.sub(r"(?<![\d.])2\.\d+\.\d+(?![\d.])", "<VERSION>", text)
     text = text.replace("<TMP>\\", "<TMP>/")
-    text = re.sub(r"system (windows|debian|linux|darwin|macos)\b", "system <SYS>", text)
+    text = re.sub(r"system [\w.-]+", "system <SYS>", text)
     text = re.sub(r"Python 3\.\d+\.\d+", "Python <PY>", text)
     text = re.sub(r"\d+\.\d+ ?ms|\d+ ?ms", "<MS>", text)
     return text
