@@ -102,3 +102,30 @@ class PageScriptTest(unittest.TestCase):
             finally:
                 os.unlink(f.name)
             self.assertEqual(r.returncode, 0, r.stderr[:500])
+
+
+class ReviewBulkMarkupTest(unittest.TestCase):
+    """The Review view's bulk switches (decision 25): the bar, the switch markup and the one route they post to."""
+
+    def test_the_bar_and_its_controls_exist_once(self):
+        page = cortex_hub.PAGE
+        for i in ("rb-bar", "rb-count", "rb-submit", "rb-clear", "rb-all-approve", "rb-all-deny", "rb-results"):
+            self.assertEqual(page.count(f'id="{i}"'), 1, i)
+        self.assertIn("Submit decisions", page)
+        self.assertIn("Clear marks", page)
+
+    def test_each_request_gets_a_three_state_radio_group_with_labels(self):
+        js = cortex_hub.PAGE
+        self.assertIn("role: 'radiogroup'", js)
+        for k in ("Approve", "Undecided", "Deny"):
+            self.assertIn(f"'{k}'", js)
+        self.assertIn("type: 'radio'", js)                       # native radios: arrow keys and Tab work as they should
+        self.assertIn("/api/approvals/decide-batch", js)
+        self.assertIn("localStorage", js)
+
+    def test_the_new_top_level_names_are_prefixed_and_not_redeclared(self):
+        js = "\n".join(re.findall(r"<script(?![^>]*src)[^>]*>(.*?)</script>", cortex_hub.PAGE, re.S))
+        names = re.findall(r"(?:const|let|function)\s+(rb[A-Z]\w*)", js)
+        self.assertTrue(names)
+        for name in names:
+            self.assertEqual(len(re.findall(rf"(?:const|let|function)\s+{name}\b", js)), 1, name)

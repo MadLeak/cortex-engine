@@ -29,6 +29,7 @@ from pathlib import Path
 PENDING_LIFE = 7 * 86400     # a request nobody decided is dropped after a week
 APPROVED_LIFE = 24 * 3600    # an approval not used within a day lapses: the agent asks again
 DECIDED_KEEP = 30 * 86400    # decided requests stay listed (as history) this long
+MAX_BATCH = 200              # decisions in one bulk call
 MAX_PENDING = 50             # per cortex: an agent cannot flood the owner's queue
 
 
@@ -131,6 +132,35 @@ class Store:
             r["decided_by"], r["decided_t"] = who, time.time()
             self._save()
             return dict(r)
+
+    def decide_many(self, decisions: list, who: str, allow=None) -> list[dict]:
+        """Each {id, decision} on its own through decide(): -> one {id, decision, result, ...} per item, in order, where
+        result is applied, already_decided, lapsed (gone, or an approval that ran out), forbidden (allow(vault) said no)
+        or error. One failing item never stops the others."""
+        out = []
+        for d in decisions:
+            rid = d.get("id") if isinstance(d, dict) else None
+            dec = d.get("decision") if isinstance(d, dict) else None
+            res = {"id": rid, "decision": dec}
+            if not isinstance(rid, str) or dec not in ("approve", "deny"):
+                out.append({**res, "result": "error", "detail": "each decision needs an id and approve or deny"})
+                continue
+            cur = self.get(rid)
+            if cur is None:
+                out.append({**res, "result": "lapsed", "detail": "no such request: decided long ago or dropped"})
+            elif allow is not None and not allow(cur["vault"]):
+                out.append({**res, "result": "forbidden", "detail": "only the cortex's owner approves its writes"})
+            else:
+                try:
+                    done = self.decide(rid, dec, who)
+                    out.append({**res, "result": "applied", "status": done["status"], "vault": done["vault"]})
+                except KeyError:
+                    out.append({**res, "result": "lapsed", "detail": "the request is gone"})
+                except ValueError as e:
+                    st = (self.get(rid) or {}).get("status")
+                    out.append({**res, "result": "lapsed" if st == "lapsed" else "already_decided", "detail": str(e),
+                                "status": st})
+        return out
 
     def listing(self, vaults: set[str]) -> list[dict]:
         """The requests of these cortexes, newest first, without their fingerprints."""

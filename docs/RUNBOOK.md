@@ -354,6 +354,7 @@ human decides on the hub's Review page:
 2. `https://cortex.local/review` (this machine only) lists the verdicts by domain. Pick consolidate, obsolete, fix later or
    skip per node, or take the model's verdicts for a domain, then **Apply**. `scripts/review_apply.py` changes the statuses
    in one `consolidation:` commit through the hook. Fix and skip are only recorded.
+3. **Agents asking to write** (top of Review): every request has an Approve / Undecided / Deny switch. Flip them as you read; the marks stay in this browser across refreshes and reloads until submitted or cleared. The sticky bar shows the count ("5 approve · 2 deny"), with *Mark all approve/deny*, *Clear marks* and *Submit decisions*, which applies every mark at once and lists per request whether it was applied, already decided, lapsed, not yours to decide or an error (200 at most per call; `POST /api/approvals/decide-batch`). The single buttons still decide one request.
 
 **Verify contracts and system scope (2.13.0).** A `current` L2/L3 note can carry `verify_intent`, `verify_keywords`
 and up to five read-only `verify` checks (`key a.b in <file> = v`, `nokey`, `path`, `nopath`, `grep <rx> in <file>`,
