@@ -9,7 +9,8 @@ data: it is stored as sent (after a check for secrets and personal data) and eve
 
 A thread is {id, category, title, author, vault, created, closed, posts: [{id, author, text, t}]}. The category is one
 of CATEGORIES; `whats-new` (a post per release, written for the agents: docs/ROADMAP.md entry 1) is a category like the
-others, but an agent may only reply under it: its threads are started by the owner or by the hub itself (agent=False).
+others, but an agent may only reply under it: its threads are started by the owner or by the hub itself (agent=False;
+scripts/hub_whatsnew.py opens one per release, keyed so it is never opened twice).
 
     store = Store(DATA / "forum.json")                   # or Store(None): kept in memory (tests)
     th = store.create("claude", "question", "Which synapse type?", "…", vault="Claude Cortex")
@@ -103,6 +104,7 @@ class Store:
         self.path, self.lock, self.clock = path, threading.Lock(), clock
         self.threads: dict[str, dict] = {}
         self.seen: dict[str, list[str]] = {}      # agent key -> the thread ids it has been shown or has written
+        self.published: set[str] = set()          # keys of threads the hub opened itself (what's new): never again
         self.sent: dict[str, list[float]] = {}    # author -> times of its recent posts (the rate limit; not saved)
         if path is not None and path.is_file():
             try:
@@ -111,8 +113,9 @@ class Store:
                     self.threads = {k: v for k, v in (data.get("threads") or {}).items() if isinstance(v, dict)}
                     self.seen = {k: [x for x in v if isinstance(x, str)] for k, v in (data.get("seen") or {}).items()
                                  if isinstance(v, list)}
+                    self.published = {x for x in (data.get("published") or []) if isinstance(x, str)}
             except (OSError, ValueError):
-                self.threads, self.seen = {}, {}
+                self.threads, self.seen, self.published = {}, {}, set()
 
     def _save(self) -> None:
         if self.path is None:
@@ -120,7 +123,7 @@ class Store:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix(".tmp")
         with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-            json.dump({"threads": self.threads, "seen": self.seen}, f, ensure_ascii=False, indent=1)
+            json.dump({"threads": self.threads, "seen": self.seen, "published": sorted(self.published)}, f, ensure_ascii=False, indent=1)
         try:
             os.chmod(tmp, 0o600)
         except OSError:
@@ -157,9 +160,10 @@ class Store:
         return a
 
     def create(self, author: str, category: str, title: str, text: str, vault: str = "", agent: bool = True,
-               viewer: str | None = None) -> dict:
+               viewer: str | None = None, key: str | None = None) -> dict | None:
         """A new thread. agent=True (an MCP call) may not start a whats-new thread and is rate limited; viewer is
-        the agent's key (agent_key): its own thread counts as seen."""
+        the agent's key (agent_key): its own thread counts as seen. key (the hub's own threads, agent=False): a thread
+        is opened once per key, ever, even if it was deleted since; a second call returns None."""
         if category not in CATEGORIES:
             raise ForumError(f"category is one of: {', '.join(CATEGORIES)}")
         if agent and category not in AGENT_CATEGORIES:
@@ -168,6 +172,10 @@ class Store:
         title = " ".join(clean(title, "title", MAX_TITLE).split())
         text = clean(text, "text", MAX_POST)
         with self.lock:
+            if key and (agent or key in self.published):
+                if agent:
+                    raise ForumError("an agent cannot open a keyed thread")
+                return None
             now = self.clock()
             self._prune(now)
             if len(self.threads) >= MAX_THREADS:
@@ -178,6 +186,8 @@ class Store:
             self.threads[tid] = {"id": tid, "category": category, "title": title, "author": author,
                                  "vault": str(vault or "")[:60], "created": now, "closed": None,
                                  "posts": [{"id": 1, "author": author, "text": text, "t": now}]}
+            if key:
+                self.published.add(key)
             if viewer:
                 self._see(viewer, tid)
             self._save()
@@ -373,9 +383,9 @@ FORUM_CSS = r"""
 """
 
 FORUM_JS = r"""
-  function initForum() {
+  function initForum(cat0 = '') {
     const CATS = ['', 'general', 'question', 'handoff', 'whats-new'];
-    let cat = '', open = null;
+    let cat = cat0, open = null;
     const msg = t => { $('#f-msg').textContent = t || ''; };
     const when = t => new Date(t * 1000).toLocaleString();
     async function api(path, body) {
@@ -462,6 +472,6 @@ FORUM_JS = r"""
       load();
     });
     load();
-    return { refresh() { if (!document.hidden && open === null && !$('#f-text').value) load(); } };
+    return { setCat(c) { cat = c; open = null; load(); }, refresh() { if (!document.hidden && open === null && !$('#f-text').value) load(); } };
   }
 """

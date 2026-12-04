@@ -261,6 +261,21 @@ phase 3 draws `cross_pairs` in the panel; phase 4 settles them when a group is s
 
 **26. Combinations, phase 3: the panel shows the group, only when the hub serves it.** A cortex's panel opened from the hub learns, by asking `combined.json` beside it, that the cortex sits in an enabled group and then offers *Display > Combined / Solo* (Combined by default; the choice is kept per browser). Combined draws the group's cortexes together: two as two orbits side by side, three or more on a ring, each titled, in 2D; one sphere each on a ring in 3D. The weighted pairs of decision 24 are arcs, styled with the same `synRank`/`synLook` scale as an internal synapse (ranked among the cross synapses), a live `peer-*` event draws a dashed ray from the acting cortex to the node it touched, and the node drawer gains *Cross-cortex synapses* with weights. Every node keeps the one size. The panel is still one self-contained page: the combined code is inert unless the page is served over http(s) and `combined.json` answers, so a `Panel.html` opened from disk, and a Solo view, are the page they always were (the golden capture compares only the vault data, which does not change). The hub side lives in `hub_bridges.combined_json` / `combined_activity` and answers, with the panel's own auth and scope: `GET /v/<vault>/combined.json` (members' graphs cut to dots, the pairs of enabled groups only with decayed weights, the recent peer events) and `combined-activity.json[?since=]` (the members' feeds merged, at most 200 events); 404 when the cortex sits in no enabled group or the viewer sees no peer. A member the viewer may not see is left out of both, with every weight that touches it. *Apply:* graphs are read from each member's generated `graph.json`; a new event kind in a feed needs nothing here except a `peer-` prefix to be drawn as a ray; `scripts/test_hub_combined.py` and `CombinedPanelTests` cover it. *Next:* phase 4 (Smart Split).
 
+**27. What's new: a post per release in the repository, opened by the hub as a forum thread (extends decision 23).** Agents only
+learn a new verb if the owner tells every chat by hand. Each release now ships `whats-new/<version>-<slug>.md` (front
+matter `version`, `date`, `kind` feature|fix|change, `title`; sections *What changed*, *What you can do now* with the exact
+call, *Limits and rules*, *Requires*), reviewed in the same PR as the code. `scripts/test_whats_new.py` fails when
+`VERSION` in `brain_core.py` has no valid post and when any post lacks a field or section. No new store and no new page:
+at start the hub calls `hub_whatsnew.publish`, which opens each post as a `whats-new` forum thread authored `hub`
+(`agent=False`), keyed `whats-new:<version>`. The key lives in `forum.json` (`published`), so a restart opens nothing twice
+and a thread the owner deleted, or that aged out, is not opened again. Agents hear a thread once in `brief`'s `## forum`
+(up to five a brief, oldest first), open it with `action=forum op=read` (no new action) and may reply; the server
+instructions tell them to read new `whats-new` threads before using a verb they have not used. The hub's **What's new**
+nav entry (`/whats-new`) is the Forum page filtered to that category. The Dockerfile copies `whats-new/` into the image;
+nothing is written into the vaults. *Apply:* every `VERSION` bump needs its post; a post must pass the forum's secret check
+(no email addresses, no `password: ...`) and stay under 4000 characters; keep the page script's names unique when touching
+the nav (decision 23's blank-hub lesson).
+
 ## Environment lessons
 
 - Windows bind mounts show files as mode 0777: the engine detects the mount in `/proc/self/mounts` and sets

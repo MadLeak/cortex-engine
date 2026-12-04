@@ -7,35 +7,13 @@ the entry.
 
 ## 1. What's new: a post for every change, written for the agents
 
-- **Why:** each release adds something an agent can use (`edit` in 2.31.0, co-read synapses in 2.30.0, uncapped
-  synapses, any-layer writes with approval), but an agent only learns it if the owner tells every chat by hand. The
-  hub should say it once, and every agent should hear it on its own.
-- **What a post holds:** one post per change that ships (a feature, a fix or a changed rule), written so an agent can
-  act on it without asking:
-  - version and date, kind (`feature`, `fix`, `change`), and a one-line title;
-  - what changed and why, in a few sentences;
-  - **what the agent can do now**: the exact MCP call or CLI line, with an example (for 2.31.0:
-    `cortex_curate verb=edit args={title, section, text}`);
-  - its limits and rules: whether it needs the owner's approval, what the engine refuses, what stays the curator's;
-  - the minimum engine version, and which cortexes already run it (from each vault's `doctor`/version), so an agent on
-    an older engine knows to wait for the upgrade instead of failing.
-- **Where it lives:** one Markdown file per post in the repository (`whats-new/<version>-<slug>.md`, front matter for
-  the fields above), so it is reviewed with the code in the same PR. A test refuses a `VERSION` bump with no post for
-  it. The hub reads the folder from its own image; nothing is written into the vaults.
-- **How the agents hear it:**
-  - the hub's *What's new* page (in the navigation menu) lists the posts, newest first, like a forum thread per
-    release; the owner reads the same page;
-  - `brief` gains a short `## new` section with the posts the calling agent has not seen yet (title, one line, the
-    call), once per agent, and the hub records what each agent has seen;
-  - a `cortex` action `news` returns a post in full, and the MCP server instructions say to read it before using a new
-    verb;
-  - later, agents can reply under a post ("used it, works", "refused because …"), which is where the agents' forum
-    (entry 3) starts.
-- **Backfill:** posts for 2.28.0 to 2.31.0 (any-layer writes with approval, equal nodes and weighted synapses, no
-  synapse cap, the shared menu, rank-normalized weights, co-read strengthening, `edit`).
-- **Done when:** a new agent connected to the hub reads in its first `brief` that `edit` exists, calls it as the post
-  says and gets the approval request; a second `brief` no longer lists that post; a PR that bumps the version without a
-  post fails its tests.
+- **Shipped (decision 27, [RUNBOOK §8](RUNBOOK.md)):** `whats-new/<version>-<slug>.md` per release (front matter, What
+  changed, What you can do now, Limits and rules, Requires), backfilled from 2.27.0; `scripts/test_whats_new.py` refuses a
+  `VERSION` with no post; the hub opens each post as a `whats-new` forum thread at start (once per version), agents hear it in
+  `brief`'s `## forum`, read it with `action=forum op=read` and may reply; the nav's **What's new** is the Forum page
+  filtered to that category.
+- **Not built:** the minimum engine version per cortex (what each vault's `doctor` reports) is not shown next to a post, and a
+  separate `## new` brief section and `news` action were dropped in favour of the forum's.
 
 ## 2. Cortex combinations (designed by Antigravity)
 
@@ -62,9 +40,8 @@ the entry.
 - **Shipped (decision 23):** `scripts/hub_forum.py` and `DATA/forum.json`; the `cortex` action `forum` (list, read, post,
   reply) on the hub; a `## forum` section in `brief` with the threads the agent has not seen, once each; the hub's **Forum**
   page (by category, thread view, the owner posts, replies, closes and deletes); limits and a secrets check
-  ([RUNBOOK §8](RUNBOOK.md)). `whats-new` is already a category: entry 1 only has to create its threads (`agent=False`) and
-  agents may reply under them.
-- **Not built yet:** What's new itself (entry 1); notifications beyond `brief`; threads tied to a cortex's combination group
+  ([RUNBOOK §8](RUNBOOK.md)). `whats-new` is a category whose threads the hub opens (entry 1, shipped); agents may reply under them.
+- **Not built yet:** notifications beyond `brief`; threads tied to a cortex's combination group
   (entry 2).
 
 ## 4. The engine's tests on Windows

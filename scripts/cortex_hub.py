@@ -69,6 +69,7 @@ import hub_webauthn  # noqa: E402  (passkeys: WebAuthn verification, standard li
 import hub_approvals  # noqa: E402  (an agent's write to any layer waits for the owner's approval)
 import hub_bridges  # noqa: E402  (combinations: groups of cortexes whose agents may read each other)
 import hub_forum  # noqa: E402  (the agents' forum: threads the agents and the owner leave each other)
+import hub_whatsnew  # noqa: E402  (whats-new/: a post per release, opened as a forum thread at start)
 import hub_ui  # noqa: E402  (the design tokens every page inlines, read from the panel template)
 
 ACTIVITY_PREFIX = "window.BRAIN_ACTIVITY = "
@@ -86,7 +87,7 @@ def layer_numbers(v: Path) -> tuple:
     return tuple(range(1, n + 1)) if isinstance(n, int) and not isinstance(n, bool) and 3 <= n <= 5 else DEFAULT_LAYER_NUMBERS
 LIVE_MINUTES = 10   # a vault with activity this recent shows as live
 TEXT = "text/plain; charset=utf-8"
-VIEWS = ("/", "/agents", "/wall", "/review", "/forum", "/connect", "/people")
+VIEWS = ("/", "/agents", "/wall", "/review", "/forum", "/whats-new", "/connect", "/people")
 THEME_COLOR = "#20251F"   # the dark UI's page colour: the installed app's title bar and splash
 PWA_PUBLIC = ("/manifest.webmanifest", "/sw.js", "/icon.svg", "/icon-192.png", "/icon-512.png")   # static, nothing private, fetched without the cookie
 VAULT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,47}")
@@ -1349,6 +1350,7 @@ NAV = r"""<nav class="topnav" aria-label="Hub">
     <a href="/agents" id="m-grid" data-nav="agents" data-link>Agents</a>
     <a href="/wall" id="m-wall" data-nav="wall" data-link>Wall</a>
     <a href="/forum" data-nav="forum" id="nav-forum" data-link hidden>Forum</a>
+    <a href="/whats-new" data-nav="whatsnew" id="nav-whatsnew" data-link hidden>What's new</a>
     <a href="/review" data-nav="review" id="nav-review" data-link hidden>Review <span class="count" id="nav-review-n"></span></a>
     <div class="menu" id="nav-menu">
       <button type="button" class="navlink" id="nav-panels" data-nav="panel" aria-haspopup="true" aria-expanded="false" aria-controls="nav-vaults">Panels</button>
@@ -1970,23 +1972,24 @@ dialog textarea, dialog pre, code, kbd { font-family: var(--font-code); }
   }
   function go(path, push = true) {
     if (path === '/review' && loaded && !hubInfo.review) path = '/agents';
-    if (path === '/forum' && loaded && !hubInfo.forum) path = '/agents';
+    if ((path === '/forum' || path === '/whats-new') && loaded && !hubInfo.forum) path = '/agents';
     if (path !== location.pathname) history[push ? 'pushState' : 'replaceState'](null, '', path);
     const m = path.match(/^\/panel\/([^/]*)\/?$/);
-    const next = m ? 'panel' : path === '/wall' ? 'wall' : path === '/review' ? 'review' : path === '/forum' ? 'forum' : 'agents';
+    const next = m ? 'panel' : path === '/wall' ? 'wall' : path === '/review' ? 'review' : path === '/forum' || path === '/whats-new' ? 'forum' : 'agents';
+    const navCur = path === '/whats-new' ? 'whatsnew' : next;
     if (view === 'panel' && next !== 'panel') leavePanel();
     view = next; slug = m ? m[1] : '';
     $('#grid').hidden = next !== 'agents'; $('#wall').hidden = next !== 'wall';
     $('#review').hidden = next !== 'review'; $('#panel').hidden = next !== 'panel'; $('#forum').hidden = next !== 'forum';
     $('#sub').hidden = next === 'review' || next === 'panel' || next === 'forum';
-    document.querySelectorAll('.topnav [data-nav]').forEach(a => a.toggleAttribute('aria-current', a.dataset.nav === next));
+    document.querySelectorAll('.topnav [data-nav]').forEach(a => a.toggleAttribute('aria-current', a.dataset.nav === navCur));
     markPanels();
     const found = findVault(slug);
     document.title = 'Cortex hub · ' + (next === 'panel' ? (found ? short(found) : dec(slug).replace(/ Cortex$/, '')) :
-      { agents: 'Agents', wall: 'Wall', review: 'Review', forum: 'Forum' }[next]);
+      { agents: 'Agents', wall: 'Wall', review: 'Review', forum: navCur === 'whatsnew' ? "What's new" : 'Forum' }[next]);
     if (next === 'wall') renderWall(); else { $('#wall').replaceChildren(); wallTheme = null; }   // a hidden wall would keep seven panels animating
     if (next === 'panel') renderPanel();
-    if (next === 'forum' && loaded) { if (forumApi) forumApi.refresh(); else forumApi = initForum(); }
+    if (next === 'forum' && loaded) { const fc = navCur === 'whatsnew' ? 'whats-new' : ''; if (forumApi) forumApi.setCat(fc); else forumApi = initForum(fc); }
     if (next === 'review' && loaded) { if (reviewApi) reviewApi.refresh(); else reviewApi = initReview(); }
     if (path === '/people' && loaded) { if (!hubInfo.people) history.replaceState(null, '', '/agents'); else if (!pdlg.open) openPeople(); }
     else if (pdlg.open) pdlg.close();
@@ -2042,6 +2045,7 @@ dialog textarea, dialog pre, code, kbd { font-family: var(--font-code); }
     }
     $('#nav-review').hidden = !hubInfo.review;
     $('#nav-forum').hidden = !hubInfo.forum;
+    $('#nav-whatsnew').hidden = !hubInfo.forum;
     $('#nav-connect').hidden = !hubInfo.connect;
     $('#nav-people').hidden = !hubInfo.people;
     const me = hubInfo.user;
@@ -2900,6 +2904,9 @@ def main() -> None:
             approvals=hub_approvals.Store(approvals_path(Hub.root, Hub.data)),   # every write waits for the owner
             bridges=hub_bridges.Store(bridges_path(Hub.root, Hub.data)),   # the owner's combinations
             forum=hub_forum.Store(forum_path(Hub.root, Hub.data))), True
+        opened = hub_whatsnew.publish(Hub.mcp_hub.forum, ENGINE / "whats-new")   # each release's post, once, for the agents
+        if opened:
+            print(f"whats-new: opened {len(opened)} threads ({opened[0]} to {opened[-1]})", flush=True)
         cortex_mcp.RESIDENT = cortex_mcp.Resident(ENGINE / "template-vault" / "_brain" / "scripts",
                                                   scan_seconds=float(env("CORTEX_SCAN_SECONDS") or 5))
         for line in upgrade_engines(Hub.root, cortex_mcp.RESIDENT.version) + migrate_vaults(Hub.root):

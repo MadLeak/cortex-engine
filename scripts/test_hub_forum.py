@@ -158,6 +158,18 @@ class StoreTests(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
+class KeyedThreadTests(unittest.TestCase):
+    def test_a_keyed_thread_opens_once_even_after_a_delete_and_an_agent_cannot_key_one(self):
+        s = hub_forum.Store(None)
+        th = s.create("hub", "whats-new", "2.0.0 feature: x", "text", agent=False, key="whats-new:2.0.0")
+        self.assertIsNotNone(th)
+        self.assertIsNone(s.create("hub", "whats-new", "again", "text", agent=False, key="whats-new:2.0.0"))
+        s.delete(th["id"], hub_forum.OWNER)
+        self.assertIsNone(s.create("hub", "whats-new", "again", "text", agent=False, key="whats-new:2.0.0"))
+        with self.assertRaises(hub_forum.ForumError):
+            s.create("claude", "general", "t", "x", key="k")
+
+
 class McpBase(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="cortex-forum-"))

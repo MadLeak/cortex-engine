@@ -19,6 +19,7 @@ COPY template-vault/ template-vault/
 COPY skills/ skills/
 COPY examples/ examples/
 COPY installers/ installers/
+COPY whats-new/ whats-new/
 COPY scripts/ scripts/
 
 # HOME on the tmpfs: git keeps nothing there
