@@ -2859,6 +2859,8 @@ footer .credit a { color: var(--ink2); }
         if (!r.ok) return false;
         const d = await r.json();
         if (!d || !Array.isArray(d.members) || d.members.length < 2) return false;
+        const others = d.members.map(m => m.name).filter(n => n !== DATA.vault);
+        $('#subtitle').textContent = `Vault ${DATA.vault} · engine v${DATA.version} · combined with: ${others.join(', ')}`;
         const s = JSON.stringify([d.members, d.pairs]);
         if (s === sig) return true;
         sig = s; build(d); return true;
