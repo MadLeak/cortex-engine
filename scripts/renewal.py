@@ -177,15 +177,23 @@ def _same(found, want) -> bool:
     return norm(found) == norm(want)
 
 
+def _unquote(where: str) -> str:
+    """A file or path of a check, which may hold spaces: bare to the end of the line, or in quotes."""
+    where = where.strip()
+    return where[1:-1] if len(where) > 1 and where[0] == where[-1] and where[0] in "\"'" else where
+
+
 def run_check(line: str) -> tuple[bool | None, str]:
     """One contract line, read-only. True = the note holds, False = it does not, None = the check itself is broken."""
     import glob
     import urllib.request
     import tomllib
     import yaml
-    m = re.match(r"(key|nokey)\s+(\S+)\s+in\s+(\S+)(?:\s*=\s*(.+))?$", line)
+    line = line.strip()
+    m = re.match(r"(key|nokey)\s+(\S+)\s+in\s+(\S.*?)(?:\s+=\s*(.+))?$", line)
     if m:
         kind, key, where, want = m.groups()
+        where = _unquote(where)
         files = [f for f in glob.glob(str(Path(where).expanduser()), recursive=True) if os.path.isfile(f)]
         if not files:
             return None, f"{where}: no such file"
@@ -202,22 +210,24 @@ def run_check(line: str) -> tuple[bool | None, str]:
             if kind == "key" and want is not None and not _same(val, _value(want)):
                 return False, f"{key} in {f} is {json.dumps(val, default=str)[:80]}, the note says {want}"
         return True, f"{kind} {key} ok"
-    m = re.match(r"(path|nopath)\s+(\S+)$", line)
+    m = re.match(r"(path|nopath)\s+(\S.*)$", line)
     if m:
-        there = Path(m.group(2)).expanduser().exists()
-        return (there if m.group(1) == "path" else not there), f"{m.group(2)} {'exists' if there else 'missing'}"
-    m = re.match(r"grep\s+(.+?)\s+in\s+(\S+)$", line)
+        where = _unquote(m.group(2))
+        there = Path(where).expanduser().exists()
+        return (there if m.group(1) == "path" else not there), f"{where} {'exists' if there else 'missing'}"
+    m = re.match(r"grep\s+(.+?)\s+in\s+(\S.*)$", line)
     if m:
-        files = [f for f in glob.glob(str(Path(m.group(2)).expanduser()), recursive=True)
+        where = _unquote(m.group(2))
+        files = [f for f in glob.glob(str(Path(where).expanduser()), recursive=True)
                  if os.path.isfile(f) and "/.git/" not in f and os.path.getsize(f) < 2_000_000]
         if not files:
-            return None, f"{m.group(2)}: no such file"
+            return None, f"{where}: no such file"
         try:
             rx = re.compile(m.group(1))
         except re.error as ex:
             return None, f"bad regex: {ex}"
         hit = any(rx.search(l) for f in files for l in Path(f).read_text(encoding="utf-8", errors="replace").splitlines())
-        return hit, f"/{m.group(1)}/ {'found' if hit else 'not found'} in {m.group(2)}"
+        return hit, f"/{m.group(1)}/ {'found' if hit else 'not found'} in {where}"
     m = re.match(r"url\s+(http://(?:localhost|127\.0\.0\.1)\S*)\s+(\S+)\s*=\s*(.+)$", line)
     if m:
         try:
