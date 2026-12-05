@@ -25,7 +25,7 @@ import unicodedata
 # a recall needs none of them, and each import costs a call several milliseconds on Windows
 from pathlib import Path
 
-VERSION = "2.38.1"
+VERSION = "2.38.2"
 
 # --------------------------------------------------------------------------- rules
 SYSTEM_FOLDERS = {"_brain", "_inbox", "_sources", "_log", "_archive", "_templates", "_attachments"}
@@ -153,7 +153,9 @@ FM_ORDER = ["id", "layer", "type", "summary", "up", "aliases", "status", "source
 # routes it (history never goes stale, a broken rule is drift, behavior needs an experiment); each check is one
 # read-only line whose expected value is what the note claims
 VERIFY_INTENTS = ("config", "file", "service", "endpoint", "version", "code", "rule", "behavior", "history")
-VERIFY_FORMS = (r"(key|nokey)\s+\S+\s+in\s+\S+(\s*=\s*.+)?", r"(path|nopath)\s+\S+", r"grep\s+.+?\s+in\s+\S+",
+# a file or path may hold spaces (C:/Dev/Hermes Signals/config.json), bare or in quotes: it runs to the end of the line,
+# or for key up to " = "
+VERIFY_FORMS = (r"(key|nokey)\s+\S+\s+in\s+\S.*?(\s+=\s*.+)?", r"(path|nopath)\s+\S.*", r"grep\s+.+?\s+in\s+\S.*",
                 r"url\s+http://(localhost|127\.0\.0\.1)\S*\s+\S+\s*=\s*.+", r"version\s+\S+\s+contains\s+.+",
                 r"service\s+\S+\s+active")
 MAX_CHECKS = 5

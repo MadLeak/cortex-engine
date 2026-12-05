@@ -115,6 +115,18 @@ class StructureTests(Base):
         self.assertIn("system:\n  - ubuntu", text)
         self.assertEqual(self.code("lint"), 0)
 
+    def test_a_contract_may_name_a_path_with_spaces(self):
+        self.seed()
+        base = ("learn", "--up", "Order cutoff is at 2pm EST", "--title", "The receiver listens on 8765",
+                "--summary", "The signal receiver listens on port 8765.", "--content", "Port 8765.",
+                "--evidence", "Its config.", "--verify-intent", "config", "--verify-keywords", "receiver", "port")
+        self.assertEqual(self.code(*base, "--verify", "key port in C:/Dev/Hermes Signals/config.json = 8765",
+                                   "--verify", "path C:/Dev/Hermes Signals", "--verify",
+                                   "grep 8765 in 'C:/Dev/Hermes Signals/config.json'"), 0)
+        text = next(self.v.rglob("The receiver listens on 8765.md")).read_text(encoding="utf-8")
+        self.assertIn('  - "key port in C:/Dev/Hermes Signals/config.json = 8765"', text)
+        self.assertEqual(self.code("lint"), 0)
+
     def test_a_learning_with_no_concept_is_captured_in_the_inbox(self):
         """A new vault has no L2 to hang a learning from: it goes to _inbox, checked, instead of being lost."""
         base = ("learn", "--up", "Preferences", "--title", "The owner prefers VS Code",
