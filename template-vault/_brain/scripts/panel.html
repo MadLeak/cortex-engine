@@ -2828,13 +2828,17 @@ footer .credit a { color: var(--ink2); }
 
     // ---- live: a peer event draws a ray from the acting cortex to the node it touched ----
     let since = '', seen = new Set(), primed = false;
+    const OWN_EVENTS = new Set(['read', 'activated', 'used', 'validated', 'planted']);   // a cortex's own agent touching its own nodes
     function onEvent(e) {
-      if (!String(e.e).startsWith('peer-')) return;
-      const target = nodeOf(memberOf(e.v), e.title), from = memberOf(e.from);
+      // a peer event: the acting cortex (`from`) touched a node of `v`; an own event: `v` touched its own node
+      const peer = String(e.e).startsWith('peer-');
+      if (!peer && !OWN_EVENTS.has(e.e)) return;
+      const target = nodeOf(memberOf(e.v), e.title), from = peer ? memberOf(e.from) : memberOf(e.v);
       if (!target || !from) return;
-      ray2(from, target, e.by);
+      const by = e.by || (peer ? '' : e.e);
+      ray2(from, target, by);
       rays3 = rays3.filter(r => performance.now() - r.t0 < 2800);
-      rays3.push({ from, n: target, by: e.by, t0: performance.now() }); dirty3 = true;
+      rays3.push({ from, n: target, by, t0: performance.now() }); dirty3 = true;
     }
     async function pollFeed() {
       if (!on || document.hidden) return;

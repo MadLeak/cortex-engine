@@ -775,6 +775,14 @@ class CombinedPanelTests(Base):
         r = subprocess.run([node, "--check", str(f)], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
 
+    def test_combined_view_draws_own_events_not_only_peer_ones(self):
+        html = (HERE.parent / "panel.html").read_text(encoding="utf-8")
+        body = html[html.index("function onEvent(e)"):html.index("async function pollFeed")]
+        self.assertIn("OWN_EVENTS", body, "a cortex's own reads, uses and plantings draw a signal too")
+        self.assertIn("startsWith('peer-')", body, "peer events still draw from the acting cortex")
+        for kind in ("read", "activated", "used", "validated", "planted"):
+            self.assertIn(f"'{kind}'", html[html.index("const OWN_EVENTS"):html.index("function onEvent(e)")])
+
     def test_generated_panel_parses_and_solo_is_unchanged(self):
         self.seed()
         self.ok("build")
