@@ -1,5 +1,9 @@
 //! `cortex-mcp serve --vaults <dir-or-config> --port N`: the Cortex MCP service and the hub's owner surface (sign-in,
 //! approvals, forum, panel) in one process, on localhost (or, with `--lan`, behind the access key).
+//!
+//! TLS and the CA are not in this listener on purpose: it speaks plain HTTP and Docker (Coolify) terminates HTTPS in front
+//! of it. The Python hub's own CA, certificates and second (LAN) listener are therefore not ported; behind a reverse
+//! proxy, `--lan --lan-name <host> --trusted-proxy <net>` makes the panel hand out `https://<host>/v/<agent>/` links.
 use cortex_hub_http::owner::{mcp_filter, Config, Owner};
 use cortex_mcp::http::{router, Hub, Source};
 use std::path::PathBuf;

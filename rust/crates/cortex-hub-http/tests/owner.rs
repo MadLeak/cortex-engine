@@ -1120,8 +1120,9 @@ fn the_owner_combines_cortexes_and_their_configs_follow() {
     );
     let r = s.api("/api/bridges/frobnicate", "", &json!({"id": id}));
     assert_eq!(r.status, 400);
+    // Smart Split is real (tests/split.rs replays it against Python): with no telemetry there is nothing to settle
     let r = s.api("/api/bridges/split-preview", "", &json!({"id": id}));
-    assert_eq!(r.status, 501);
+    assert_eq!((r.status, r.json()["items"].clone()), (200, json!([])));
     let r = s.api("/api/bridges/delete", "", &json!({"id": id}));
     assert_eq!(r.json(), json!({"deleted": id}));
     // what the store added is taken away again (an empty map stays, as Python leaves it)
