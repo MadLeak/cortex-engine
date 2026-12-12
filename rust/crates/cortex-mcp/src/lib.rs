@@ -3,6 +3,7 @@
 //! scripts/cortex_mcp.py; the engine calls are in-process (cortex-index) instead of a `brain.py` subprocess.
 pub mod actions;
 pub mod approvals;
+pub mod bridge_views;
 pub mod bridges;
 pub mod combined;
 pub mod difflib;
