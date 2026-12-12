@@ -309,23 +309,38 @@ fn signature(verb: &str, s: &Value) -> String {
     )
 }
 
-/// `cortex_curate`'s schema: the engine's other verbs, plus `create`.
+/// `cortex_curate`'s schema on a server with no approval store: the engine's other verbs, plus `create`.
 pub fn curate_schema() -> Value {
+    curate_schema_for(false)
+}
+
+/// `cortex_curate`'s schema; `approvals`: the server has the hub's store, so a write to the graph waits for its owner.
+pub fn curate_schema_for(approvals: bool) -> Value {
     let spec = curate_spec();
     let mut verbs: Vec<&String> = spec.keys().collect();
     verbs.sort();
     let sigs: Vec<String> = verbs.iter().map(|v| signature(v, &spec[*v])).collect();
     let mut enum_verbs: Vec<&str> = verbs.iter().map(|v| v.as_str()).collect();
     enum_verbs.push("create");
+    let ask = if approvals {
+        concat!(
+            "On this hub a write to the graph (new, create, edit, move, promote, demote, rename, status, link, unlink, ",
+            "layers to, consolidate apply), at any layer, first needs the owner's approval: the first call is refused ",
+            "with a request id, the human approves it in the hub's Review view, and the same call with approval=<id> ",
+            "then runs once. "
+        )
+    } else {
+        ""
+    };
     let description = format!(
-        "{}{}",
+        "{}{ask}{}{}",
         concat!(
             "Cortex vault curator verbs: the engine's own commands that shape the graph. ",
             "verb names the command, args holds its fields by name (lists as arrays, flags as true). ",
             "verb=create runs new and then link for each of args.links ([{target, type, reason}], ",
-            "no limit on how many) in one call. Only the vault's owner marks a node consolidated. ",
-            "isError means fix the arguments; the engine's own message says what was wrong.\n"
+            "no limit on how many) in one call. Only the vault's owner marks a node consolidated. "
         ),
+        "isError means fix the arguments; the engine's own message says what was wrong.\n",
         sigs.join("\n")
     );
     json!({"name": "cortex_curate", "description": description,

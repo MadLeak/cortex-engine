@@ -1,14 +1,20 @@
 //! The `cortex` tool: one action, simple or combined, and `cortex_curate`. Port of `argv_for`, `run`, `ask`,
-//! `brief`, `finish`, `curate` and `curate_argv` of scripts/cortex_mcp.py, for one vault with no combined cortexes
-//! (the hub's bridges, forum, approvals and git commit are not ported: see the crate's README section in the list of
-//! unported features).
+//! `brief`, `finish`, `health`, `curate`, `write_layer`, `approved` and `curate_argv` of scripts/cortex_mcp.py, for one
+//! vault with no combined cortexes (the hub's bridges, forum and git commit are not ported).
+//!
+//! Approvals: a write to the graph first needs the owner's approval only where a store is attached (`St::approvals`,
+//! what the hub gives its servers). The standalone server has none, so every `cortex_curate` write runs at once, as
+//! Python's does when `approvals` is `None`; with a store the refusal, the request id and the repeat with `approval=`
+//! work as `approved` of Python.
+use crate::approvals::Approvals;
 use crate::engine::{self, Call, NOT_PORTED};
 use crate::schema::{self, ACTIONS, SIBLING_OK};
+use crate::verbs;
 use cortex_index::write::LearnArgs;
 use regex::Regex;
 use serde_json::{Map, Value};
 use std::path::PathBuf;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 /// The engine version this server answers for (`engine_version` of the Python server reads it from `brain.py`).
@@ -39,6 +45,8 @@ pub struct St {
     pub name: String,
     pub version: String,
     pub timeout: Duration,
+    /// The hub's store of the owner's approvals; none on a standalone server.
+    pub approvals: Option<Arc<dyn Approvals>>,
 }
 
 impl St {
@@ -60,12 +68,20 @@ impl St {
             name,
             version: ENGINE_VERSION.to_string(),
             timeout,
+            approvals: None,
         }
     }
 
-    /// Whether this server offers `cortex_curate`.
+    /// The same server with the hub's approvals: every graph write waits for its owner.
+    pub fn with_approvals(mut self, approvals: Arc<dyn Approvals>) -> St {
+        self.approvals = Some(approvals);
+        self
+    }
+
+    /// Whether this server offers `cortex_curate`: a curator does, and where there is an approval store every agent
+    /// does, because there each write waits for its owner's approval.
     pub fn curates(&self) -> bool {
-        self.curator && !schema::curate_spec().is_empty()
+        (self.curator || self.approvals.is_some()) && !schema::curate_spec().is_empty()
     }
 }
 
@@ -165,7 +181,7 @@ pub fn call_for(a: &Map<String, Value>, by: Option<&str>) -> Result<Call, BadCal
             by,
         },
         "stats" => Call::Stats,
-        "session" => Call::Session,
+        "session" => Call::Session { session, by },
         _ => {
             let mut l = LearnArgs {
                 up: text(a, "up")?,
@@ -533,6 +549,41 @@ fn finish(st: &St, a: &Map<String, Value>) -> Res {
     Ok((ok, parts.join("\n\n")))
 }
 
+/// stats, session, lint and the broken references of externals at once (`health`). A check that fails is marked and
+/// the others still run; `health` itself always answers.
+fn health(st: &St) -> Res {
+    let lint = Map::from_iter([("quiet".to_string(), Value::Bool(true))]);
+    let checks = [
+        ("stats", engine::run(&st.vault, &Call::Stats)),
+        (
+            "session",
+            engine::session_status(&st.vault, None, st.by.as_deref()),
+        ),
+        ("lint", verbs::run(&st.vault, "lint", &lint)),
+        ("externals", verbs::run(&st.vault, "externals", &Map::new())),
+    ];
+    let mut parts = Vec::new();
+    for (label, run) in checks {
+        let (ok, mut got) = engine::interpret(label, run);
+        if label == "externals" {
+            let broken = got.matches("BROKEN").count();
+            let mut shown = format!("{broken} broken references");
+            if broken > 0 {
+                for line in got.lines().filter(|l| l.contains("BROKEN")) {
+                    shown.push('\n');
+                    shown.push_str(line);
+                }
+            }
+            got = shown;
+        }
+        parts.push(format!(
+            "## {label}{}\n{got}",
+            if ok { "" } else { " (failed)" }
+        ));
+    }
+    Ok((true, parts.join("\n\n")))
+}
+
 fn not_ported(what: &str) -> (bool, String) {
     (false, format!("{NOT_PORTED}: {what}"))
 }
@@ -578,7 +629,7 @@ fn run_inner(st: &St, a: &Map<String, Value>) -> Res {
         }
         "brief" => return brief(st, &plain(a)),
         "finish" => return finish(st, a),
-        "health" => return Ok(not_ported("health")),
+        "health" => return health(st),
         "batch" => {
             let steps = match a.get("steps") {
                 Some(Value::Array(s)) if !s.is_empty() => s,
@@ -744,7 +795,7 @@ fn curate_check(verb: &Value, args: &Value) -> Result<(), BadCall> {
 }
 
 /// `str(x)` of a string, int or bool.
-fn scalar(x: &Value) -> String {
+pub(crate) fn scalar(x: &Value) -> String {
     match x {
         Value::String(s) => s.clone(),
         Value::Bool(true) => "True".to_string(),
@@ -753,7 +804,143 @@ fn scalar(x: &Value) -> String {
     }
 }
 
-/// The `cortex_curate` tool: checked like Python's, then refused as not ported.
+/// The verbs that write the graph's nodes or layers: on a server with an approval store each one needs the vault
+/// owner's approval first. The value names the argument that makes the verb write, or none when it always writes.
+/// Housekeeping (build, lint, activity, ideas, questions, externals) stays free.
+const WRITES: [(&str, Option<&str>); 12] = [
+    ("new", None),
+    ("create", None),
+    ("edit", None),
+    ("move", None),
+    ("promote", None),
+    ("demote", None),
+    ("rename", None),
+    ("status", None),
+    ("link", None),
+    ("unlink", None),
+    ("layers", Some("to")),
+    ("consolidate", Some("apply")),
+];
+
+/// The layer of the node with this exact title, as its front matter says (`L1`..`L5`), or "" when it is not found.
+fn node_layer(vault: &std::path::Path, title: Option<&Value>) -> String {
+    let Some(Value::String(title)) =
+        title.filter(|t| t.as_str().is_some_and(|s| !s.trim().is_empty()))
+    else {
+        return String::new();
+    };
+    if title.chars().any(|c| "/\\*?[]".contains(c)) {
+        return String::new();
+    }
+    static LAYER: OnceLock<Regex> = OnceLock::new();
+    let re = LAYER.get_or_init(|| Regex::new(r"(?m)^layer:\s*(\d)\s*$").expect("valid"));
+    let name = format!("{title}.md");
+    let mut dirs = vec![vault.to_path_buf()];
+    while let Some(d) = dirs.pop() {
+        let Ok(rd) = std::fs::read_dir(&d) else {
+            continue;
+        };
+        let mut entries: Vec<_> = rd.flatten().collect();
+        entries.sort_by_key(std::fs::DirEntry::file_name);
+        for e in entries {
+            let fname = e.file_name().to_string_lossy().into_owned();
+            let path = e.path();
+            if path.is_dir() {
+                // a node under a folder that starts with _ or . is not in the graph
+                if !fname.starts_with(['_', '.']) {
+                    dirs.push(path);
+                }
+            } else if fname == name {
+                let Ok(t) = std::fs::read_to_string(&path) else {
+                    continue;
+                };
+                let head: String = t.chars().take(600).collect();
+                if let Some(c) = re.captures(&head) {
+                    return format!("L{}", &c[1]);
+                }
+            }
+        }
+    }
+    String::new()
+}
+
+/// What a curator call writes, said for the owner (such as `L2` or `L3 -> L2`), or `None` when it writes nothing.
+fn write_layer(st: &St, verb: &str, args: &Map<String, Value>) -> Option<String> {
+    let (_, needs) = WRITES.iter().find(|(v, _)| *v == verb)?;
+    if needs.is_some_and(|k| !truthy(args.get(k))) {
+        return None;
+    }
+    let shown = |k: &str| args.get(k).map_or("None".to_string(), scalar);
+    match verb {
+        "new" | "create" => return Some(format!("L{}", shown("layer"))),
+        "layers" => return Some(format!("the layers, up to L{}", shown("to"))),
+        "consolidate" => return Some("the consolidation's marked proposals".to_string()),
+        _ => {}
+    }
+    let key = match verb {
+        "rename" => "old",
+        "link" | "unlink" => "source",
+        _ => "title",
+    };
+    let here = node_layer(&st.vault, args.get(key));
+    if here.is_empty() {
+        return Some("a node".to_string());
+    }
+    let n: i64 = here[1..].parse().unwrap_or(0);
+    Some(match verb {
+        "promote" => format!("{here} -> L{}", n - 1),
+        "demote" => format!("{here} -> L{}", n + 1),
+        _ => here,
+    })
+}
+
+/// The owner's approval of this write: `(true, "")` when it needs none, or was approved and is now spent; else
+/// `(false, what the agent must do)`, with the request queued for the hub's Review view.
+fn approved(
+    st: &St,
+    verb: &str,
+    args: &Map<String, Value>,
+    approval: Option<&Value>,
+) -> Result<(bool, String), BadCall> {
+    let layer = write_layer(st, verb, args);
+    let (Some(layer), Some(store)) = (layer, st.approvals.as_ref()) else {
+        return Ok((true, String::new()));
+    };
+    let vault = folder(&st.vault);
+    let args = Value::Object(args.clone());
+    if truthy(approval) {
+        let Some(Value::String(id)) = approval else {
+            return bad("approval is the request id the refusal gave, as a string");
+        };
+        return Ok(match store.use_up(id, &vault, verb, &args) {
+            Ok(()) => (true, String::new()),
+            Err(why) => (false, format!("error: {why}. Nothing was written.")),
+        });
+    }
+    let r = match store.ask(&vault, st.by.as_deref(), verb, &args, &layer, None) {
+        Ok(r) => r,
+        Err(e) => {
+            return Ok((
+                false,
+                format!("error: {e}. Nothing was written: wait for the owner to decide them."),
+            ))
+        }
+    };
+    let id = r.id;
+    if r.status == "approved" {
+        return Ok((
+            false,
+            format!("error: the owner already approved this write as request {id}: call again with the same verb and args and approval=\"{id}\". Nothing was written."),
+        ));
+    }
+    Ok((
+        false,
+        format!("error: writing {layer} of this cortex ({verb}) needs its owner's approval. Request {id} is waiting in the Cortex hub's Review view. Tell the human what you want to write and why, and ask them to approve request {id} there; once they have, call cortex_curate again with exactly the same verb and args plus approval=\"{id}\". Nothing was written."),
+    ))
+}
+
+/// The `cortex_curate` tool: one of the engine's other verbs, or create (new and its links), on this vault. Where a
+/// store of approvals is attached a write to the graph first needs its owner's approval (see `approved`).
 pub fn curate(st: &St, a: &Map<String, Value>) -> (bool, String) {
     if !st.curates() {
         return (
@@ -761,40 +948,81 @@ pub fn curate(st: &St, a: &Map<String, Value>) -> (bool, String) {
             "error: this server was started with --role reader: it does not curate".to_string(),
         );
     }
-    let checked = (|| {
-        let args = match a.get("args") {
-            Some(v) if truthy(Some(v)) => v.clone(),
-            _ => Value::Object(Map::new()),
-        };
-        write_target(st, a.get("vault"))?;
-        let verb = a.get("verb").cloned().unwrap_or(Value::Null);
-        if verb.as_str() == Some("create") {
-            let Value::Object(o) = &args else {
-                return bad("args must be an object");
-            };
-            let links = o.get("links").cloned().unwrap_or(Value::Null);
-            if truthy(Some(&links))
-                && !links
-                    .as_array()
-                    .is_some_and(|l| l.iter().all(Value::is_object))
-            {
-                return bad("create's links is a list of {target, type, reason}");
-            }
-            let new: Map<String, Value> = o
-                .iter()
-                .filter(|(k, _)| k.as_str() != "links")
-                .map(|(k, v)| (k.clone(), v.clone()))
-                .collect();
-            curate_check(&Value::String("new".into()), &Value::Object(new))?;
-            return Ok("create".to_string());
-        }
-        curate_check(&verb, &args)?;
-        Ok(verb.as_str().unwrap_or_default().to_string())
-    })();
-    match checked {
-        Ok(verb) => not_ported(&verb),
+    match curate_inner(st, a) {
+        Ok(r) => r,
         Err(BadCall(m)) => (false, format!("error: {m}")),
     }
+}
+
+fn curate_inner(st: &St, a: &Map<String, Value>) -> Res {
+    let args = match a.get("args") {
+        Some(v) if truthy(Some(v)) => v.clone(),
+        _ => Value::Object(Map::new()),
+    };
+    write_target(st, a.get("vault"))?;
+    let verb = a.get("verb").cloned().unwrap_or(Value::Null);
+    let engine_verb = |verb: &str, args: &Map<String, Value>| {
+        engine::interpret(verb, verbs::run(&st.vault, verb, args))
+    };
+    if verb.as_str() == Some("create") {
+        let Value::Object(o) = &args else {
+            return bad("args must be an object");
+        };
+        let new: Map<String, Value> = o
+            .iter()
+            .filter(|(k, _)| k.as_str() != "links")
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        curate_check(&Value::String("new".into()), &Value::Object(new.clone()))?;
+        let links = match o.get("links") {
+            Some(v) if truthy(Some(v)) => v.clone(),
+            _ => Value::Array(Vec::new()),
+        };
+        let Some(links) = links.as_array().filter(|l| l.iter().all(Value::is_object)) else {
+            return bad("create's links is a list of {target, type, reason}");
+        };
+        let mut link_args: Vec<Map<String, Value>> = Vec::new();
+        for l in links {
+            let Value::Object(l) = l else { continue };
+            let mut la = l.clone();
+            la.insert(
+                "source".into(),
+                new.get("title").cloned().unwrap_or(Value::Null),
+            );
+            curate_check(&Value::String("link".into()), &Value::Object(la.clone()))?;
+            link_args.push(la);
+        }
+        let (ok, why) = approved(st, "create", o, a.get("approval"))?;
+        if !ok {
+            return Ok((false, why));
+        }
+        let (mut ok, got) = engine_verb("new", &new);
+        let mut parts = vec![format!("## new\n{got}")];
+        for la in link_args {
+            if !ok {
+                break;
+            }
+            let (okl, got) = engine_verb("link", &la);
+            ok = okl;
+            parts.push(format!(
+                "## link {}\n{got}",
+                la.get("target").map_or(String::new(), scalar)
+            ));
+        }
+        return Ok((ok, parts.join("\n\n")));
+    }
+    curate_check(&verb, &args)?;
+    let (Some(name), Value::Object(args)) = (verb.as_str(), &args) else {
+        return bad("args must be an object");
+    };
+    let (ok, why) = approved(st, name, args, a.get("approval"))?;
+    if !ok {
+        return Ok((false, why));
+    }
+    if !verbs::is_ported(name) {
+        return Ok(not_ported(name));
+    }
+    Ok(engine_verb(name, args))
 }
 
 #[cfg(test)]

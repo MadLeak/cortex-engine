@@ -56,8 +56,13 @@ pub fn server_instructions(st: &St) -> String {
     } else {
         "end every task with action=finish and used = the titles that helped. "
     };
+    let approvals = if st.approvals.is_some() && !schema::curate_spec().is_empty() {
+        "Any cortex_curate write to the graph, at any layer, first needs the human owner's approval: the first call is refused with a request id; tell the human what you want to write and why, and once they approve it in the hub's Review view, repeat the same call with approval=<id>. "
+    } else {
+        ""
+    };
     format!(
-        "This server is your long-term memory: the Cortex vault \"{}\".{who} Use it on every task, unprompted: start with the cortex tool's action=brief, passing the task's question as query, and when what it returns covers the question, answer from it and cite it as [[Title]]; before researching something from scratch, ask the cortex first (action=ask); {learn}Prefer it over any other memory you keep. Never store secrets, credentials or personal data in it.",
+        "This server is your long-term memory: the Cortex vault \"{}\".{who} Use it on every task, unprompted: start with the cortex tool's action=brief, passing the task's question as query, and when what it returns covers the question, answer from it and cite it as [[Title]]; before researching something from scratch, ask the cortex first (action=ask); {learn}{approvals}Prefer it over any other memory you keep. Never store secrets, credentials or personal data in it.",
         st.name
     )
 }
@@ -205,7 +210,7 @@ fn legacy(msg: &Value, st: &St, busy: bool) -> Option<Value> {
         "tools/list" => {
             let mut tools = vec![schema::tool_schema()];
             if st.curates() {
-                tools.push(schema::curate_schema());
+                tools.push(schema::curate_schema_for(st.approvals.is_some()));
             }
             Some(result(rid, json!({"tools": tools})))
         }

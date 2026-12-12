@@ -7,6 +7,7 @@
 use cortex_core::vault::{Vault, VaultNote};
 use cortex_core::{count_tokens, norm};
 use cortex_index::state::{self, Sessions};
+use cortex_index::write::BrainError;
 use serde_json::{Map, Value};
 use std::path::Path;
 
@@ -40,7 +41,11 @@ pub enum Call {
     },
     Learn(Box<cortex_index::write::LearnArgs>),
     Stats,
-    Session,
+    /// `session status`: the budget left of the session a call would use.
+    Session {
+        session: Option<String>,
+        by: Option<String>,
+    },
 }
 
 impl Call {
@@ -52,7 +57,7 @@ impl Call {
             Call::Credit { .. } => "credit",
             Call::Learn(_) => "learn",
             Call::Stats => "stats",
-            Call::Session => "session",
+            Call::Session { .. } => "session",
         }
     }
 }
@@ -66,7 +71,8 @@ pub struct Run {
 }
 
 impl Run {
-    fn ok(lines: Vec<String>) -> Run {
+    /// Exit code 0 and these lines on stdout.
+    pub fn ok(lines: Vec<String>) -> Run {
         let mut out = lines.join("\n");
         out.push('\n');
         Run {
@@ -82,6 +88,26 @@ impl Run {
             code: 1,
             out: String::new(),
             err: format!("{NOT_PORTED}: {what}"),
+        }
+    }
+
+    /// What a maintenance command left: its lines on stdout, then its exit code or its `BrainError` as `main` prints it.
+    pub fn from_maint(r: Result<u8, BrainError>, lines: Vec<String>) -> Run {
+        let mut out = lines.join("\n");
+        if !lines.is_empty() {
+            out.push('\n');
+        }
+        match r {
+            Ok(code) => Run {
+                code: i32::from(code),
+                out,
+                err: String::new(),
+            },
+            Err(e) => Run {
+                code: i32::from(e.code),
+                out,
+                err: format!("{ENGINE_MARK} {}", e.msg),
+            },
         }
     }
 
@@ -184,7 +210,12 @@ pub fn run(root: &Path, call: &Call) -> Run {
             Ok(msg) => Run::ok(vec![msg]),
             Err(e) => Run::fail(e.msg, i32::from(e.code)),
         },
-        Call::Stats | Call::Session => Run::not_ported(call.verb()),
+        Call::Stats => {
+            let mut out = Vec::new();
+            let r = cortex_index::maint::cmd_stats(root, &mut out);
+            Run::from_maint(r, out)
+        }
+        Call::Session { session, by } => session_status(root, session.as_deref(), by.as_deref()),
     }
 }
 
@@ -584,57 +615,18 @@ pub fn session_close(root: &Path, session: Option<&str>, by: Option<&str>) -> Ru
 
 /// `session status` (the session a call would use, looked at without touching it).
 pub fn session_status(root: &Path, session: Option<&str>, by: Option<&str>) -> Run {
-    let ses = Sessions::new(root);
-    let by = by.filter(|b| !b.is_empty());
-    let mut sid = session.map(String::from).or_else(|| ses.open_task(by));
-    if sid.is_none() {
-        let ptr = ses.dir().join(match by {
-            Some(b) => format!("auto-{}.json", state::agent_slug(Some(b))),
-            None => "auto.json".to_string(),
-        });
-        let cur = std::fs::read_to_string(ptr)
-            .ok()
-            .and_then(|t| serde_json::from_str::<Value>(&t).ok());
-        if let Some(cur) = cur {
-            let touched = cur.get("touched").and_then(Value::as_f64).unwrap_or(0.0);
-            let now = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_or(0.0, |d| d.as_secs_f64());
-            let fresh = now - touched <= ses.idle_seconds();
-            sid = cur
-                .get("sid")
-                .and_then(Value::as_str)
-                .filter(|s| fresh && ses.load(s).is_ok())
-                .map(String::from);
-        }
-    }
-    let Some(sid) = sid else {
-        return Run::ok(vec![
-            "no session open: the next recall or read opens one with the whole budget".to_string(),
-        ]);
-    };
-    match ses.load(&sid) {
-        Ok(d) => {
-            let name = d.get("mode").and_then(Value::as_str).unwrap_or("normal");
-            let Some(m) = state::mode(name) else {
-                return Run::fail(format!("unknown mode \"{name}\""), 1);
-            };
-            let closed = if d.get("closed").is_some_and(|c| c.as_bool() == Some(true)) {
-                " · closed"
-            } else {
-                ""
-            };
-            Run::ok(vec![format!(
-                "session {sid} · mode {name} · queries {}/{} · bodies {}/{} · read: {}{closed}",
-                json_u64(&d, "queries"),
-                m.queries,
-                json_u64(&d, "total_bodies"),
-                m.session_bodies,
-                visited(&d).len()
-            )])
-        }
-        Err(e) => Run::fail(e, 1),
-    }
+    let mut out = Vec::new();
+    let r = cortex_index::maint::cmd_session(
+        root,
+        &cortex_index::maint::SessionArgs {
+            action: "status".into(),
+            mode: "normal".into(),
+            session: session.map(String::from),
+            by: by.map(String::from),
+        },
+        &mut out,
+    );
+    Run::from_maint(r, out)
 }
 
 #[cfg(test)]

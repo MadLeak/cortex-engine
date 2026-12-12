@@ -1,5 +1,6 @@
 //! Cases ported from scripts/test_cortex_mcp.py (HttpTests, TokenTests, ProtocolTests, BriefTests, ModernTests,
-//! TaskSessionTests, CombinedTests, CurateTests): an in-process server on an ephemeral port over real vault copies.
+//! TaskSessionTests, CombinedTests, CurateTests, hub approvals): an in-process server on an ephemeral port over real
+//! vault copies.
 mod common;
 use common::*;
 use cortex_mcp::http::{serve, Hub, Source};
@@ -10,13 +11,17 @@ use std::time::Duration;
 
 /// Serves the vaults under `root` on a free localhost port, for the life of the test process.
 fn start(root: &Path) -> u16 {
+    start_hub(Hub::new(
+        Source::Root(root.to_path_buf()),
+        Duration::from_secs(30),
+    ))
+}
+
+fn start_hub(hub: Hub) -> u16 {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     listener.set_nonblocking(true).unwrap();
     let port = listener.local_addr().unwrap().port();
-    let hub = Arc::new(Hub::new(
-        Source::Root(root.to_path_buf()),
-        Duration::from_secs(30),
-    ));
+    let hub = Arc::new(hub);
     std::thread::spawn(move || {
         let rt = tokio::runtime::Runtime::new().unwrap();
         rt.block_on(async {
@@ -636,39 +641,327 @@ fn a_sibling_is_refused_without_an_enabled_group() {
     assert!(is_error(&r) && text(&r).starts_with("not yet ported in the Rust engine"));
 }
 
+fn cur(port: u16, path: &str, id: u64, args: Value) -> Resp {
+    rpc(
+        port,
+        path,
+        &json!({"jsonrpc": "2.0", "id": id, "method": "tools/call", "params": {"name": "cortex_curate", "arguments": args}}),
+    )
+}
+
 #[test]
-fn the_curator_tool_checks_its_calls_and_refuses_what_is_not_ported() {
+fn the_curator_tool_checks_its_calls_and_runs_what_the_engine_has() {
     let (port, _) = fern("curate");
-    let cur = |id: u64, args: Value| {
-        rpc(
-            port,
-            FERN,
-            &json!({"jsonrpc": "2.0", "id": id, "method": "tools/call", "params": {"name": "cortex_curate", "arguments": args}}),
-        )
-    };
-    let r = cur(1, json!({"verb": "lint"}));
-    assert!(
-        is_error(&r) && text(&r) == "not yet ported in the Rust engine: lint",
-        "{}",
-        text(&r)
+    let r = cur(
+        port,
+        FERN,
+        1,
+        json!({"verb": "lint", "args": {"quiet": true}}),
     );
-    assert!(text(&cur(2, json!({"verb": "explode"})))
+    assert!(!is_error(&r), "{}", text(&r));
+    assert!(text(&r).starts_with("— 0 errors"), "{}", text(&r));
+    assert!(text(&cur(port, FERN, 2, json!({"verb": "explode"})))
         .starts_with("error: verb must be one of: activity, affinity"));
     assert_eq!(
-        text(&cur(3, json!({"verb": "lint", "args": {"bogus": 1}}))),
+        text(&cur(
+            port,
+            FERN,
+            3,
+            json!({"verb": "lint", "args": {"bogus": 1}})
+        )),
         "error: lint does not take bogus; it takes: fix, quiet"
     );
     assert!(text(&cur(
+        port,
+        FERN,
         4,
         json!({"verb": "status", "args": {"title": "X", "status": "consolidated"}})
     ))
     .contains("only the vault's owner marks a node consolidated"));
+    // the verbs of another branch still say so
+    for verb in ["build", "consolidate"] {
+        let r = cur(port, FERN, 5, json!({"verb": verb}));
+        assert!(
+            is_error(&r) && text(&r) == format!("not yet ported in the Rust engine: {verb}"),
+            "{}",
+            text(&r)
+        );
+    }
     let r = rpc(
         port,
         &format!("{FERN}?role=reader"),
         &json!({"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "cortex_curate", "arguments": {"verb": "lint"}}}),
     );
     assert_eq!(r.json()["error"]["code"], -32602);
+}
+
+#[test]
+fn a_standalone_server_writes_at_once_and_create_makes_the_links_too() {
+    let (port, vault) = fern("write");
+    let new = json!({"layer": 3, "type": "fact", "up": "Water before 9 am", "title": "Mulch keeps the soil damp",
+        "summary": "Two centimetres of mulch hold the water.", "verify_intent": "behavior",
+        "verify_keywords": ["mulch", "soil", "water"],
+        "links": [{"target": "Pests", "type": "related", "reason": "r"}]});
+    let r = cur(port, FERN, 1, json!({"verb": "create", "args": new}));
+    assert!(!is_error(&r), "{}", text(&r));
+    assert!(
+        text(&r).contains("## link Pests\nsynapse related"),
+        "{}",
+        text(&r)
+    );
+    assert!(vault
+        .join("Garden Plot/Water before 9 am/Mulch keeps the soil damp.md")
+        .is_file());
+    // a link that fails stops the create there, with what was done so far
+    let bad = json!({"layer": 3, "up": "Water before 9 am", "title": "Hose", "summary": "A hose.",
+        "links": [{"target": "No such node", "type": "related", "reason": "r"}]});
+    let r = cur(port, FERN, 2, json!({"verb": "create", "args": bad}));
+    assert!(
+        is_error(&r) && text(&r).starts_with("## new\ncreated"),
+        "{}",
+        text(&r)
+    );
+    for (args, want) in [
+        (
+            json!({"layer": 3, "title": "T", "summary": "s", "links": "Pests"}),
+            "error: create's links is a list of {target, type, reason}",
+        ),
+        (json!({"links": []}), "error: new needs layer"),
+    ] {
+        assert_eq!(
+            text(&cur(port, FERN, 3, json!({"verb": "create", "args": args}))),
+            want
+        );
+    }
+    // the other verbs on the node just made
+    let r = cur(
+        port,
+        FERN,
+        4,
+        json!({"verb": "edit", "args": {"title": "Mulch keeps the soil damp", "summary": "Mulch keeps it damp."}}),
+    );
+    assert_eq!(
+        text(&r),
+        "edited \"Mulch keeps the soil damp\" (L3): summary"
+    );
+    let r = cur(
+        port,
+        FERN,
+        5,
+        json!({"verb": "rename", "args": {"old": "Mulch keeps the soil damp", "new": "Soil pH is 6.4"}}),
+    );
+    assert!(
+        is_error(&r) && text(&r).contains("already exists"),
+        "{}",
+        text(&r)
+    );
+    let r = cur(port, FERN, 6, json!({"verb": "layers", "args": {"to": 2}}));
+    assert!(
+        is_error(&r) && text(&r).starts_with("✖ the vault has 3 layers"),
+        "{}",
+        text(&r)
+    );
+}
+
+/// A hub with an in-memory approval store, and the store.
+fn approving(tag: &str) -> (u16, PathBuf, Arc<cortex_mcp::approvals::Store>) {
+    let (vaults, vault) = fresh_fern(tag);
+    let store = Arc::new(cortex_mcp::approvals::Store::new());
+    let hub = Hub::new(Source::Root(vaults), Duration::from_secs(30)).with_approvals(store.clone());
+    (start_hub(hub), vault, store)
+}
+
+fn request_id(t: &str) -> String {
+    t.split("approval=\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap()
+        .to_string()
+}
+
+#[test]
+fn with_approvals_a_write_is_refused_until_the_owner_approves_it_once() {
+    let (port, vault, store) = approving("approvals");
+    let args = json!({"layer": 3, "up": "Water before 9 am", "title": "Rain gauge", "summary": "A rain gauge."});
+    let node = vault.join("Garden Plot/Water before 9 am/Rain gauge.md");
+    let r = cur(port, FERN, 1, json!({"verb": "new", "args": args}));
+    let t = text(&r);
+    assert!(is_error(&r) && !node.exists(), "{t}");
+    let id = request_id(&t);
+    assert_eq!(
+        t,
+        format!("error: writing L3 of this cortex (new) needs its owner's approval. Request {id} is waiting in the Cortex hub's Review view. Tell the human what you want to write and why, and ask them to approve request {id} there; once they have, call cortex_curate again with exactly the same verb and args plus approval=\"{id}\". Nothing was written.")
+    );
+    // asking again is the same request; repeating before the owner decides is refused
+    assert_eq!(
+        request_id(&text(&cur(
+            port,
+            FERN,
+            2,
+            json!({"verb": "new", "args": args})
+        ))),
+        id
+    );
+    let r = cur(
+        port,
+        FERN,
+        3,
+        json!({"verb": "new", "args": args, "approval": id}),
+    );
+    assert_eq!(text(&r), format!("error: write request {id} is still waiting for the owner's decision. Nothing was written."));
+    store.decide(&id, "approve", "owner").unwrap();
+    // the approval is bound to those exact arguments
+    let other = json!({"layer": 3, "up": "Water before 9 am", "title": "Rain gauge 2", "summary": "A rain gauge."});
+    let r = cur(
+        port,
+        FERN,
+        4,
+        json!({"verb": "new", "args": other, "approval": id}),
+    );
+    assert!(
+        text(&r).contains("is for another write (new)"),
+        "{}",
+        text(&r)
+    );
+    let r = cur(
+        port,
+        FERN,
+        5,
+        json!({"verb": "new", "args": args, "approval": id}),
+    );
+    assert!(!is_error(&r) && node.is_file(), "{}", text(&r));
+    // spent
+    let r = cur(
+        port,
+        FERN,
+        6,
+        json!({"verb": "new", "args": args, "approval": id}),
+    );
+    assert!(
+        text(&r).contains(&format!("write request {id} is used: it cannot be used")),
+        "{}",
+        text(&r)
+    );
+    let r = cur(
+        port,
+        FERN,
+        7,
+        json!({"verb": "new", "args": args, "approval": 5}),
+    );
+    assert_eq!(
+        text(&r),
+        "error: approval is the request id the refusal gave, as a string"
+    );
+}
+
+#[test]
+fn with_approvals_housekeeping_and_reads_are_free_and_the_layer_is_said() {
+    let (port, _, store) = approving("approvals-free");
+    assert!(!is_error(&cur(
+        port,
+        FERN,
+        1,
+        json!({"verb": "lint", "args": {"quiet": true}})
+    )));
+    assert!(!is_error(&cur(port, FERN, 2, json!({"verb": "layers"}))));
+    assert!(is_error(&cur(
+        port,
+        FERN,
+        3,
+        json!({"verb": "layers", "args": {"to": 5}})
+    )));
+    for (verb, args, said) in [
+        (
+            "promote",
+            json!({"title": "The drip timer runs 20 minutes at 7 am"}),
+            "L3 -> L2",
+        ),
+        (
+            "demote",
+            json!({"title": "Water before 9 am", "up": "Pests"}),
+            "L2 -> L3",
+        ),
+        (
+            "rename",
+            json!({"old": "Pests", "new": "Vermin"}),
+            "writing L1",
+        ),
+        (
+            "move",
+            json!({"title": "Ghost", "up": "X"}),
+            "writing a node",
+        ),
+        (
+            "link",
+            json!({"source": "Pests", "target": "Soil pH is 6.4", "type": "related", "reason": "r"}),
+            "writing L1",
+        ),
+    ] {
+        let t = text(&cur(port, FERN, 4, json!({"verb": verb, "args": args})));
+        assert!(t.contains(said), "{verb}: {t}");
+    }
+    // the owner alone marks consolidated: refused before it is even queued
+    let t = text(&cur(
+        port,
+        FERN,
+        5,
+        json!({"verb": "status", "args": {"title": "Pests", "status": "consolidated"}}),
+    ));
+    assert!(t.contains("only the vault's owner"), "{t}");
+    assert!(store.listing(&["fern-cortex"]).len() >= 5);
+    // the hub offers the tool, and says approval is needed, even to a reader
+    let r = rpc(
+        port,
+        &format!("{FERN}?role=reader"),
+        &json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}),
+    );
+    let tools = r.json()["result"]["tools"].clone();
+    assert_eq!(tools[1]["name"], "cortex_curate");
+    assert!(tools[1]["description"]
+        .as_str()
+        .unwrap()
+        .contains("owner's approval"));
+}
+
+#[test]
+fn stats_session_and_health_answer_from_the_engine() {
+    let (port, _) = fern("health");
+    let t = text(&rpc(port, FERN, &call(1, json!({"action": "stats"}))));
+    assert!(
+        t.starts_with("tokens: ") && t.contains("heaviest nodes:"),
+        "{t}"
+    );
+    let t = text(&rpc(port, FERN, &call(2, json!({"action": "session"}))));
+    assert!(t.starts_with("no session open"), "{t}");
+    let r = rpc(
+        port,
+        FERN,
+        &call(3, json!({"action": "session", "session": "nope"})),
+    );
+    assert!(
+        is_error(&r) && text(&r).starts_with("✖ unknown session"),
+        "{}",
+        text(&r)
+    );
+    let r = rpc(port, FERN, &call(4, json!({"action": "health"})));
+    let t = text(&r);
+    assert!(!is_error(&r));
+    for part in [
+        "## stats\n",
+        "\n\n## session\n",
+        "\n\n## lint\n",
+        "\n\n## externals\n1 broken references\nBROKEN ",
+    ] {
+        assert!(t.contains(part), "{part}: {t}");
+    }
+    // as in Python, health looks at no argument
+    assert!(!is_error(&rpc(
+        port,
+        FERN,
+        &call(5, json!({"action": "health", "bogus": 1}))
+    )));
 }
 
 #[test]
@@ -710,20 +1003,8 @@ fn the_funnel_works_end_to_end_and_a_spent_budget_says_stop() {
 }
 
 #[test]
-fn a_verb_the_rust_engine_lacks_answers_not_yet_ported() {
+fn the_forum_is_the_hubs_and_not_here() {
     let (port, _) = fern("unported");
-    for (args, what) in [
-        (json!({"action": "stats"}), "stats"),
-        (json!({"action": "session"}), "session"),
-        (json!({"action": "health"}), "health"),
-    ] {
-        let r = rpc(port, FERN, &call(1, args));
-        assert!(
-            is_error(&r) && text(&r) == format!("not yet ported in the Rust engine: {what}"),
-            "{}",
-            text(&r)
-        );
-    }
     let r = rpc(
         port,
         FERN,

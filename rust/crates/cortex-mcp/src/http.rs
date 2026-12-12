@@ -2,6 +2,7 @@
 //! vault. Port of `McpRoutes` and `Hub` of scripts/cortex_mcp.py, hand-written on axum so the replies are the Python
 //! server's byte for byte in meaning (plain JSON, 202 for notifications, the same status codes).
 use crate::actions::{folder, St};
+use crate::approvals::Approvals;
 use crate::protocol::{self, failure, Headers};
 use crate::token;
 use axum::body::{to_bytes, Body};
@@ -33,6 +34,8 @@ pub enum Source {
 pub struct Hub {
     pub source: Source,
     pub timeout: Duration,
+    /// The owner's approvals: where there is a store every agent curates, each graph write after the owner's yes.
+    pub approvals: Option<Arc<dyn Approvals>>,
     gates: Mutex<HashMap<PathBuf, Arc<tokio::sync::Mutex<()>>>>,
 }
 
@@ -46,8 +49,15 @@ impl Hub {
         Hub {
             source,
             timeout,
+            approvals: None,
             gates: Mutex::new(HashMap::new()),
         }
+    }
+
+    /// The same hub with a store of approvals (what the Cortex hub attaches).
+    pub fn with_approvals(mut self, approvals: Arc<dyn Approvals>) -> Hub {
+        self.approvals = Some(approvals);
+        self
     }
 
     /// slug -> vault: the folder name's first word in lower case (claude, hermes) and the full name both work.
@@ -232,12 +242,15 @@ async fn post(hub: Arc<Hub>, req: Request, parts: Vec<String>) -> Response {
             &[("WWW-Authenticate", "Bearer realm=\"cortex\"")],
         );
     }
-    let st = St::new(
+    let mut st = St::new(
         vault.clone(),
         q.get("by").cloned(),
         role == "curator",
         hub.timeout,
     );
+    if let Some(a) = &hub.approvals {
+        st = st.with_approvals(a.clone());
+    }
     if let Some(n) = headers.get("content-length") {
         match n.trim().parse::<i64>() {
             Ok(n) if n < 0 => return bad_length(),
