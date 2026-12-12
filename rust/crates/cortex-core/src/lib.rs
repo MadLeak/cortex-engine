@@ -1,0 +1,95 @@
+//! Tipos base: nota, identificador de nodo y capas.
+
+/// Identificador denso de un nodo (índice en el grafo CSR).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct NodeId(pub u32);
+
+/// Capa jerárquica de una nota.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Layer {
+    L1,
+    L2,
+    L3,
+}
+
+/// Nota de la bóveda, ya parseada.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Note {
+    pub title: String,
+    pub aliases: Vec<String>,
+    pub summary: String,
+    pub body: String,
+    pub layer: Layer,
+}
+
+/// Normaliza: NFKD, quita marcas combinantes, casefold, colapsa espacios (Python `norm`).
+pub fn norm(text: &str) -> String {
+    let _ = text;
+    todo!("ticket Hermes H1: norm, ver fixtures/golden/text.json")
+}
+
+/// Stemmer Snowball inglés (Python `snowball.stem_en`).
+pub fn stem_en(word: &str) -> String {
+    let _ = word;
+    todo!("ticket Hermes H2: Porter2 completo, ver fixtures/golden/text.json")
+}
+
+/// Términos de búsqueda: `[a-z0-9]+` sobre `norm`, sin stopwords, longitud > 1, con stem (Python `term_list`).
+pub fn term_list(text: &str) -> Vec<String> {
+    let _ = text;
+    todo!("ticket Hermes H3: term_list, depende de norm y stem_en")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::Value;
+
+    fn golden() -> Value {
+        let p = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../fixtures/golden/text.json"
+        );
+        serde_json::from_str(&std::fs::read_to_string(p).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn norm_matches_python() {
+        for c in golden()["tokenize"].as_array().unwrap() {
+            assert_eq!(
+                norm(c["input"].as_str().unwrap()),
+                c["norm"].as_str().unwrap()
+            );
+        }
+    }
+
+    #[test]
+    fn stem_matches_python() {
+        for c in golden()["stem"].as_array().unwrap() {
+            assert_eq!(
+                stem_en(c["input"].as_str().unwrap()),
+                c["stem"].as_str().unwrap(),
+                "{}",
+                c["input"]
+            );
+        }
+    }
+
+    #[test]
+    fn term_list_matches_python() {
+        for c in golden()["tokenize"].as_array().unwrap() {
+            let want: Vec<String> = c["terms"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| x.as_str().unwrap().to_string())
+                .collect();
+            assert_eq!(
+                term_list(c["input"].as_str().unwrap()),
+                want,
+                "{}",
+                c["input"]
+            );
+        }
+    }
+}

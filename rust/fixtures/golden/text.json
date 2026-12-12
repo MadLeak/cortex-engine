@@ -1,0 +1,595 @@
+{
+ "k1": 2.0,
+ "b": 1.0,
+ "tokenize": [
+  {
+   "input": "Hola Mundo-2",
+   "norm": "hola mundo-2",
+   "terms": [
+    "hola",
+    "mundo"
+   ]
+  },
+  {
+   "input": "The Quick Brown Fox jumps over the lazy dogs",
+   "norm": "the quick brown fox jumps over the lazy dogs",
+   "terms": [
+    "quick",
+    "brown",
+    "fox",
+    "jump",
+    "over",
+    "lazi",
+    "dog"
+   ]
+  },
+  {
+   "input": "Configuración de la contraseña del servidor",
+   "norm": "configuracion de la contrasena del servidor",
+   "terms": [
+    "configuracion",
+    "contrasena",
+    "servidor"
+   ]
+  },
+  {
+   "input": "running runs ran easily happiness",
+   "norm": "running runs ran easily happiness",
+   "terms": [
+    "run",
+    "run",
+    "ran",
+    "easili",
+    "happi"
+   ]
+  },
+  {
+   "input": "a I x 12 3d",
+   "norm": "a i x 12 3d",
+   "terms": [
+    "12",
+    "3d"
+   ]
+  },
+  {
+   "input": "Café, naïve façade — über",
+   "norm": "cafe, naive facade — uber",
+   "terms": [
+    "cafe",
+    "naiv",
+    "facad",
+    "uber"
+   ]
+  },
+  {
+   "input": "",
+   "norm": "",
+   "terms": []
+  },
+  {
+   "input": "Hebbian learning strengthens connections",
+   "norm": "hebbian learning strengthens connections",
+   "terms": [
+    "hebbian",
+    "learn",
+    "strengthen",
+    "connect"
+   ]
+  },
+  {
+   "input": "caresses ponies ties cats",
+   "norm": "caresses ponies ties cats",
+   "terms": [
+    "caress",
+    "poni",
+    "tie",
+    "cat"
+   ]
+  },
+  {
+   "input": "generalization relational hopefulness",
+   "norm": "generalization relational hopefulness",
+   "terms": [
+    "general",
+    "relat",
+    "hope"
+   ]
+  }
+ ],
+ "stem": [
+  {
+   "input": "caresses",
+   "stem": "caress"
+  },
+  {
+   "input": "ponies",
+   "stem": "poni"
+  },
+  {
+   "input": "ties",
+   "stem": "tie"
+  },
+  {
+   "input": "cats",
+   "stem": "cat"
+  },
+  {
+   "input": "feed",
+   "stem": "feed"
+  },
+  {
+   "input": "agreed",
+   "stem": "agre"
+  },
+  {
+   "input": "plastered",
+   "stem": "plaster"
+  },
+  {
+   "input": "motoring",
+   "stem": "motor"
+  },
+  {
+   "input": "sing",
+   "stem": "sing"
+  },
+  {
+   "input": "conflated",
+   "stem": "conflat"
+  },
+  {
+   "input": "troubled",
+   "stem": "troubl"
+  },
+  {
+   "input": "sized",
+   "stem": "size"
+  },
+  {
+   "input": "hopping",
+   "stem": "hop"
+  },
+  {
+   "input": "falling",
+   "stem": "fall"
+  },
+  {
+   "input": "filing",
+   "stem": "file"
+  },
+  {
+   "input": "happy",
+   "stem": "happi"
+  },
+  {
+   "input": "sky",
+   "stem": "sky"
+  },
+  {
+   "input": "relational",
+   "stem": "relat"
+  },
+  {
+   "input": "conditional",
+   "stem": "condit"
+  },
+  {
+   "input": "rational",
+   "stem": "ration"
+  },
+  {
+   "input": "valenci",
+   "stem": "valenc"
+  },
+  {
+   "input": "hesitanci",
+   "stem": "hesit"
+  },
+  {
+   "input": "digitizer",
+   "stem": "digit"
+  },
+  {
+   "input": "conformabli",
+   "stem": "conform"
+  },
+  {
+   "input": "radicalli",
+   "stem": "radic"
+  },
+  {
+   "input": "differentli",
+   "stem": "differ"
+  },
+  {
+   "input": "vileli",
+   "stem": "vile"
+  },
+  {
+   "input": "analogousli",
+   "stem": "analog"
+  },
+  {
+   "input": "vietnamization",
+   "stem": "vietnam"
+  },
+  {
+   "input": "predication",
+   "stem": "predic"
+  },
+  {
+   "input": "operator",
+   "stem": "oper"
+  },
+  {
+   "input": "feudalism",
+   "stem": "feudal"
+  },
+  {
+   "input": "decisiveness",
+   "stem": "decis"
+  },
+  {
+   "input": "hopefulness",
+   "stem": "hope"
+  },
+  {
+   "input": "callousness",
+   "stem": "callous"
+  },
+  {
+   "input": "formaliti",
+   "stem": "formal"
+  },
+  {
+   "input": "sensitiviti",
+   "stem": "sensit"
+  },
+  {
+   "input": "sensibiliti",
+   "stem": "sensibl"
+  },
+  {
+   "input": "triplicate",
+   "stem": "triplic"
+  },
+  {
+   "input": "formative",
+   "stem": "format"
+  },
+  {
+   "input": "formalize",
+   "stem": "formal"
+  },
+  {
+   "input": "electriciti",
+   "stem": "electr"
+  },
+  {
+   "input": "electrical",
+   "stem": "electr"
+  },
+  {
+   "input": "hopeful",
+   "stem": "hope"
+  },
+  {
+   "input": "goodness",
+   "stem": "good"
+  },
+  {
+   "input": "revival",
+   "stem": "reviv"
+  },
+  {
+   "input": "allowance",
+   "stem": "allow"
+  },
+  {
+   "input": "inference",
+   "stem": "infer"
+  },
+  {
+   "input": "airliner",
+   "stem": "airlin"
+  },
+  {
+   "input": "gyroscopic",
+   "stem": "gyroscop"
+  },
+  {
+   "input": "adjustable",
+   "stem": "adjust"
+  },
+  {
+   "input": "defensible",
+   "stem": "defens"
+  },
+  {
+   "input": "irritant",
+   "stem": "irrit"
+  },
+  {
+   "input": "replacement",
+   "stem": "replac"
+  },
+  {
+   "input": "adjustment",
+   "stem": "adjust"
+  },
+  {
+   "input": "dependent",
+   "stem": "depend"
+  },
+  {
+   "input": "adoption",
+   "stem": "adopt"
+  },
+  {
+   "input": "homologou",
+   "stem": "homologou"
+  },
+  {
+   "input": "communism",
+   "stem": "communism"
+  },
+  {
+   "input": "activate",
+   "stem": "activ"
+  },
+  {
+   "input": "angulariti",
+   "stem": "angular"
+  },
+  {
+   "input": "homologous",
+   "stem": "homolog"
+  },
+  {
+   "input": "effective",
+   "stem": "effect"
+  },
+  {
+   "input": "bowdlerize",
+   "stem": "bowdler"
+  },
+  {
+   "input": "probate",
+   "stem": "probat"
+  },
+  {
+   "input": "rate",
+   "stem": "rate"
+  },
+  {
+   "input": "cease",
+   "stem": "ceas"
+  },
+  {
+   "input": "controll",
+   "stem": "control"
+  },
+  {
+   "input": "roll",
+   "stem": "roll"
+  }
+ ],
+ "bm25_term": [
+  {
+   "tf": 1,
+   "df": 1,
+   "n": 10,
+   "len": 5,
+   "avg": 5,
+   "score": 1.992430164690206
+  },
+  {
+   "tf": 1,
+   "df": 1,
+   "n": 10,
+   "len": 20,
+   "avg": 10,
+   "score": 1.1954580988141237
+  },
+  {
+   "tf": 1,
+   "df": 1,
+   "n": 10,
+   "len": 3,
+   "avg": 12,
+   "score": 3.984860329380412
+  },
+  {
+   "tf": 1,
+   "df": 3,
+   "n": 10,
+   "len": 5,
+   "avg": 5,
+   "score": 1.1451323043030026
+  },
+  {
+   "tf": 1,
+   "df": 3,
+   "n": 10,
+   "len": 20,
+   "avg": 10,
+   "score": 0.6870793825818016
+  },
+  {
+   "tf": 1,
+   "df": 3,
+   "n": 10,
+   "len": 3,
+   "avg": 12,
+   "score": 2.2902646086060052
+  },
+  {
+   "tf": 1,
+   "df": 9,
+   "n": 10,
+   "len": 5,
+   "avg": 5,
+   "score": 0.14660347419187544
+  },
+  {
+   "tf": 1,
+   "df": 9,
+   "n": 10,
+   "len": 20,
+   "avg": 10,
+   "score": 0.08796208451512526
+  },
+  {
+   "tf": 1,
+   "df": 9,
+   "n": 10,
+   "len": 3,
+   "avg": 12,
+   "score": 0.2932069483837509
+  },
+  {
+   "tf": 2,
+   "df": 1,
+   "n": 10,
+   "len": 5,
+   "avg": 5,
+   "score": 2.988645247035309
+  },
+  {
+   "tf": 2,
+   "df": 1,
+   "n": 10,
+   "len": 20,
+   "avg": 10,
+   "score": 1.992430164690206
+  },
+  {
+   "tf": 2,
+   "df": 1,
+   "n": 10,
+   "len": 3,
+   "avg": 12,
+   "score": 4.781832395256495
+  },
+  {
+   "tf": 2,
+   "df": 3,
+   "n": 10,
+   "len": 5,
+   "avg": 5,
+   "score": 1.717698456454504
+  },
+  {
+   "tf": 2,
+   "df": 3,
+   "n": 10,
+   "len": 20,
+   "avg": 10,
+   "score": 1.1451323043030026
+  },
+  {
+   "tf": 2,
+   "df": 3,
+   "n": 10,
+   "len": 3,
+   "avg": 12,
+   "score": 2.7483175303272063
+  },
+  {
+   "tf": 2,
+   "df": 9,
+   "n": 10,
+   "len": 5,
+   "avg": 5,
+   "score": 0.21990521128781315
+  },
+  {
+   "tf": 2,
+   "df": 9,
+   "n": 10,
+   "len": 20,
+   "avg": 10,
+   "score": 0.14660347419187544
+  },
+  {
+   "tf": 2,
+   "df": 9,
+   "n": 10,
+   "len": 3,
+   "avg": 12,
+   "score": 0.35184833806050103
+  },
+  {
+   "tf": 5,
+   "df": 1,
+   "n": 10,
+   "len": 5,
+   "avg": 5,
+   "score": 4.269493210050441
+  },
+  {
+   "tf": 5,
+   "df": 1,
+   "n": 10,
+   "len": 20,
+   "avg": 10,
+   "score": 3.320716941150343
+  },
+  {
+   "tf": 5,
+   "df": 1,
+   "n": 10,
+   "len": 3,
+   "avg": 12,
+   "score": 5.433900449155107
+  },
+  {
+   "tf": 5,
+   "df": 3,
+   "n": 10,
+   "len": 5,
+   "avg": 5,
+   "score": 2.453854937792148
+  },
+  {
+   "tf": 5,
+   "df": 3,
+   "n": 10,
+   "len": 20,
+   "avg": 10,
+   "score": 1.9085538405050042
+  },
+  {
+   "tf": 5,
+   "df": 3,
+   "n": 10,
+   "len": 3,
+   "avg": 12,
+   "score": 3.123088102644552
+  },
+  {
+   "tf": 5,
+   "df": 9,
+   "n": 10,
+   "len": 5,
+   "avg": 5,
+   "score": 0.3141503018397331
+  },
+  {
+   "tf": 5,
+   "df": 9,
+   "n": 10,
+   "len": 20,
+   "avg": 10,
+   "score": 0.24433912365312574
+  },
+  {
+   "tf": 5,
+   "df": 9,
+   "n": 10,
+   "len": 3,
+   "avg": 12,
+   "score": 0.39982765688693306
+  }
+ ]
+}
