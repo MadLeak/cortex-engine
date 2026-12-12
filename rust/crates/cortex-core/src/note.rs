@@ -220,10 +220,104 @@ fn inline_list(v: &str) -> Vec<Fm> {
     result
 }
 
+/// Secciones que solo indexan enlaces: su texto no cuenta como contenido (Python `LINK_SECTIONS`).
+const LINK_SECTIONS: [&str; 4] = ["branches", "connections", "details", "more links"];
+
+/// Extensiones que señalan adjuntos y no otra nota (Python `ATTACHMENT_EXTS`).
+const ATTACHMENT_EXTS: [&str; 16] = [
+    "png", "jpg", "jpeg", "gif", "svg", "webp", "pdf", "canvas", "base", "mp3", "mp4", "webm",
+    "csv", "xlsx", "docx", "pptx",
+];
+
+/// Destino de un enlace (puerto de `link_target`): lo que sigue al último `/`, recortado,
+/// y sin la extensión `.md`. `None` si la extensión es de adjunto o el nombre queda vacío.
+fn link_target(raw: &str) -> Option<String> {
+    let name = raw.trim();
+    let name = match name.rfind('/') {
+        Some(pos) => name[pos + 1..].trim(),
+        None => name,
+    };
+    if name.len() >= 3 && name[name.len() - 3..].eq_ignore_ascii_case(".md") {
+        return Some(name[..name.len() - 3].to_owned());
+    }
+    let ext = match name.rsplit_once('.') {
+        Some((_, e)) => e.to_lowercase(),
+        None => String::new(),
+    };
+    if ATTACHMENT_EXTS.contains(&ext.as_str()) || name.is_empty() {
+        return None;
+    }
+    Some(name.to_owned())
+}
+
 /// Lee el cuerpo: sinapsis, enlaces, líneas mal formadas y número de palabras.
 pub fn parse_body(body: &str) -> Body {
-    let _ = body;
-    todo!("ticket Hermes H7: parse_body, fixtures/golden/notes.json clave parse_body")
+    static COMMENT_RE: OnceLock<regex::Regex> = OnceLock::new();
+    static HEADING_RE: OnceLock<regex::Regex> = OnceLock::new();
+    static LINK_RE: OnceLock<regex::Regex> = OnceLock::new();
+    static SYNAPSE_RE: OnceLock<regex::Regex> = OnceLock::new();
+    static BULLET_RE: OnceLock<regex::Regex> = OnceLock::new();
+    static WORD_RE: OnceLock<regex::Regex> = OnceLock::new();
+    let comment_re =
+        COMMENT_RE.get_or_init(|| regex::Regex::new(r"(?s)%%.*?%%").expect("valid comment regex"));
+    let heading_re = HEADING_RE
+        .get_or_init(|| regex::Regex::new(r"^##\s+(.+?)\s*$").expect("valid heading regex"));
+    let link_re = LINK_RE.get_or_init(|| {
+        regex::Regex::new(r"!?\[\[([^\[\]|#^]+)(?:[#^][^\[\]|]*)?(?:\|[^\[\]]*)?\]\]")
+            .expect("valid link regex")
+    });
+    let synapse_re = SYNAPSE_RE.get_or_init(|| {
+        regex::Regex::new(concat!(
+            r"^\s*[-*]\s*([A-Za-z_]+)::\s*\[\[([^\[\]|#^]+)(?:[#^][^\[\]|]*)?",
+            r"(?:\|[^\[\]]*)?\]\]\s*(?:(?:—|–|--|-|:)\s*(.*))?$"
+        ))
+        .expect("valid synapse regex")
+    });
+    let bullet_re =
+        BULLET_RE.get_or_init(|| regex::Regex::new(r"^\s*[-*]\s+").expect("valid bullet regex"));
+    let word_re = WORD_RE.get_or_init(|| regex::Regex::new(r"\w+").expect("valid word regex"));
+    let mut out = Body::default();
+    let mut section: Option<String> = None;
+    let mut content: Vec<&str> = Vec::new();
+    let stripped = comment_re.replace_all(body, "");
+    for (i, line) in stripped.split('\n').enumerate() {
+        let n = i + 1;
+        if let Some(caps) = heading_re.captures(line) {
+            section = Some(crate::norm(&caps[1]));
+            continue;
+        }
+        for lm in link_re.captures_iter(line) {
+            if let Some(t) = link_target(&lm[1]).filter(|t| !t.is_empty()) {
+                out.links.insert(t);
+            }
+        }
+        if section.as_deref() == Some("connections") {
+            if bullet_re.is_match(line) && line.contains("[[") {
+                match synapse_re.captures(line) {
+                    Some(sm) => match link_target(&sm[2]).filter(|t| !t.is_empty()) {
+                        Some(target) => out.synapses.push(Synapse {
+                            kind: sm[1].to_owned(),
+                            target,
+                            reason: sm
+                                .get(3)
+                                .map_or_else(String::new, |m| m.as_str().trim().to_owned()),
+                            line: n,
+                        }),
+                        None => out.malformed.push(n),
+                    },
+                    None => out.malformed.push(n),
+                }
+            }
+        } else if !section
+            .as_deref()
+            .is_some_and(|s| LINK_SECTIONS.contains(&s))
+            && !line.trim_start().starts_with('#')
+        {
+            content.push(line);
+        }
+    }
+    out.words = word_re.find_iter(&content.join("\n")).count();
+    out
 }
 
 #[cfg(test)]
