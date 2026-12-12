@@ -210,6 +210,7 @@ version = "0.1.0"
 dependencies = [
  "cortex-core",
  "cortex-graph",
+ "cortex-growth",
  "cortex-index",
  "cortex-stats",
  "serde_json",
