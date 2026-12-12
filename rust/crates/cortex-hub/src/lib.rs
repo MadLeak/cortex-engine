@@ -3,3 +3,4 @@ pub mod approvals;
 pub mod forum;
 pub mod oauth;
 pub mod pyjson;
+pub mod whatsnew;
