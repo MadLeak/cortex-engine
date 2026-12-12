@@ -89,8 +89,11 @@ pub fn random_hex(n: usize) -> String {
 }
 
 /// Hora local ingenua actual sin fracción (`now()` de Python). Si la variable `CORTEX_FAKE_NOW` trae un
-/// `AAAA-MM-DDTHH:MM:SS`, devuelve ese instante: reloj inyectado que usan SOLO las pruebas (golden y e2e).
+/// `AAAA-MM-DDTHH:MM:SS`, devuelve ese instante: reloj inyectado que usan SOLO las pruebas (golden), y solo si
+/// el crate se compiló con la característica `test-clock` (o en sus pruebas); en cualquier otra compilación la
+/// variable se ignora.
 pub fn now_naive() -> chrono::NaiveDateTime {
+    #[cfg(any(test, feature = "test-clock"))]
     if let Ok(fake) = std::env::var("CORTEX_FAKE_NOW") {
         if let Ok(t) = chrono::NaiveDateTime::parse_from_str(fake.trim(), "%Y-%m-%dT%H:%M:%S") {
             return t;

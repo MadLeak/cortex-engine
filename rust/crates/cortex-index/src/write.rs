@@ -1,6 +1,6 @@
 //! Camino de escritura de la bóveda que usa `learn` (puerto de brain_core.py: `save_node`, validaciones,
 //! `add_to_section`, `sensitive`, `cmd_learn`, `capture_learning` y `confirm_provisional`). Rust y Python escriben
-//! las mismas notas byte a byte; el reloj se puede inyectar con `CORTEX_FAKE_NOW` (solo pruebas).
+//! las mismas notas byte a byte; el reloj se puede inyectar con `CORTEX_FAKE_NOW` (solo pruebas, con la característica `test-clock`).
 use crate::state::{self, Lock};
 use crate::usage::parse_events;
 use chrono::Datelike;
