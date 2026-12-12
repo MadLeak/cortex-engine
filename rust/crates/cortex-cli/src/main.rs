@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::ExitCode;
 
-const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--mode quick|normal|deep] [--session S] [--by NOMBRE] [--no-body] [--host SISTEMA]\n     cortex read <bóveda> <título>\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]";
+const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--mode quick|normal|deep] [--session S] [--by NOMBRE] [--no-body] [--host SISTEMA]\n     cortex read <bóveda> <título>\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]\n     cortex learn <bóveda> --title T --summary S --up U --content C --evidence E [--type T] [--by B] [--truth current|historical] [--contradicts T] [--verify-intent I] [--verify-keywords K...] [--verify L]... [--system S...]";
 
 /// Imprime una nota: ruta, capa, resumen y cuerpo.
 fn read(args: &[String]) -> Result<(), String> {
@@ -30,7 +30,7 @@ fn read(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-/// Acredita notas (como `brain.py credit`, sin confirmar provisionales ni reescribir la memoria caliente).
+/// Acredita notas (como `brain.py credit`: confirma provisionales, sin reescribir la memoria caliente).
 fn credit(args: &[String]) -> Result<(), String> {
     use cortex_index::state::{self, Sessions};
     let root = args.first().ok_or(USAGE)?;
@@ -86,7 +86,119 @@ fn credit(args: &[String]) -> Result<(), String> {
         format!(" · not found: {}", missing.join(", "))
     };
     println!("credited {} nodes{tail}", keys.len());
+    for title in cortex_index::write::confirm_provisional(Path::new(root), &keys)? {
+        println!("confirmed \"{title}\": provisional → seed");
+    }
     Ok(())
+}
+
+/// Error de la línea de comandos con su código de salida.
+struct CliErr(String, u8);
+
+impl From<String> for CliErr {
+    fn from(m: String) -> CliErr {
+        CliErr(m, 1)
+    }
+}
+
+/// Valor de una opción de `learn` (como argparse: la opción sin valor es un error de uso).
+fn opt_value<'a>(
+    it: &mut std::iter::Peekable<std::slice::Iter<'a, String>>,
+    flag: &str,
+) -> Result<&'a String, CliErr> {
+    it.next()
+        .ok_or_else(|| CliErr(format!("{flag}: expected one argument"), 2))
+}
+
+/// Valores de una opción `nargs="*"`: hasta la siguiente opción (`--algo`).
+fn opt_list(it: &mut std::iter::Peekable<std::slice::Iter<'_, String>>) -> Vec<String> {
+    let mut out = Vec::new();
+    while let Some(v) = it.peek() {
+        if v.starts_with("--") {
+            break;
+        }
+        out.push((*v).clone());
+        it.next();
+    }
+    out
+}
+
+/// `cortex learn`: una lección propia del agente (L3 provisional), como `brain.py learn`.
+fn learn(args: &[String]) -> Result<(), CliErr> {
+    use cortex_index::write::{LearnArgs, VERIFY_INTENTS};
+    let root = args.first().ok_or(USAGE.to_string())?;
+    let mut a = LearnArgs {
+        truth: "current".into(),
+        ..LearnArgs::default()
+    };
+    let (mut have, mut it) = (Vec::<&str>::new(), args[1..].iter().peekable());
+    while let Some(flag) = it.next() {
+        let f = flag.as_str();
+        match f {
+            "--title" => a.title = opt_value(&mut it, f)?.clone(),
+            "--summary" => a.summary = opt_value(&mut it, f)?.clone(),
+            "--up" => a.up = opt_value(&mut it, f)?.clone(),
+            "--content" => a.content = opt_value(&mut it, f)?.clone(),
+            "--evidence" => a.evidence = opt_value(&mut it, f)?.clone(),
+            "--type" => {
+                let t = opt_value(&mut it, f)?;
+                if !["decision", "error", "example", "fact", "procedure"].contains(&t.as_str()) {
+                    return Err(CliErr(format!("argument --type: invalid choice: '{t}'"), 2));
+                }
+                a.typ = Some(t.clone());
+            }
+            "--by" => a.by = Some(opt_value(&mut it, f)?.clone()),
+            "--truth" => {
+                let t = opt_value(&mut it, f)?;
+                if t != "current" && t != "historical" {
+                    return Err(CliErr(
+                        format!("argument --truth: invalid choice: '{t}'"),
+                        2,
+                    ));
+                }
+                a.truth = t.clone();
+            }
+            "--contradicts" => a.contradicts = Some(opt_value(&mut it, f)?.clone()),
+            "--verify-intent" => {
+                let t = opt_value(&mut it, f)?;
+                if !VERIFY_INTENTS.contains(&t.as_str()) {
+                    return Err(CliErr(
+                        format!("argument --verify-intent: invalid choice: '{t}'"),
+                        2,
+                    ));
+                }
+                a.verify_intent = Some(t.clone());
+            }
+            "--verify-keywords" => a.verify_keywords = Some(opt_list(&mut it)),
+            "--verify" => a
+                .verify
+                .get_or_insert_with(Vec::new)
+                .push(opt_value(&mut it, f)?.clone()),
+            "--system" => a.system = Some(opt_list(&mut it)),
+            other => {
+                return Err(CliErr(
+                    format!("unrecognized arguments: {other}\n{USAGE}"),
+                    2,
+                ))
+            }
+        }
+        have.push(f);
+    }
+    for required in ["--title", "--summary", "--up", "--content", "--evidence"] {
+        if !have.contains(&required) {
+            return Err(CliErr(
+                format!("the following arguments are required: {required}"),
+                2,
+            ));
+        }
+    }
+    match cortex_index::write::learn_coded(Path::new(root), &a) {
+        Ok(msg) => {
+            println!("{msg}");
+            Ok(())
+        }
+        Err(e) => Err(CliErr(format!("✖ {}", e.msg), e.code)),
+    }
 }
 
 fn default_host() -> &'static str {
@@ -158,21 +270,22 @@ fn bench(args: &[String]) -> Result<(), String> {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let res = match args.first().map(String::as_str) {
-        Some("recall") => recall(&args[1..]),
-        Some("bench") => bench(&args[1..]),
-        Some("read") => read(&args[1..]),
-        Some("credit") => credit(&args[1..]),
+        Some("recall") => recall(&args[1..]).map_err(CliErr::from),
+        Some("bench") => bench(&args[1..]).map_err(CliErr::from),
+        Some("read") => read(&args[1..]).map_err(CliErr::from),
+        Some("credit") => credit(&args[1..]).map_err(CliErr::from),
+        Some("learn") => learn(&args[1..]),
         Some("--version") | None => {
             println!("cortex {}", env!("CARGO_PKG_VERSION"));
             Ok(())
         }
-        Some(other) => Err(format!("comando desconocido: {other}\n{USAGE}")),
+        Some(other) => Err(CliErr(format!("comando desconocido: {other}\n{USAGE}"), 1)),
     };
     match res {
         Ok(()) => ExitCode::SUCCESS,
-        Err(e) => {
-            eprintln!("{e}");
-            ExitCode::FAILURE
+        Err(CliErr(msg, code)) => {
+            eprintln!("{msg}");
+            ExitCode::from(code)
         }
     }
 }
