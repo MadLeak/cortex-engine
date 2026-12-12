@@ -9,6 +9,7 @@ use cortex_core::note::Fm;
 use cortex_core::vault::{Vault, VaultNote};
 use cortex_core::{norm, term_list};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::OnceLock;
 
 pub const SYN_WEIGHT: f64 = 1.0;
 pub const FAMILY_LIFT: f64 = 0.25;
@@ -94,6 +95,105 @@ pub struct Scorer<'a> {
     keys: Vec<String>,
     postings: HashMap<String, Vec<(u32, f64)>>,
     norm_len: Vec<f64>,
+}
+
+/// Parte del cuerpo que se conserva si puntúa al menos esta fracción de la mejor unidad.
+const EXCERPT_KEEP: f64 = 0.35;
+/// Secciones de enlaces: `recall` ya lista los nodos enlazados.
+const LINK_SECTIONS: [&str; 4] = ["branches", "details", "connections", "more links"];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum UnitKind {
+    Head,
+    Code,
+    Text,
+}
+
+/// Parte una línea en frases: corta en cada tramo de blancos que sigue a `.`, `!` o `?` y precede a
+/// una mayúscula, dígito, `¿`, `¡`, comilla, paréntesis, acento grave o asterisco (el lookaround de Python).
+fn split_sentences(line: &str) -> Vec<String> {
+    let chars: Vec<char> = line.chars().collect();
+    let mut out = Vec::new();
+    let mut start = 0;
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i].is_whitespace() && i > 0 && matches!(chars[i - 1], '.' | '!' | '?') {
+            let mut j = i;
+            while j < chars.len() && chars[j].is_whitespace() {
+                j += 1;
+            }
+            if j < chars.len()
+                && (chars[j].is_ascii_uppercase()
+                    || chars[j].is_ascii_digit()
+                    || "¿¡\"(`*".contains(chars[j]))
+            {
+                out.push(chars[start..i].iter().collect::<String>());
+                start = j;
+            }
+            i = j;
+        } else {
+            i += 1;
+        }
+    }
+    out.push(chars[start..].iter().collect());
+    out
+}
+
+/// Unidades de un cuerpo para `excerpt`: encabezados, bloques de código, filas de lista o tabla y frases.
+fn excerpt_units(body: &str) -> Vec<(UnitKind, String)> {
+    static SECTION_RE: OnceLock<regex::Regex> = OnceLock::new();
+    static ITEM_RE: OnceLock<regex::Regex> = OnceLock::new();
+    let section_re = SECTION_RE
+        .get_or_init(|| regex::Regex::new(r"^##\s+(.+?)\s*$").expect("valid section regex"));
+    let item_re = ITEM_RE
+        .get_or_init(|| regex::Regex::new(r"^\s*([-*+]|\d+\.|\|)").expect("valid item regex"));
+    let mut units = Vec::new();
+    let mut fence: Option<Vec<&str>> = None;
+    let mut section: Option<String> = None;
+    for line in body.split('\n') {
+        if fence.is_none() {
+            if let Some(m) = section_re.captures(line) {
+                section = Some(norm(&m[1]));
+            }
+            let h1 =
+                line.starts_with('#') && line[1..].chars().next().is_some_and(char::is_whitespace);
+            if section
+                .as_deref()
+                .is_some_and(|s| LINK_SECTIONS.contains(&s))
+                || h1
+            {
+                continue;
+            }
+        }
+        if let Some(f) = fence.as_mut() {
+            f.push(line);
+            if line.trim_start().starts_with("```") {
+                units.push((UnitKind::Code, f.join("\n")));
+                fence = None;
+            }
+            continue;
+        }
+        if line.trim_start().starts_with("```") {
+            fence = Some(vec![line]);
+        } else if line.trim().is_empty() {
+            continue;
+        } else if line.starts_with('#') {
+            units.push((UnitKind::Head, line.to_string()));
+        } else if item_re.is_match(line) {
+            units.push((UnitKind::Text, line.to_string()));
+        } else {
+            units.extend(
+                split_sentences(line)
+                    .into_iter()
+                    .filter(|x| !x.trim().is_empty())
+                    .map(|x| (UnitKind::Text, x)),
+            );
+        }
+    }
+    if let Some(f) = fence {
+        units.push((UnitKind::Code, f.join("\n")));
+    }
+    units
 }
 
 impl<'a> Scorer<'a> {
@@ -239,8 +339,73 @@ impl<'a> Scorer<'a> {
     /// Las líneas y frases de `body` que responden a la consulta, en orden, con `…` donde se omitió algo:
     /// `(texto, unidades conservadas, unidades totales)`. Bloques de código y filas de tabla son unidades propias.
     pub fn excerpt(&self, query: &str, body: &str) -> (String, usize, usize) {
-        let _ = (query, body, &self.ix);
-        todo!("ticket Hermes H12: excerpt, fixtures/golden/excerpt.json")
+        let ix = &self.ix;
+        let units = excerpt_units(body);
+        let translated = self.glossary.translate_query(query);
+        let terms: BTreeSet<String> = term_list(&translated)
+            .into_iter()
+            .filter(|t| ix.df.contains_key(t))
+            .collect();
+        let n_docs = ix.n as f64;
+        let idf = |t: &String| {
+            let df = ix.df[t] as f64;
+            (1.0 + (n_docs - df + 0.5) / (df + 0.5)).ln()
+        };
+        let scores: Vec<f64> = units
+            .iter()
+            .map(|(kind, u)| {
+                if *kind == UnitKind::Head {
+                    return 0.0;
+                }
+                let own: BTreeSet<String> = term_list(u).into_iter().collect();
+                own.intersection(&terms).map(idf).sum()
+            })
+            .collect();
+        let whole = (body.to_string(), units.len(), units.len());
+        let best = scores.iter().copied().fold(0.0, f64::max);
+        if best == 0.0 {
+            return whole;
+        }
+        let mut keep: BTreeSet<usize> = scores
+            .iter()
+            .enumerate()
+            .filter(|(_, sc)| **sc >= EXCERPT_KEEP * best)
+            .map(|(i, _)| i)
+            .collect();
+        if let Some(first) = units.iter().position(|(k, _)| *k != UnitKind::Head) {
+            keep.insert(first);
+        }
+        for i in keep.clone() {
+            if let Some(j) = (0..i).rev().find(|j| units[*j].0 == UnitKind::Head) {
+                keep.insert(j);
+            }
+            if units[i].1.trim_start().starts_with('|') {
+                let mut j = i;
+                while j > 0 && units[j - 1].1.trim_start().starts_with('|') {
+                    j -= 1;
+                }
+                keep.extend(j..(j + 2).min(i));
+            }
+        }
+        let len = |u: &str| u.chars().count();
+        let kept_len: usize = keep.iter().map(|i| len(&units[*i].1)).sum();
+        let all_len: usize = units.iter().map(|(_, u)| len(u)).sum();
+        if kept_len as f64 > 0.7 * all_len as f64 {
+            return whole;
+        }
+        let mut out: Vec<&str> = Vec::new();
+        let mut last: isize = -1;
+        for &i in &keep {
+            if i as isize > last + 1 {
+                out.push("…");
+            }
+            out.push(&units[i].1);
+            last = i as isize;
+        }
+        if last < units.len() as isize - 1 {
+            out.push("…");
+        }
+        (out.join("\n"), keep.len(), units.len())
     }
 
     /// Notas ordenadas por puntuación descendente (luego capa y clave), como `score` de Python.
