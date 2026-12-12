@@ -22,7 +22,7 @@ pub struct BrainError {
 }
 
 impl BrainError {
-    fn new(msg: impl Into<String>) -> BrainError {
+    pub fn new(msg: impl Into<String>) -> BrainError {
         BrainError {
             msg: msg.into(),
             code: 1,
@@ -618,7 +618,7 @@ fn json_str(s: &str) -> String {
 // --------------------------------------------------------------------------- cuerpo
 
 /// Límites `(inicio, fin)` de una sección `## Nombre` (`_section_bounds`).
-fn section_bounds(lines: &[String], section: &str) -> Option<(usize, usize)> {
+pub fn section_bounds(lines: &[String], section: &str) -> Option<(usize, usize)> {
     let head = Regex::new(&format!(r"(?i)\A##\s+{}\s*\z", regex::escape(section))).ok()?;
     let start = lines.iter().position(|l| head.is_match(l.trim()))?;
     let end = (start + 1..lines.len())
