@@ -2,6 +2,8 @@
 use cortex_core::NodeId;
 use std::collections::{BTreeMap, HashSet, VecDeque};
 
+pub mod metrics;
+
 /// Contrato del grafo: solo lectura, índices densos.
 pub trait Graph {
     fn node_count(&self) -> usize;
