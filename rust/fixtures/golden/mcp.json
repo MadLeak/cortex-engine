@@ -18,6 +18,10 @@
   [
    "\\d{4}-\\d{2}-\\d{2} \\d{4}",
    "<date> <hhmm>"
+  ],
+  [
+   "mcp-golden-\\w+",
+   "mcp-golden-<tmp>"
   ]
  ],
  "pending_text": "not yet ported in the Rust engine",
@@ -3084,7 +3088,6 @@
      }
     }
    },
-   "pending": "health",
    "expect": {
     "status": 200,
     "headers": {},
@@ -3122,7 +3125,6 @@
      }
     }
    },
-   "pending": "stats",
    "expect": {
     "status": 200,
     "headers": {},
@@ -3160,7 +3162,6 @@
      }
     }
    },
-   "pending": "session",
    "expect": {
     "status": 200,
     "headers": {},
@@ -3199,7 +3200,6 @@
      }
     }
    },
-   "pending": "lint",
    "expect": {
     "status": 200,
     "headers": {},
@@ -3211,6 +3211,2519 @@
        {
         "type": "text",
         "text": "— 0 errors · 0 warnings · 18 nodes"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "stats takes nothing",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 75,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex",
+     "arguments": {
+      "action": "stats",
+      "bogus": 1
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 75,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "error: stats does not take bogus"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "session of the agent with a name",
+   "method": "POST",
+   "path": "/mcp/fern-cortex?by=tester",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 76,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex",
+     "arguments": {
+      "action": "session"
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 76,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "session s########-######-#### · mode normal · queries 0/10 · bodies 0/20 · read: 0"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "session that is not there",
+   "method": "POST",
+   "path": "/mcp/fern-cortex?by=tester",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 77,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex",
+     "arguments": {
+      "action": "session",
+      "session": "nope"
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 77,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "✖ unknown session \"nope\": create one with `brain.py session new`"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "session of a vault that is not combined",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 78,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex",
+     "arguments": {
+      "action": "session",
+      "vault": "Agents Cortex"
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 78,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "error: no vault named Agents Cortex is combined with this cortex: the owner combines cortexes in the hub"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "health of the agent with a name",
+   "method": "POST",
+   "path": "/mcp/fern-cortex?by=tester",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 80,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex",
+     "arguments": {
+      "action": "health"
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 80,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "## stats\ntokens: 3142 vault · 174.6 mean · 281 max · 18 nodes\nheaviest nodes:\n    281 tok · Garden Plot\n    231 tok · Bed B gets afternoon shade\n    223 tok · Water before 9 am\n    211 tok · Slugs are the main pest\n    194 tok · Planting dates count from the last frost\n    185 tok · Soil pH is 6.4\n    184 tok · Fern Procedures\n    179 tok · Surplus harvest goes to the kitchen\n    173 tok · Lettuce bolted in bed A in July\n    167 tok · Pests\nmost tokens read:\n    185 tok · Garden Plot\n     92 tok · Fern Procedures\n     85 tok · Water before 9 am\n     84 tok · Copper tape kept slugs off bed B\n     75 tok · Pests\n     47 tok · Last frost date is April 20\n\n## session\nsession s########-######-#### · mode normal · queries 0/10 · bodies 0/20 · read: 0\n\n## lint\n— 0 errors · 0 warnings · 18 nodes\n\n## externals\n1 broken references\nBROKEN Surplus harvest goes to the kitchen → Kitchen Cortex::Green tomatoes become chutney"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "health takes nothing",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 81,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex",
+     "arguments": {
+      "action": "health",
+      "bogus": 1
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 81,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "## stats\ntokens: 3142 vault · 174.6 mean · 281 max · 18 nodes\nheaviest nodes:\n    281 tok · Garden Plot\n    231 tok · Bed B gets afternoon shade\n    223 tok · Water before 9 am\n    211 tok · Slugs are the main pest\n    194 tok · Planting dates count from the last frost\n    185 tok · Soil pH is 6.4\n    184 tok · Fern Procedures\n    179 tok · Surplus harvest goes to the kitchen\n    173 tok · Lettuce bolted in bed A in July\n    167 tok · Pests\nmost tokens read:\n    185 tok · Garden Plot\n     92 tok · Fern Procedures\n     85 tok · Water before 9 am\n     84 tok · Copper tape kept slugs off bed B\n     75 tok · Pests\n     47 tok · Last frost date is April 20\n\n## session\nsession s########-######-#### · mode normal · queries 2/10 · bodies 2/20 · read: 2\n\n## lint\n— 0 errors · 0 warnings · 18 nodes\n\n## externals\n1 broken references\nBROKEN Surplus harvest goes to the kitchen → Kitchen Cortex::Green tomatoes become chutney"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "health of a vault that is not combined",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 82,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex",
+     "arguments": {
+      "action": "health",
+      "vault": "Agents Cortex"
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 82,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "error: no vault named Agents Cortex is combined with this cortex: the owner combines cortexes in the hub"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: lint",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 90,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "lint",
+      "args": {
+       "quiet": true
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 90,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "— 0 errors · 0 warnings · 18 nodes"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: lint in full",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 91,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "lint"
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 91,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "— 0 errors · 0 warnings · 18 nodes"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: affinity",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 93,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "affinity"
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 93,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"nodes\": {\"Ask Sam before buying supplies\": {\"layer\": 2, \"leaf\": true, \"path\": \"Fern Procedures/Ask Sam before buying supplies.md\", \"syn\": 0.0, \"up\": \"Fern Procedures\", \"w\": 0.4}, \"Bed B gets afternoon shade\": {\"layer\": 2, \"leaf\": false, \"path\": \"Garden Plot/Bed B gets afternoon shade.md\", \"syn\": 0.0, \"up\": \"Garden Plot\", \"w\": 0.2}, \"Copper tape kept slugs off bed B\": {\"layer\": 3, \"leaf\": true, \"path\": \"Pests/Slugs are the main pest/Copper tape kept slugs off bed B.md\", \"syn\": 0.75, \"up\": \"Slugs are the main pest\", \"w\": 1.4}, \"Evening watering also works\": {\"layer\": 3, \"leaf\": true, \"path\": \"Garden Plot/Water before 9 am/Evening watering also works.md\", \"syn\": 0.0, \"up\": \"Water before 9 am\", \"w\": 0.2}, \"Fern Procedures\": {\"layer\": 1, \"leaf\": false, \"path\": \"Fern Procedures/Fern Procedures.md\", \"syn\": 0.25, \"up\": \"MAP\", \"w\": 1.4}, \"Garden Plot\": {\"layer\": 1, \"leaf\": false, \"path\": \"Garden Plot/Garden Plot.md\", \"syn\": 0.75, \"up\": \"MAP\", \"w\": 1.0}, \"Hose washers harden in frost\": {\"layer\": 3, \"leaf\": true, \"path\": \"Garden Plot/Water before 9 am/Hose washers harden in frost.md\", \"syn\": 0.0, \"up\": \"Water before 9 am\", \"w\": 0.0}, \"Last frost date is April 20\": {\"layer\": 3, \"leaf\": true, \"path\": \"Fern Procedures/Planting dates count from the last frost/Last frost date is April 20.md\", \"syn\": 0.75, \"up\": \"Planting dates count from the last frost\", \"w\": 1.4}, \"Lettuce bolted in bed A in July\": {\"layer\": 3, \"leaf\": true, \"path\": \"Garden Plot/Bed B gets afternoon shade/Lettuce bolted in bed A in July.md\", \"syn\": 0.0, \"up\": \"Bed B gets afternoon shade\", \"w\": 0.4}, \"Pests\": {\"layer\": 1, \"leaf\": false, \"path\": \"Pests/Pests.md\", \"syn\": 0.25, \"up\": \"MAP\", \"w\": 4.4}, \"Planting dates count from the last frost\": {\"layer\": 2, \"leaf\": false, \"path\": \"Fern Procedures/Planting dates count from the last frost.md\", \"syn\": 0.0, \"up\": \"Fern Procedures\", \"w\": 0.7}, \"Shade was measured on 2026-07-14\": {\"layer\": 3, \"leaf\": true, \"path\": \"Garden Plot/Bed B gets afternoon shade/Shade was measured on 2026-07-14.md\", \"syn\": 0.0, \"up\": \"Bed B gets afternoon shade\", \"w\": 0.0}, \"Slugs are the main pest\": {\"layer\": 2, \"leaf\": false, \"path\": \"Pests/Slugs are the main pest.md\", \"syn\": 0.0, \"up\": \"Pests\", \"w\": 0.2}, \"Soil pH is 6.4\": {\"layer\": 2, \"leaf\": false, \"path\": \"Garden Plot/Soil pH is 6.4.md\", \"syn\": 0.0, \"up\": \"Garden Plot\", \"w\": 6.9}, \"Surplus harvest goes to the kitchen\": {\"layer\": 2, \"leaf\": true, \"path\": \"Garden Plot/Surplus harvest goes to the kitchen.md\", \"syn\": 0.0, \"up\": \"Garden Plot\", \"w\": 0.8}, \"The 2025 soil test read pH 5.8\": {\"layer\": 3, \"leaf\": true, \"path\": \"Garden Plot/Soil pH is 6.4/The 2025 soil test read pH 5.8.md\", \"syn\": 0.0, \"up\": \"Soil pH is 6.4\", \"w\": 0.0}, \"The drip timer runs 20 minutes at 7 am\": {\"layer\": 3, \"leaf\": true, \"path\": \"Garden Plot/Water before 9 am/The drip timer runs 20 minutes at 7 am.md\", \"syn\": 0.0, \"up\": \"Water before 9 am\", \"w\": 0.0}, \"Water before 9 am\": {\"layer\": 2, \"leaf\": false, \"path\": \"Garden Plot/Water before 9 am.md\", \"syn\": 0.75, \"up\": \"Garden Plot\", \"w\": 2.3}}, \"vault\": \"Fern Cortex\"}"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: layers shows them",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 94,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "layers"
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 94,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "3 layers: L1 domain, L2 concept, L3 leaf"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: layers cannot go below the three",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 95,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "layers",
+      "args": {
+       "to": 2
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 95,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "✖ the vault has 3 layers and layers are only added, never removed (2 is fewer); removing a level means deciding where every note goes, which is the curator's task"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: ideas, dry run",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 96,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "ideas",
+      "args": {
+       "dry_run": true
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 96,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "ideas: 0 candidates (0 concepts, 0 links) · 0 already proposed · 0 would be written to _inbox"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: questions status",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 97,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "questions",
+      "args": {
+       "action": "status"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 97,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "questions: 0 of 18 nodes · 0 stale · 18 missing"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: questions with an action it lacks",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 98,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "questions",
+      "args": {
+       "action": "ask"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 98,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "error: questions's action must be one of: status, todo, import"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: activity",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 99,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "activity",
+      "args": {
+       "event": "rested",
+       "note": "golden"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 99,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "activity rested"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: activity with an event it lacks",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 100,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "activity",
+      "args": {
+       "event": "slept"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 100,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "error: activity's event must be one of: dreamed, rested, measured"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: activity cannot read stdin",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 101,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "activity",
+      "args": {
+       "event": "dreamed",
+       "nodes": "-"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 101,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "error: activity's nodes takes a file path here, not stdin"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: externals",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 102,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "externals"
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 102,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "BROKEN Surplus harvest goes to the kitchen → Kitchen Cortex::Green tomatoes become chutney\n— 1 external references"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: a verb that takes nothing",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 103,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "doctor",
+      "args": {
+       "x": 1
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 103,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "error: doctor does not take x; it takes: nothing"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: affinity takes nothing either",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 104,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "affinity",
+      "args": {
+       "quiet": true
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 104,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "error: affinity does not take quiet; it takes: nothing"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: a list where one value goes",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 105,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "ideas",
+      "args": {
+       "limit": [
+        1,
+        2
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 105,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "error: ideas's limit takes one value, not a list"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: externals takes clean, not a word",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 106,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "externals",
+      "args": {
+       "fix": true
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 106,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "error: externals does not take fix; it takes: clean"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: new",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 110,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "new",
+      "args": {
+       "layer": 3,
+       "type": "fact",
+       "up": "Water before 9 am",
+       "title": "Mulch keeps the soil damp",
+       "summary": "Two centimetres of mulch hold the morning's water into the afternoon.",
+       "verify_intent": "behavior",
+       "verify_keywords": [
+        "mulch",
+        "soil",
+        "water"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 110,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "created Garden Plot/Water before 9 am/Mulch keeps the soil damp.md (L3 fact, seed)"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: new with a title that exists",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 111,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "new",
+      "args": {
+       "layer": 3,
+       "type": "fact",
+       "up": "Water before 9 am",
+       "title": "Mulch keeps the soil damp",
+       "summary": "Two centimetres of mulch hold the morning's water into the afternoon.",
+       "verify_intent": "behavior",
+       "verify_keywords": [
+        "mulch",
+        "soil",
+        "water"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 111,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "✖ a note named \"Mulch keeps the soil damp\" already exists (titles are unique ignoring accents and case)"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: new under a concept that does not exist",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 112,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "new",
+      "args": {
+       "layer": 3,
+       "type": "fact",
+       "up": "No such concept",
+       "title": "Another one",
+       "summary": "Two centimetres of mulch hold the morning's water into the afternoon.",
+       "verify_intent": "behavior",
+       "verify_keywords": [
+        "mulch",
+        "soil",
+        "water"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 112,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "✖ no node named \"No such concept\""
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: new with a layer the vault lacks",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 113,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "new",
+      "args": {
+       "layer": 9,
+       "type": "fact",
+       "up": "Water before 9 am",
+       "title": "Mulch keeps the soil damp",
+       "summary": "Two centimetres of mulch hold the morning's water into the afternoon.",
+       "verify_intent": "behavior",
+       "verify_keywords": [
+        "mulch",
+        "soil",
+        "water"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 113,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "error: new's layer must be one of: 1, 2, 3, 4, 5"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: new needs a title",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 114,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "new",
+      "args": {
+       "layer": 3,
+       "summary": "s"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 114,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "error: new needs title"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: new with a type it lacks",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 115,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "new",
+      "args": {
+       "layer": 3,
+       "type": "fact",
+       "up": "Water before 9 am",
+       "title": "Odd",
+       "summary": "Two centimetres of mulch hold the morning's water into the afternoon.",
+       "verify_intent": "mood",
+       "verify_keywords": [
+        "mulch",
+        "soil",
+        "water"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 115,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "error: new's verify_intent must be one of: config, file, service, endpoint, version, code, rule, behavior, history"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: link",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 116,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "link",
+      "args": {
+       "source": "Mulch keeps the soil damp",
+       "target": "Soil pH is 6.4",
+       "type": "related",
+       "reason": "mulch changes how the soil holds water"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 116,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "synapse related: Mulch keeps the soil damp → Soil pH is 6.4"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: link with a type it lacks",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 117,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "link",
+      "args": {
+       "source": "Mulch keeps the soil damp",
+       "target": "Soil pH is 6.4",
+       "type": "friends",
+       "reason": "r"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 117,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "error: link's type must be one of: depends_on, contradicts, supersedes, causes, example_of, related"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: link to a node that is not there",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 118,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "link",
+      "args": {
+       "source": "Mulch keeps the soil damp",
+       "target": "No such node",
+       "type": "related",
+       "reason": "r"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 118,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "✖ no node named \"No such node\""
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: link needs a reason",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 119,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "link",
+      "args": {
+       "source": "A",
+       "target": "B",
+       "type": "related"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 119,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "error: link needs reason"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: unlink",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 120,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "unlink",
+      "args": {
+       "source": "Mulch keeps the soil damp",
+       "target": "Soil pH is 6.4"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 120,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "synapse removed: Mulch keeps the soil damp → Soil pH is 6.4"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: unlink what is not linked",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 121,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "unlink",
+      "args": {
+       "source": "Mulch keeps the soil damp",
+       "target": "Soil pH is 6.4"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 121,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "✖ \"Mulch keeps the soil damp\" has no synapse to \"Soil pH is 6.4\""
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: edit the summary",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 122,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "edit",
+      "args": {
+       "title": "Mulch keeps the soil damp",
+       "summary": "Two centimetres of mulch keep the soil damp all day."
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 122,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "edited \"Mulch keeps the soil damp\" (L3): summary"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: edit a section",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 123,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "edit",
+      "args": {
+       "title": "Mulch keeps the soil damp",
+       "section": "Evidence",
+       "append": "Checked by hand on July 20."
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 123,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "edited \"Mulch keeps the soil damp\" (L3): Evidence extended"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: edit with text and append",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 124,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "edit",
+      "args": {
+       "title": "Mulch keeps the soil damp",
+       "section": "Content",
+       "text": "a",
+       "append": "b"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 124,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "✖ give --text (replace the section) or --append (add to it), not both"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: edit with nothing to edit",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 125,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "edit",
+      "args": {
+       "title": "Mulch keeps the soil damp"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 125,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "✖ nothing to edit: give --section with --text or --append, and/or --summary"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: edit a node that is not there",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 126,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "edit",
+      "args": {
+       "title": "No such node",
+       "summary": "s"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 126,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "✖ no node named \"No such node\""
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: move",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 127,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "move",
+      "args": {
+       "title": "Mulch keeps the soil damp",
+       "up": "Soil pH is 6.4"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 127,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "moved to Garden Plot/Soil pH is 6.4/Mulch keeps the soil damp.md"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: move under a node that is not there",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 128,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "move",
+      "args": {
+       "title": "Mulch keeps the soil damp",
+       "up": "No such node"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 128,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "✖ no node named \"No such node\""
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: rename",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 129,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "rename",
+      "args": {
+       "old": "Mulch keeps the soil damp",
+       "new": "Mulch holds the soil damp"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 129,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "renamed \"Mulch keeps the soil damp\" → \"Mulch holds the soil damp\" · 1 files with updated links · 0 in sibling vaults"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: rename onto a title that exists",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 130,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "rename",
+      "args": {
+       "old": "Mulch holds the soil damp",
+       "new": "Soil pH is 6.4"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 130,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "✖ a note named \"Soil pH is 6.4\" already exists (titles are unique ignoring accents and case)"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: status",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 131,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "status",
+      "args": {
+       "title": "Mulch holds the soil damp",
+       "status": "seed"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 131,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "\"Mulch holds the soil damp\" → seed"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: status the owner alone sets",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 132,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "status",
+      "args": {
+       "title": "Mulch holds the soil damp",
+       "status": "consolidated"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 132,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "error: only the vault's owner marks a node consolidated; this server was not started with --allow-consolidate"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: status it lacks",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 133,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "status",
+      "args": {
+       "title": "Mulch holds the soil damp",
+       "status": "golden"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 133,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "error: status's status must be one of: provisional, seed, consolidated, obsolete"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: promote",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 134,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "promote",
+      "args": {
+       "title": "Mulch holds the soil damp"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 134,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "\"Mulch holds the soil damp\" promoted to L2 under \"Garden Plot\" → Garden Plot/Mulch holds the soil damp.md"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: promote a domain",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 135,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "promote",
+      "args": {
+       "title": "Garden Plot"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 135,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "✖ only L2 and L3 nodes can be promoted"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: demote under a node that is not there",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 137,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "demote",
+      "args": {
+       "title": "Mulch holds the soil damp",
+       "up": "No such node"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 137,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "✖ no node named \"No such node\""
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: demote",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 136,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "demote",
+      "args": {
+       "title": "Mulch holds the soil damp",
+       "up": "Soil pH is 6.4"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 136,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "\"Mulch holds the soil damp\" demoted to L3 (fact) under \"Soil pH is 6.4\" → Garden Plot/Soil pH is 6.4/Mulch holds the soil damp.md"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: create makes a node and its links",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 138,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "create",
+      "args": {
+       "layer": 3,
+       "type": "fact",
+       "up": "Water before 9 am",
+       "title": "Rain barrels fill by May",
+       "summary": "The barrels at the shed are full by May in a normal year.",
+       "verify_intent": "behavior",
+       "verify_keywords": [
+        "rain",
+        "barrel",
+        "water"
+       ],
+       "links": [
+        {
+         "target": "Soil pH is 6.4",
+         "type": "related",
+         "reason": "rain is soft water"
+        },
+        {
+         "target": "Pests",
+         "type": "related",
+         "reason": "wet corners hold slugs"
+        }
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 138,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "## new\ncreated Garden Plot/Water before 9 am/Rain barrels fill by May.md (L3 fact, seed)\n\n## link Soil pH is 6.4\nsynapse related: Rain barrels fill by May → Soil pH is 6.4\n\n## link Pests\nsynapse related: Rain barrels fill by May → Pests"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: create stops at a link that fails",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 139,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "create",
+      "args": {
+       "layer": 3,
+       "type": "fact",
+       "up": "Water before 9 am",
+       "title": "Hose reel hangs by the tap",
+       "summary": "The hose reel hangs on the wall by the tap.",
+       "verify_intent": "behavior",
+       "verify_keywords": [
+        "hose",
+        "reel",
+        "tap"
+       ],
+       "links": [
+        {
+         "target": "No such node",
+         "type": "related",
+         "reason": "r"
+        },
+        {
+         "target": "Pests",
+         "type": "related",
+         "reason": "r"
+        }
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 139,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "## new\ncreated Garden Plot/Water before 9 am/Hose reel hangs by the tap.md (L3 fact, seed)\n\n## link No such node\n✖ no node named \"No such node\""
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: create with links that are not a list",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 140,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "create",
+      "args": {
+       "layer": 3,
+       "title": "Never made",
+       "summary": "s",
+       "links": "Pests"
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 140,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "error: create's links is a list of {target, type, reason}"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: create needs its node's fields",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 141,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "create",
+      "args": {
+       "links": []
+      }
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 141,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "error: new needs layer"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: a write to another cortex",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 142,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "lint",
+      "args": {},
+      "vault": "Agents Cortex"
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 142,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "error: no vault named Agents Cortex is combined with this cortex: the owner combines cortexes in the hub"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "batch carries a curate step",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 143,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex",
+     "arguments": {
+      "action": "batch",
+      "steps": [
+       {
+        "verb": "lint",
+        "args": {
+         "quiet": true
+        }
+       },
+       {
+        "action": "stats"
+       },
+       {
+        "verb": "status",
+        "args": {
+         "title": "No such node",
+         "status": "seed"
+        }
+       },
+       {
+        "action": "health"
+       }
+      ]
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 143,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "## step 1: lint\n— 0 errors · 0 warnings · 21 nodes\n\n## step 2: stats\ntokens: 3486 vault · 166.0 mean · 281 max · 21 nodes\nheaviest nodes:\n    281 tok · Garden Plot\n    266 tok · Water before 9 am\n    231 tok · Bed B gets afternoon shade\n    211 tok · Slugs are the main pest\n    205 tok · Soil pH is 6.4\n    194 tok · Planting dates count from the last frost\n    184 tok · Fern Procedures\n    179 tok · Surplus harvest goes to the kitchen\n    173 tok · Lettuce bolted in bed A in July\n    167 tok · Pests\nmost tokens read:\n    185 tok · Garden Plot\n     92 tok · Fern Procedures\n     85 tok · Water before 9 am\n     84 tok · Copper tape kept slugs off bed B\n     75 tok · Pests\n     47 tok · Last frost date is April 20\n\n## step 3: status (failed: the batch stopped here)\n✖ no node named \"No such node\""
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "health after the writes",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 144,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex",
+     "arguments": {
+      "action": "health"
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 144,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "## stats\ntokens: 3486 vault · 166.0 mean · 281 max · 21 nodes\nheaviest nodes:\n    281 tok · Garden Plot\n    266 tok · Water before 9 am\n    231 tok · Bed B gets afternoon shade\n    211 tok · Slugs are the main pest\n    205 tok · Soil pH is 6.4\n    194 tok · Planting dates count from the last frost\n    184 tok · Fern Procedures\n    179 tok · Surplus harvest goes to the kitchen\n    173 tok · Lettuce bolted in bed A in July\n    167 tok · Pests\nmost tokens read:\n    185 tok · Garden Plot\n     92 tok · Fern Procedures\n     85 tok · Water before 9 am\n     84 tok · Copper tape kept slugs off bed B\n     75 tok · Pests\n     47 tok · Last frost date is April 20\n\n## session\nsession s########-######-#### · mode normal · queries 2/10 · bodies 2/20 · read: 2\n\n## lint\n— 0 errors · 0 warnings · 21 nodes\n\n## externals\n1 broken references\nBROKEN Surplus harvest goes to the kitchen → Kitchen Cortex::Green tomatoes become chutney"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "stats after the writes",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 145,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex",
+     "arguments": {
+      "action": "stats"
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 145,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "tokens: 3486 vault · 166.0 mean · 281 max · 21 nodes\nheaviest nodes:\n    281 tok · Garden Plot\n    266 tok · Water before 9 am\n    231 tok · Bed B gets afternoon shade\n    211 tok · Slugs are the main pest\n    205 tok · Soil pH is 6.4\n    194 tok · Planting dates count from the last frost\n    184 tok · Fern Procedures\n    179 tok · Surplus harvest goes to the kitchen\n    173 tok · Lettuce bolted in bed A in July\n    167 tok · Pests\nmost tokens read:\n    185 tok · Garden Plot\n     92 tok · Fern Procedures\n     85 tok · Water before 9 am\n     84 tok · Copper tape kept slugs off bed B\n     75 tok · Pests\n     47 tok · Last frost date is April 20"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "recall finds what curate wrote",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 146,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex",
+     "arguments": {
+      "action": "recall",
+      "query": "rain barrels May"
+     }
+    }
+   },
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 146,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "# recall \"rain barrels May\" · vault Fern Cortex · system windows · mode normal · 4 signatures\n[L3] Rain barrels fill by May — The barrels at the shed are full by May in a normal year. (weight 0.00 · 108 tok · seed)\n   ↑ [L2] Water before 9 am\n   ↑ [L1] Garden Plot\n   ↳ related→ [L2] Soil pH is 6.4\n   ↳ related→ [L1] Pests\n[L3] Last frost date is April 20 — The plot's average last frost is April 20; tender plants go out from May 1. (weight 0.19 · 136 tok · seed)\n   ↑ [L2] Planting dates count from the last frost\n   ↑ [L1] Fern Procedures\n[L3] Copper tape kept slugs off bed B — A 5 cm copper tape round bed B in May 2026 stopped slug damage there for four weeks. (weight 0.19 · 162 tok · PROVISIONAL, unconfirmed)\n[L2] Slugs are the main pest — Slugs cause most losses, on lettuce and seedlings, on damp nights from April to June. (weight 0.03 · 211 tok · seed)\n# … 1 lines trimmed by budget\n# answer: [L3] Rain barrels fill by May (Garden Plot/Water before 9 am/Rain barrels fill by May.md) · seed · 98% likely the answer; its title and summary cover 100% of the question\n# Rain barrels fill by May\n\n## Content\n\n## Connections\n- related:: [[Soil pH is 6.4]] — rain is soft water\n- related:: [[Pests]] — wet corners hold slugs\n# budget: 1/5 query · 3/20 session · 202 tok read\n# read: brain.py read \"<Title>\" · max 5 bodies in this query · 17 left in the session"
        }
       ],
       "isError": false
@@ -3250,7 +5763,172 @@
       "content": [
        {
         "type": "text",
-        "text": "# recall \"ferns\" · vault Fern Cortex · system windows · mode normal · 5 signatures\n[L1] Fern Procedures — How Fern plans the season and when it must ask Sam first. (weight 0.20 · 184 tok · seed)\n[L2] Ask Sam before buying supplies — Fern proposes purchases with item and price and waits for Sam's yes; it never orders. (weight 0.06 · 152 tok · seed)\n[L3] Evening watering also works — Evening is fine for ferns in July. (weight 0.03 · 108 tok · PROVISIONAL, unconfirmed)\n   ↑ [L2] Water before 9 am\n   ↑ [L1] Garden Plot\n[L2] Surplus harvest goes to the kitchen — Gluts and end-of-season green tomatoes are handed to Basil, the kitchen agent. (weight 0.12 · 179 tok · seed)\n[L3] Lettuce bolted in bed A in July — Fixed error: summer lettuce in full-sun bed A bolted; it now goes in shaded bed B. (weight 0.06 · 173 tok · seed)\n# … 1 lines trimmed by budget\n# sibling vault \"Kitchen Cortex\" does not exist at C:\\Users\\AdhonysDiaz\\AppData\\Local\\Temp\\mcp-golden-ny3si59l\\vaults\\kitchen-cortex\n# read: brain.py read \"<Title>\" · max 5 bodies in this query · 18 left in the session"
+        "text": "# recall \"ferns\" · vault Fern Cortex · system windows · mode normal · 5 signatures\n[L1] Fern Procedures — How Fern plans the season and when it must ask Sam first. (weight 0.19 · 184 tok · seed)\n[L2] Ask Sam before buying supplies — Fern proposes purchases with item and price and waits for Sam's yes; it never orders. (weight 0.05 · 152 tok · seed)\n[L3] Evening watering also works — Evening is fine for ferns in July. (weight 0.03 · 108 tok · PROVISIONAL, unconfirmed)\n   ↑ [L2] Water before 9 am\n   ↑ [L1] Garden Plot\n[L2] Surplus harvest goes to the kitchen — Gluts and end-of-season green tomatoes are handed to Basil, the kitchen agent. (weight 0.11 · 179 tok · seed)\n[L3] Lettuce bolted in bed A in July — Fixed error: summer lettuce in full-sun bed A bolted; it now goes in shaded bed B. (weight 0.05 · 173 tok · seed)\n# … 1 lines trimmed by budget\n# sibling vault \"Kitchen Cortex\" does not exist at C:\\Users\\AdhonysDiaz\\AppData\\Local\\Temp\\mcp-golden-<tmp>\\vaults\\kitchen-cortex\n# read: brain.py read \"<Title>\" · max 5 bodies in this query · 17 left in the session"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: consolidate",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 150,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "consolidate"
+     }
+    }
+   },
+   "pending": "consolidate",
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 150,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "19 proposals in _brain/proposals.md · archive 1 · validate 15 · learned 2 · inbox 1"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: external",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 151,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "external",
+      "args": {
+       "action": "add",
+       "title": "Soil pH is 6.4",
+       "in_vault": "Kitchen Cortex",
+       "note": "n"
+      }
+     }
+    }
+   },
+   "pending": "external",
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 151,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "✖ sibling vault \"Kitchen Cortex\" does not exist at C:\\Users\\AdhonysDiaz\\AppData\\Local\\Temp\\mcp-golden-<tmp>\\vaults\\kitchen-cortex"
+       }
+      ],
+      "isError": true
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: build",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 152,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "build",
+      "args": {
+       "quiet": true
+      }
+     }
+    }
+   },
+   "pending": "build",
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 152,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "(the engine answered nothing)"
+       }
+      ],
+      "isError": false
+     }
+    }
+   }
+  },
+  {
+   "name": "curate: prepush",
+   "method": "POST",
+   "path": "/mcp/fern-cortex",
+   "headers": {
+    "Authorization": "Bearer $TOKEN",
+    "Content-Type": "application/json"
+   },
+   "body": {
+    "jsonrpc": "2.0",
+    "id": 153,
+    "method": "tools/call",
+    "params": {
+     "name": "cortex_curate",
+     "arguments": {
+      "verb": "prepush",
+      "args": {
+       "remote": "origin",
+       "url": "https://example.com/x.git"
+      }
+     }
+    }
+   },
+   "pending": "prepush",
+   "expect": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "jsonrpc": "2.0",
+     "id": 153,
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "privacy: https://example.com/x.git is not on a public forge; keep it private (a cortex is never published)"
        }
       ],
       "isError": false

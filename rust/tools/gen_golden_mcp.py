@@ -42,6 +42,7 @@ NORMALIZE = [
     [r"\d{8}-\d{6}-[0-9a-f]{8}", "########-######-########"],
     [r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?", "<instant>"],
     [r"\d{4}-\d{2}-\d{2} \d{4}", "<date> <hhmm>"],
+    [r"mcp-golden-\w+", "mcp-golden-<tmp>"],
 ]
 PENDING = "not yet ported in the Rust engine"
 
@@ -180,12 +181,120 @@ post("an agent with no name: brief", MCP, call(62, {"action": "brief"}))
 post("an agent with no name: recall", MCP, call(63, {"action": "recall", "query": "ferns"}))
 post("an agent with no name: read", MCP, call(64, {"action": "read", "title": "Fern Procedures"}))
 
-# ---- what the Rust server has not ported yet: Python's answer is kept, the Rust test expects the refusal
-post("health", MCP, call(70, {"action": "health"}), pending="health")
-post("stats", MCP, call(71, {"action": "stats"}), pending="stats")
-post("session", MCP, call(72, {"action": "session"}), pending="session")
-post("a curate verb", MCP, call(73, {"verb": "lint", "args": {}}, "cortex_curate"), pending="lint")
+# ---- what used to be pending: health, stats, session and a curate verb are ported now (recall --all is not: it is the last step)
+post("health", MCP, call(70, {"action": "health"}))
+post("stats", MCP, call(71, {"action": "stats"}))
+post("session", MCP, call(72, {"action": "session"}))
+post("a curate verb", MCP, call(73, {"verb": "lint", "args": {}}, "cortex_curate"))
+
+# ---- stats, session and health (read only)
+post("stats takes nothing", MCP, call(75, {"action": "stats", "bogus": 1}))
+post("session of the agent with a name", BY, call(76, {"action": "session"}))
+post("session that is not there", BY, call(77, {"action": "session", "session": "nope"}))
+post("session of a vault that is not combined", MCP, call(78, {"action": "session", "vault": "Agents Cortex"}))
+post("health of the agent with a name", BY, call(80, {"action": "health"}))
+post("health takes nothing", MCP, call(81, {"action": "health", "bogus": 1}))
+post("health of a vault that is not combined", MCP, call(82, {"action": "health", "vault": "Agents Cortex"}))
+
+# ---- cortex_curate: the engine's maintenance verbs
+cur = lambda i, verb, args=None, **kw: call(i, dict({"verb": verb}, **({"args": args} if args is not None else {}), **kw),
+                                            "cortex_curate")
+post("curate: lint", MCP, cur(90, "lint", {"quiet": True}))
+post("curate: lint in full", MCP, cur(91, "lint"))
+post("curate: affinity", MCP, cur(93, "affinity"))
+post("curate: layers shows them", MCP, cur(94, "layers"))
+post("curate: layers cannot go below the three", MCP, cur(95, "layers", {"to": 2}))
+post("curate: ideas, dry run", MCP, cur(96, "ideas", {"dry_run": True}))
+post("curate: questions status", MCP, cur(97, "questions", {"action": "status"}))
+post("curate: questions with an action it lacks", MCP, cur(98, "questions", {"action": "ask"}))
+post("curate: activity", MCP, cur(99, "activity", {"event": "rested", "note": "golden"}))
+post("curate: activity with an event it lacks", MCP, cur(100, "activity", {"event": "slept"}))
+post("curate: activity cannot read stdin", MCP, cur(101, "activity", {"event": "dreamed", "nodes": "-"}))
+post("curate: externals", MCP, cur(102, "externals"))
+post("curate: a verb that takes nothing", MCP, cur(103, "doctor", {"x": 1}))
+post("curate: affinity takes nothing either", MCP, cur(104, "affinity", {"quiet": True}))
+post("curate: a list where one value goes", MCP, cur(105, "ideas", {"limit": [1, 2]}))
+post("curate: externals takes clean, not a word", MCP, cur(106, "externals", {"fix": True}))
+
+# ---- cortex_curate: the graph's writes, on the temp copy
+new3 = {"layer": 3, "type": "fact", "up": "Water before 9 am", "title": "Mulch keeps the soil damp",
+        "summary": "Two centimetres of mulch hold the morning's water into the afternoon.",
+        "verify_intent": "behavior", "verify_keywords": ["mulch", "soil", "water"]}
+post("curate: new", MCP, cur(110, "new", new3))
+post("curate: new with a title that exists", MCP, cur(111, "new", new3))
+post("curate: new under a concept that does not exist", MCP,
+     cur(112, "new", dict(new3, title="Another one", up="No such concept")))
+post("curate: new with a layer the vault lacks", MCP, cur(113, "new", dict(new3, layer=9)))
+post("curate: new needs a title", MCP, cur(114, "new", {"layer": 3, "summary": "s"}))
+post("curate: new with a type it lacks", MCP, cur(115, "new", dict(new3, title="Odd", verify_intent="mood")))
+post("curate: link", MCP, cur(116, "link", {"source": "Mulch keeps the soil damp", "target": "Soil pH is 6.4",
+                                            "type": "related", "reason": "mulch changes how the soil holds water"}))
+post("curate: link with a type it lacks", MCP, cur(117, "link", {"source": "Mulch keeps the soil damp",
+                                                                 "target": "Soil pH is 6.4", "type": "friends",
+                                                                 "reason": "r"}))
+post("curate: link to a node that is not there", MCP, cur(118, "link", {"source": "Mulch keeps the soil damp",
+                                                                        "target": "No such node", "type": "related",
+                                                                        "reason": "r"}))
+post("curate: link needs a reason", MCP, cur(119, "link", {"source": "A", "target": "B", "type": "related"}))
+post("curate: unlink", MCP, cur(120, "unlink", {"source": "Mulch keeps the soil damp", "target": "Soil pH is 6.4"}))
+post("curate: unlink what is not linked", MCP, cur(121, "unlink", {"source": "Mulch keeps the soil damp",
+                                                                   "target": "Soil pH is 6.4"}))
+post("curate: edit the summary", MCP, cur(122, "edit", {"title": "Mulch keeps the soil damp",
+                                                        "summary": "Two centimetres of mulch keep the soil damp all day."}))
+post("curate: edit a section", MCP, cur(123, "edit", {"title": "Mulch keeps the soil damp", "section": "Evidence",
+                                                      "append": "Checked by hand on July 20."}))
+post("curate: edit with text and append", MCP, cur(124, "edit", {"title": "Mulch keeps the soil damp",
+                                                                 "section": "Content", "text": "a", "append": "b"}))
+post("curate: edit with nothing to edit", MCP, cur(125, "edit", {"title": "Mulch keeps the soil damp"}))
+post("curate: edit a node that is not there", MCP, cur(126, "edit", {"title": "No such node", "summary": "s"}))
+post("curate: move", MCP, cur(127, "move", {"title": "Mulch keeps the soil damp", "up": "Soil pH is 6.4"}))
+post("curate: move under a node that is not there", MCP, cur(128, "move", {"title": "Mulch keeps the soil damp",
+                                                                          "up": "No such node"}))
+post("curate: rename", MCP, cur(129, "rename", {"old": "Mulch keeps the soil damp", "new": "Mulch holds the soil damp"}))
+post("curate: rename onto a title that exists", MCP, cur(130, "rename", {"old": "Mulch holds the soil damp",
+                                                                         "new": "Soil pH is 6.4"}))
+post("curate: status", MCP, cur(131, "status", {"title": "Mulch holds the soil damp", "status": "seed"}))
+post("curate: status the owner alone sets", MCP, cur(132, "status", {"title": "Mulch holds the soil damp",
+                                                                      "status": "consolidated"}))
+post("curate: status it lacks", MCP, cur(133, "status", {"title": "Mulch holds the soil damp", "status": "golden"}))
+post("curate: promote", MCP, cur(134, "promote", {"title": "Mulch holds the soil damp"}))
+post("curate: promote a domain", MCP, cur(135, "promote", {"title": "Garden Plot"}))
+post("curate: demote under a node that is not there", MCP, cur(137, "demote", {"title": "Mulch holds the soil damp",
+                                                                              "up": "No such node"}))
+post("curate: demote", MCP, cur(136, "demote", {"title": "Mulch holds the soil damp", "up": "Soil pH is 6.4"}))
+post("curate: create makes a node and its links", MCP, cur(138, "create", {
+    "layer": 3, "type": "fact", "up": "Water before 9 am", "title": "Rain barrels fill by May",
+    "summary": "The barrels at the shed are full by May in a normal year.", "verify_intent": "behavior",
+    "verify_keywords": ["rain", "barrel", "water"],
+    "links": [{"target": "Soil pH is 6.4", "type": "related", "reason": "rain is soft water"},
+              {"target": "Pests", "type": "related", "reason": "wet corners hold slugs"}]}))
+post("curate: create stops at a link that fails", MCP, cur(139, "create", {
+    "layer": 3, "type": "fact", "up": "Water before 9 am", "title": "Hose reel hangs by the tap",
+    "summary": "The hose reel hangs on the wall by the tap.", "verify_intent": "behavior",
+    "verify_keywords": ["hose", "reel", "tap"],
+    "links": [{"target": "No such node", "type": "related", "reason": "r"},
+              {"target": "Pests", "type": "related", "reason": "r"}]}))
+post("curate: create with links that are not a list", MCP, cur(140, "create", {
+    "layer": 3, "title": "Never made", "summary": "s", "links": "Pests"}))
+post("curate: create needs its node's fields", MCP, cur(141, "create", {"links": []}))
+post("curate: a write to another cortex", MCP, cur(142, "lint", {}, vault="Agents Cortex"))
+post("batch carries a curate step", MCP, call(143, {"action": "batch", "steps": [
+    {"verb": "lint", "args": {"quiet": True}}, {"action": "stats"}, {"verb": "status", "args": {"title": "No such node",
+                                                                                                 "status": "seed"}},
+    {"action": "health"}]}))
+post("health after the writes", MCP, call(144, {"action": "health"}))
+post("stats after the writes", MCP, call(145, {"action": "stats"}))
+post("recall finds what curate wrote", MCP, call(146, {"action": "recall", "query": "rain barrels May"}))
+
+# ---- the engine's other verbs: Python's answer is kept, the Rust test expects the refusal. They come last because
+# some of them change the vault (or, recall --all, the session's count), which the Rust server does not
 post("recall --all", MCP, call(74, {"action": "recall", "query": "ferns", "all": True}), pending="recall --all")
+post("curate: consolidate", MCP, cur(150, "consolidate"), pending="consolidate")
+post("curate: external", MCP, cur(151, "external", {"action": "add", "title": "Soil pH is 6.4", "in_vault": "Kitchen Cortex",
+                                                    "note": "n"}), pending="external")
+post("curate: build", MCP, cur(152, "build", {"quiet": True}), pending="build")
+post("curate: prepush", MCP, cur(153, "prepush", {"remote": "origin", "url": "https://example.com/x.git"}),
+     pending="prepush")
 
 
 def free_port():
@@ -247,12 +356,12 @@ def main():
         sys.path.insert(0, str(ROOT / "scripts"))
         import cortex_mcp
         spec = cortex_mcp.engine_spec(ROOT / "template-vault" / "_brain" / "scripts" / "brain.py")
-        SPEC_OUT.write_text(json.dumps(spec, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        SPEC_OUT.write_text(json.dumps(spec, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
         OUT.write_text(json.dumps({
             "note": "generated by rust/tools/gen_golden_mcp.py from scripts/cortex_mcp.py over HTTP; "
                     "steps with pending are not ported to Rust yet",
             "token": TOKEN, "vault": VAULT, "normalize": NORMALIZE, "pending_text": PENDING, "steps": steps,
-        }, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        }, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
         print(f"{len(steps)} steps -> {OUT}")
     finally:
         if proc is not None:
