@@ -172,6 +172,39 @@ pub fn transitivity<G: Graph>(g: &G) -> f64 {
     closed as f64 / triples as f64
 }
 
+/// Core number of every node of the undirected view of `g`, computed by
+/// iterative peeling: each step takes the node with the smallest remaining
+/// degree `d`, assigns it the core number `max(d, highest core assigned so
+/// far)`, removes it and decrements the degree of its remaining neighbours.
+/// Returns the core numbers indexed by node id.
+pub fn core_numbers<G: Graph>(g: &G) -> Vec<usize> {
+    let adj = undirected_adjacency(g);
+    let n = adj.len();
+    let mut degree: Vec<usize> = adj.iter().map(|nbrs| nbrs.len()).collect();
+    let mut removed = vec![false; n];
+    let mut core = vec![0usize; n];
+    let mut highest = 0usize;
+    for _ in 0..n {
+        let mut pick = usize::MAX;
+        let mut best = usize::MAX;
+        for u in 0..n {
+            if !removed[u] && degree[u] < best {
+                best = degree[u];
+                pick = u;
+            }
+        }
+        removed[pick] = true;
+        highest = highest.max(best);
+        core[pick] = highest;
+        for &v in &adj[pick] {
+            if !removed[v] {
+                degree[v] -= 1;
+            }
+        }
+    }
+    core
+}
+
 impl Graph for Csr {
     fn node_count(&self) -> usize {
         self.offsets.len().saturating_sub(1)
@@ -266,5 +299,50 @@ mod tests {
         let g = Csr::from_edges(0, &[]);
         assert_eq!(component_count(&g), 0);
         assert!((transitivity(&g) - 0.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn core_numbers_of_triangle_are_two() {
+        let g = Csr::from_edges(
+            3,
+            &[
+                (NodeId(0), NodeId(1)),
+                (NodeId(1), NodeId(2)),
+                (NodeId(2), NodeId(0)),
+            ],
+        );
+        assert_eq!(core_numbers(&g), vec![2, 2, 2]);
+    }
+
+    #[test]
+    fn core_numbers_of_path_are_one() {
+        let g = Csr::from_edges(3, &[(NodeId(0), NodeId(1)), (NodeId(1), NodeId(2))]);
+        assert_eq!(core_numbers(&g), vec![1, 1, 1]);
+    }
+
+    #[test]
+    fn core_numbers_of_triangle_with_pendant_node() {
+        let g = Csr::from_edges(
+            4,
+            &[
+                (NodeId(0), NodeId(1)),
+                (NodeId(1), NodeId(2)),
+                (NodeId(2), NodeId(0)),
+                (NodeId(2), NodeId(3)),
+            ],
+        );
+        assert_eq!(core_numbers(&g), vec![2, 2, 2, 1]);
+    }
+
+    #[test]
+    fn core_numbers_of_isolated_node_is_zero() {
+        let g = Csr::from_edges(1, &[]);
+        assert_eq!(core_numbers(&g), vec![0]);
+    }
+
+    #[test]
+    fn core_numbers_of_empty_graph_is_empty() {
+        let g = Csr::from_edges(0, &[]);
+        assert_eq!(core_numbers(&g), Vec::<usize>::new());
     }
 }
