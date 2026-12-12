@@ -107,6 +107,280 @@ pub fn body_lines(sc: &Scorer, n: &VaultNote, query: &str) -> (Vec<String>, bool
     (out, excerpted)
 }
 
+/// Opciones de `recall`.
+#[derive(Debug, Clone, Default)]
+pub struct RecallOpts {
+    pub mode: Option<String>,
+    pub session: Option<String>,
+    pub by: Option<String>,
+    pub no_body: bool,
+    pub host: Option<String>,
+}
+
+/// Sistema en que corre el agente: `CORTEX_SYSTEM`, el `system` de config.json o el detectado.
+pub fn host_system(root: &std::path::Path) -> String {
+    if let Ok(s) = std::env::var("CORTEX_SYSTEM") {
+        if !s.trim().is_empty() {
+            return s.trim().to_lowercase();
+        }
+    }
+    let cfg = std::fs::read_to_string(root.join("_brain").join("config.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
+    if let Some(s) = cfg
+        .as_ref()
+        .and_then(|c| c.get("system"))
+        .and_then(|s| s.as_str())
+    {
+        if !s.is_empty() {
+            return s.trim().to_lowercase();
+        }
+    }
+    if cfg!(windows) {
+        "windows"
+    } else if cfg!(target_os = "macos") {
+        "macos"
+    } else {
+        "linux"
+    }
+    .to_string()
+}
+
+/// Suma `amount` tokens leídos de la nota `key` en `state/tokens_read.json`.
+fn add_tokens_read(root: &std::path::Path, key: &str, amount: usize) -> Result<(), String> {
+    use serde_json::{Map, Value};
+    let path = crate::state::state_dir(root).join("tokens_read.json");
+    let mut totals: Map<String, Value> = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default();
+    let cur = totals.get(key).and_then(Value::as_i64).unwrap_or(0);
+    totals.insert(key.to_string(), Value::from(cur + amount as i64));
+    // json.dumps(sort_keys=True)
+    let sorted: std::collections::BTreeMap<_, _> = totals.into_iter().collect();
+    let text = crate::state::dumps(&Value::Object(sorted.into_iter().collect()));
+    crate::state::write_atomic(&path, &text).map_err(|e| e.to_string())
+}
+
+/// `cortex recall`: sesión, contexto de las respuestas, cuerpo de la ganadora si la puerta lo permite,
+/// presupuesto y registro de lo activado. Devuelve las líneas a imprimir.
+pub fn run(root: &std::path::Path, query: &str, opts: &RecallOpts) -> Result<Vec<String>, String> {
+    use crate::state::{self, Sessions};
+    use crate::traverse;
+    use serde_json::Value;
+    let v = cortex_core::vault::load(root)
+        .map_err(|e| format!("no se pudo leer {}: {e}", root.display()))?;
+    let host = opts.host.clone().unwrap_or_else(|| host_system(root));
+    let ses = Sessions::new(root).with_titles(state::titles_by_key(&v));
+    let mut out = Vec::new();
+    let sid = match &opts.session {
+        Some(s) => s.clone(),
+        None => {
+            let (sid, notes) = ses.auto(opts.mode.as_deref(), true, opts.by.as_deref())?;
+            out.extend(notes);
+            sid
+        }
+    };
+    let mut data = ses.load(&sid)?;
+    let sess_mode = data
+        .get("mode")
+        .and_then(Value::as_str)
+        .unwrap_or("normal")
+        .to_string();
+    let mode_name = match &opts.mode {
+        Some(m) => m.clone(),
+        None => sess_mode.clone(),
+    };
+    let mode = state::mode(&mode_name).ok_or_else(|| format!("unknown mode \"{mode_name}\""))?;
+    let have = state::mode(&sess_mode).unwrap_or(mode);
+    if mode.bodies > have.bodies {
+        return Err(format!(
+            "the session is in {sess_mode} mode; deep mode is used in a deep session (subagent)"
+        ));
+    }
+    let queries = data.get("queries").and_then(Value::as_u64).unwrap_or(0);
+    if queries >= u64::from(mode.queries) {
+        return Err(format!(
+            "limit of {} queries in this session: answer with what you have",
+            mode.queries
+        ));
+    }
+    data.insert("queries".into(), (queries + 1).into());
+    data.insert("query_bodies".into(), 0.into());
+    data.insert("query".into(), query.into());
+    ses.save(&sid, &data)?;
+    let now = crate::usage::now_local();
+    let weights = crate::usage::load_weights(&v, root, now);
+    let co = crate::usage::load_coactivation(root, now);
+    let max_layer = v
+        .notes
+        .values()
+        .filter_map(|n| n.layer())
+        .max()
+        .unwrap_or(3)
+        .clamp(3, 5);
+    let sc = Scorer::new(&v, root, &host, max_layer);
+    let ranked = sc.score(query, &weights);
+    let tmode = traverse::Mode {
+        top: mode.top as usize,
+        expand: mode.expand as usize,
+        neighbors: mode.neighbors as usize,
+        hops: mode.hops as usize,
+        lines: mode.lines as usize,
+        chars: mode.chars as usize,
+    };
+    let (lines, primary) = traverse::traverse(&v, &host, &ranked, &tmode, &weights, &co, "");
+    let vault_name = std::fs::read_to_string(root.join("_brain").join("config.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .and_then(|c| c.get("vault").and_then(Value::as_str).map(String::from))
+        .unwrap_or_else(|| {
+            root.file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default()
+        });
+    out.push(format!(
+        "# recall \"{query}\" · vault {vault_name} · system {host} · mode {mode_name} · {} signatures",
+        primary.len()
+    ));
+    let searched = sc.translated_query(query);
+    if searched != query {
+        out.push(format!("# searched as: {searched}"));
+    }
+    if lines.is_empty() {
+        out.push("# no matches. Orientation (L1):".to_string());
+        let mut doms: Vec<&VaultNote> = v
+            .notes
+            .values()
+            .filter(|n| {
+                n.layer() == Some(1) && n.up().is_some_and(|u| cortex_core::norm(&u) == "map")
+            })
+            .collect();
+        doms.sort_by(|a, b| {
+            let wa = weights
+                .get(&crate::score::weight_key(a))
+                .copied()
+                .unwrap_or(0.0);
+            let wb = weights
+                .get(&crate::score::weight_key(b))
+                .copied()
+                .unwrap_or(0.0);
+            wb.partial_cmp(&wa).unwrap_or(std::cmp::Ordering::Equal)
+        });
+        for n in doms.into_iter().take(8) {
+            out.push(format!("[L1] {} — {}", n.title, n.summary()));
+        }
+    } else {
+        out.extend(lines);
+    }
+    let total_bodies = data
+        .get("total_bodies")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    if !ranked.is_empty() && !opts.no_body && total_bodies < u64::from(mode.session_bodies) {
+        let n = &v.notes[&ranked[0].1];
+        let key = crate::score::weight_key(n);
+        let (p, cov) = sc.gate_probability(query, &ranked);
+        let visited: Vec<String> = data
+            .get("visited")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let solid = matches!(n.layer(), Some(2) | Some(3))
+            && matches!(n.status().as_str(), "seed" | "consolidated");
+        if solid && !visited.contains(&key) && p >= crate::score::GATE_THRESHOLD {
+            let other = if crate::score::foreign(n, &host) {
+                format!(
+                    " · {} ONLY, not this {host}",
+                    crate::score::node_systems(n).join("/").to_uppercase()
+                )
+            } else {
+                String::new()
+            };
+            out.push(format!(
+                "# answer: [L{}] {} ({}) · {}{other} · {:.0}% likely the answer; its title and summary cover {:.0}% of the question",
+                n.layer().unwrap_or(0),
+                n.title,
+                n.rel.replace('\\', "/"),
+                n.status(),
+                p * 100.0,
+                cov * 100.0
+            ));
+            let (given, excerpted) = body_lines(&sc, n, query);
+            let amount = cortex_core::count_tokens(&given.join("\n"));
+            out.extend(given);
+            if excerpted {
+                let ex = data
+                    .entry("excerpted")
+                    .or_insert_with(|| Value::Array(vec![]));
+                if let Some(a) = ex.as_array_mut() {
+                    a.push(key.clone().into());
+                }
+                let et = data
+                    .entry("excerpt_tokens")
+                    .or_insert_with(|| Value::Object(Default::default()));
+                if let Some(o) = et.as_object_mut() {
+                    o.insert(key.clone(), amount.into());
+                }
+            }
+            let read = data.get("tokens_read").and_then(Value::as_u64).unwrap_or(0) + amount as u64;
+            data.insert("tokens_read".into(), read.into());
+            add_tokens_read(root, &key, amount)?;
+            if let Some(a) = data.get_mut("visited").and_then(Value::as_array_mut) {
+                a.push(key.clone().into());
+            }
+            let qb = data
+                .get("query_bodies")
+                .and_then(Value::as_u64)
+                .unwrap_or(0)
+                + 1;
+            let tb = total_bodies + 1;
+            data.insert("query_bodies".into(), qb.into());
+            data.insert("total_bodies".into(), tb.into());
+            ses.save(&sid, &data)?;
+            state::record(
+                root,
+                "read",
+                std::slice::from_ref(&key),
+                Some(&sid),
+                None,
+                &Default::default(),
+            )?;
+            out.push(format!(
+                "# budget: {qb}/{} query · {tb}/{} session · {read} tok read",
+                mode.bodies, mode.session_bodies
+            ));
+        }
+    }
+    let total_bodies = data
+        .get("total_bodies")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let left = u64::from(mode.session_bodies).saturating_sub(total_bodies);
+    out.push(format!(
+        "# read: brain.py read \"<Title>\" · max {} bodies in this query · {left} left in the session",
+        mode.bodies
+    ));
+    let keys: Vec<String> = primary
+        .iter()
+        .map(|k| crate::score::weight_key(&v.notes[k]))
+        .collect();
+    // la consulta solo va al panel (`log_activity`, aún sin portar), no a usage.jsonl
+    state::record(
+        root,
+        "activated",
+        &keys,
+        Some(&sid),
+        None,
+        &Default::default(),
+    )?;
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

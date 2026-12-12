@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::ExitCode;
 
-const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--top N] [--host SISTEMA]\n     cortex read <bóveda> <título>\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]";
+const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--mode quick|normal|deep] [--session S] [--by NOMBRE] [--no-body] [--host SISTEMA]\n     cortex read <bóveda> <título>\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]";
 
 /// Imprime una nota: ruta, capa, resumen y cuerpo.
 fn read(args: &[String]) -> Result<(), String> {
@@ -100,44 +100,25 @@ fn default_host() -> &'static str {
 }
 
 fn recall(args: &[String]) -> Result<(), String> {
-    let mut words = Vec::new();
-    let mut top = 5usize;
-    let mut host = std::env::var("CORTEX_SYSTEM").unwrap_or_else(|_| default_host().to_string());
-    let mut it = args.iter().skip(1);
     let root = args.first().ok_or(USAGE)?;
+    let mut words = Vec::new();
+    let mut opts = cortex_index::recall::RecallOpts::default();
+    let mut it = args.iter().skip(1);
     while let Some(a) = it.next() {
         match a.as_str() {
-            "--top" => top = it.next().and_then(|n| n.parse().ok()).ok_or(USAGE)?,
-            "--host" => host = it.next().ok_or(USAGE)?.to_lowercase(),
+            "--mode" => opts.mode = Some(it.next().ok_or(USAGE)?.clone()),
+            "--session" => opts.session = Some(it.next().ok_or(USAGE)?.clone()),
+            "--by" => opts.by = Some(it.next().ok_or(USAGE)?.clone()),
+            "--host" => opts.host = Some(it.next().ok_or(USAGE)?.to_lowercase()),
+            "--no-body" => opts.no_body = true,
             _ => words.push(a.as_str()),
         }
     }
     if words.is_empty() {
         return Err(USAGE.to_string());
     }
-    let v = vault::load(Path::new(root)).map_err(|e| format!("no se pudo leer {root}: {e}"))?;
-    let max_layer = v
-        .notes
-        .values()
-        .filter_map(|n| n.layer())
-        .max()
-        .unwrap_or(3)
-        .clamp(3, 5);
-    let scorer = Scorer::new(&v, Path::new(root), &host, max_layer);
-    let weights =
-        cortex_index::usage::load_weights(&v, Path::new(root), cortex_index::usage::now_local());
-    let ranked = scorer.score(&words.join(" "), &weights);
-    if ranked.is_empty() {
-        println!("(sin resultados)");
-    }
-    for (s, k) in ranked.into_iter().take(top) {
-        let n = &v.notes[&k];
-        println!(
-            "[L{}] {} — {} ({s:.3})",
-            n.layer().unwrap_or(0),
-            n.title,
-            n.summary()
-        );
+    for line in cortex_index::recall::run(Path::new(root), &words.join(" "), &opts)? {
+        println!("{line}");
     }
     Ok(())
 }

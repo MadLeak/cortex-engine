@@ -110,6 +110,18 @@ pub fn load_weights(vault: &Vault, root: &std::path::Path, now: f64) -> BTreeMap
     weights_from_log(vault, &parse_events(&text), half_life, now)
 }
 
+/// Co-activación de la bóveda en `root`, con la misma vida media que `load_weights`.
+pub fn load_coactivation(root: &std::path::Path, now: f64) -> BTreeMap<(String, String), f64> {
+    let text = std::fs::read_to_string(root.join("_brain").join("state").join("usage.jsonl"))
+        .unwrap_or_default();
+    let half_life = std::fs::read_to_string(root.join("_brain").join("config.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|c| c.get("half_life_days").and_then(|h| h.as_f64()))
+        .unwrap_or(30.0);
+    coactivation_from_log(&parse_events(&text), half_life, now)
+}
+
 /// Hora local ingenua actual, en segundos (la misma escala que `Event.t`).
 pub fn now_local() -> f64 {
     let n = chrono::Local::now().naive_local();

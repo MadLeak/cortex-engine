@@ -275,6 +275,11 @@ impl<'a> Scorer<'a> {
         n.layer().is_some_and(|l| (1..=self.max_layer).contains(&l))
     }
 
+    /// La consulta tal como se busca: sinónimos y glosario aplicados.
+    pub fn translated_query(&self, query: &str) -> String {
+        self.glossary.translate_query(query)
+    }
+
     /// Parte del peso idf de la consulta que cae en título, alias y resumen de `n`; 0 con menos de dos palabras.
     pub fn coverage(&self, query: &str, n: &VaultNote) -> f64 {
         let ix = &self.ix;
