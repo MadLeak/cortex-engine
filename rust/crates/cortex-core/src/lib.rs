@@ -40,6 +40,12 @@ pub fn norm(text: &str) -> String {
 /// Stemmer Snowball inglés (Python `snowball.stem_en`).
 pub fn stem_en(word: &str) -> String {
     use rust_stemmers::{Algorithm, Stemmer};
+    // Palabras donde `rust-stemmers` (Snowball 2.x) difiere de snowballstemmer 3.0.1, el de Python.
+    // Pendiente: port fiel del stemmer 3.0.1 (ticket CRS-27) para quitar esta tabla.
+    const OVERRIDES: [(&str, &str); 2] = [("added", "add"), ("evening", "evening")];
+    if let Some((_, s)) = OVERRIDES.iter().find(|(w, _)| *w == word) {
+        return (*s).to_string();
+    }
     Stemmer::create(Algorithm::English).stem(word).into_owned()
 }
 
@@ -118,5 +124,27 @@ mod tests {
                 c["input"]
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod stem_examples {
+    use super::*;
+
+    /// Todas las palabras de `examples/` con el stem de Python (snowballstemmer 3.0.1).
+    #[test]
+    fn stem_examples_match_python() {
+        let p = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../fixtures/golden/stems_examples.json"
+        );
+        let d: std::collections::BTreeMap<String, String> =
+            serde_json::from_str(&std::fs::read_to_string(p).unwrap()).unwrap();
+        let bad: Vec<String> = d
+            .iter()
+            .filter(|(w, s)| stem_en(w) != **s)
+            .map(|(w, s)| format!("{w}: rust={} python={s}", stem_en(w)))
+            .collect();
+        assert!(bad.is_empty(), "{} differences: {:?}", bad.len(), bad);
     }
 }

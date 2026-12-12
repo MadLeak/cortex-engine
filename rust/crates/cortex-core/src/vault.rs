@@ -31,6 +31,8 @@ pub struct VaultNote {
     pub rel: String,
     pub title: String,
     pub fm: FmMap,
+    /// Cuerpo tal cual, sin el front matter.
+    pub text: String,
     pub body: Body,
 }
 
@@ -169,6 +171,7 @@ pub fn load(root: &Path) -> io::Result<Vault> {
             title,
             fm,
             body: parse_body(&body),
+            text: body,
         };
         vault.notes.entry(note.key()).or_insert(note);
     }

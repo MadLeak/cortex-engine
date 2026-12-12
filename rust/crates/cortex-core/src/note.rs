@@ -320,6 +320,36 @@ pub fn parse_body(body: &str) -> Body {
     out
 }
 
+/// Cuerpo sin las secciones que solo listan otras notas (`branches`, `details`, `connections`, `more links`),
+/// sin comentarios `%%...%%` y con cada enlace `[[X|alias]]` reducido a `X` (puerto de `own_text`).
+pub fn own_text(body: &str) -> String {
+    static COMMENT_RE: OnceLock<regex::Regex> = OnceLock::new();
+    static HEADING_RE: OnceLock<regex::Regex> = OnceLock::new();
+    static LINK_RE: OnceLock<regex::Regex> = OnceLock::new();
+    let comment =
+        COMMENT_RE.get_or_init(|| regex::Regex::new(r"(?s)%%.*?%%").expect("valid comment regex"));
+    let heading = HEADING_RE
+        .get_or_init(|| regex::Regex::new(r"^##\s+(.+?)\s*$").expect("valid heading regex"));
+    let link = LINK_RE.get_or_init(|| {
+        regex::Regex::new(r"!?\[\[([^\[\]|#^]+)(?:[#^][^\[\]|]*)?(?:\|[^\[\]]*)?\]\]")
+            .expect("valid link regex")
+    });
+    let stripped = comment.replace_all(body, "");
+    let mut keep: Vec<String> = Vec::new();
+    let mut section: Option<String> = None;
+    for line in stripped.split('\n') {
+        if let Some(m) = heading.captures(line) {
+            section = Some(crate::norm(&m[1]));
+        } else if !matches!(
+            section.as_deref(),
+            Some("branches" | "details" | "connections" | "more links")
+        ) {
+            keep.push(link.replace_all(line, "$1").into_owned());
+        }
+    }
+    keep.join("\n")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
