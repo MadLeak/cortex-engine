@@ -15,8 +15,10 @@ pub struct TermIndex {
 
 /// Trigramas de `^término$`: ventanas de 3 caracteres (no bytes). Una palabra corta da pocos o ninguno.
 pub fn trigrams(term: &str) -> BTreeSet<String> {
-    let _ = term;
-    todo!("ticket Hermes H8: trigrams, fixtures/golden/typo.json clave trigrams")
+    let t: Vec<char> = format!("^{term}$").chars().collect();
+    (0..t.len().saturating_sub(2))
+        .map(|i| t[i..i + 3].iter().collect::<String>())
+        .collect()
 }
 
 /// Cada término que el índice no conoce (y mide 4 o más caracteres) se sustituye por el término del índice
