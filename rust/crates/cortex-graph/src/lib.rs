@@ -19,8 +19,21 @@ pub struct Csr {
 impl Csr {
     /// Construye desde aristas (origen, destino) para `n` nodos.
     pub fn from_edges(n: usize, edges: &[(NodeId, NodeId)]) -> Self {
-        let _ = (n, edges);
-        todo!("CRS-19: construcción CSR")
+        let mut offsets = vec![0u32; n + 1];
+        for (from, _) in edges {
+            offsets[from.0 as usize + 1] += 1;
+        }
+        for i in 0..n {
+            offsets[i + 1] += offsets[i];
+        }
+        let mut next = offsets.clone();
+        let mut targets = vec![NodeId(0); edges.len()];
+        for (from, to) in edges {
+            let slot = &mut next[from.0 as usize];
+            targets[*slot as usize] = *to;
+            *slot += 1;
+        }
+        Self { offsets, targets }
     }
 }
 
@@ -43,5 +56,20 @@ mod tests {
         let g = Csr::from_edges(3, &[(NodeId(0), NodeId(1)), (NodeId(0), NodeId(2))]);
         assert_eq!(g.degree(NodeId(0)), 2);
         assert_eq!(g.degree(NodeId(1)), 0);
+        assert_eq!(g.neighbors(NodeId(0)), &[NodeId(1), NodeId(2)]);
+        assert_eq!(g.node_count(), 3);
+    }
+
+    #[test]
+    fn csr_keeps_edge_order_per_node() {
+        let e = [
+            (NodeId(1), NodeId(0)),
+            (NodeId(0), NodeId(2)),
+            (NodeId(1), NodeId(2)),
+            (NodeId(0), NodeId(1)),
+        ];
+        let g = Csr::from_edges(3, &e);
+        assert_eq!(g.neighbors(NodeId(0)), &[NodeId(2), NodeId(1)]);
+        assert_eq!(g.neighbors(NodeId(1)), &[NodeId(0), NodeId(2)]);
     }
 }

@@ -37,14 +37,32 @@ pub fn norm(text: &str) -> String {
 
 /// Stemmer Snowball inglés (Python `snowball.stem_en`).
 pub fn stem_en(word: &str) -> String {
-    let _ = word;
-    todo!("ticket Hermes H2: Porter2 completo, ver fixtures/golden/text.json")
+    use rust_stemmers::{Algorithm, Stemmer};
+    Stemmer::create(Algorithm::English).stem(word).into_owned()
 }
+
+/// Stopwords inglesas y españolas del Python (`STOPWORDS`), ordenadas para `binary_search`.
+const STOPWORDS: &[&str] = &[
+    "a", "about", "after", "al", "algo", "all", "also", "an", "and", "ante", "antes", "any", "are",
+    "as", "at", "be", "been", "but", "by", "can", "como", "con", "contra", "could", "cual",
+    "cuando", "de", "del", "desde", "did", "do", "does", "donde", "e", "el", "ella", "ellas",
+    "ellos", "en", "entre", "era", "es", "esa", "ese", "eso", "esta", "este", "esto", "estos",
+    "for", "from", "fue", "ha", "had", "has", "have", "hay", "how", "if", "in", "into", "is", "it",
+    "its", "la", "las", "le", "les", "lo", "los", "mas", "me", "mi", "muy", "no", "nos", "not",
+    "o", "of", "on", "or", "otra", "otro", "our", "para", "pero", "poco", "por", "porque", "que",
+    "se", "segun", "ser", "si", "sin", "so", "sobre", "su", "sus", "tambien", "te", "than", "that",
+    "the", "their", "them", "then", "there", "these", "they", "this", "those", "tiene", "to",
+    "too", "tu", "un", "una", "uno", "unos", "was", "we", "were", "what", "when", "where", "which",
+    "who", "why", "will", "with", "would", "y", "ya", "you", "your",
+];
 
 /// Términos de búsqueda: `[a-z0-9]+` sobre `norm`, sin stopwords, longitud > 1, con stem (Python `term_list`).
 pub fn term_list(text: &str) -> Vec<String> {
-    let _ = text;
-    todo!("ticket Hermes H3: term_list, depende de norm y stem_en")
+    norm(text)
+        .split(|c: char| !(c.is_ascii_lowercase() || c.is_ascii_digit()))
+        .filter(|t| t.len() > 1 && STOPWORDS.binary_search(t).is_err())
+        .map(stem_en)
+        .collect()
 }
 
 #[cfg(test)]
