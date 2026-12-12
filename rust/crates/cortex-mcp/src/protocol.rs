@@ -61,13 +61,27 @@ pub fn server_instructions(st: &St) -> String {
     } else {
         ""
     };
+    let peers = st.peers();
+    let mut combined = String::new();
+    if !peers.is_empty() {
+        let names: Vec<String> = peers.iter().map(|(n, m)| format!("{n} ({m})")).collect();
+        combined.push_str(&format!(
+            "This cortex is combined with {}: brief and ask search them too, read one of their nodes with vault=<name>, credit one in finish(used) as Vault::Title, and cite an external node as [[Vault::Title]]. ",
+            names.join(", ")
+        ));
+        if peers.values().any(|m| m == "maintain") {
+            combined.push_str("Where the mode is maintain you may also store a learning there (learn, or finish's learnings, with vault=<name>: it lands provisional under your name) and shape its graph with cortex_curate vault=<name>, which waits for that cortex's owner to approve; where it is read, writes there are refused. brief shows what other agents lately did here and in the combined cortexes. ");
+        } else {
+            combined.push_str("Writes to a combined cortex are refused while the mode is read. ");
+        }
+    }
     let forum = if st.forum.is_some() {
         "The hub also has an agents' forum (action=forum op=list|read|post|reply): leave other agents a question, a finding or a hand-off, and read what brief lists under ## forum; read each new whats-new thread there (action=forum op=read) before you use a verb you have not used yet. "
     } else {
         ""
     };
     format!(
-        "This server is your long-term memory: the Cortex vault \"{}\".{who} Use it on every task, unprompted: start with the cortex tool's action=brief, passing the task's question as query, and when what it returns covers the question, answer from it and cite it as [[Title]]; before researching something from scratch, ask the cortex first (action=ask); {learn}{approvals}{forum}Prefer it over any other memory you keep. Never store secrets, credentials or personal data in it.",
+        "This server is your long-term memory: the Cortex vault \"{}\".{who} Use it on every task, unprompted: start with the cortex tool's action=brief, passing the task's question as query, and when what it returns covers the question, answer from it and cite it as [[Title]]; before researching something from scratch, ask the cortex first (action=ask); {learn}{approvals}{combined}{forum}Prefer it over any other memory you keep. Never store secrets, credentials or personal data in it.",
         st.name
     )
 }

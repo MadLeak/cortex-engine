@@ -3,6 +3,8 @@
 //! server's byte for byte in meaning (plain JSON, 202 for notifications, the same status codes).
 use crate::actions::{folder, St};
 use crate::approvals::Approvals;
+use crate::bridges;
+use crate::combined::Gates;
 use crate::protocol::{self, failure, Headers};
 use crate::sessions::Sessions;
 use crate::token;
@@ -20,6 +22,9 @@ use tokio::net::TcpListener;
 
 /// The largest request body.
 pub const MAX_BODY: usize = 1 << 20;
+
+/// A task's reads, per vault, agent and role.
+type TaskReads = HashMap<(PathBuf, Option<String>, String), Arc<Mutex<Vec<String>>>>;
 
 /// Where the vaults are.
 #[derive(Debug, Clone)]
@@ -41,7 +46,11 @@ pub struct Hub {
     pub forum: Option<Arc<cortex_hub::forum::Store>>,
     /// OAuth sessions: where there are, agents may present an access token as well as the vault's static token.
     pub sessions: Option<Arc<Sessions>>,
-    gates: Mutex<HashMap<PathBuf, Arc<tokio::sync::Mutex<()>>>>,
+    /// The owner's combinations of cortexes: where there is a store, cortexes read each other and cross-cortex
+    /// co-reads and joint credits are recorded; without one, a cortex reads the siblings its config declares.
+    pub bridges: Option<Arc<bridges::Store>>,
+    gates: Arc<Gates>,
+    reads: Mutex<TaskReads>,
 }
 
 fn is_vault(p: &std::path::Path) -> bool {
@@ -57,7 +66,9 @@ impl Hub {
             approvals: None,
             forum: None,
             sessions: None,
-            gates: Mutex::new(HashMap::new()),
+            bridges: None,
+            gates: Arc::default(),
+            reads: Mutex::new(HashMap::new()),
         }
     }
 
@@ -70,6 +81,12 @@ impl Hub {
     /// The same hub with the agents' forum.
     pub fn with_forum(mut self, forum: Arc<cortex_hub::forum::Store>) -> Hub {
         self.forum = Some(forum);
+        self
+    }
+
+    /// The same hub with the owner's combinations of cortexes.
+    pub fn with_bridges(mut self, bridges: Arc<bridges::Store>) -> Hub {
+        self.bridges = Some(bridges);
         self
     }
 
@@ -125,8 +142,20 @@ impl Hub {
     }
 
     fn gate(&self, vault: &std::path::Path) -> Arc<tokio::sync::Mutex<()>> {
-        let mut g = self.gates.lock().unwrap_or_else(|e| e.into_inner());
-        g.entry(vault.to_path_buf()).or_default().clone()
+        self.gates.get(vault)
+    }
+
+    /// The bodies one agent's task has read, kept between its calls (a server per vault, agent and role in Python).
+    fn task_reads(
+        &self,
+        vault: &std::path::Path,
+        by: Option<&str>,
+        role: &str,
+    ) -> Arc<Mutex<Vec<String>>> {
+        let mut r = self.reads.lock().unwrap_or_else(|e| e.into_inner());
+        r.entry((vault.to_path_buf(), by.map(String::from), role.to_string()))
+            .or_default()
+            .clone()
     }
 }
 
@@ -305,6 +334,13 @@ async fn post(hub: Arc<Hub>, req: Request, parts: Vec<String>) -> Response {
     if let Some(f) = &hub.forum {
         st = st.with_forum(f.clone());
     }
+    if let Some(b) = &hub.bridges {
+        st = st.with_bridges(b.clone());
+    }
+    st = st.with_gates(
+        hub.gates.clone(),
+        hub.task_reads(&vault, q.get("by").map(String::as_str), role),
+    );
     if let Some(n) = headers.get("content-length") {
         match n.trim().parse::<i64>() {
             Ok(n) if n < 0 => return bad_length(),
