@@ -2,6 +2,7 @@
 //! registro de eventos (`usage.jsonl`) y sesiones (puerto de `write_atomic`, `Lock`, `Telemetry.record`,
 //! `Sessions` y `auto_credit` de brain_core.py).
 use crate::score::weight_key;
+use chrono::Timelike;
 use cortex_core::vault::Vault;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -87,9 +88,23 @@ pub fn random_hex(n: usize) -> String {
         .collect()
 }
 
+/// Hora local ingenua actual sin fracción (`now()` de Python). Si la variable `CORTEX_FAKE_NOW` trae un
+/// `AAAA-MM-DDTHH:MM:SS`, devuelve ese instante: reloj inyectado que usan SOLO las pruebas (golden y e2e).
+pub fn now_naive() -> chrono::NaiveDateTime {
+    if let Ok(fake) = std::env::var("CORTEX_FAKE_NOW") {
+        if let Ok(t) = chrono::NaiveDateTime::parse_from_str(fake.trim(), "%Y-%m-%dT%H:%M:%S") {
+            return t;
+        }
+    }
+    chrono::Local::now()
+        .naive_local()
+        .with_nanosecond(0)
+        .unwrap_or_default()
+}
+
 /// `now().isoformat()` de Python: hora local ingenua, con segundos y sin fracción.
 pub fn now_iso() -> String {
-    chrono::Local::now().format("%Y-%m-%dT%H:%M:%S").to_string()
+    now_naive().format("%Y-%m-%dT%H:%M:%S").to_string()
 }
 
 /// Carpeta de estado de una bóveda.

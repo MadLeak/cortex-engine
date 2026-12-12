@@ -109,7 +109,7 @@ pub struct Vault {
 }
 
 /// Lista las rutas `.md` de la bóveda (relativas, con `/`), ordenadas como Python.
-fn scan(root: &Path) -> io::Result<Vec<String>> {
+pub fn scan(root: &Path) -> io::Result<Vec<String>> {
     let mut found = Vec::new();
     let mut stack = vec![String::new()];
     while let Some(folder) = stack.pop() {

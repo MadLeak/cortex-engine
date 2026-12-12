@@ -1,0 +1,5124 @@
+{
+ "now": "2026-11-20T10:30:00",
+ "cases": [
+  {
+   "name": "learn_happy_current",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "current",
+     "verify_intent": "behavior",
+     "verify_keywords": [
+      "hose",
+      "washer",
+      "frost"
+     ],
+     "verify": [
+      "path Garden Plot/Water before 9 am.md",
+      "key a.b in config.json = \"x: y\""
+     ],
+     "system": [
+      "Linux",
+      " Windows "
+     ]
+    }
+   },
+   "result": {
+    "ok": true,
+    "text": "learned Garden Plot/Water before 9 am/Hose washers harden in frost.md (L3 fact, provisional): it becomes a seed once it helps in 3 sessions",
+    "code": 0
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: current\nlearned_by: fern\nverify_intent: behavior\nverify_keywords:\n  - hose\n  - washer\n  - frost\nverify:\n  - path Garden Plot/Water before 9 am.md\n  - \"key a.b in config.json = \\\"x: y\\\"\"\nsystem:\n  - linux\n  - windows\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_happy_historical_typed",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical",
+     "type": "procedure",
+     "by": "tester"
+    }
+   },
+   "result": {
+    "ok": true,
+    "text": "learned Garden Plot/Water before 9 am/Hose washers harden in frost.md (L3 procedure, provisional): it becomes a seed once it helps in 3 sessions",
+    "code": 0
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: procedure\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by tester 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: tester\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_default_by_config",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": true,
+    "text": "learned Garden Plot/Water before 9 am/Hose washers harden in frost.md (L3 fact, provisional): it becomes a seed once it helps in 3 sessions",
+    "code": 0
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_kitchen_happy",
+   "vault": "kitchen-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Jars need a hot water bath",
+     "summary": "Chutney jars are sealed in a hot water bath.",
+     "up": "Green tomatoes become chutney",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": true,
+    "text": "learned Preserving/Green tomatoes become chutney/Jars need a hot water bath.md (L3 fact, provisional): it becomes a seed once it helps in 3 sessions",
+    "code": 0
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n",
+    "Preserving/Green tomatoes become chutney/Jars need a hot water bath.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: Chutney jars are sealed in a hot water bath.\nup: \"[[Green tomatoes become chutney]]\"\naliases: []\nstatus: provisional\nsource: learned by basil 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: basil\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Preserving/Green tomatoes become chutney.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Unripe tomatoes left at the first frost are cooked into chutney, not discarded.\"\nup: \"[[Preserving]]\"\naliases: []\nstatus: seed\nsource:\nexternal:\n  - \"obsidian://open?vault=Fern%20Cortex&file=Surplus%20harvest%20goes%20to%20the%20kitchen\"\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nWhen the first frost is forecast, every tomato still green is picked. Ripe ones are eaten fresh; green ones are cooked into chutney within three days.\n\n## Why it matters\nBasil plans one chutney session per autumn and asks Fern for the expected green-tomato weight a week ahead.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[Green tomato chutney recipe]] — 1 kg green tomatoes, 2 onions, 250 g brown sugar, 250 ml cider vinegar; simmer 90 minutes.\n- [[Jars need a hot water bath]] — Chutney jars are sealed in a hot water bath.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_nonascii_fm",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Naive gardeners overwater ferns",
+     "summary": "Naïve gardeners overwater: ferns rot — a \"classic\".",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": true,
+    "text": "learned Garden Plot/Water before 9 am/Naive gardeners overwater ferns.md (L3 fact, provisional): it becomes a seed once it helps in 3 sessions",
+    "code": 0
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n",
+    "Garden Plot/Water before 9 am/Naive gardeners overwater ferns.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: \"Naïve gardeners overwater: ferns rot — a \\\"classic\\\".\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Naive gardeners overwater ferns]] — Naïve gardeners overwater: ferns rot — a \"classic\".\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_contradicts",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Evening watering also works",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical",
+     "contradicts": "Water before 9 am"
+    }
+   },
+   "result": {
+    "ok": true,
+    "text": "learned Garden Plot/Water before 9 am/Evening watering also works.md (L3 fact, provisional): it becomes a seed once it helps in 3 sessions; it contradicts \"Water before 9 am\", so the curator decides",
+    "code": 0
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n",
+    "Garden Plot/Water before 9 am/Evening watering also works.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n- contradicts:: [[Water before 9 am]] — learned by fern: see Evidence\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Evening watering also works]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_contradicts_missing",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Evening watering also works",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical",
+     "contradicts": "No Such Node"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "no node named \"No Such Node\"",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_inbox_no_concept",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Compost Heap",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": true,
+    "text": "captured _inbox/2026-11-20 1030 Hose washers harden in frost.md in _inbox: no node named \"Compost Heap\", so there is no concept to hang it from yet. The curator places it (atomize); to learn straight into the graph next time, create the L1 domain and the L2 concept first (cortex_curate verb=create, or `new --layer 1/2`)",
+    "code": 0
+   },
+   "files": {
+    "_inbox/2026-11-20 1030 Hose washers harden in frost.md": "---\ncaptured: 2026-11-20\nsource: learned by fern\nlearned_by: fern\nwanted_up: \"Compost Heap\"\ntype: fact\ntruth: historical\nsummary: \"Rubber hose washers crack after a frost night.\"\n---\n\n# Hose washers harden in frost\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_inbox_hint",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 a",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": true,
+    "text": "captured _inbox/2026-11-20 1030 Hose washers harden in frost.md in _inbox: no node named \"Water before 9 a\"; did you mean: Water before 9 am?, so there is no concept to hang it from yet. The curator places it (atomize); to learn straight into the graph next time, create the L1 domain and the L2 concept first (cortex_curate verb=create, or `new --layer 1/2`)",
+    "code": 0
+   },
+   "files": {
+    "_inbox/2026-11-20 1030 Hose washers harden in frost.md": "---\ncaptured: 2026-11-20\nsource: learned by fern\nlearned_by: fern\nwanted_up: \"Water before 9 a\"\ntype: fact\ntruth: historical\nsummary: \"Rubber hose washers crack after a frost night.\"\n---\n\n# Hose washers harden in frost\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_inbox_up_is_domain",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Pests",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": true,
+    "text": "captured _inbox/2026-11-20 1030 Hose washers harden in frost.md in _inbox: an L3 must hang from an L2, so there is no concept to hang it from yet. The curator places it (atomize); to learn straight into the graph next time, create the L1 domain and the L2 concept first (cortex_curate verb=create, or `new --layer 1/2`)",
+    "code": 0
+   },
+   "files": {
+    "_inbox/2026-11-20 1030 Hose washers harden in frost.md": "---\ncaptured: 2026-11-20\nsource: learned by fern\nlearned_by: fern\nwanted_up: \"Pests\"\ntype: fact\ntruth: historical\nsummary: \"Rubber hose washers crack after a frost night.\"\n---\n\n# Hose washers harden in frost\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_inbox_nonascii_json",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Naive gardeners overwater ferns",
+     "summary": "Naïve gardeners overwater \"ferns\"\t☃ 🌿.",
+     "up": "Compost Heap",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": true,
+    "text": "captured _inbox/2026-11-20 1030 Naive gardeners overwater ferns.md in _inbox: no node named \"Compost Heap\", so there is no concept to hang it from yet. The curator places it (atomize); to learn straight into the graph next time, create the L1 domain and the L2 concept first (cortex_curate verb=create, or `new --layer 1/2`)",
+    "code": 0
+   },
+   "files": {
+    "_inbox/2026-11-20 1030 Naive gardeners overwater ferns.md": "---\ncaptured: 2026-11-20\nsource: learned by fern\nlearned_by: fern\nwanted_up: \"Compost Heap\"\ntype: fact\ntruth: historical\nsummary: \"Na\\u00efve gardeners overwater \\\"ferns\\\"\\t\\u2603 \\ud83c\\udf3f.\"\n---\n\n# Naive gardeners overwater ferns\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_inbox_twice_same_minute",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Compost Heap",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    }
+   ],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Compost Heap",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "_inbox/2026-11-20 1030 Hose washers harden in frost.md already exists",
+    "code": 1
+   },
+   "files": {
+    "_inbox/2026-11-20 1030 Hose washers harden in frost.md": "---\ncaptured: 2026-11-20\nsource: learned by fern\nlearned_by: fern\nwanted_up: \"Compost Heap\"\ntype: fact\ntruth: historical\nsummary: \"Rubber hose washers crack after a frost night.\"\n---\n\n# Hose washers harden in frost\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_inbox_other_minute",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Compost Heap",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    },
+    {
+     "now": "2026-11-20T10:31:05"
+    }
+   ],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Compost Heap",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": true,
+    "text": "captured _inbox/2026-11-20 1031 Hose washers harden in frost.md in _inbox: no node named \"Compost Heap\", so there is no concept to hang it from yet. The curator places it (atomize); to learn straight into the graph next time, create the L1 domain and the L2 concept first (cortex_curate verb=create, or `new --layer 1/2`)",
+    "code": 0
+   },
+   "files": {
+    "_inbox/2026-11-20 1030 Hose washers harden in frost.md": "---\ncaptured: 2026-11-20\nsource: learned by fern\nlearned_by: fern\nwanted_up: \"Compost Heap\"\ntype: fact\ntruth: historical\nsummary: \"Rubber hose washers crack after a frost night.\"\n---\n\n# Hose washers harden in frost\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n",
+    "_inbox/2026-11-20 1031 Hose washers harden in frost.md": "---\ncaptured: 2026-11-20\nsource: learned by fern\nlearned_by: fern\nwanted_up: \"Compost Heap\"\ntype: fact\ntruth: historical\nsummary: \"Rubber hose washers crack after a frost night.\"\n---\n\n# Hose washers harden in frost\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_bad_type",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical",
+     "type": "rumor"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "type \"rumor\" not valid: decision, error, example, fact, procedure",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_bad_by",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical",
+     "by": "bad name!"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "--by is a short agent name",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_by_too_long",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical",
+     "by": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "--by is a short agent name",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_spanish_title",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Regar el jardin con la manguera",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "title or summary looks Spanish (Spanish words: con, el, la): the vault is written in English",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_spanish_n_summary",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "El riego de la mañana",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "title or summary looks Spanish (contains ñ): the vault is written in English",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_no_content",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "   ",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "--content and --evidence must not be empty: say what happened and how it is known",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_no_evidence",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "--content and --evidence must not be empty: say what happened and how it is known",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_links_in_content",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "See [[Soil pH is 6.4]] for more.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "no links in a learning: the curator links nodes (use --contradicts for a node it corrects)",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_links_in_evidence",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Per [[Soil pH is 6.4]].",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "no links in a learning: the curator links nodes (use --contradicts for a node it corrects)",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_too_many_words",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word",
+     "evidence": "fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "301 words (max 300): one fact per learning",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_exactly_300_words",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word",
+     "evidence": "fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": true,
+    "text": "learned Garden Plot/Water before 9 am/Hose washers harden in frost.md (L3 fact, provisional): it becomes a seed once it helps in 3 sessions",
+    "code": 0
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word\n\n## Evidence\nfact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact fact\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_sensitive_generic_token",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "Set api_key = a1b2c3d4e5f6g7h8i9j0 in the shell.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "possible token or key: never store credentials or personal data",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_sensitive_aws",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Key AKIAABCDEFGHIJKLMNOP leaked.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "possible AWS: never store credentials or personal data",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_sensitive_password",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The login is password: hunter2x on the box.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "possible password: never store credentials or personal data",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_sensitive_email",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "Ask bob@example.com about it.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "possible email address: never store credentials or personal data",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_email_allowed_by_config",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "_brain/config.json",
+     "text": "{\n  \"vault\": \"Fern Cortex\",\n  \"siblings\": {},\n  \"half_life_days\": 30,\n  \"allowed_addresses\": {\n    \"Bob@Example.com\": \"owner\"\n  },\n  \"learner\": \"fern\"\n}\n"
+    }
+   ],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "Ask bob@example.com about it.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": true,
+    "text": "learned Garden Plot/Water before 9 am/Hose washers harden in frost.md (L3 fact, provisional): it becomes a seed once it helps in 3 sessions",
+    "code": 0
+   },
+   "files": {
+    "_brain/config.json": "{\n  \"vault\": \"Fern Cortex\",\n  \"siblings\": {},\n  \"half_life_days\": 30,\n  \"allowed_addresses\": {\n    \"Bob@Example.com\": \"owner\"\n  },\n  \"learner\": \"fern\"\n}\n",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nAsk bob@example.com about it.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_sensitive_in_verify_line",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "current",
+     "verify_intent": "behavior",
+     "verify_keywords": [
+      "hose",
+      "washer",
+      "frost"
+     ],
+     "verify": [
+      "grep password: abc123 in notes.txt"
+     ]
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "possible password: never store credentials or personal data",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_local_address_is_fine",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "Reach root@server.local from the lab.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": true,
+    "text": "learned Garden Plot/Water before 9 am/Hose washers harden in frost.md (L3 fact, provisional): it becomes a seed once it helps in 3 sessions",
+    "code": 0
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nReach root@server.local from the lab.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_missing_contract",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "current"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "a current learning needs its verify contract: --verify-intent (config, file, service, endpoint, version, code, rule, behavior, history), --verify-keywords and, when something can be checked, --verify lines such as \"key a.b in <file> = <value>\", \"path <path>\" or \"grep <regex> in <file>\" (use --truth historical for a dated record)",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_bad_intent",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "current",
+     "verify_intent": "vibes",
+     "verify_keywords": [
+      "hose",
+      "washer",
+      "frost"
+     ],
+     "verify": [
+      "path Garden Plot/Water before 9 am.md",
+      "key a.b in config.json = \"x: y\""
+     ]
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "verify_intent \"vibes\" is not one of config, file, service, endpoint, version, code, rule, behavior, history",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_keywords_without_intent",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical",
+     "verify_keywords": [
+      "a"
+     ]
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "verify_intent \"-\" is not one of config, file, service, endpoint, version, code, rule, behavior, history",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_too_many_checks",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "current",
+     "verify_intent": "behavior",
+     "verify_keywords": [
+      "hose",
+      "washer",
+      "frost"
+     ],
+     "verify": [
+      "path a",
+      "path a",
+      "path a",
+      "path a",
+      "path a",
+      "path a"
+     ]
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "6 verify checks (max 5)",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_bad_check_form",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "current",
+     "verify_intent": "behavior",
+     "verify_keywords": [
+      "hose",
+      "washer",
+      "frost"
+     ],
+     "verify": [
+      "path a",
+      "check the weather"
+     ]
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "verify check in no known form: check the weather",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_bad_check_and_intent",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "current",
+     "verify_intent": "nope",
+     "verify_keywords": [
+      "hose",
+      "washer",
+      "frost"
+     ],
+     "verify": [
+      "xx"
+     ]
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "verify_intent \"nope\" is not one of config, file, service, endpoint, version, code, rule, behavior, history; verify check in no known form: xx",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_near_duplicate",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Last frost date is April 20 on the plot",
+     "summary": "The plot's average last frost is April 20; tender plants go out from May 1.",
+     "up": "Planting dates count from the last frost",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "\"Last frost date is April 20\" already says something close: credit it if it holds, or learn with --contradicts \"Last frost date is April 20\" if it is wrong",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_near_duplicate_ok_when_contradicting",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Last frost date is April 20 on the plot",
+     "summary": "The plot's average last frost is April 20; tender plants go out from May 1.",
+     "up": "Planting dates count from the last frost",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical",
+     "contradicts": "Last frost date is April 20"
+    }
+   },
+   "result": {
+    "ok": true,
+    "text": "learned Fern Procedures/Planting dates count from the last frost/Last frost date is April 20 on the plot.md (L3 fact, provisional): it becomes a seed once it helps in 3 sessions; it contradicts \"Last frost date is April 20\", so the curator decides",
+    "code": 0
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n",
+    "Fern Procedures/Planting dates count from the last frost/Last frost date is April 20 on the plot.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: \"The plot's average last frost is April 20; tender plants go out from May 1.\"\nup: \"[[Planting dates count from the last frost]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n- contradicts:: [[Last frost date is April 20]] — learned by fern: see Evidence\n",
+    "Fern Procedures/Planting dates count from the last frost.md": "---\nid: 20261030-120950-########\nlayer: 2\ntype: concept\nsummary: Sowing and planting dates are set as weeks before or after the last frost date.\nup: \"[[Fern Procedures]]\"\naliases:\n  - planting calendar\n  - sowing calendar\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nEvery sowing date in Fern's calendar is written relative to the last frost: tomatoes sown 8 weeks before, planted out 2 weeks after.\n\n## Why it matters\nWhen the frost date changes, the whole calendar shifts with it.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[Last frost date is April 20]] — The plot's average last frost is April 20; tender plants go out from May 1.\n- [[Last frost date is April 20 on the plot]] — The plot's average last frost is April 20; tender plants go out from May 1.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_title_exists",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Soil pH is 6.4",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "a note named \"Soil pH is 6.4\" already exists (titles are unique ignoring accents and case)",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_title_reserved",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Map",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "title reserved by the system",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_title_forbidden",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "What/why: [x]?",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "the title contains forbidden characters: / : ? [ ]",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_title_too_long",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "title of 81 characters (max 80)",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_title_empty",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "empty title or title with leading/trailing spaces",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_title_spaces",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": " padded ",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "empty title or title with leading/trailing spaces",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_summary_empty",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "  ",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "summary is required",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_summary_too_long",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "summary of 141 characters (max 140)",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_summary_links",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "See [[x]]",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "the summary must not contain links",
+    "code": 1
+   },
+   "files": {},
+   "deleted": []
+  },
+  {
+   "name": "learn_provisional_cap",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "_brain/config.json",
+     "text": "{\n  \"vault\": \"Fern Cortex\",\n  \"siblings\": {},\n  \"half_life_days\": 30,\n  \"learner\": \"fern\",\n  \"max_provisional\": 1\n}\n"
+    },
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    }
+   ],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Second washers harden",
+     "summary": "Another unrelated learning here.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "1 provisional nodes await confirmation: write this one to _inbox instead",
+    "code": 2
+   },
+   "files": {
+    "_brain/config.json": "{\n  \"vault\": \"Fern Cortex\",\n  \"siblings\": {},\n  \"half_life_days\": 30,\n  \"learner\": \"fern\",\n  \"max_provisional\": 1\n}\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_provisional_cap_zero",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "_brain/config.json",
+     "text": "{\n  \"vault\": \"Fern Cortex\",\n  \"siblings\": {},\n  \"max_provisional\": 0\n}\n"
+    }
+   ],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "0 provisional nodes await confirmation: write this one to _inbox instead",
+    "code": 2
+   },
+   "files": {
+    "_brain/config.json": "{\n  \"vault\": \"Fern Cortex\",\n  \"siblings\": {},\n  \"max_provisional\": 0\n}\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_up_by_alias_or_case",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "water BEFORE 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": true,
+    "text": "learned Garden Plot/Water before 9 am/Hose washers harden in frost.md (L3 fact, provisional): it becomes a seed once it helps in 3 sessions",
+    "code": 0
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_cfg_confirm_sessions_in_message",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "_brain/config.json",
+     "text": "{\"vault\": \"Fern Cortex\", \"confirm_sessions\": 5}\n"
+    }
+   ],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": true,
+    "text": "learned Garden Plot/Water before 9 am/Hose washers harden in frost.md (L3 fact, provisional): it becomes a seed once it helps in 5 sessions",
+    "code": 0
+   },
+   "files": {
+    "_brain/config.json": "{\"vault\": \"Fern Cortex\", \"confirm_sessions\": 5}\n",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by agent 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: agent\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_no_config_default_by",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "_brain/config.json",
+     "text": "{}\n"
+    }
+   ],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical"
+    }
+   },
+   "result": {
+    "ok": true,
+    "text": "learned Garden Plot/Water before 9 am/Hose washers harden in frost.md (L3 fact, provisional): it becomes a seed once it helps in 3 sessions",
+    "code": 0
+   },
+   "files": {
+    "_brain/config.json": "{}\n",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by agent 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: agent\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "confirm_enough_sessions",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "now": "2026-11-10T09:00:00"
+    },
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    },
+    {
+     "now": "2026-11-20T10:30:00"
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s1"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s2"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s3"
+     }
+    }
+   ],
+   "op": {
+    "kind": "confirm",
+    "titles": [
+     "Hose washers harden in frost"
+    ]
+   },
+   "result": {
+    "ok": true,
+    "confirmed": [
+     "Hose washers harden in frost"
+    ]
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-10T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261110-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\nsource: learned by fern 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: fern\nconfirmed: 2026-11-20\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "confirm_two_sessions_not_enough",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "now": "2026-11-10T09:00:00"
+    },
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    },
+    {
+     "now": "2026-11-20T10:30:00"
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s1"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s2"
+     }
+    }
+   ],
+   "op": {
+    "kind": "confirm",
+    "titles": [
+     "Hose washers harden in frost"
+    ]
+   },
+   "result": {
+    "ok": true,
+    "confirmed": []
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-10T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261110-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "confirm_same_session_repeated",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "now": "2026-11-10T09:00:00"
+    },
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    },
+    {
+     "now": "2026-11-20T10:30:00"
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s1"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s1"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s1"
+     }
+    }
+   ],
+   "op": {
+    "kind": "confirm",
+    "titles": [
+     "Hose washers harden in frost"
+    ]
+   },
+   "result": {
+    "ok": true,
+    "confirmed": []
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-10T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261110-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "confirm_read_events_do_not_count",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "now": "2026-11-10T09:00:00"
+    },
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    },
+    {
+     "now": "2026-11-20T10:30:00"
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "read",
+      "session": "s1"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "read",
+      "session": "s2"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "read",
+      "session": "s3"
+     }
+    }
+   ],
+   "op": {
+    "kind": "confirm",
+    "titles": [
+     "Hose washers harden in frost"
+    ]
+   },
+   "result": {
+    "ok": true,
+    "confirmed": []
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-10T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261110-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"read\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"read\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"read\", \"k\": \"20261110-090000-########\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "confirm_too_young",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s1"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s2"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s3"
+     }
+    }
+   ],
+   "op": {
+    "kind": "confirm",
+    "titles": [
+     "Hose washers harden in frost"
+    ]
+   },
+   "result": {
+    "ok": true,
+    "confirmed": []
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261120-103000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20261120-103000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261120-103000-########\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "confirm_exactly_min_days",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "now": "2026-11-18T09:00:00"
+    },
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    },
+    {
+     "now": "2026-11-20T10:30:00"
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s1"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s2"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s3"
+     }
+    }
+   ],
+   "op": {
+    "kind": "confirm",
+    "titles": [
+     "Hose washers harden in frost"
+    ]
+   },
+   "result": {
+    "ok": true,
+    "confirmed": [
+     "Hose washers harden in frost"
+    ]
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-18T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261118-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261118-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20261118-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261118-090000-########\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261118-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\nsource: learned by fern 2026-11-18\nexternal: []\ncreated: 2026-11-18\nupdated: 2026-11-18\nreviewed:\ntruth: historical\nlearned_by: fern\nconfirmed: 2026-11-20\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "confirm_one_day_old",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "now": "2026-11-19T09:00:00"
+    },
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    },
+    {
+     "now": "2026-11-20T10:30:00"
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s1"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s2"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s3"
+     }
+    }
+   ],
+   "op": {
+    "kind": "confirm",
+    "titles": [
+     "Hose washers harden in frost"
+    ]
+   },
+   "result": {
+    "ok": true,
+    "confirmed": []
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-19T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261119-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261119-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20261119-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261119-090000-########\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261119-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-19\nexternal: []\ncreated: 2026-11-19\nupdated: 2026-11-19\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "confirm_contradicts_outgoing",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "now": "2026-11-10T09:00:00"
+    },
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical",
+      "contradicts": "Water before 9 am"
+     }
+    },
+    {
+     "now": "2026-11-20T10:30:00"
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s1"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s2"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s3"
+     }
+    }
+   ],
+   "op": {
+    "kind": "confirm",
+    "titles": [
+     "Hose washers harden in frost"
+    ]
+   },
+   "result": {
+    "ok": true,
+    "confirmed": []
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-10T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261110-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n- contradicts:: [[Water before 9 am]] — learned by fern: see Evidence\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "confirm_contradicts_incoming",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "now": "2026-11-10T09:00:00"
+    },
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    },
+    {
+     "now": "2026-11-20T10:30:00"
+    },
+    {
+     "learn": {
+      "title": "Evening watering also works",
+      "summary": "Evening is fine for ferns.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical",
+      "contradicts": "Hose washers harden in frost"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s1"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s2"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s3"
+     }
+    }
+   ],
+   "op": {
+    "kind": "confirm",
+    "titles": [
+     "Hose washers harden in frost"
+    ]
+   },
+   "result": {
+    "ok": true,
+    "confirmed": []
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-10T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261110-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n",
+    "Garden Plot/Water before 9 am/Evening watering also works.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: Evening is fine for ferns.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n- contradicts:: [[Hose washers harden in frost]] — learned by fern: see Evidence\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n- [[Evening watering also works]] — Evening is fine for ferns.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "confirm_config_one_session",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "_brain/config.json",
+     "text": "{\"vault\": \"Fern Cortex\", \"confirm_sessions\": 1}\n"
+    },
+    {
+     "now": "2026-11-10T09:00:00"
+    },
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    },
+    {
+     "now": "2026-11-20T10:30:00"
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s1"
+     }
+    }
+   ],
+   "op": {
+    "kind": "confirm",
+    "titles": [
+     "Hose washers harden in frost"
+    ]
+   },
+   "result": {
+    "ok": true,
+    "confirmed": [
+     "Hose washers harden in frost"
+    ]
+   },
+   "files": {
+    "_brain/config.json": "{\"vault\": \"Fern Cortex\", \"confirm_sessions\": 1}\n",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-10T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261110-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\nsource: learned by agent 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: agent\nconfirmed: 2026-11-20\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "confirm_config_min_days_zero",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "_brain/config.json",
+     "text": "{\"vault\": \"Fern Cortex\", \"confirm_min_days\": 0}\n"
+    },
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s1"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s2"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s3"
+     }
+    }
+   ],
+   "op": {
+    "kind": "confirm",
+    "titles": [
+     "Hose washers harden in frost"
+    ]
+   },
+   "result": {
+    "ok": true,
+    "confirmed": [
+     "Hose washers harden in frost"
+    ]
+   },
+   "files": {
+    "_brain/config.json": "{\"vault\": \"Fern Cortex\", \"confirm_min_days\": 0}\n",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261120-103000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20261120-103000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261120-103000-########\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\nsource: learned by agent 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: agent\nconfirmed: 2026-11-20\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "confirm_unknown_key",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "now": "2026-11-10T09:00:00"
+    },
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    },
+    {
+     "now": "2026-11-20T10:30:00"
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s1"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s2"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s3"
+     }
+    }
+   ],
+   "op": {
+    "kind": "confirm",
+    "titles": [
+     "t:no such note"
+    ]
+   },
+   "result": {
+    "ok": true,
+    "confirmed": []
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-10T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261110-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "confirm_not_provisional",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "usage": {
+      "k_title": "Soil pH is 6.4",
+      "e": "used",
+      "session": "s0"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Soil pH is 6.4",
+      "e": "used",
+      "session": "s1"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Soil pH is 6.4",
+      "e": "used",
+      "session": "s2"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Soil pH is 6.4",
+      "e": "used",
+      "session": "s3"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Soil pH is 6.4",
+      "e": "used",
+      "session": "s4"
+     }
+    }
+   ],
+   "op": {
+    "kind": "confirm",
+    "titles": [
+     "Soil pH is 6.4"
+    ]
+   },
+   "result": {
+    "ok": true,
+    "confirmed": []
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s0\", \"e\": \"used\", \"k\": \"20261030-120949-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261030-120949-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20261030-120949-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261030-120949-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s4\", \"e\": \"used\", \"k\": \"20261030-120949-########\"}\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "confirm_two_keys_one_ready",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "now": "2026-11-10T09:00:00"
+    },
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    },
+    {
+     "now": "2026-11-20T10:30:00"
+    },
+    {
+     "learn": {
+      "title": "Second washers harden",
+      "summary": "Another unrelated learning here.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s1"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s2"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s3"
+     }
+    }
+   ],
+   "op": {
+    "kind": "confirm",
+    "titles": [
+     "Hose washers harden in frost",
+     "Second washers harden"
+    ]
+   },
+   "result": {
+    "ok": true,
+    "confirmed": [
+     "Hose washers harden in frost"
+    ]
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-10T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261110-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\nsource: learned by fern 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: fern\nconfirmed: 2026-11-20\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am/Second washers harden.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: Another unrelated learning here.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n- [[Second washers harden]] — Another unrelated learning here.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "save_node_touch",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "save_node",
+    "title": "Soil pH is 6.4",
+    "fm": {
+     "status": "consolidated",
+     "tags": [
+      "a",
+      "b: c"
+     ]
+    },
+    "body_append": "\nAn extra line.\n",
+    "touch": true
+   },
+   "result": {
+    "ok": true
+   },
+   "files": {
+    "Garden Plot/Soil pH is 6.4.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Both beds test at pH 6.4 since the spring lime: right for most vegetables, no more lime needed.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - acidity\nstatus: consolidated\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-11-20\nreviewed:\ntags:\n  - a\n  - \"b: c\"\n---\n\n## Idea\nA home test kit read pH 6.4 in both beds in April 2026, after lime was dug in during March.\n\n## Why it matters\nNo lime this year. Re-test every spring before sowing brassicas.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The 2025 soil test read pH 5.8]] — Superseded: before liming the beds read pH 5.8, too acid for brassicas.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n\nAn extra line.\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "save_node_no_touch",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "save_node",
+    "title": "Soil pH is 6.4",
+    "fm": {
+     "status": "consolidated"
+    },
+    "body_append": "",
+    "touch": false
+   },
+   "result": {
+    "ok": true
+   },
+   "files": {
+    "Garden Plot/Soil pH is 6.4.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Both beds test at pH 6.4 since the spring lime: right for most vegetables, no more lime needed.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - acidity\nstatus: consolidated\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nA home test kit read pH 6.4 in both beds in April 2026, after lime was dug in during March.\n\n## Why it matters\nNo lime this year. Re-test every spring before sowing brassicas.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The 2025 soil test read pH 5.8]] — Superseded: before liming the beds read pH 5.8, too acid for brassicas.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "save_node_touch_other_day",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "now": "2027-01-02T00:00:00"
+    }
+   ],
+   "op": {
+    "kind": "save_node",
+    "title": "Pests",
+    "fm": {},
+    "body_append": "",
+    "touch": true
+   },
+   "result": {
+    "ok": true
+   },
+   "files": {
+    "Pests/Pests.md": "---\nid: 20261030-120949-########\nlayer: 1\ntype: domain\nsummary: \"What attacks the plot, when, and what has worked against it.\"\nup: \"[[MAP]]\"\naliases: []\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2027-01-02\nreviewed:\n---\n\n## Synthesis\nSlugs are the only pest that has cost whole sowings. Control relies on morning watering and physical barriers; no pellets are used on the plot (community-garden rule).\n\n## Branches\n%% One line per concept: link to the concept — when to go down here. %%\n- [[Slugs are the main pest]] — Slugs cause most losses, on lettuce and seedlings, on damp nights from April to June.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  }
+ ],
+ "pure": {
+  "sensitive": [
+   {
+    "text": "AKIAABCDEFGHIJKLMNOP",
+    "allowed": [],
+    "out": "AWS"
+   },
+   {
+    "text": "see sk-ant-api03-abcdefghijklmnopqrstuvwxyz1234",
+    "allowed": [],
+    "out": "API token"
+   },
+   {
+    "text": "token ghp_abcdefghijklmnopqrstuvwx",
+    "allowed": [],
+    "out": "GitHub token"
+   },
+   {
+    "text": "xoxb-1234567890-abcdefgh",
+    "allowed": [],
+    "out": "Slack token"
+   },
+   {
+    "text": "-----BEGIN RSA PRIVATE KEY-----",
+    "allowed": [],
+    "out": "private key"
+   },
+   {
+    "text": "-----BEGIN PRIVATE KEY-----",
+    "allowed": [],
+    "out": "private key"
+   },
+   {
+    "text": "Server=db1;Database=x;User Id=u;Password=Secret123;",
+    "allowed": [],
+    "out": "connection string"
+   },
+   {
+    "text": "Data Source=db;Initial Catalog=x;pwd=abc",
+    "allowed": [],
+    "out": "connection string"
+   },
+   {
+    "text": "password: hunter2x",
+    "allowed": [],
+    "out": "password"
+   },
+   {
+    "text": "password: hunter",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "password=<redacted>",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "password: *****",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "password: {secret}",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "password: [x1234]",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "pwd = ab#c",
+    "allowed": [],
+    "out": "password"
+   },
+   {
+    "text": "passwd:abc",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "PASSWORD = Abcd!",
+    "allowed": [],
+    "out": "password"
+   },
+   {
+    "text": "contraseña: abc123",
+    "allowed": [],
+    "out": "password"
+   },
+   {
+    "text": "contrasena=abc123",
+    "allowed": [],
+    "out": "password"
+   },
+   {
+    "text": "the password is fine",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "password:   \"abcd1\"",
+    "allowed": [],
+    "out": "password"
+   },
+   {
+    "text": "password: abc1234",
+    "allowed": [],
+    "out": "password"
+   },
+   {
+    "text": "password: a1",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "password:",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "password: ab, cd1234",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "my password: aaaa then pwd: bbbb2",
+    "allowed": [],
+    "out": "password"
+   },
+   {
+    "text": "token: abcdefgh12345678",
+    "allowed": [],
+    "out": "token or key"
+   },
+   {
+    "text": "api_key=AAAAAAAAAAAAAAAAAAAA",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "api-key = 'a1b2c3d4e5f6g7h8'",
+    "allowed": [],
+    "out": "token or key"
+   },
+   {
+    "text": "client_secret: Zz9Zz9Zz9Zz9Zz9Zz9",
+    "allowed": [],
+    "out": "token or key"
+   },
+   {
+    "text": "token = short1",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "Authorization token: aaaa1111bbbb2222",
+    "allowed": [],
+    "out": "token or key"
+   },
+   {
+    "text": "mail me at bob@example.com",
+    "allowed": [],
+    "out": "email address"
+   },
+   {
+    "text": "mail me at bob@example.com",
+    "allowed": [
+     "bob@example.com"
+    ],
+    "out": null
+   },
+   {
+    "text": "mail BOB@EXAMPLE.COM",
+    "allowed": [
+     "bob@example.com"
+    ],
+    "out": null
+   },
+   {
+    "text": "root@server.local",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "uv@0.13.0",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "root@192.0.2.10",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "a@b.LOCAL",
+    "allowed": [],
+    "out": "email address"
+   },
+   {
+    "text": "user@localhost",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "x@y.example.local.com",
+    "allowed": [],
+    "out": "email address"
+   },
+   {
+    "text": "a@b.localx",
+    "allowed": [],
+    "out": "email address"
+   },
+   {
+    "text": "x@y.loca",
+    "allowed": [],
+    "out": "email address"
+   },
+   {
+    "text": "x@y.co",
+    "allowed": [],
+    "out": "email address"
+   },
+   {
+    "text": "x@y.local",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "x@y.lo",
+    "allowed": [],
+    "out": "email address"
+   },
+   {
+    "text": "x@y.locals",
+    "allowed": [],
+    "out": "email address"
+   },
+   {
+    "text": "x@y.local-lab.net",
+    "allowed": [],
+    "out": "email address"
+   },
+   {
+    "text": "x@y.com1",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "x@y.com-x",
+    "allowed": [],
+    "out": "email address"
+   },
+   {
+    "text": "a@@b.com",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "a@b.c@d.com",
+    "allowed": [],
+    "out": "email address"
+   },
+   {
+    "text": "x@y.zlocal",
+    "allowed": [],
+    "out": "email address"
+   },
+   {
+    "text": "x@y.localZ",
+    "allowed": [],
+    "out": "email address"
+   },
+   {
+    "text": "first.last+tag@sub.domain.org",
+    "allowed": [],
+    "out": "email address"
+   },
+   {
+    "text": "é@ü.com",
+    "allowed": [],
+    "out": "email address"
+   },
+   {
+    "text": "line one\nline two bob@example.com\nthree",
+    "allowed": [],
+    "out": "email address"
+   },
+   {
+    "text": "ok\rtoken: abcdefgh12345678",
+    "allowed": [],
+    "out": "token or key"
+   },
+   {
+    "text": "ok password: x1234",
+    "allowed": [],
+    "out": "password"
+   },
+   {
+    "text": "ok\u000bpassword: x1234",
+    "allowed": [],
+    "out": "password"
+   },
+   {
+    "text": "",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "nothing here",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "just a key and a begin",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "pass the salt",
+    "allowed": [],
+    "out": null
+   },
+   {
+    "text": "@",
+    "allowed": [],
+    "out": null
+   }
+  ],
+  "contract_errors": [
+   {
+    "intent": null,
+    "keywords": [],
+    "checks": [],
+    "out": []
+   },
+   {
+    "intent": "",
+    "keywords": [],
+    "checks": [],
+    "out": []
+   },
+   {
+    "intent": null,
+    "keywords": [
+     "a"
+    ],
+    "checks": [],
+    "out": [
+     "verify_intent \"-\" is not one of config, file, service, endpoint, version, code, rule, behavior, history"
+    ]
+   },
+   {
+    "intent": "config",
+    "keywords": [],
+    "checks": [],
+    "out": []
+   },
+   {
+    "intent": "bogus",
+    "keywords": [],
+    "checks": [],
+    "out": [
+     "verify_intent \"bogus\" is not one of config, file, service, endpoint, version, code, rule, behavior, history"
+    ]
+   },
+   {
+    "intent": "config",
+    "keywords": [
+     "a"
+    ],
+    "checks": [
+     "path x"
+    ],
+    "out": []
+   },
+   {
+    "intent": "file",
+    "keywords": [],
+    "checks": [
+     "path x y z",
+     "nopath p",
+     "grep a.* in f",
+     "key a.b in f",
+     "nokey a in f = 3",
+     "key a in f = x y",
+     "url http://localhost:8080/x field = v",
+     "url http://127.0.0.1 f = v",
+     "url http://example.com f = v",
+     "version git contains 2.4",
+     "service nginx active",
+     "service nginx",
+     "",
+     "  path x  "
+    ],
+    "out": [
+     "14 verify checks (max 5)",
+     "verify check in no known form: url http://example.com f = v",
+     "verify check in no known form: service nginx",
+     "verify check in no known form: "
+    ]
+   },
+   {
+    "intent": "history",
+    "keywords": [],
+    "checks": [
+     "x",
+     "x",
+     "x",
+     "x",
+     "x",
+     "x"
+    ],
+    "out": [
+     "6 verify checks (max 5)",
+     "verify check in no known form: x",
+     "verify check in no known form: x",
+     "verify check in no known form: x",
+     "verify check in no known form: x",
+     "verify check in no known form: x",
+     "verify check in no known form: x"
+    ]
+   },
+   {
+    "intent": "zzz",
+    "keywords": [],
+    "checks": [
+     "x",
+     "x",
+     "x",
+     "x",
+     "x",
+     "x",
+     "x"
+    ],
+    "out": [
+     "verify_intent \"zzz\" is not one of config, file, service, endpoint, version, code, rule, behavior, history",
+     "7 verify checks (max 5)",
+     "verify check in no known form: x",
+     "verify check in no known form: x",
+     "verify check in no known form: x",
+     "verify check in no known form: x",
+     "verify check in no known form: x",
+     "verify check in no known form: x",
+     "verify check in no known form: x"
+    ]
+   },
+   {
+    "intent": null,
+    "keywords": [],
+    "checks": [
+     "path a"
+    ],
+    "out": [
+     "verify_intent \"-\" is not one of config, file, service, endpoint, version, code, rule, behavior, history"
+    ]
+   },
+   {
+    "intent": "",
+    "keywords": [],
+    "checks": [
+     "bad"
+    ],
+    "out": [
+     "verify_intent \"-\" is not one of config, file, service, endpoint, version, code, rule, behavior, history",
+     "verify check in no known form: bad"
+    ]
+   },
+   {
+    "intent": "code",
+    "keywords": [],
+    "checks": [
+     "grep xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx in f",
+     "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+    ],
+    "out": [
+     "verify check in no known form: qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+    ]
+   }
+  ],
+  "add_to_section": [
+   {
+    "body": "",
+    "section": "Details",
+    "line": "- [[N]] — n",
+    "out": "\n\n## Details\n- [[N]] — n\n"
+   },
+   {
+    "body": "",
+    "section": "Branches",
+    "line": "- [[N]] — n",
+    "out": "\n\n## Branches\n- [[N]] — n\n"
+   },
+   {
+    "body": "",
+    "section": "Connections",
+    "line": "- [[N]] — n",
+    "out": "\n\n## Connections\n- [[N]] — n\n"
+   },
+   {
+    "body": "\n",
+    "section": "Details",
+    "line": "- [[N]] — n",
+    "out": "\n\n## Details\n- [[N]] — n\n"
+   },
+   {
+    "body": "\n",
+    "section": "Branches",
+    "line": "- [[N]] — n",
+    "out": "\n\n## Branches\n- [[N]] — n\n"
+   },
+   {
+    "body": "\n",
+    "section": "Connections",
+    "line": "- [[N]] — n",
+    "out": "\n\n## Connections\n- [[N]] — n\n"
+   },
+   {
+    "body": "Just text",
+    "section": "Details",
+    "line": "- [[N]] — n",
+    "out": "Just text\n\n## Details\n- [[N]] — n\n"
+   },
+   {
+    "body": "Just text",
+    "section": "Branches",
+    "line": "- [[N]] — n",
+    "out": "Just text\n\n## Branches\n- [[N]] — n\n"
+   },
+   {
+    "body": "Just text",
+    "section": "Connections",
+    "line": "- [[N]] — n",
+    "out": "Just text\n\n## Connections\n- [[N]] — n\n"
+   },
+   {
+    "body": "## Details\n- [[A]] — a\n",
+    "section": "Details",
+    "line": "- [[N]] — n",
+    "out": "## Details\n- [[A]] — a\n- [[N]] — n\n"
+   },
+   {
+    "body": "## Details\n- [[A]] — a\n",
+    "section": "Branches",
+    "line": "- [[N]] — n",
+    "out": "## Details\n- [[A]] — a\n\n## Branches\n- [[N]] — n\n"
+   },
+   {
+    "body": "## Details\n- [[A]] — a\n",
+    "section": "Connections",
+    "line": "- [[N]] — n",
+    "out": "## Details\n- [[A]] — a\n\n## Connections\n- [[N]] — n\n"
+   },
+   {
+    "body": "## Details\n- [[A]] — a\n\n\n",
+    "section": "Details",
+    "line": "- [[N]] — n",
+    "out": "## Details\n- [[A]] — a\n- [[N]] — n\n"
+   },
+   {
+    "body": "## Details\n- [[A]] — a\n\n\n",
+    "section": "Branches",
+    "line": "- [[N]] — n",
+    "out": "## Details\n- [[A]] — a\n\n## Branches\n- [[N]] — n\n"
+   },
+   {
+    "body": "## Details\n- [[A]] — a\n\n\n",
+    "section": "Connections",
+    "line": "- [[N]] — n",
+    "out": "## Details\n- [[A]] — a\n\n## Connections\n- [[N]] — n\n"
+   },
+   {
+    "body": "## details  \n- x\n\n## Other\ny\n",
+    "section": "Details",
+    "line": "- [[N]] — n",
+    "out": "## details  \n- x\n- [[N]] — n\n\n## Other\ny\n"
+   },
+   {
+    "body": "## details  \n- x\n\n## Other\ny\n",
+    "section": "Branches",
+    "line": "- [[N]] — n",
+    "out": "## details  \n- x\n\n## Other\ny\n\n## Branches\n- [[N]] — n\n"
+   },
+   {
+    "body": "## details  \n- x\n\n## Other\ny\n",
+    "section": "Connections",
+    "line": "- [[N]] — n",
+    "out": "## details  \n- x\n\n## Other\ny\n\n## Connections\n- [[N]] — n\n"
+   },
+   {
+    "body": "## Details\n- one\n- two\n\n## Connections\n%% c %%\n",
+    "section": "Details",
+    "line": "- [[N]] — n",
+    "out": "## Details\n- one\n- two\n- [[N]] — n\n\n## Connections\n%% c %%\n"
+   },
+   {
+    "body": "## Details\n- one\n- two\n\n## Connections\n%% c %%\n",
+    "section": "Branches",
+    "line": "- [[N]] — n",
+    "out": "## Details\n- one\n- two\n\n## Branches\n- [[N]] — n\n\n## Connections\n%% c %%\n"
+   },
+   {
+    "body": "## Details\n- one\n- two\n\n## Connections\n%% c %%\n",
+    "section": "Connections",
+    "line": "- [[N]] — n",
+    "out": "## Details\n- one\n- two\n\n## Connections\n%% c %%\n- [[N]] — n\n"
+   },
+   {
+    "body": "## Connections\n%% c %%\n",
+    "section": "Details",
+    "line": "- [[N]] — n",
+    "out": "## Details\n- [[N]] — n\n\n## Connections\n%% c %%\n"
+   },
+   {
+    "body": "## Connections\n%% c %%\n",
+    "section": "Branches",
+    "line": "- [[N]] — n",
+    "out": "## Branches\n- [[N]] — n\n\n## Connections\n%% c %%\n"
+   },
+   {
+    "body": "## Connections\n%% c %%\n",
+    "section": "Connections",
+    "line": "- [[N]] — n",
+    "out": "## Connections\n%% c %%\n- [[N]] — n\n"
+   },
+   {
+    "body": "text\n\n## Connections\n- related:: [[X]] — y\n",
+    "section": "Details",
+    "line": "- [[N]] — n",
+    "out": "text\n\n## Details\n- [[N]] — n\n\n## Connections\n- related:: [[X]] — y\n"
+   },
+   {
+    "body": "text\n\n## Connections\n- related:: [[X]] — y\n",
+    "section": "Branches",
+    "line": "- [[N]] — n",
+    "out": "text\n\n## Branches\n- [[N]] — n\n\n## Connections\n- related:: [[X]] — y\n"
+   },
+   {
+    "body": "text\n\n## Connections\n- related:: [[X]] — y\n",
+    "section": "Connections",
+    "line": "- [[N]] — n",
+    "out": "text\n\n## Connections\n- related:: [[X]] — y\n- [[N]] — n\n"
+   },
+   {
+    "body": "## Synthesis\ns\n\n## Branches\n- b\n\n## Connections\nc\n",
+    "section": "Details",
+    "line": "- [[N]] — n",
+    "out": "## Synthesis\ns\n\n## Branches\n- b\n\n## Details\n- [[N]] — n\n\n## Connections\nc\n"
+   },
+   {
+    "body": "## Synthesis\ns\n\n## Branches\n- b\n\n## Connections\nc\n",
+    "section": "Branches",
+    "line": "- [[N]] — n",
+    "out": "## Synthesis\ns\n\n## Branches\n- b\n- [[N]] — n\n\n## Connections\nc\n"
+   },
+   {
+    "body": "## Synthesis\ns\n\n## Branches\n- b\n\n## Connections\nc\n",
+    "section": "Connections",
+    "line": "- [[N]] — n",
+    "out": "## Synthesis\ns\n\n## Branches\n- b\n\n## Connections\nc\n- [[N]] — n\n"
+   },
+   {
+    "body": "## Details\n\n## Other\nz\n",
+    "section": "Details",
+    "line": "- [[N]] — n",
+    "out": "## Details\n- [[N]] — n\n\n## Other\nz\n"
+   },
+   {
+    "body": "## Details\n\n## Other\nz\n",
+    "section": "Branches",
+    "line": "- [[N]] — n",
+    "out": "## Details\n\n## Other\nz\n\n## Branches\n- [[N]] — n\n"
+   },
+   {
+    "body": "## Details\n\n## Other\nz\n",
+    "section": "Connections",
+    "line": "- [[N]] — n",
+    "out": "## Details\n\n## Other\nz\n\n## Connections\n- [[N]] — n\n"
+   },
+   {
+    "body": "## Details\n## Other\nz\n",
+    "section": "Details",
+    "line": "- [[N]] — n",
+    "out": "## Details\n- [[N]] — n\n## Other\nz\n"
+   },
+   {
+    "body": "## Details\n## Other\nz\n",
+    "section": "Branches",
+    "line": "- [[N]] — n",
+    "out": "## Details\n## Other\nz\n\n## Branches\n- [[N]] — n\n"
+   },
+   {
+    "body": "## Details\n## Other\nz\n",
+    "section": "Connections",
+    "line": "- [[N]] — n",
+    "out": "## Details\n## Other\nz\n\n## Connections\n- [[N]] — n\n"
+   },
+   {
+    "body": "## Details\n\n\n## Other\nz",
+    "section": "Details",
+    "line": "- [[N]] — n",
+    "out": "## Details\n- [[N]] — n\n\n\n## Other\nz\n"
+   },
+   {
+    "body": "## Details\n\n\n## Other\nz",
+    "section": "Branches",
+    "line": "- [[N]] — n",
+    "out": "## Details\n\n\n## Other\nz\n\n## Branches\n- [[N]] — n\n"
+   },
+   {
+    "body": "## Details\n\n\n## Other\nz",
+    "section": "Connections",
+    "line": "- [[N]] — n",
+    "out": "## Details\n\n\n## Other\nz\n\n## Connections\n- [[N]] — n\n"
+   },
+   {
+    "body": "x\r\ny",
+    "section": "Details",
+    "line": "- [[N]] — n",
+    "out": "x\r\ny\n\n## Details\n- [[N]] — n\n"
+   },
+   {
+    "body": "x\r\ny",
+    "section": "Branches",
+    "line": "- [[N]] — n",
+    "out": "x\r\ny\n\n## Branches\n- [[N]] — n\n"
+   },
+   {
+    "body": "x\r\ny",
+    "section": "Connections",
+    "line": "- [[N]] — n",
+    "out": "x\r\ny\n\n## Connections\n- [[N]] — n\n"
+   },
+   {
+    "body": "## Détails\n- a\n",
+    "section": "Details",
+    "line": "- [[N]] — n",
+    "out": "## Détails\n- a\n\n## Details\n- [[N]] — n\n"
+   },
+   {
+    "body": "## Détails\n- a\n",
+    "section": "Branches",
+    "line": "- [[N]] — n",
+    "out": "## Détails\n- a\n\n## Branches\n- [[N]] — n\n"
+   },
+   {
+    "body": "## Détails\n- a\n",
+    "section": "Connections",
+    "line": "- [[N]] — n",
+    "out": "## Détails\n- a\n\n## Connections\n- [[N]] — n\n"
+   },
+   {
+    "body": "  ## Details\n- a\n",
+    "section": "Details",
+    "line": "- [[N]] — n",
+    "out": "  ## Details\n- a\n- [[N]] — n\n"
+   },
+   {
+    "body": "  ## Details\n- a\n",
+    "section": "Branches",
+    "line": "- [[N]] — n",
+    "out": "  ## Details\n- a\n\n## Branches\n- [[N]] — n\n"
+   },
+   {
+    "body": "  ## Details\n- a\n",
+    "section": "Connections",
+    "line": "- [[N]] — n",
+    "out": "  ## Details\n- a\n\n## Connections\n- [[N]] — n\n"
+   }
+  ],
+  "tokens": [
+   {
+    "in": "Running quickly through gardens",
+    "out": [
+     "garden",
+     "quick",
+     "run",
+     "through"
+    ]
+   },
+   {
+    "in": "Soil pH is 6.4",
+    "out": [
+     "ph",
+     "soil"
+    ]
+   },
+   {
+    "in": "The the THE a an",
+    "out": []
+   },
+   {
+    "in": "Regar el jardin",
+    "out": [
+     "jardin",
+     "regar"
+    ]
+   },
+   {
+    "in": "",
+    "out": []
+   },
+   {
+    "in": "x",
+    "out": []
+   },
+   {
+    "in": "Água é vida — Ça va? ñandú",
+    "out": [
+     "agua",
+     "ca",
+     "nandu",
+     "va",
+     "vida"
+    ]
+   },
+   {
+    "in": "Hose washers harden in frost",
+    "out": [
+     "frost",
+     "harden",
+     "hose",
+     "washer"
+    ]
+   },
+   {
+    "in": "last frost date: April-20!",
+    "out": [
+     "20",
+     "april",
+     "date",
+     "frost",
+     "last"
+    ]
+   },
+   {
+    "in": "caresses ponies dies",
+    "out": [
+     "caress",
+     "die",
+     "poni"
+    ]
+   },
+   {
+    "in": "U.S.A. data_set",
+    "out": [
+     "data",
+     "set"
+    ]
+   }
+  ],
+  "validate_title": [
+   {
+    "vault": "fern-cortex",
+    "title": "Fresh title",
+    "except": null,
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "Fresh title",
+    "except": "soil ph is 6.4",
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "",
+    "except": null,
+    "out": {
+     "err": "empty title or title with leading/trailing spaces"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "",
+    "except": "soil ph is 6.4",
+    "out": {
+     "err": "empty title or title with leading/trailing spaces"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": " x",
+    "except": null,
+    "out": {
+     "err": "empty title or title with leading/trailing spaces"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": " x",
+    "except": "soil ph is 6.4",
+    "out": {
+     "err": "empty title or title with leading/trailing spaces"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "x ",
+    "except": null,
+    "out": {
+     "err": "empty title or title with leading/trailing spaces"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "x ",
+    "except": "soil ph is 6.4",
+    "out": {
+     "err": "empty title or title with leading/trailing spaces"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "a:b",
+    "except": null,
+    "out": {
+     "err": "the title contains forbidden characters: :"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "a:b",
+    "except": "soil ph is 6.4",
+    "out": {
+     "err": "the title contains forbidden characters: :"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "a?b/c",
+    "except": null,
+    "out": {
+     "err": "the title contains forbidden characters: / ?"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "a?b/c",
+    "except": "soil ph is 6.4",
+    "out": {
+     "err": "the title contains forbidden characters: / ?"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "#^[]|*\"<>\\",
+    "except": null,
+    "out": {
+     "err": "the title contains forbidden characters: \" # * < > [ \\ ] ^ |"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "#^[]|*\"<>\\",
+    "except": "soil ph is 6.4",
+    "out": {
+     "err": "the title contains forbidden characters: \" # * < > [ \\ ] ^ |"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "Map",
+    "except": null,
+    "out": {
+     "err": "title reserved by the system"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "Map",
+    "except": "soil ph is 6.4",
+    "out": {
+     "err": "title reserved by the system"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "MAP",
+    "except": null,
+    "out": {
+     "err": "title reserved by the system"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "MAP",
+    "except": "soil ph is 6.4",
+    "out": {
+     "err": "title reserved by the system"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "claude",
+    "except": null,
+    "out": {
+     "err": "title reserved by the system"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "claude",
+    "except": "soil ph is 6.4",
+    "out": {
+     "err": "title reserved by the system"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "Panel",
+    "except": null,
+    "out": {
+     "err": "title reserved by the system"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "Panel",
+    "except": "soil ph is 6.4",
+    "out": {
+     "err": "title reserved by the system"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "Proposals",
+    "except": null,
+    "out": {
+     "err": "title reserved by the system"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "Proposals",
+    "except": "soil ph is 6.4",
+    "out": {
+     "err": "title reserved by the system"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "except": null,
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "except": "soil ph is 6.4",
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "except": null,
+    "out": {
+     "err": "title of 81 characters (max 80)"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "except": "soil ph is 6.4",
+    "out": {
+     "err": "title of 81 characters (max 80)"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "Soil pH is 6.4",
+    "except": null,
+    "out": {
+     "err": "a note named \"Soil pH is 6.4\" already exists (titles are unique ignoring accents and case)"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "Soil pH is 6.4",
+    "except": "soil ph is 6.4",
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "soil ph is 6.4",
+    "except": null,
+    "out": {
+     "err": "a note named \"soil ph is 6.4\" already exists (titles are unique ignoring accents and case)"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "soil ph is 6.4",
+    "except": "soil ph is 6.4",
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "Soil pH is 6,4",
+    "except": null,
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "Soil pH is 6,4",
+    "except": "soil ph is 6.4",
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "Préserving",
+    "except": null,
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "Préserving",
+    "except": "soil ph is 6.4",
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "Preserving",
+    "except": null,
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "Preserving",
+    "except": "soil ph is 6.4",
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "AGENTS",
+    "except": null,
+    "out": {
+     "err": "a note named \"AGENTS\" already exists (titles are unique ignoring accents and case)"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "AGENTS",
+    "except": "soil ph is 6.4",
+    "out": {
+     "err": "a note named \"AGENTS\" already exists (titles are unique ignoring accents and case)"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "agents",
+    "except": null,
+    "out": {
+     "err": "a note named \"agents\" already exists (titles are unique ignoring accents and case)"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "agents",
+    "except": "soil ph is 6.4",
+    "out": {
+     "err": "a note named \"agents\" already exists (titles are unique ignoring accents and case)"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "Ünïcode ok",
+    "except": null,
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "title": "Ünïcode ok",
+    "except": "soil ph is 6.4",
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "Fresh title",
+    "except": null,
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "Fresh title",
+    "except": "preserving",
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "",
+    "except": null,
+    "out": {
+     "err": "empty title or title with leading/trailing spaces"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "",
+    "except": "preserving",
+    "out": {
+     "err": "empty title or title with leading/trailing spaces"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": " x",
+    "except": null,
+    "out": {
+     "err": "empty title or title with leading/trailing spaces"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": " x",
+    "except": "preserving",
+    "out": {
+     "err": "empty title or title with leading/trailing spaces"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "x ",
+    "except": null,
+    "out": {
+     "err": "empty title or title with leading/trailing spaces"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "x ",
+    "except": "preserving",
+    "out": {
+     "err": "empty title or title with leading/trailing spaces"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "a:b",
+    "except": null,
+    "out": {
+     "err": "the title contains forbidden characters: :"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "a:b",
+    "except": "preserving",
+    "out": {
+     "err": "the title contains forbidden characters: :"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "a?b/c",
+    "except": null,
+    "out": {
+     "err": "the title contains forbidden characters: / ?"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "a?b/c",
+    "except": "preserving",
+    "out": {
+     "err": "the title contains forbidden characters: / ?"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "#^[]|*\"<>\\",
+    "except": null,
+    "out": {
+     "err": "the title contains forbidden characters: \" # * < > [ \\ ] ^ |"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "#^[]|*\"<>\\",
+    "except": "preserving",
+    "out": {
+     "err": "the title contains forbidden characters: \" # * < > [ \\ ] ^ |"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "Map",
+    "except": null,
+    "out": {
+     "err": "title reserved by the system"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "Map",
+    "except": "preserving",
+    "out": {
+     "err": "title reserved by the system"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "MAP",
+    "except": null,
+    "out": {
+     "err": "title reserved by the system"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "MAP",
+    "except": "preserving",
+    "out": {
+     "err": "title reserved by the system"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "claude",
+    "except": null,
+    "out": {
+     "err": "title reserved by the system"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "claude",
+    "except": "preserving",
+    "out": {
+     "err": "title reserved by the system"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "Panel",
+    "except": null,
+    "out": {
+     "err": "title reserved by the system"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "Panel",
+    "except": "preserving",
+    "out": {
+     "err": "title reserved by the system"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "Proposals",
+    "except": null,
+    "out": {
+     "err": "title reserved by the system"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "Proposals",
+    "except": "preserving",
+    "out": {
+     "err": "title reserved by the system"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "except": null,
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "except": "preserving",
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "except": null,
+    "out": {
+     "err": "title of 81 characters (max 80)"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "except": "preserving",
+    "out": {
+     "err": "title of 81 characters (max 80)"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "Soil pH is 6.4",
+    "except": null,
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "Soil pH is 6.4",
+    "except": "preserving",
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "soil ph is 6.4",
+    "except": null,
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "soil ph is 6.4",
+    "except": "preserving",
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "Soil pH is 6,4",
+    "except": null,
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "Soil pH is 6,4",
+    "except": "preserving",
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "Préserving",
+    "except": null,
+    "out": {
+     "err": "a note named \"Préserving\" already exists (titles are unique ignoring accents and case)"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "Préserving",
+    "except": "preserving",
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "Preserving",
+    "except": null,
+    "out": {
+     "err": "a note named \"Preserving\" already exists (titles are unique ignoring accents and case)"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "Preserving",
+    "except": "preserving",
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "AGENTS",
+    "except": null,
+    "out": {
+     "err": "a note named \"AGENTS\" already exists (titles are unique ignoring accents and case)"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "AGENTS",
+    "except": "preserving",
+    "out": {
+     "err": "a note named \"AGENTS\" already exists (titles are unique ignoring accents and case)"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "agents",
+    "except": null,
+    "out": {
+     "err": "a note named \"agents\" already exists (titles are unique ignoring accents and case)"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "agents",
+    "except": "preserving",
+    "out": {
+     "err": "a note named \"agents\" already exists (titles are unique ignoring accents and case)"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "Ünïcode ok",
+    "except": null,
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "title": "Ünïcode ok",
+    "except": "preserving",
+    "out": {
+     "ok": null
+    }
+   }
+  ],
+  "validate_summary": [
+   {
+    "summary": "ok",
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "summary": "",
+    "out": {
+     "err": "summary is required"
+    }
+   },
+   {
+    "summary": "   ",
+    "out": {
+     "err": "summary is required"
+    }
+   },
+   {
+    "summary": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "summary": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "out": {
+     "err": "summary of 141 characters (max 140)"
+    }
+   },
+   {
+    "summary": "has [[link]]",
+    "out": {
+     "err": "the summary must not contain links"
+    }
+   },
+   {
+    "summary": "ññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññ",
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "summary": "ñññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññ",
+    "out": {
+     "err": "summary of 141 characters (max 140)"
+    }
+   }
+  ],
+  "node_lookup": [
+   {
+    "vault": "fern-cortex",
+    "name": "Soil pH is 6.4",
+    "out": {
+     "ok": "Soil pH is 6.4"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "name": "soil ph is 6.4",
+    "out": {
+     "ok": "Soil pH is 6.4"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "name": "SOIL pH IS 6.4",
+    "out": {
+     "ok": "Soil pH is 6.4"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "name": "Watering Time",
+    "out": {
+     "ok": "Water before 9 am"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "name": "watering  TIME",
+    "out": {
+     "ok": "Water before 9 am"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "name": "Soil pH is 6.3",
+    "out": {
+     "err": "no node named \"Soil pH is 6.3\"; did you mean: Soil pH is 6.4?"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "name": "Soil",
+    "out": {
+     "err": "no node named \"Soil\""
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "name": "zzzzzzzz",
+    "out": {
+     "err": "no node named \"zzzzzzzz\""
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "name": "",
+    "out": {
+     "err": "no node named \"\""
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "name": "Pests",
+    "out": {
+     "ok": "Pests"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "name": "Water before 9 a",
+    "out": {
+     "err": "no node named \"Water before 9 a\"; did you mean: Water before 9 am?"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "name": "Slugs are the main pest",
+    "out": {
+     "ok": "Slugs are the main pest"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "name": "Slug are the main pest",
+    "out": {
+     "err": "no node named \"Slug are the main pest\"; did you mean: Slugs are the main pest?"
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "name": "Slugs",
+    "out": {
+     "err": "no node named \"Slugs\""
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "name": "Preserve",
+    "out": {
+     "err": "no node named \"Preserve\""
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "name": "Green tomato chutney",
+    "out": {
+     "err": "no node named \"Green tomato chutney\""
+    }
+   },
+   {
+    "vault": "fern-cortex",
+    "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "out": {
+     "err": "no node named \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\""
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "name": "Soil pH is 6.4",
+    "out": {
+     "err": "no node named \"Soil pH is 6.4\""
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "name": "soil ph is 6.4",
+    "out": {
+     "err": "no node named \"soil ph is 6.4\""
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "name": "SOIL pH IS 6.4",
+    "out": {
+     "err": "no node named \"SOIL pH IS 6.4\""
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "name": "Watering Time",
+    "out": {
+     "err": "no node named \"Watering Time\""
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "name": "watering  TIME",
+    "out": {
+     "err": "no node named \"watering  TIME\""
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "name": "Soil pH is 6.3",
+    "out": {
+     "err": "no node named \"Soil pH is 6.3\""
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "name": "Soil",
+    "out": {
+     "err": "no node named \"Soil\""
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "name": "zzzzzzzz",
+    "out": {
+     "err": "no node named \"zzzzzzzz\""
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "name": "",
+    "out": {
+     "err": "no node named \"\""
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "name": "Pests",
+    "out": {
+     "err": "no node named \"Pests\""
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "name": "Water before 9 a",
+    "out": {
+     "err": "no node named \"Water before 9 a\""
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "name": "Slugs are the main pest",
+    "out": {
+     "err": "no node named \"Slugs are the main pest\""
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "name": "Slug are the main pest",
+    "out": {
+     "err": "no node named \"Slug are the main pest\""
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "name": "Slugs",
+    "out": {
+     "err": "no node named \"Slugs\""
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "name": "Preserve",
+    "out": {
+     "err": "no node named \"Preserve\"; did you mean: Preserving?"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "name": "Green tomato chutney",
+    "out": {
+     "err": "no node named \"Green tomato chutney\"; did you mean: Green tomato chutney recipe, Green tomatoes become chutney?"
+    }
+   },
+   {
+    "vault": "kitchen-cortex",
+    "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "out": {
+     "err": "no node named \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\""
+    }
+   }
+  ],
+  "expected_path": [
+   {
+    "layer": 1,
+    "title": "New one",
+    "parent": null,
+    "out": {
+     "ok": "New one/New one.md"
+    }
+   },
+   {
+    "layer": 1,
+    "title": "New one",
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "Pests"
+    },
+    "out": {
+     "ok": "Pests/New one/New one.md"
+    }
+   },
+   {
+    "layer": 2,
+    "title": "New one",
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "Pests"
+    },
+    "out": {
+     "ok": "Pests/New one.md"
+    }
+   },
+   {
+    "layer": 3,
+    "title": "New one",
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "Pests"
+    },
+    "out": {
+     "ok": "Pests/Pests/New one.md"
+    }
+   },
+   {
+    "layer": 4,
+    "title": "New one",
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "Pests"
+    },
+    "out": {
+     "ok": "Pests/Pests/New one.md"
+    }
+   },
+   {
+    "layer": 5,
+    "title": "New one",
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "Pests"
+    },
+    "out": {
+     "ok": "Pests/Pests/New one.md"
+    }
+   },
+   {
+    "layer": 1,
+    "title": "New one",
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "Water before 9 am"
+    },
+    "out": {
+     "ok": "Garden Plot/New one/New one.md"
+    }
+   },
+   {
+    "layer": 2,
+    "title": "New one",
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "Water before 9 am"
+    },
+    "out": {
+     "ok": "Garden Plot/New one.md"
+    }
+   },
+   {
+    "layer": 3,
+    "title": "New one",
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "Water before 9 am"
+    },
+    "out": {
+     "ok": "Garden Plot/Water before 9 am/New one.md"
+    }
+   },
+   {
+    "layer": 4,
+    "title": "New one",
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "Water before 9 am"
+    },
+    "out": {
+     "ok": "Garden Plot/Water before 9 am/New one.md"
+    }
+   },
+   {
+    "layer": 5,
+    "title": "New one",
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "Water before 9 am"
+    },
+    "out": {
+     "ok": "Garden Plot/Water before 9 am/New one.md"
+    }
+   },
+   {
+    "layer": 1,
+    "title": "New one",
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "The drip timer runs 20 minutes at 7 am"
+    },
+    "out": {
+     "ok": "Garden Plot/New one/New one.md"
+    }
+   },
+   {
+    "layer": 2,
+    "title": "New one",
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "The drip timer runs 20 minutes at 7 am"
+    },
+    "out": {
+     "ok": "Garden Plot/Water before 9 am/New one.md"
+    }
+   },
+   {
+    "layer": 3,
+    "title": "New one",
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "The drip timer runs 20 minutes at 7 am"
+    },
+    "out": {
+     "ok": "Garden Plot/Water before 9 am/The drip timer runs 20 minutes at 7 am/New one.md"
+    }
+   },
+   {
+    "layer": 4,
+    "title": "New one",
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "The drip timer runs 20 minutes at 7 am"
+    },
+    "out": {
+     "ok": "Garden Plot/Water before 9 am/The drip timer runs 20 minutes at 7 am/New one.md"
+    }
+   },
+   {
+    "layer": 5,
+    "title": "New one",
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "The drip timer runs 20 minutes at 7 am"
+    },
+    "out": {
+     "ok": "Garden Plot/Water before 9 am/The drip timer runs 20 minutes at 7 am/New one.md"
+    }
+   },
+   {
+    "layer": 1,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B/C/D.md",
+     "title": "D",
+     "layer": 2
+    },
+    "out": {
+     "ok": "A/New one/New one.md"
+    }
+   },
+   {
+    "layer": 2,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B/C/D.md",
+     "title": "D",
+     "layer": 2
+    },
+    "out": {
+     "ok": "A/B/C/New one.md"
+    }
+   },
+   {
+    "layer": 3,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B/C/D.md",
+     "title": "D",
+     "layer": 2
+    },
+    "out": {
+     "err": "would exceed the maximum depth of 3 folders: A/B/C/D/New one.md"
+    }
+   },
+   {
+    "layer": 4,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B/C/D.md",
+     "title": "D",
+     "layer": 2
+    },
+    "out": {
+     "ok": "A/B/C/D/New one.md"
+    }
+   },
+   {
+    "layer": 5,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B/C/D.md",
+     "title": "D",
+     "layer": 2
+    },
+    "out": {
+     "ok": "A/B/C/D/New one.md"
+    }
+   },
+   {
+    "layer": 1,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B/C/D/E.md",
+     "title": "E",
+     "layer": 3
+    },
+    "out": {
+     "ok": "A/New one/New one.md"
+    }
+   },
+   {
+    "layer": 2,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B/C/D/E.md",
+     "title": "E",
+     "layer": 3
+    },
+    "out": {
+     "err": "would exceed the maximum depth of 3 folders: A/B/C/D/New one.md"
+    }
+   },
+   {
+    "layer": 3,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B/C/D/E.md",
+     "title": "E",
+     "layer": 3
+    },
+    "out": {
+     "err": "would exceed the maximum depth of 3 folders: A/B/C/D/E/New one.md"
+    }
+   },
+   {
+    "layer": 4,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B/C/D/E.md",
+     "title": "E",
+     "layer": 3
+    },
+    "out": {
+     "err": "would exceed the maximum depth of 4 folders: A/B/C/D/E/New one.md"
+    }
+   },
+   {
+    "layer": 5,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B/C/D/E.md",
+     "title": "E",
+     "layer": 3
+    },
+    "out": {
+     "ok": "A/B/C/D/E/New one.md"
+    }
+   },
+   {
+    "layer": 1,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B/C.md",
+     "title": "C",
+     "layer": 1
+    },
+    "out": {
+     "ok": "A/New one/New one.md"
+    }
+   },
+   {
+    "layer": 2,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B/C.md",
+     "title": "C",
+     "layer": 1
+    },
+    "out": {
+     "ok": "A/B/New one.md"
+    }
+   },
+   {
+    "layer": 3,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B/C.md",
+     "title": "C",
+     "layer": 1
+    },
+    "out": {
+     "ok": "A/B/C/New one.md"
+    }
+   },
+   {
+    "layer": 4,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B/C.md",
+     "title": "C",
+     "layer": 1
+    },
+    "out": {
+     "ok": "A/B/C/New one.md"
+    }
+   },
+   {
+    "layer": 5,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B/C.md",
+     "title": "C",
+     "layer": 1
+    },
+    "out": {
+     "ok": "A/B/C/New one.md"
+    }
+   },
+   {
+    "layer": 1,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B.md",
+     "title": "B",
+     "layer": 4
+    },
+    "out": {
+     "ok": "A/New one/New one.md"
+    }
+   },
+   {
+    "layer": 2,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B.md",
+     "title": "B",
+     "layer": 4
+    },
+    "out": {
+     "ok": "A/New one.md"
+    }
+   },
+   {
+    "layer": 3,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B.md",
+     "title": "B",
+     "layer": 4
+    },
+    "out": {
+     "ok": "A/B/New one.md"
+    }
+   },
+   {
+    "layer": 4,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B.md",
+     "title": "B",
+     "layer": 4
+    },
+    "out": {
+     "ok": "A/B/New one.md"
+    }
+   },
+   {
+    "layer": 5,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B.md",
+     "title": "B",
+     "layer": 4
+    },
+    "out": {
+     "ok": "A/B/New one.md"
+    }
+   },
+   {
+    "layer": 1,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B.md",
+     "title": "B",
+     "layer": null
+    },
+    "out": {
+     "ok": "A/New one/New one.md"
+    }
+   },
+   {
+    "layer": 2,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B.md",
+     "title": "B",
+     "layer": null
+    },
+    "out": {
+     "ok": "A/New one.md"
+    }
+   },
+   {
+    "layer": 3,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B.md",
+     "title": "B",
+     "layer": null
+    },
+    "out": {
+     "ok": "A/B/New one.md"
+    }
+   },
+   {
+    "layer": 4,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B.md",
+     "title": "B",
+     "layer": null
+    },
+    "out": {
+     "ok": "A/B/New one.md"
+    }
+   },
+   {
+    "layer": 5,
+    "title": "New one",
+    "parent": {
+     "rel": "A/B.md",
+     "title": "B",
+     "layer": null
+    },
+    "out": {
+     "ok": "A/B/New one.md"
+    }
+   }
+  ],
+  "validate_parent": [
+   {
+    "layer": 1,
+    "parent": null,
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "layer": 2,
+    "parent": null,
+    "out": {
+     "err": "only L1 nodes hang from MAP"
+    }
+   },
+   {
+    "layer": 3,
+    "parent": null,
+    "out": {
+     "err": "only L1 nodes hang from MAP"
+    }
+   },
+   {
+    "layer": 4,
+    "parent": null,
+    "out": {
+     "err": "only L1 nodes hang from MAP"
+    }
+   },
+   {
+    "layer": 5,
+    "parent": null,
+    "out": {
+     "err": "only L1 nodes hang from MAP"
+    }
+   },
+   {
+    "layer": 1,
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "Pests"
+    },
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "layer": 2,
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "Pests"
+    },
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "layer": 3,
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "Pests"
+    },
+    "out": {
+     "err": "an L3 must hang from an L2"
+    }
+   },
+   {
+    "layer": 4,
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "Pests"
+    },
+    "out": {
+     "err": "an L4 must hang from an L3"
+    }
+   },
+   {
+    "layer": 5,
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "Pests"
+    },
+    "out": {
+     "err": "an L5 must hang from an L4"
+    }
+   },
+   {
+    "layer": 1,
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "Water before 9 am"
+    },
+    "out": {
+     "err": "an L1 can only hang from MAP or from another L1 (subdomain)"
+    }
+   },
+   {
+    "layer": 2,
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "Water before 9 am"
+    },
+    "out": {
+     "err": "an L2 must hang from an L1"
+    }
+   },
+   {
+    "layer": 3,
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "Water before 9 am"
+    },
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "layer": 4,
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "Water before 9 am"
+    },
+    "out": {
+     "err": "an L4 must hang from an L3"
+    }
+   },
+   {
+    "layer": 5,
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "Water before 9 am"
+    },
+    "out": {
+     "err": "an L5 must hang from an L4"
+    }
+   },
+   {
+    "layer": 1,
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "The drip timer runs 20 minutes at 7 am"
+    },
+    "out": {
+     "err": "an L1 can only hang from MAP or from another L1 (subdomain)"
+    }
+   },
+   {
+    "layer": 2,
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "The drip timer runs 20 minutes at 7 am"
+    },
+    "out": {
+     "err": "an L2 must hang from an L1"
+    }
+   },
+   {
+    "layer": 3,
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "The drip timer runs 20 minutes at 7 am"
+    },
+    "out": {
+     "err": "an L3 must hang from an L2"
+    }
+   },
+   {
+    "layer": 4,
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "The drip timer runs 20 minutes at 7 am"
+    },
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "layer": 5,
+    "parent": {
+     "vault": "fern-cortex",
+     "title": "The drip timer runs 20 minutes at 7 am"
+    },
+    "out": {
+     "err": "an L5 must hang from an L4"
+    }
+   },
+   {
+    "layer": 1,
+    "parent": {
+     "rel": "A/B/C/D.md",
+     "title": "D",
+     "layer": 2
+    },
+    "out": {
+     "err": "an L1 can only hang from MAP or from another L1 (subdomain)"
+    }
+   },
+   {
+    "layer": 2,
+    "parent": {
+     "rel": "A/B/C/D.md",
+     "title": "D",
+     "layer": 2
+    },
+    "out": {
+     "err": "an L2 must hang from an L1"
+    }
+   },
+   {
+    "layer": 3,
+    "parent": {
+     "rel": "A/B/C/D.md",
+     "title": "D",
+     "layer": 2
+    },
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "layer": 4,
+    "parent": {
+     "rel": "A/B/C/D.md",
+     "title": "D",
+     "layer": 2
+    },
+    "out": {
+     "err": "an L4 must hang from an L3"
+    }
+   },
+   {
+    "layer": 5,
+    "parent": {
+     "rel": "A/B/C/D.md",
+     "title": "D",
+     "layer": 2
+    },
+    "out": {
+     "err": "an L5 must hang from an L4"
+    }
+   },
+   {
+    "layer": 1,
+    "parent": {
+     "rel": "A/B/C/D/E.md",
+     "title": "E",
+     "layer": 3
+    },
+    "out": {
+     "err": "an L1 can only hang from MAP or from another L1 (subdomain)"
+    }
+   },
+   {
+    "layer": 2,
+    "parent": {
+     "rel": "A/B/C/D/E.md",
+     "title": "E",
+     "layer": 3
+    },
+    "out": {
+     "err": "an L2 must hang from an L1"
+    }
+   },
+   {
+    "layer": 3,
+    "parent": {
+     "rel": "A/B/C/D/E.md",
+     "title": "E",
+     "layer": 3
+    },
+    "out": {
+     "err": "an L3 must hang from an L2"
+    }
+   },
+   {
+    "layer": 4,
+    "parent": {
+     "rel": "A/B/C/D/E.md",
+     "title": "E",
+     "layer": 3
+    },
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "layer": 5,
+    "parent": {
+     "rel": "A/B/C/D/E.md",
+     "title": "E",
+     "layer": 3
+    },
+    "out": {
+     "err": "an L5 must hang from an L4"
+    }
+   },
+   {
+    "layer": 1,
+    "parent": {
+     "rel": "A/B/C.md",
+     "title": "C",
+     "layer": 1
+    },
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "layer": 2,
+    "parent": {
+     "rel": "A/B/C.md",
+     "title": "C",
+     "layer": 1
+    },
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "layer": 3,
+    "parent": {
+     "rel": "A/B/C.md",
+     "title": "C",
+     "layer": 1
+    },
+    "out": {
+     "err": "an L3 must hang from an L2"
+    }
+   },
+   {
+    "layer": 4,
+    "parent": {
+     "rel": "A/B/C.md",
+     "title": "C",
+     "layer": 1
+    },
+    "out": {
+     "err": "an L4 must hang from an L3"
+    }
+   },
+   {
+    "layer": 5,
+    "parent": {
+     "rel": "A/B/C.md",
+     "title": "C",
+     "layer": 1
+    },
+    "out": {
+     "err": "an L5 must hang from an L4"
+    }
+   },
+   {
+    "layer": 1,
+    "parent": {
+     "rel": "A/B.md",
+     "title": "B",
+     "layer": 4
+    },
+    "out": {
+     "err": "an L1 can only hang from MAP or from another L1 (subdomain)"
+    }
+   },
+   {
+    "layer": 2,
+    "parent": {
+     "rel": "A/B.md",
+     "title": "B",
+     "layer": 4
+    },
+    "out": {
+     "err": "an L2 must hang from an L1"
+    }
+   },
+   {
+    "layer": 3,
+    "parent": {
+     "rel": "A/B.md",
+     "title": "B",
+     "layer": 4
+    },
+    "out": {
+     "err": "an L3 must hang from an L2"
+    }
+   },
+   {
+    "layer": 4,
+    "parent": {
+     "rel": "A/B.md",
+     "title": "B",
+     "layer": 4
+    },
+    "out": {
+     "err": "an L4 must hang from an L3"
+    }
+   },
+   {
+    "layer": 5,
+    "parent": {
+     "rel": "A/B.md",
+     "title": "B",
+     "layer": 4
+    },
+    "out": {
+     "ok": null
+    }
+   },
+   {
+    "layer": 1,
+    "parent": {
+     "rel": "A/B.md",
+     "title": "B",
+     "layer": null
+    },
+    "out": {
+     "err": "an L1 can only hang from MAP or from another L1 (subdomain)"
+    }
+   },
+   {
+    "layer": 2,
+    "parent": {
+     "rel": "A/B.md",
+     "title": "B",
+     "layer": null
+    },
+    "out": {
+     "err": "an L2 must hang from an L1"
+    }
+   },
+   {
+    "layer": 3,
+    "parent": {
+     "rel": "A/B.md",
+     "title": "B",
+     "layer": null
+    },
+    "out": {
+     "err": "an L3 must hang from an L2"
+    }
+   },
+   {
+    "layer": 4,
+    "parent": {
+     "rel": "A/B.md",
+     "title": "B",
+     "layer": null
+    },
+    "out": {
+     "err": "an L4 must hang from an L3"
+    }
+   },
+   {
+    "layer": 5,
+    "parent": {
+     "rel": "A/B.md",
+     "title": "B",
+     "layer": null
+    },
+    "out": {
+     "err": "an L5 must hang from an L4"
+    }
+   }
+  ]
+ }
+}
