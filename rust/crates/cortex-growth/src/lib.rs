@@ -8,7 +8,9 @@
 //! files (links, merges, splits, promotions, archiving) is only a
 //! *proposal* carrying its evidence. Nothing here writes to a vault.
 pub mod config;
+pub mod engine;
 pub mod forget;
+pub mod homeostasis;
 pub mod living;
 pub mod mature;
 pub mod nullsample;
@@ -17,6 +19,7 @@ pub mod reinforce;
 pub mod restructure;
 pub mod rng_util;
 pub mod scaling;
+pub mod sim;
 pub mod suggest;
 pub mod wgraph;
 

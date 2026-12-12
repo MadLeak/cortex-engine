@@ -37,11 +37,12 @@ pub struct Placement {
 }
 
 /// Community for `node` from its strongest labelled neighbours, or `None`
-/// when disabled or when none of its neighbours has a label. Ties go to the
-/// smallest community label.
+/// when disabled or when none of its neighbours has a label. `label_of`
+/// gives the current label of any node ([`UNLABELED`] for none). Ties go to
+/// the smallest community label.
 pub fn place_node(
     g: &WeightedGraph,
-    labels: &[usize],
+    label_of: &dyn Fn(usize) -> usize,
     node: usize,
     cfg: &PlaceConfig,
     ops: &mut Ops,
@@ -52,7 +53,7 @@ pub fn place_node(
     let mut voters: Vec<(usize, f64)> = g
         .neighbors(node)
         .iter()
-        .filter(|(&v, _)| labels[v] != UNLABELED)
+        .filter(|(&v, _)| label_of(v) != UNLABELED)
         .map(|(&v, &w)| (v, w))
         .collect();
     ops.add(g.degree(node));
@@ -63,7 +64,7 @@ pub fn place_node(
     }
     let mut votes: BTreeMap<usize, f64> = BTreeMap::new();
     for &(v, w) in &voters {
-        *votes.entry(labels[v]).or_insert(0.0) += w;
+        *votes.entry(label_of(v)).or_insert(0.0) += w;
     }
     let total: f64 = votes.values().sum();
     let (&community, &best) = votes
@@ -79,31 +80,37 @@ pub fn place_node(
 
 /// Places a batch of new notes, repeating up to `rounds` times so that notes
 /// whose only neighbours are other new notes are resolved once those are.
-/// Writes the labels into `labels` and returns the placements made.
+/// `labels` is not modified (the caller applies the returned placements);
+/// the result does not depend on the order of `new_nodes`.
 pub fn place_batch(
     g: &WeightedGraph,
-    labels: &mut [usize],
+    labels: &[usize],
     new_nodes: &[usize],
     cfg: &PlaceConfig,
     ops: &mut Ops,
 ) -> Vec<Placement> {
-    let mut out = Vec::new();
+    let mut out: Vec<Placement> = Vec::new();
     if !cfg.enabled {
         return out;
     }
+    let mut placed: BTreeMap<usize, usize> = BTreeMap::new();
     let mut pending: Vec<usize> = new_nodes.to_vec();
+    pending.sort_unstable();
     for _ in 0..cfg.rounds {
         let mut next = Vec::new();
         let mut round = Vec::new();
-        for &u in &pending {
-            match place_node(g, labels, u, cfg, ops) {
-                Some(p) => round.push(p),
-                None => next.push(u),
+        {
+            let label_of = |v: usize| placed.get(&v).copied().unwrap_or(labels[v]);
+            for &u in &pending {
+                match place_node(g, &label_of, u, cfg, ops) {
+                    Some(p) => round.push(p),
+                    None => next.push(u),
+                }
             }
         }
         // apply after the round so the result does not depend on order
         for p in &round {
-            labels[p.node] = p.community;
+            placed.insert(p.node, p.community);
         }
         let progressed = !round.is_empty();
         out.extend(round);
@@ -126,6 +133,15 @@ mod tests {
         }
     }
 
+    fn place(
+        g: &WeightedGraph,
+        labels: &[usize],
+        node: usize,
+        cfg: &PlaceConfig,
+    ) -> Option<Placement> {
+        place_node(g, &|v| labels[v], node, cfg, &mut Ops::default())
+    }
+
     #[test]
     fn takes_the_community_of_the_strongest_neighbours() {
         let mut g = WeightedGraph::new(6);
@@ -135,7 +151,7 @@ mod tests {
         g.set_weight(5, 1, 2.0);
         g.set_weight(5, 3, 4.0);
         g.set_weight(5, 4, 0.1);
-        let p = place_node(&g, &labels, 5, &on(), &mut Ops::default()).unwrap();
+        let p = place(&g, &labels, 5, &on()).unwrap();
         // top 3 are 3 (9), 0 (5), 1 (5): 5 wins with 5.0 vs 4.0
         assert_eq!(p.community, 5);
         assert!((p.support - 5.0 / 9.0).abs() < 1e-12);
@@ -148,16 +164,11 @@ mod tests {
         let mut g = WeightedGraph::new(3);
         g.set_weight(0, 1, 1.0);
         let labels = vec![UNLABELED, UNLABELED, 0];
-        assert!(place_node(&g, &labels, 0, &on(), &mut Ops::default()).is_none());
-        assert!(place_node(&g, &labels, 2, &on(), &mut Ops::default()).is_none());
+        assert!(place(&g, &labels, 0, &on()).is_none());
+        assert!(place(&g, &labels, 2, &on()).is_none());
         g.set_weight(0, 2, 1.0);
-        assert!(place_node(&g, &labels, 0, &PlaceConfig::default(), &mut Ops::default()).is_none());
-        assert_eq!(
-            place_node(&g, &labels, 0, &on(), &mut Ops::default())
-                .unwrap()
-                .community,
-            0
-        );
+        assert!(place(&g, &labels, 0, &PlaceConfig::default()).is_none());
+        assert_eq!(place(&g, &labels, 0, &on()).unwrap().community, 0);
     }
 
     #[test]
@@ -166,8 +177,7 @@ mod tests {
         g.set_weight(0, 1, 1.0);
         g.set_weight(0, 2, 1.0);
         let labels = vec![UNLABELED, 7, 3];
-        let p = place_node(&g, &labels, 0, &on(), &mut Ops::default()).unwrap();
-        assert_eq!(p.community, 3);
+        assert_eq!(place(&g, &labels, 0, &on()).unwrap().community, 3);
     }
 
     #[test]
@@ -176,11 +186,19 @@ mod tests {
         g.set_weight(0, 1, 2.0); // 0 labelled, 1 new
         g.set_weight(1, 2, 2.0); // 2 new, only linked to new 1
         g.set_weight(2, 3, 1.0); // 3 new, linked to new 2
-        let mut a = vec![4, UNLABELED, UNLABELED, UNLABELED];
-        let mut b = a.clone();
-        place_batch(&g, &mut a, &[1, 2, 3], &on(), &mut Ops::default());
-        place_batch(&g, &mut b, &[3, 2, 1], &on(), &mut Ops::default());
-        assert_eq!(a, vec![4, 4, 4, 4]);
+        let labels = vec![4, UNLABELED, UNLABELED, UNLABELED];
+        let a = place_batch(&g, &labels, &[1, 2, 3], &on(), &mut Ops::default());
+        let b = place_batch(&g, &labels, &[3, 2, 1], &on(), &mut Ops::default());
         assert_eq!(a, b);
+        assert_eq!(a.len(), 3);
+        assert!(a.iter().all(|p| p.community == 4));
+        assert!(place_batch(
+            &g,
+            &labels,
+            &[1],
+            &PlaceConfig::default(),
+            &mut Ops::default()
+        )
+        .is_empty());
     }
 }

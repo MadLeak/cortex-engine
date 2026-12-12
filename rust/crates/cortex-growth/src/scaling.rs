@@ -9,6 +9,13 @@ pub struct ScalingConfig {
     /// Strength cap of layers L1, L2, L3 (index 0..2). Higher layers are
     /// naturally more connected, so their cap is larger.
     pub caps: [f64; 3],
+    /// `enforce` only shrinks a node whose strength exceeds its cap times
+    /// this slack (hysteresis, so that a guard link or a small overshoot does
+    /// not trigger a shrink every cycle).
+    pub enforce_slack: f64,
+    /// `enforce` never shrinks an edge below this weight (the edge floor of
+    /// the strong graph), so scaling cannot orphan a note; 0 disables.
+    pub keep_floor: f64,
 }
 
 impl Default for ScalingConfig {
@@ -16,6 +23,8 @@ impl Default for ScalingConfig {
         Self {
             enabled: false,
             caps: [24.0, 16.0, 10.0],
+            enforce_slack: 1.15,
+            keep_floor: 0.5,
         }
     }
 }
@@ -54,6 +63,7 @@ impl ScalingConfig {
         nodes: &[usize],
         scale: f64,
         ops: &mut Ops,
+        on_change: &mut dyn FnMut(usize, usize, f64, f64),
     ) -> usize {
         if !self.enabled {
             return 0;
@@ -62,13 +72,15 @@ impl ScalingConfig {
         for &u in nodes {
             let cap = self.cap_for(layers[u], scale);
             let s = g.strength(u);
-            if s > cap {
+            if s > cap * self.enforce_slack {
                 hit += 1;
                 let k = cap / s;
                 let ns: Vec<(usize, f64)> = g.neighbors(u).iter().map(|(&v, &w)| (v, w)).collect();
                 ops.add(ns.len());
                 for (v, w) in ns {
-                    g.set_weight(u, v, w * k);
+                    let nw = (w * k).max(w.min(self.keep_floor));
+                    g.set_weight(u, v, nw);
+                    on_change(u, v, w, nw);
                 }
             }
         }
@@ -84,6 +96,8 @@ mod tests {
         ScalingConfig {
             enabled: true,
             caps: [20.0, 10.0, 10.0],
+            enforce_slack: 1.0,
+            keep_floor: 0.0,
         }
     }
 
@@ -140,7 +154,16 @@ mod tests {
         g.set_weight(0, 2, 8.0);
         g.set_weight(2, 3, 1.0);
         let layers = vec![3u8; 4];
-        let n = c.enforce(&mut g, &layers, &[0, 1, 2, 3], 1.0, &mut Ops::default());
+        let mut changes = 0;
+        let n = c.enforce(
+            &mut g,
+            &layers,
+            &[0, 1, 2, 3],
+            1.0,
+            &mut Ops::default(),
+            &mut |_, _, _, _| changes += 1,
+        );
+        assert!(changes >= 2);
         assert!(n >= 1);
         for u in 0..4 {
             assert!(g.strength(u) <= 10.0 + 1e-9, "{u}");

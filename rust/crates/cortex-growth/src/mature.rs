@@ -2,7 +2,8 @@
 //! only with evidence: independent sessions that used it, significance of
 //! that usage against what its overall popularity would give by chance
 //! (empirical p-value, Benjamini-Hochberg across candidates) and its
-//! centrality inside its own community. Proposals only: the human
+//! centrality inside its own community (degree inside the community relative
+//! to the best-connected in-community note of its own neighbourhood). Proposals only: the human
 //! consolidates.
 use crate::nullsample::{derive_seed, Binomial};
 use crate::wgraph::Ops;
@@ -30,7 +31,7 @@ impl Default for MatureConfig {
             min_sessions: 3,
             alpha: 0.05,
             null_samples: 999,
-            min_centrality: 0.5,
+            min_centrality: 0.75,
             seed: 0,
         }
     }
@@ -87,12 +88,17 @@ pub fn propose(
     let mut out = Vec::new();
     for ((u, p, _, inside), q) in cand.into_iter().zip(qs) {
         let c = labels[u.node];
-        let best = (0..labels.len())
-            .filter(|&v| labels[v] == c)
-            .map(|v| adj[v].iter().filter(|&&w| labels[w] == c).count())
+        // strongest in-community note of its own neighbourhood (itself and
+        // its in-community neighbours): local, O(degree^2)
+        let inside_of = |x: usize| adj[x].iter().filter(|&&w| labels[w] == c).count();
+        let best = adj[u.node]
+            .iter()
+            .filter(|&&v| labels[v] == c)
+            .map(|&v| inside_of(v))
+            .chain(std::iter::once(inside))
             .max()
             .unwrap_or(0);
-        ops.add(labels.len());
+        ops.add(adj[u.node].iter().map(|&v| adj[v].len()).sum::<usize>());
         let centrality = if best == 0 {
             0.0
         } else {
@@ -151,7 +157,7 @@ mod tests {
         ];
         let m = propose(&a, &l, &uses, 40, 0.05, &on(), &mut Ops::default());
         let nodes: Vec<usize> = m.iter().map(|x| x.node).collect();
-        assert_eq!(nodes, vec![0]); // 5 is peripheral: centrality 0.25
+        assert_eq!(nodes, vec![0]); // 5 is peripheral: centrality 0.5 < 0.75
         assert!((m[0].centrality - 1.0).abs() < 1e-12);
         assert!(m[0].q <= 0.05 && m[0].expected_sessions < 3.0);
     }

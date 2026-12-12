@@ -1,6 +1,7 @@
 //! One config struct per mechanism, collected here. Every `enabled` flag
 //! defaults to `false`: the default `GrowthConfig` changes nothing.
 use crate::forget::ForgetConfig;
+use crate::homeostasis::HomeostasisConfig;
 use crate::living::LivingConfig;
 use crate::mature::MatureConfig;
 use crate::place::PlaceConfig;
@@ -9,7 +10,7 @@ use crate::restructure::RestructureConfig;
 use crate::scaling::ScalingConfig;
 use crate::suggest::SuggestConfig;
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct GrowthConfig {
     pub reinforce: ReinforceConfig,
     pub scaling: ScalingConfig,
@@ -18,8 +19,32 @@ pub struct GrowthConfig {
     pub living: LivingConfig,
     pub restructure: RestructureConfig,
     pub suggest: SuggestConfig,
+    pub homeostasis: HomeostasisConfig,
     pub mature: MatureConfig,
+    /// Sessions kept for the reinforcement null (rolling window).
+    pub window: usize,
+    /// A sleep pass (whole-graph work) every this many cycles; 0 = never.
+    pub sleep_every: usize,
     pub seed: u64,
+}
+
+impl Default for GrowthConfig {
+    fn default() -> Self {
+        Self {
+            reinforce: Default::default(),
+            scaling: Default::default(),
+            forget: Default::default(),
+            place: Default::default(),
+            living: Default::default(),
+            restructure: Default::default(),
+            suggest: Default::default(),
+            mature: Default::default(),
+            homeostasis: Default::default(),
+            window: 60,
+            sleep_every: 25,
+            seed: 0,
+        }
+    }
 }
 
 impl GrowthConfig {
@@ -37,6 +62,7 @@ impl GrowthConfig {
         c.living.enabled = true;
         c.restructure.enabled = true;
         c.suggest.enabled = true;
+        c.homeostasis.enabled = true;
         c.mature.enabled = true;
         c.mature.seed = seed;
         c.living.seed = seed;

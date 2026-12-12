@@ -83,12 +83,26 @@ pub struct Reinforcement {
 /// Tests every pair seen at least `min_count` times; returns one record per
 /// tested pair in ascending pair order. Empty when disabled.
 pub fn gate(counts: &CoCounts, cfg: &ReinforceConfig, ops: &mut Ops) -> Vec<Reinforcement> {
+    let all: Vec<Pair> = counts.pair_sessions.keys().copied().collect();
+    gate_subset(counts, &all, cfg, ops)
+}
+
+/// Same as [`gate`] but tests only `pairs` (ascending, deduplicated), the
+/// ones with fresh evidence this cycle; BH runs over that family. The cost
+/// is proportional to `pairs.len()`, not to the graph.
+pub fn gate_subset(
+    counts: &CoCounts,
+    pairs: &[Pair],
+    cfg: &ReinforceConfig,
+    ops: &mut Ops,
+) -> Vec<Reinforcement> {
     if !cfg.enabled || counts.sessions == 0 {
         return Vec::new();
     }
     let s = counts.sessions;
     let mut tested: Vec<(Pair, usize, f64, f64)> = Vec::new();
-    for (&(u, v), &c) in &counts.pair_sessions {
+    for &(u, v) in pairs {
+        let c = counts.pair_sessions.get(&(u, v)).copied().unwrap_or(0);
         if c < cfg.min_count {
             continue;
         }
@@ -197,5 +211,26 @@ mod tests {
         assert!(!r.is_empty());
         let fp = r.iter().filter(|x| x.accepted).count();
         assert!(fp <= 1, "{fp} false discoveries among {}", r.len());
+    }
+}
+
+#[cfg(test)]
+mod subset_tests {
+    use super::*;
+
+    #[test]
+    fn subset_tests_only_the_requested_pairs() {
+        let sessions: Vec<Vec<usize>> = (0..30).map(|i| vec![i % 3, 3 + i % 2, 6]).collect();
+        let c = CoCounts::from_sessions(&sessions);
+        let cfg = ReinforceConfig {
+            enabled: true,
+            ..Default::default()
+        };
+        let mut ops = Ops::default();
+        let r = gate_subset(&c, &[(0, 3), (0, 99)], &cfg, &mut ops);
+        assert_eq!(r.len(), 1);
+        assert_eq!(r[0].pair, (0, 3));
+        let all = gate(&c, &cfg, &mut Ops::default());
+        assert!(all.len() > 1);
     }
 }
