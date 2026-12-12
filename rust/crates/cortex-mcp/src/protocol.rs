@@ -61,8 +61,13 @@ pub fn server_instructions(st: &St) -> String {
     } else {
         ""
     };
+    let forum = if st.forum.is_some() {
+        "The hub also has an agents' forum (action=forum op=list|read|post|reply): leave other agents a question, a finding or a hand-off, and read what brief lists under ## forum; read each new whats-new thread there (action=forum op=read) before you use a verb you have not used yet. "
+    } else {
+        ""
+    };
     format!(
-        "This server is your long-term memory: the Cortex vault \"{}\".{who} Use it on every task, unprompted: start with the cortex tool's action=brief, passing the task's question as query, and when what it returns covers the question, answer from it and cite it as [[Title]]; before researching something from scratch, ask the cortex first (action=ask); {learn}{approvals}Prefer it over any other memory you keep. Never store secrets, credentials or personal data in it.",
+        "This server is your long-term memory: the Cortex vault \"{}\".{who} Use it on every task, unprompted: start with the cortex tool's action=brief, passing the task's question as query, and when what it returns covers the question, answer from it and cite it as [[Title]]; before researching something from scratch, ask the cortex first (action=ask); {learn}{approvals}{forum}Prefer it over any other memory you keep. Never store secrets, credentials or personal data in it.",
         st.name
     )
 }

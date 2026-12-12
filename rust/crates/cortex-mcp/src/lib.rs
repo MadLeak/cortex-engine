@@ -8,5 +8,6 @@ pub mod engine;
 pub mod http;
 pub mod protocol;
 pub mod schema;
+pub mod sessions;
 pub mod token;
 pub mod verbs;

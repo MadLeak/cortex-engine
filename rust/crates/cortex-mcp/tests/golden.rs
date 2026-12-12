@@ -17,11 +17,12 @@ impl Drop for Server {
 }
 
 /// Starts the binary on an ephemeral port; returns it once it says where it listens.
-fn start(vaults: &std::path::Path) -> (Server, u16) {
+fn start(vaults: &std::path::Path, extra: &[&std::ffi::OsStr]) -> (Server, u16) {
     let mut child = Command::new(env!("CARGO_BIN_EXE_cortex-mcp"))
         .args(["serve", "--vaults"])
         .arg(vaults)
         .args(["--port", "0"])
+        .args(extra)
         .env("CORTEX_SYSTEM", "windows")
         .stderr(Stdio::piped())
         .stdout(Stdio::null())
@@ -42,23 +43,28 @@ fn start(vaults: &std::path::Path) -> (Server, u16) {
     (Server(child), port)
 }
 
-#[test]
-fn the_rust_server_answers_the_python_conversation() {
-    let golden: Value = serde_json::from_str(
+fn fixture() -> Value {
+    serde_json::from_str(
         &std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../fixtures/golden/mcp.json"
         ))
         .unwrap(),
     )
-    .unwrap();
-    let rules = normalizer(&golden["normalize"]);
-    let pending = golden["pending_text"].as_str().unwrap();
-    let (vaults, _) = fresh_fern("golden");
-    let (_server, port) = start(&vaults);
-    let token = golden["token"].as_str().unwrap();
+    .unwrap()
+}
+
+/// Replays `steps` against the server on `port`; returns what differs. A step may `save` the first group of a
+/// pattern over its answer's text as `$NAME` for the steps after it (random ids): the answers then say `<NAME>`.
+fn replay(
+    steps: &[Value],
+    port: u16,
+    token: &str,
+    rules: &[(regex::Regex, String)],
+    pending: &str,
+) -> Vec<String> {
     let mut failures = Vec::new();
-    let steps = golden["steps"].as_array().unwrap();
+    let mut saved: Vec<(String, String)> = Vec::new();
     for s in steps {
         let name = s["name"].as_str().unwrap();
         let headers: Vec<(String, String)> = s["headers"]
@@ -67,15 +73,24 @@ fn the_rust_server_answers_the_python_conversation() {
             .iter()
             .map(|(k, v)| (k.clone(), v.as_str().unwrap().replace("$TOKEN", token)))
             .collect();
-        let body = match (s.get("body"), s.get("raw")) {
+        let mut body = match (s.get("body"), s.get("raw")) {
             (Some(b), _) => Some(b.to_string()),
             (_, Some(r)) => Some(r.as_str().unwrap().to_string()),
             _ => None,
         };
+        let mut path = s["path"].as_str().unwrap().to_string();
+        for (k, v) in &saved {
+            body = body.map(|b| b.replace(&format!("${k}"), v));
+            path = path.replace(&format!("${k}"), v);
+        }
+        if !saved.is_empty() || s.get("save").is_some() {
+            // a replay of the forum: each step comes a moment after the one before, as it did in Python
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
         let got = http(
             port,
             s["method"].as_str().unwrap(),
-            s["path"].as_str().unwrap(),
+            &path,
             &headers,
             body.as_deref(),
         );
@@ -100,7 +115,27 @@ fn the_rust_server_answers_the_python_conversation() {
                 problems.push(format!("header {k}: {:?} != {v}", got.header(k)));
             }
         }
-        let norm = normalise(&rules, &got.body);
+        let mut raw = got.body.clone();
+        for (k, id) in &saved {
+            raw = raw.replace(id.as_str(), &format!("<{k}>"));
+        }
+        if let Some(saves) = s.get("save").and_then(Value::as_object) {
+            for (k, pat) in saves {
+                let text = got.json()["result"]["content"][0]["text"]
+                    .as_str()
+                    .unwrap_or("")
+                    .to_string();
+                let re = regex::Regex::new(pat.as_str().unwrap()).unwrap();
+                match re.captures(&text).and_then(|c| c.get(1)) {
+                    Some(m) => {
+                        raw = raw.replace(m.as_str(), &format!("<{k}>"));
+                        saved.push((k.clone(), m.as_str().to_string()));
+                    }
+                    None => problems.push(format!("nothing to save as {k} in {text:?}")),
+                }
+            }
+        }
+        let norm = normalise(rules, &raw);
         let got_body: Value = if norm.is_empty() {
             Value::Null
         } else {
@@ -118,6 +153,24 @@ fn the_rust_server_answers_the_python_conversation() {
             failures.push(format!("{name}: {}", problems.join("; ")));
         }
     }
+    failures
+}
+
+#[test]
+fn the_rust_server_answers_the_python_conversation() {
+    let golden = fixture();
+    let rules = normalizer(&golden["normalize"]);
+    let pending = golden["pending_text"].as_str().unwrap();
+    let (vaults, _) = fresh_fern("golden");
+    let (_server, port) = start(&vaults, &[]);
+    let steps = golden["steps"].as_array().unwrap();
+    let failures = replay(
+        steps,
+        port,
+        golden["token"].as_str().unwrap(),
+        &rules,
+        pending,
+    );
     assert!(
         failures.is_empty(),
         "{} of {} steps differ:\n{}",
@@ -125,4 +178,34 @@ fn the_rust_server_answers_the_python_conversation() {
         steps.len(),
         failures.join("\n\n")
     );
+}
+
+/// The hub's forum: the same service with a forum store attached (`--forum`), against Python's `hub_forum` behind
+/// `Hub(forum=...)`: the posts, replies, reads, lists, refusals, the brief's `## forum` section and the instructions.
+#[test]
+fn the_rust_forum_answers_the_python_hub_conversation() {
+    let golden = fixture();
+    let rules = normalizer(&golden["forum_normalize"]);
+    let pending = golden["pending_text"].as_str().unwrap();
+    let (vaults, _) = fresh_fern("golden-forum");
+    let file = vaults.parent().unwrap().join("data").join("forum.json");
+    let (_server, port) = start(&vaults, &["--forum".as_ref(), file.as_os_str()]);
+    let steps = golden["forum_steps"].as_array().unwrap();
+    let failures = replay(
+        steps,
+        port,
+        golden["token"].as_str().unwrap(),
+        &rules,
+        pending,
+    );
+    assert!(
+        failures.is_empty(),
+        "{} of {} forum steps differ:\n{}",
+        failures.len(),
+        steps.len(),
+        failures.join("\n\n")
+    );
+    // what the service saved is a forum Python reads: its threads are all there
+    let saved: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    assert!(saved["threads"].as_object().unwrap().len() >= 13);
 }

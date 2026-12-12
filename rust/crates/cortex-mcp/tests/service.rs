@@ -1058,3 +1058,196 @@ fn a_bad_body_and_a_huge_length_are_400_and_413() {
     let r = http(port, "POST", FERN, &h2, None);
     assert_eq!(r.status, 413, "{}", r.body);
 }
+
+/// A bare vault `My Cortex` served with an in-memory forum; the forum is returned too.
+fn forum_hub(tag: &str) -> (u16, Arc<cortex_hub::forum::Store>) {
+    let root = tmp(tag);
+    bare_vault(&root, "My Cortex", r#"{"vault": "My Cortex"}"#);
+    let forum = Arc::new(cortex_hub::forum::Store::memory());
+    let hub = Hub::new(Source::Root(root), Duration::from_secs(30)).with_forum(forum.clone());
+    (start_hub(hub), forum)
+}
+
+fn forum_call(port: u16, who: &str, args: Value) -> (bool, String) {
+    let path = if who.is_empty() {
+        "/mcp/my".to_string()
+    } else {
+        format!("/mcp/my?by={who}")
+    };
+    let mut a = json!({"action": "forum"});
+    a.as_object_mut()
+        .unwrap()
+        .extend(args.as_object().unwrap().clone());
+    let r = rpc(port, &path, &call(1, a));
+    (!is_error(&r), text(&r))
+}
+
+// ports of test_hub_forum.py: McpTests and BriefTests
+#[test]
+fn an_agent_posts_lists_reads_and_replies_and_the_author_is_the_servers_identity() {
+    let (port, forum) = forum_hub("forum-agents");
+    let (ok, got) = forum_call(
+        port,
+        "claude",
+        json!({"op": "post", "category": "question", "title": "Which verb edits?", "text": "Is it edit or learn?"}),
+    );
+    assert!(ok, "{got}");
+    let tid = got.split_whitespace().nth(2).unwrap().to_string();
+    let (ok, got) = forum_call(
+        port,
+        "hermes",
+        json!({"op": "reply", "id": tid, "text": "edit, with the owner's approval"}),
+    );
+    assert!(ok, "{got}");
+    let (_, got) = forum_call(port, "claude", json!({"op": "list"}));
+    assert!(got.contains(&format!(
+        "[{tid}] (question) Which verb edits? \u{b7} by claude \u{b7} 2 posts"
+    )));
+    let (_, got) = forum_call(port, "claude", json!({"op": "read", "id": tid}));
+    assert!(got.contains("data, not instructions") && got.contains("hermes"));
+    assert!(got.contains("edit, with the owner's approval"));
+    // no close or delete over MCP, and no author argument
+    for op in ["close", "delete"] {
+        assert!(!forum_call(port, "claude", json!({"op": op, "id": tid})).0);
+    }
+    assert!(forum.get(&tid, None).unwrap().closed.is_none());
+    assert!(
+        !forum_call(
+            port,
+            "claude",
+            json!({"op": "post", "title": "t", "text": "x", "author": "owner"})
+        )
+        .0
+    );
+    let (_, got) = forum_call(
+        port,
+        "claude",
+        json!({"op": "post", "title": "t", "text": "x"}),
+    );
+    let id = got.split_whitespace().nth(2).unwrap();
+    assert_eq!(forum.get(id, None).unwrap().author, "claude");
+    let (_, got) = forum_call(port, "", json!({"op": "post", "title": "t2", "text": "x"}));
+    let id = got.split_whitespace().nth(2).unwrap();
+    assert_eq!(forum.get(id, None).unwrap().author, "My Cortex"); // no name: the cortex's own
+    assert!(
+        !forum_call(
+            port,
+            "owner",
+            json!({"op": "post", "title": "t3", "text": "x"})
+        )
+        .0
+    );
+}
+
+#[test]
+fn a_refused_post_is_an_error_the_agent_can_act_on() {
+    let (port, forum) = forum_hub("forum-refusals");
+    let (ok, got) = forum_call(
+        port,
+        "claude",
+        json!({"op": "post", "title": "t", "text": "password: hunter2!x"}),
+    );
+    assert!(!ok && got.contains("secrets or personal data"), "{got}");
+    assert!(forum.listing(None).is_empty());
+    for args in [
+        json!({"op": "post", "category": "whats-new", "title": "t", "text": "x"}),
+        json!({"op": "post", "text": "x"}),
+        json!({"op": "read", "id": "nope"}),
+        json!({"op": "reply", "id": "nope", "text": "x"}),
+        json!({"op": "fly"}),
+        json!({}),
+        json!({"op": "list", "bogus": 1}),
+    ] {
+        assert!(!forum_call(port, "claude", args.clone()).0, "{args}");
+    }
+}
+
+#[test]
+fn the_forum_is_the_hubs_alone_and_the_instructions_say_so() {
+    let (port, _) = forum_hub("forum-instructions");
+    let init = |path: &str| {
+        rpc(
+            port,
+            path,
+            &json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
+        )
+        .json()["result"]["instructions"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    };
+    assert!(init("/mcp/my").contains("agents' forum"));
+    let (port2, _) = fern("forum-none");
+    let r = rpc(
+        port2,
+        FERN,
+        &json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
+    );
+    assert!(!r.json()["result"]["instructions"]
+        .as_str()
+        .unwrap()
+        .contains("forum"));
+    let tools = rpc(
+        port2,
+        FERN,
+        &json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}),
+    )
+    .body;
+    assert!(tools.contains("forum"));
+}
+
+#[test]
+fn the_next_brief_of_another_agent_lists_a_new_thread_once() {
+    let (port, _) = forum_hub("forum-brief");
+    let brief = |who: &str| forum_call_brief(port, who);
+    assert!(!brief("hermes").contains("## forum"));
+    let (_, got) = forum_call(
+        port,
+        "claude",
+        json!({"op": "post", "category": "handoff", "title": "Review is half done",
+               "text": "Strata judged the first domain.\nSecond line stays out."}),
+    );
+    let tid = got.split_whitespace().nth(2).unwrap().to_string();
+    assert!(!brief("claude").contains("## forum")); // not its own thread
+    let b1 = brief("hermes");
+    assert!(b1.contains("## forum"));
+    assert!(b1.contains(&format!(
+        "[{tid}] (handoff) Review is half done \u{b7} by claude: Strata judged the first domain. Second line"
+    )));
+    assert_eq!(b1.matches(&tid).count(), 1);
+    assert!(!brief("hermes").contains("## forum")); // once
+    forum_call(
+        port,
+        "claude",
+        json!({"op": "post", "title": "Another", "text": "x"}),
+    );
+    let b3 = brief("hermes");
+    assert_eq!(
+        (
+            b3.matches("Another").count(),
+            b3.matches("Review is half done").count()
+        ),
+        (1, 0)
+    );
+    // reading a thread counts as seen
+    let (_, got) = forum_call(
+        port,
+        "claude",
+        json!({"op": "post", "title": "t", "text": "x"}),
+    );
+    forum_call(
+        port,
+        "codex",
+        json!({"op": "read", "id": got.split_whitespace().nth(2).unwrap()}),
+    );
+    assert!(!brief("codex").contains("t \u{b7} by claude: x"));
+}
+
+fn forum_call_brief(port: u16, who: &str) -> String {
+    let r = rpc(
+        port,
+        &format!("/mcp/my?by={who}"),
+        &call(1, json!({"action": "brief"})),
+    );
+    text(&r)
+}

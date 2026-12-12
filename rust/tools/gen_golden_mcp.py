@@ -63,7 +63,7 @@ JSON = {"Content-Type": "application/json"}
 STEPS = []
 
 
-def step(name, method, path, body=None, headers=None, raw=None, pending=None, token=True):
+def step(name, method, path, body=None, headers=None, raw=None, pending=None, token=True, save=None):
     h = dict(AUTH if token else {})
     h.update(headers or {})
     if body is not None or raw is not None:
@@ -75,6 +75,8 @@ def step(name, method, path, body=None, headers=None, raw=None, pending=None, to
         s["raw"] = raw
     if pending:
         s["pending"] = pending
+    if save:
+        s["save"] = save   # {"T1": regex}: the first group of the answer's text is kept as $T1 for later steps
     STEPS.append(s)
 
 
@@ -297,33 +299,130 @@ post("curate: prepush", MCP, cur(153, "prepush", {"remote": "origin", "url": "ht
      pending="prepush")
 
 
+# ---- the hub's forum: the same service with a forum store attached (rust/tools/forum_server.py), on a fresh vault
+# copy. Ids are random, so a step may `save` one ($T1, ...) and later steps and the answers say <T1>; the hub's
+# listing order goes by time, so the generator pauses between steps (PAUSE).
+MAIN_STEPS, STEPS = STEPS, []
+HERMES = f"{MCP}?by=hermes"
+SPAM = f"{MCP}?by=spam"
+NEWBIE = f"{MCP}?by=newbie"
+FORUM_NORMALIZE = NORMALIZE + [[r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}", "<date> <hh:mm>"],
+                               [r"thread [0-9a-f]{8}\b", "thread <id>"], [r"\[[0-9a-f]{8}\]", "[<id>]"]]
+fo = lambda i, **kw: call(i, dict({"action": "forum"}, **kw))
+post("forum: list of none", BY, fo(200, op="list"))
+post("forum: the brief of an agent with nothing new has no section", HERMES, call(201, {"action": "brief"}))
+post("forum: post", BY, fo(202, op="post", category="question", title="Which synapse type?",
+                          text="Is `supports` right for a fix that confirms a fact?"), save={"T1": r"posted thread (\w+)"})
+post("forum: reply", HERMES, fo(203, op="reply", id="$T1", text="co-read, see Fern Procedures"))
+post("forum: list", BY, fo(204, op="list"))
+post("forum: list one category", BY, fo(205, op="list", category="question"))
+post("forum: list a category with nothing", BY, fo(206, op="list", category="general"))
+post("forum: list a category that is not a string", BY, fo(207, op="list", category=5))
+post("forum: read", HERMES, fo(208, op="read", id="$T1"))
+post("forum: post with the default category and more lines", BY, fo(
+    209, op="post", category="handoff", title="  Review is   half done ", text="Strata judged the first domain.\n\nSecond   line stays out."),
+     save={"T2": r"posted thread (\w+)"})
+post("forum: the brief of another agent lists a new thread once", NEWBIE, call(210, {"action": "brief"}))
+post("forum: ...and not again", NEWBIE, call(211, {"action": "brief"}))
+post("forum: a brief with a query lists it too", HERMES, call(212, {"action": "brief", "query": "when should I water the ferns"}))
+post("forum: the author's own brief has no section", BY, call(213, {"action": "brief"}))
+post("forum: the agent with no name has its own seen list", MCP, call(214, {"action": "brief"}))
+post("forum: a post with a secret is refused", BY, fo(215, op="post", title="t", text="password: hunter2!x"))
+post("forum: a post with personal data is refused", BY, fo(216, op="post", title="t", text="write to jane@example.com"))
+post("forum: whats-new is the owner's", BY, fo(217, op="post", category="whats-new", title="t", text="x"))
+post("forum: a bad category", BY, fo(218, op="post", category="nonsense", title="t", text="x"))
+post("forum: a post needs a title", BY, fo(219, op="post", text="x"))
+post("forum: a post needs a text", BY, fo(220, op="post", title="t"))
+post("forum: a title too long", BY, fo(221, op="post", title="t" * 121, text="x"))
+post("forum: read a thread that is not there", BY, fo(222, op="read", id="nope"))
+post("forum: read needs an id", BY, fo(223, op="read"))
+post("forum: reply to a thread that is not there", BY, fo(224, op="reply", id="nope", text="x"))
+post("forum: reply with nothing to say", BY, fo(225, op="reply", id="$T1", text=" "))
+post("forum: an op it does not have", BY, fo(226, op="fly"))
+post("forum: no op", BY, fo(227))
+post("forum: an argument it does not take", BY, fo(228, op="list", bogus=1))
+post("forum: there is no author argument", BY, fo(229, op="post", title="t", text="x", author="owner"))
+post("forum: there is no close", BY, fo(230, op="close", id="$T1"))
+post("forum: there is no delete", BY, fo(231, op="delete", id="$T1"))
+post("forum: vault= is not for the forum", BY, fo(232, op="list", vault="Agents Cortex"))
+post("forum: an agent that signs owner is refused", f"{MCP}?by=owner", fo(233, op="post", title="t", text="x"))
+post("forum: a forum step runs inside a batch", BY, call(234, {"action": "batch", "steps": [
+    {"action": "forum", "op": "post", "title": "In a batch", "text": "x"}, {"action": "forum", "op": "list"}]}))
+post("forum: the instructions mention the forum", MCP, rpc(235, "initialize", {"protocolVersion": "2025-06-18",
+                                                                               "capabilities": {}}))
+post("forum: tools/list", MCP, rpc(236, "tools/list"))
+for i in range(11):
+    post(f"forum: the rate limit, post {i + 1} of one agent", SPAM, fo(240 + i, op="post", title=f"spam {i}", text="x"))
+post("forum: the brief lists five and counts the rest", f"{MCP}?by=late", call(260, {"action": "brief"}))
+post("forum: the list holds them all, most recent first", BY, fo(261, op="list"))
+FORUM_STEPS, STEPS = STEPS, MAIN_STEPS
+PAUSE = 0.06
+
+
 def free_port():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
 
 
-def normalise(text):
-    for pat, rep in NORMALIZE:
+def normalise(text, rules=None):
+    for pat, rep in (rules or NORMALIZE):
         text = re.sub(pat, rep, text)
     return text
 
 
-def send(port, s, token):
+def send(port, s, token, rules=None, saved=None):
+    saved = {} if saved is None else saved
     c = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
     headers = {k: v.replace("$TOKEN", token) for k, v in s["headers"].items()}
     body = s.get("raw")
     if "body" in s:
         body = json.dumps(s["body"])
-    c.request(s["method"], s["path"], body=body.encode("utf-8") if body is not None else None, headers=headers)
+    path = s["path"]
+    for k, v in saved.items():
+        body = body.replace("$" + k, v) if body is not None else body
+        path = path.replace("$" + k, v)
+    c.request(s["method"], path, body=body.encode("utf-8") if body is not None else None, headers=headers)
     r = c.getresponse()
     data = r.read().decode("utf-8")
     keep = {k.lower(): v for k, v in r.getheaders() if k.lower() in ("www-authenticate", "allow")}
     c.close()
     out = {"status": r.status, "headers": keep}
     if data:
-        out["body"] = json.loads(normalise(data))
+        for name, ident in saved.items():
+            data = data.replace(ident, f"<{name}>")
+        for name, pat in (s.get("save") or {}).items():
+            got = json.loads(data)
+            m = re.search(pat, got["result"]["content"][0]["text"])
+            if not m:
+                sys.exit(f"step {s['name']}: nothing to save as {name}")
+            saved[name] = m.group(1)
+            data = data.replace(m.group(1), f"<{name}>")
+        out["body"] = json.loads(normalise(data, rules))
     return out
+
+
+def start_server(argv, port):
+    proc = subprocess.Popen(argv, stderr=subprocess.DEVNULL,
+                            env={**os.environ, "PYTHONUTF8": "1", "CORTEX_SYSTEM": "windows"})
+    for _ in range(100):
+        try:
+            socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
+            return proc
+        except OSError:
+            time.sleep(0.1)
+    proc.terminate()
+    sys.exit("the python server did not start")
+
+
+def fresh_vault(tmp, name):
+    vault = tmp / name / VAULT
+    shutil.copytree(ROOT / "examples" / VAULT, vault)
+    shutil.copytree(ROOT / "template-vault" / "_brain" / "scripts", vault / "_brain" / "scripts",
+                    ignore=shutil.ignore_patterns("tests", "__pycache__", "migrations"))
+    (vault / "_brain" / "state").mkdir(parents=True, exist_ok=True)
+    (vault / "_brain" / "state" / "mcp.token").write_text(TOKEN + "\n", encoding="utf-8")
+    return tmp / name
 
 
 def main():
@@ -331,28 +430,26 @@ def main():
     tmp = Path(tempfile.mkdtemp(prefix="mcp-golden-"))
     proc = None
     try:
-        vault = tmp / "vaults" / VAULT
-        shutil.copytree(ROOT / "examples" / VAULT, vault)
-        shutil.copytree(ROOT / "template-vault" / "_brain" / "scripts", vault / "_brain" / "scripts",
-                        ignore=shutil.ignore_patterns("tests", "__pycache__", "migrations"))
-        (vault / "_brain" / "state").mkdir(parents=True, exist_ok=True)
-        (vault / "_brain" / "state" / "mcp.token").write_text(TOKEN + "\n", encoding="utf-8")
+        vaults = fresh_vault(tmp, "vaults")
         port = free_port()
-        proc = subprocess.Popen([sys.executable, str(SERVER), "--http", f"127.0.0.1:{port}", "--vaults",
-                                 str(tmp / "vaults"), "--require-token"], stderr=subprocess.DEVNULL,
-                                env={**os.environ, "PYTHONUTF8": "1", "CORTEX_SYSTEM": "windows"})
-        for _ in range(100):
-            try:
-                socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
-                break
-            except OSError:
-                time.sleep(0.1)
-        else:
-            sys.exit("the python server did not start")
+        proc = start_server([sys.executable, str(SERVER), "--http", f"127.0.0.1:{port}", "--vaults", str(vaults),
+                             "--require-token"], port)
         steps = []
         for s in STEPS:
             got = send(port, s, TOKEN)
             steps.append({**s, "expect": got})
+        proc.terminate()
+        proc.wait(timeout=10)
+        proc = None
+        fvaults = fresh_vault(tmp, "forum-vaults")
+        fport = free_port()
+        proc = start_server([sys.executable, str(Path(__file__).with_name("forum_server.py")), f"127.0.0.1:{fport}",
+                             str(fvaults), str(tmp / "forum" / "forum.json")], fport)
+        forum_steps, saved = [], {}
+        for s in FORUM_STEPS:
+            time.sleep(PAUSE)
+            got = send(fport, s, TOKEN, FORUM_NORMALIZE, saved)
+            forum_steps.append({**s, "expect": got})
         sys.path.insert(0, str(ROOT / "scripts"))
         import cortex_mcp
         spec = cortex_mcp.engine_spec(ROOT / "template-vault" / "_brain" / "scripts" / "brain.py")
@@ -361,8 +458,9 @@ def main():
             "note": "generated by rust/tools/gen_golden_mcp.py from scripts/cortex_mcp.py over HTTP; "
                     "steps with pending are not ported to Rust yet",
             "token": TOKEN, "vault": VAULT, "normalize": NORMALIZE, "pending_text": PENDING, "steps": steps,
+            "forum_normalize": FORUM_NORMALIZE, "forum_steps": forum_steps,
         }, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
-        print(f"{len(steps)} steps -> {OUT}")
+        print(f"{len(steps)} steps + {len(forum_steps)} forum steps -> {OUT}")
     finally:
         if proc is not None:
             proc.terminate()

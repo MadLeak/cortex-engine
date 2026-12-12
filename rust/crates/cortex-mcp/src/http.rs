@@ -4,9 +4,10 @@
 use crate::actions::{folder, St};
 use crate::approvals::Approvals;
 use crate::protocol::{self, failure, Headers};
+use crate::sessions::Sessions;
 use crate::token;
 use axum::body::{to_bytes, Body};
-use axum::extract::{Request, State};
+use axum::extract::{ConnectInfo, Request, State};
 use axum::response::Response;
 use axum::Router;
 use regex::Regex;
@@ -36,6 +37,10 @@ pub struct Hub {
     pub timeout: Duration,
     /// The owner's approvals: where there is a store every agent curates, each graph write after the owner's yes.
     pub approvals: Option<Arc<dyn Approvals>>,
+    /// The agents' forum: where there is one, `action=forum` works and brief lists what is new.
+    pub forum: Option<Arc<cortex_hub::forum::Store>>,
+    /// OAuth sessions: where there are, agents may present an access token as well as the vault's static token.
+    pub sessions: Option<Arc<Sessions>>,
     gates: Mutex<HashMap<PathBuf, Arc<tokio::sync::Mutex<()>>>>,
 }
 
@@ -50,6 +55,8 @@ impl Hub {
             source,
             timeout,
             approvals: None,
+            forum: None,
+            sessions: None,
             gates: Mutex::new(HashMap::new()),
         }
     }
@@ -58,6 +65,23 @@ impl Hub {
     pub fn with_approvals(mut self, approvals: Arc<dyn Approvals>) -> Hub {
         self.approvals = Some(approvals);
         self
+    }
+
+    /// The same hub with the agents' forum.
+    pub fn with_forum(mut self, forum: Arc<cortex_hub::forum::Store>) -> Hub {
+        self.forum = Some(forum);
+        self
+    }
+
+    /// The same hub with OAuth sessions.
+    pub fn with_sessions(mut self, sessions: Arc<Sessions>) -> Hub {
+        self.sessions = Some(sessions);
+        self
+    }
+
+    /// The folder name of the vault a slug names.
+    pub fn vault_name(&self, slug: &str) -> Option<String> {
+        self.vaults().get(slug).map(|v| folder(v))
     }
 
     /// slug -> vault: the folder name's first word in lower case (claude, hermes) and the full name both work.
@@ -178,6 +202,11 @@ async fn handle(State(hub): State<Arc<Hub>>, req: Request) -> Response {
             if parts == ["health"] || parts == ["mcp", "health"] {
                 return send(200, Some(json!({"ok": true, "vaults": hub.names()})), &[]);
             }
+            if let Some(s) = &hub.sessions {
+                if let Some((code, body)) = s.well_known(&target, &|slug| hub.vault_name(slug)) {
+                    return send(code, Some(body), &[("Pragma", "no-cache")]);
+                }
+            }
             if parts.len() == 2 && parts[0] == "mcp" {
                 return send(405, None, &[("Allow", "POST")]);
             }
@@ -191,6 +220,37 @@ async fn handle(State(hub): State<Arc<Hub>>, req: Request) -> Response {
 
 async fn post(hub: Arc<Hub>, req: Request, parts: Vec<String>) -> Response {
     let headers = headers_of(&req);
+    let socket = req
+        .extensions()
+        .get::<ConnectInfo<std::net::SocketAddr>>()
+        .map(|c| c.0.ip().to_string())
+        .unwrap_or_default();
+    let path = req.uri().path().to_string();
+    if let Some(s) = hub
+        .sessions
+        .clone()
+        .filter(|_| path == "/oauth/register" || path == "/oauth/token")
+    {
+        let ctype = headers.get("content-type").unwrap_or("").to_string();
+        let forwarded: Vec<String> = headers
+            .get("x-forwarded-for")
+            .map(|v| vec![v.to_string()])
+            .unwrap_or_default();
+        let Ok(bytes) = to_bytes(req.into_body(), MAX_BODY + 1).await else {
+            return send(
+                413,
+                Some(failure(&Value::Null, -32600, "request too large")),
+                &[],
+            );
+        };
+        let (code, body, extra) =
+            s.post_public(&path, &ctype, &bytes, &socket, &forwarded, &|slug| {
+                hub.vault_name(slug)
+            });
+        let mut hs: Vec<(&str, &str)> = vec![("Pragma", "no-cache")];
+        hs.extend(extra.iter().map(|(k, v)| (k.as_str(), v.as_str())));
+        return send(code, Some(body), &hs);
+    }
     if headers.get("origin").is_some_and(|o| !local_origin(o)) {
         return send(
             403,
@@ -230,17 +290,8 @@ async fn post(hub: Arc<Hub>, req: Request, parts: Vec<String>) -> Response {
         );
         return send(404, Some(failure(&Value::Null, -32602, &msg)), &[]);
     };
-    if !token::token_ok(&vault, headers.get("authorization")) {
-        let msg = format!(
-            "this cortex needs its token: Authorization: Bearer <the line in {}/{}>",
-            folder(&vault),
-            token::TOKEN_IGNORE
-        );
-        return send(
-            401,
-            Some(failure(&Value::Null, -32001, &msg)),
-            &[("WWW-Authenticate", "Bearer realm=\"cortex\"")],
-        );
+    if let Some(refused) = gate(&hub, &vault, &headers, &path, &socket) {
+        return refused;
     }
     let mut st = St::new(
         vault.clone(),
@@ -250,6 +301,9 @@ async fn post(hub: Arc<Hub>, req: Request, parts: Vec<String>) -> Response {
     );
     if let Some(a) = &hub.approvals {
         st = st.with_approvals(a.clone());
+    }
+    if let Some(f) = &hub.forum {
+        st = st.with_forum(f.clone());
     }
     if let Some(n) = headers.get("content-length") {
         match n.trim().parse::<i64>() {
@@ -369,5 +423,114 @@ async fn answer_gated(hub: &Arc<Hub>, st: &St, m: &Value, headers: &Headers) -> 
 /// Serves `/mcp/<vault>` on this listener until it is dropped.
 pub async fn serve(listener: TcpListener, hub: Arc<Hub>) -> std::io::Result<()> {
     let app = Router::new().fallback(handle).with_state(hub);
-    axum::serve(listener, app).await
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .await
+}
+
+/// The static token, as before, when there are no OAuth sessions; with them an OAuth access token for this vault works
+/// too. A token of another vault is abuse: an OAuth session is revoked, a static token rotated, both with an alert;
+/// unknown bearers count towards the address's limit. A valid token is checked first and always works.
+fn gate(
+    hub: &Hub,
+    vault: &std::path::Path,
+    headers: &Headers,
+    path: &str,
+    socket: &str,
+) -> Option<Response> {
+    let auth = headers.get("authorization");
+    let Some(s) = hub.sessions.clone() else {
+        if token::token_ok(vault, auth) {
+            return None;
+        }
+        let msg = format!(
+            "this cortex needs its token: Authorization: Bearer <the line in {}/{}>",
+            folder(vault),
+            token::TOKEN_IGNORE
+        );
+        return Some(send(
+            401,
+            Some(failure(&Value::Null, -32001, &msg)),
+            &[("WWW-Authenticate", "Bearer realm=\"cortex\"")],
+        ));
+    };
+    let name = folder(vault);
+    let challenge = s.challenge(path);
+    let refuse = |challenge: &str| {
+        let msg = format!(
+            "this cortex needs a session (OAuth) or its token: Authorization: Bearer <the line in {name}/{}>",
+            token::TOKEN_IGNORE
+        );
+        Some(send(
+            401,
+            Some(failure(&Value::Null, -32001, &msg)),
+            &[("WWW-Authenticate", challenge)],
+        ))
+    };
+    let auth = auth.unwrap_or("").trim();
+    let bearer = auth
+        .get(..7)
+        .filter(|h| h.eq_ignore_ascii_case("bearer "))
+        .map(|_| auth[7..].trim())
+        .filter(|t| !t.is_empty());
+    let Some(tok) = bearer else {
+        return refuse(&challenge);
+    };
+    if token::token_ok(vault, Some(auth)) {
+        return None;
+    }
+    match s.store.check_access(tok, &name) {
+        Some("ok") => return None,
+        None => {
+            let mut others: Vec<PathBuf> =
+                hub.vaults().into_values().filter(|x| x != vault).collect();
+            others.sort();
+            others.dedup();
+            if let Some(owner) = others.into_iter().find(|x| token::token_ok(x, Some(auth))) {
+                token::rotate_token(&owner);
+                (s.alert)(
+                    "static_token_misuse",
+                    Some(&folder(&owner)),
+                    &format!(
+                        "its static MCP token was presented at {name}: rotated, the agents that use it need the new one"
+                    ),
+                );
+            } else {
+                let forwarded: Vec<String> = headers
+                    .get("x-forwarded-for")
+                    .map(|v| vec![v.to_string()])
+                    .unwrap_or_default();
+                let addr = s.peer(socket, &forwarded);
+                let wait = s.bearers.wait(&addr);
+                if wait > 0 {
+                    return Some(send(
+                        429,
+                        Some(failure(
+                            &Value::Null,
+                            -32001,
+                            "too many unknown tokens from this address: wait",
+                        )),
+                        &[("Retry-After", &wait.to_string())],
+                    ));
+                }
+                if s.bearers.fail(&addr) {
+                    (s.alert)(
+                        "bad_bearer_block",
+                        None,
+                        &format!(
+                            "{}: {} unknown tokens within {} minutes, refused for {} minutes",
+                            s.key(&addr),
+                            cortex_hub::oauth::FAIL_LIMIT,
+                            cortex_hub::oauth::FAIL_WINDOW as u64 / 60,
+                            cortex_hub::oauth::BLOCK_FOR as u64 / 60
+                        ),
+                    );
+                }
+            }
+        }
+        Some(_) => {}
+    }
+    refuse(&format!("{challenge}, error=\"invalid_token\""))
 }
