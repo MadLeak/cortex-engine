@@ -1,0 +1,26 @@
+[package]
+name = "cortex-hub-http"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+name = "cortex_hub_http"
+path = "src/lib.rs"
+
+[dependencies]
+cortex-hub = { path = "../cortex-hub" }
+cortex-mcp = { path = "../cortex-mcp" }
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync"] }
+tower = { version = "0.5", features = ["util"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+subtle = "2"
+getrandom = "0.3"
+
+[dev-dependencies]
+p256 = { version = "0.14", default-features = false, features = ["ecdsa"] }
+sha2 = "0.10"
+
+[lints]
+workspace = true

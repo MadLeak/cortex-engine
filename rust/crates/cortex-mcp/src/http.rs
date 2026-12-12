@@ -456,9 +456,14 @@ async fn answer_gated(hub: &Arc<Hub>, st: &St, m: &Value, headers: &Headers) -> 
     r
 }
 
+/// The service as a router, for a hub that serves more on the same listener (the owner's pages).
+pub fn router(hub: Arc<Hub>) -> Router {
+    Router::new().fallback(handle).with_state(hub)
+}
+
 /// Serves `/mcp/<vault>` on this listener until it is dropped.
 pub async fn serve(listener: TcpListener, hub: Arc<Hub>) -> std::io::Result<()> {
-    let app = Router::new().fallback(handle).with_state(hub);
+    let app = router(hub);
     axum::serve(
         listener,
         app.into_make_service_with_connect_info::<std::net::SocketAddr>(),

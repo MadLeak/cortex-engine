@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cortex hub</title>
+<style>
+/* cortex tokens: start
+   The one source of Cortex's colours, radii and type: the hub (cortex_hub.py, hub_oauth.py) inlines this block from
+   template-vault/_brain/scripts/panel.html into every page it serves, and the panel carries it as is, so a panel opened
+   from disk still needs nothing from the network. Warm tonal surfaces and no outlines: parts are told apart by the tone
+   of their surface; a border is kept only for focus and selection. Every text pair clears 4.5:1 and every orbit mark
+   3:1 against --plot, in both themes (decision 19). */
+:root {
+  color-scheme: light;
+  --page: #F3F1E9; --surface: #FAF9F4; --raised: #FFFFFF; --plot: #FAF9F4; --well: #ECE9DF;
+  --hover: #ECE9DF; --pressed: #E2DFD3; --selected: #DCE5D8;
+  --ink: #20251F; --ink2: #53594F; --muted: #585E53;
+  --primary: #2F3A2C; --primary-hover: #465442; --on-primary: #FFFFFF; --btn2: #E6E3D8; --btn2-hover: #DCD8CC;
+  --focus: #4E6B4A; --grid: #E6E3D9; --axis: #C5C1B3;
+  --l0: #20251F; --l1: #2468B4; --l2: #B94B23; --l3: #087A5B; --l4: #8A5F00; --l5: #A43D68; --tool: #5B53A6;
+  --good: #087A5B; --warning: #8A5A00; --serious: #B94B23; --critical: #B32636; --dream: #7044A5;
+  --border: transparent; --wash: var(--hover); --overlay: rgb(32 37 31 / 0.36);
+  --shadow: 0 16px 40px rgb(47 58 44 / 0.12), 0 4px 12px rgb(47 58 44 / 0.06);
+  --r-btn: 12px; --r-input: 12px; --r-box: 14px; --r-card: 20px; --r-dialog: 22px; --r-menu: 14px; --r-pill: 999px;
+  --ring: 0 0 0 2px var(--focus);
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-code: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #20251F; --surface: #2A3029; --raised: #343B33; --plot: #2A3029; --well: #1C211B;
+    --hover: #363E35; --pressed: #414A40; --selected: #3C4A3A;
+    --ink: #F1F0E8; --ink2: #C4C8BC; --muted: #BAC0B3;
+    --primary: #A9BBA3; --primary-hover: #BACAB4; --on-primary: #1B2019; --btn2: #394137; --btn2-hover: #444D42;
+    --focus: #A9BBA3; --grid: #343B33; --axis: #4D564A;
+    --l0: #F1F0E8; --l1: #79B7FF; --l2: #FF9A70; --l3: #56D6A9; --l4: #F1C65B; --l5: #F28AB3; --tool: #ABA4F5;
+    --good: #56D6A9; --warning: #F1C65B; --serious: #FF9A70; --critical: #FF7D83; --dream: #C6A0F6;
+    --overlay: rgb(0 0 0 / 0.55); --shadow: 0 16px 40px rgb(0 0 0 / 0.36), 0 4px 12px rgb(0 0 0 / 0.2);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #20251F; --surface: #2A3029; --raised: #343B33; --plot: #2A3029; --well: #1C211B;
+  --hover: #363E35; --pressed: #414A40; --selected: #3C4A3A;
+  --ink: #F1F0E8; --ink2: #C4C8BC; --muted: #BAC0B3;
+  --primary: #A9BBA3; --primary-hover: #BACAB4; --on-primary: #1B2019; --btn2: #394137; --btn2-hover: #444D42;
+  --focus: #A9BBA3; --grid: #343B33; --axis: #4D564A;
+  --l0: #F1F0E8; --l1: #79B7FF; --l2: #FF9A70; --l3: #56D6A9; --l4: #F1C65B; --l5: #F28AB3; --tool: #ABA4F5;
+  --good: #56D6A9; --warning: #F1C65B; --serious: #FF9A70; --critical: #FF7D83; --dream: #C6A0F6;
+  --overlay: rgb(0 0 0 / 0.55); --shadow: 0 16px 40px rgb(0 0 0 / 0.36), 0 4px 12px rgb(0 0 0 / 0.2);
+}
+/* cortex tokens: end */
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--page); color: var(--ink);
+  font: 14px/1.5 var(--font-ui); padding: 16px; }
+form { display: grid; gap: 12px; width: min(380px, calc(100vw - 32px)); background: var(--surface); border-radius: var(--r-dialog);
+  padding: 24px; }
+h1 { font-size: 22px; margin: 0; }
+p { margin: 0; color: var(--ink2); font-size: 12px; }
+input, button { font: inherit; padding: 8px 12px; border-radius: var(--r-input); border: 0; min-height: 38px; }
+input { background: var(--well); color: var(--ink); }
+input:focus { background: var(--raised); outline: none; box-shadow: var(--ring); }
+button { cursor: pointer; background: var(--btn2); color: var(--ink); border-radius: var(--r-pill); }
+button:hover { background: var(--btn2-hover); }
+button[type=submit], #pk-btn { background: var(--primary); color: var(--on-primary); font-weight: 600; }
+button[type=submit]:hover, #pk-btn:hover { background: var(--primary-hover); }
+:is(button, input, summary, a):focus-visible { outline: none; box-shadow: var(--ring); }
+.err { color: var(--critical); }
+.credit { position: fixed; bottom: 12px; left: 0; right: 0; text-align: center; color: var(--muted); }
+.credit a { color: var(--ink2); }
+.by { font-weight: 650; }
+label { display: grid; gap: 4px; font-size: 13px; color: var(--ink2); }
+details { font-size: 12px; color: var(--ink2); }
+details summary { cursor: pointer; }
+.or { text-align: center; }
+</style>
+</head>
+<body>
+<form method="post" action="/login">
+  <h1>Cortex hub</h1>
+  <!--err-->
+  <!--next-->
+  <!--passkey-->
+  <label>Name <input name="user" autocomplete="username webauthn" value="__USER__" autofocus></label>
+  <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+  <button type="submit">Sign in</button>
+  <details><summary>No account?</summary><p>Ask the hub's admin for an invitation link. The admin can also leave the
+  name empty and sign in with the access key in the hub's data folder (access.key).</p></details>
+</form>
+<p class="credit">__CREDIT__</p>
+</body>
+</html>
