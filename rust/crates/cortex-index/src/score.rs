@@ -236,6 +236,13 @@ impl<'a> Scorer<'a> {
         (1.0 / (1.0 + (-z.clamp(-50.0, 50.0)).exp()), cov)
     }
 
+    /// Las líneas y frases de `body` que responden a la consulta, en orden, con `…` donde se omitió algo:
+    /// `(texto, unidades conservadas, unidades totales)`. Bloques de código y filas de tabla son unidades propias.
+    pub fn excerpt(&self, query: &str, body: &str) -> (String, usize, usize) {
+        let _ = (query, body, &self.ix);
+        todo!("ticket Hermes H12: excerpt, fixtures/golden/excerpt.json")
+    }
+
     /// Notas ordenadas por puntuación descendente (luego capa y clave), como `score` de Python.
     pub fn score(&self, query: &str, weights: &BTreeMap<String, f64>) -> Vec<(f64, String)> {
         let ix = &self.ix;
@@ -422,6 +429,38 @@ mod tests {
                 assert!(
                     (cov - c["cov"].as_f64().unwrap()).abs() < 1e-9,
                     "{name} {q:?} cov"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn excerpt_matches_python() {
+        let g: Value = serde_json::from_str(
+            &std::fs::read_to_string(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../fixtures/golden/excerpt.json"
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        for (name, cases) in g.as_object().unwrap() {
+            let base = if name.starts_with("synth") {
+                "../../fixtures/vaults"
+            } else {
+                "../../../examples"
+            };
+            let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(base).join(name);
+            let v = cortex_core::vault::load(&root).unwrap();
+            let sc = Scorer::new(&v, &root, "linux", 3);
+            for c in cases.as_array().unwrap() {
+                let (q, body) = (c["q"].as_str().unwrap(), c["body"].as_str().unwrap());
+                let (text, kept, total) = sc.excerpt(q, body);
+                assert_eq!(text, c["text"].as_str().unwrap(), "{name} {q:?} {body:?}");
+                assert_eq!(
+                    (kept as u64, total as u64),
+                    (c["kept"].as_u64().unwrap(), c["total"].as_u64().unwrap()),
+                    "{name} {q:?}"
                 );
             }
         }
