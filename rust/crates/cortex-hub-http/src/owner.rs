@@ -25,6 +25,7 @@ use subtle::ConstantTimeEq;
 
 pub type Alert = Arc<dyn Fn(&str, Option<&str>, &str) + Send + Sync>;
 
+mod ops;
 mod panel;
 
 const TEXT: &str = "text/plain; charset=utf-8";
@@ -162,6 +163,10 @@ pub struct Owner {
     challenges: Mutex<HashMap<String, Challenge>>,
     /// One change to the cortexes at a time.
     creating: Mutex<()>,
+    /// REM dreaming for the cortexes that turned it on (Settings), on a schedule or on demand.
+    pub rem: Arc<cortex_mcp::rem::Scheduler>,
+    /// Sync with the remote for the cortexes that turned it on, at start and every few minutes.
+    pub sync: Arc<cortex_mcp::sync::Scheduler>,
 }
 
 /// One response before the hub's standard headers.
@@ -370,11 +375,35 @@ fn now() -> f64 {
         .map_or(0.0, |d| d.as_secs_f64())
 }
 
+/// Every vault under the root (`_brain/scripts/brain.py` makes a folder one).
+fn list_vaults(root: &std::path::Path) -> std::collections::BTreeMap<String, PathBuf> {
+    let mut out = std::collections::BTreeMap::new();
+    let Ok(rd) = std::fs::read_dir(root) else {
+        return out;
+    };
+    for e in rd.flatten() {
+        let p = e.path();
+        if p.join("_brain").join("scripts").join("brain.py").is_file() {
+            out.insert(e.file_name().to_string_lossy().into_owned(), p);
+        }
+    }
+    out
+}
+
 impl Owner {
     pub fn new(cfg: Config, users: Arc<users::Store>) -> Owner {
         let mut c = [0u8; 18];
         getrandom::fill(&mut c).expect("the operating system has a random source");
         let alert: Alert = cortex_mcp::sessions::alert_to(cfg.data.clone());
+        let listing = {
+            let root = cfg.root.clone();
+            Arc::new(move || list_vaults(&root).into_iter().collect::<Vec<_>>())
+        };
+        let rem = Arc::new(cortex_mcp::rem::Scheduler::new(
+            cfg.root.clone(),
+            listing.clone(),
+        ));
+        let sync = Arc::new(cortex_mcp::sync::Scheduler::new(cfg.root.clone(), listing));
         Owner {
             cfg,
             csrf: b64u(&c),
@@ -388,7 +417,15 @@ impl Owner {
             alert,
             challenges: Mutex::new(HashMap::new()),
             creating: Mutex::new(()),
+            rem,
+            sync,
         }
+    }
+
+    /// Starts the schedules of REM dreaming and of sync (once per process: the Python hub starts them at start).
+    pub fn start_schedulers(&self) {
+        self.rem.start();
+        self.sync.start();
     }
 
     pub fn with_oauth(mut self, store: Arc<oauth::Store>) -> Owner {
@@ -464,17 +501,7 @@ impl Owner {
     // -- vaults
     /// Every vault under the root (`_brain/scripts/brain.py` makes a folder one).
     pub fn vaults(&self) -> std::collections::BTreeMap<String, PathBuf> {
-        let mut out = std::collections::BTreeMap::new();
-        let Ok(rd) = std::fs::read_dir(&self.cfg.root) else {
-            return out;
-        };
-        for e in rd.flatten() {
-            let p = e.path();
-            if p.join("_brain").join("scripts").join("brain.py").is_file() {
-                out.insert(e.file_name().to_string_lossy().into_owned(), p);
-            }
-        }
-        out
+        list_vaults(&self.cfg.root)
     }
 
     fn scopes(&self) -> Map<String, Value> {
@@ -700,6 +727,9 @@ impl Owner {
             "/api/oauth" if self.oauth_on() => return self.oauth_sessions(r),
             _ => {}
         }
+        if path.starts_with("/api/cortex/") && path.ends_with("/settings") {
+            return self.cortex_settings_get(r, path);
+        }
         if let Some(out) = self.panel_get(r, path) {
             return out;
         }
@@ -808,6 +838,9 @@ impl Owner {
             }
             return self.people_post(r, path);
         }
+        if path == "/api/review/apply" {
+            return self.review_apply(r);
+        }
         if path.starts_with("/api/forum/") {
             return self.forum_route(r, path, r.body);
         }
@@ -823,6 +856,12 @@ impl Owner {
         }
         if path.starts_with("/api/bridges/") {
             return self.bridges_post(r, path);
+        }
+        if path.starts_with("/api/cortex/") {
+            return self.cortex_post(r, path);
+        }
+        if path == "/api/connect" {
+            return self.connect_post(r);
         }
         Resp::text(404, "not found")
     }

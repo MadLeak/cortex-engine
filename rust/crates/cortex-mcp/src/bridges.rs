@@ -391,6 +391,72 @@ impl Store {
             .collect()
     }
 
+    /// `Telemetry.pairs`: every pair of nodes -> its weight today, the sum of its events each halved every
+    /// `half_life_days` since it happened; in the order the pairs first appear. `now_t`: seconds since the epoch.
+    pub fn pairs(&self, half_life_days: f64, now_t: Option<f64>) -> Vec<((String, String), f64)> {
+        let now_t = now_t.unwrap_or_else(now);
+        let hl = half_life_days.max(0.1) * 86400.0;
+        let mut at: std::collections::HashMap<(String, String), usize> =
+            std::collections::HashMap::new();
+        let mut out: Vec<((String, String), f64)> = Vec::new();
+        for e in self.events() {
+            let (Some(t), Some(w)) = (e["t"].as_f64(), e["w"].as_f64()) else {
+                continue;
+            };
+            let key = (
+                e["a"].as_str().unwrap_or_default().to_string(),
+                e["b"].as_str().unwrap_or_default().to_string(),
+            );
+            let x = w * 0.5f64.powf((now_t - t).max(0.0) / hl);
+            match at.get(&key) {
+                Some(i) => out[*i].1 += x,
+                None => {
+                    at.insert(key.clone(), out.len());
+                    out.push((key, x));
+                }
+            }
+        }
+        out
+    }
+
+    /// `Store.cross_pairs`: the weighted pairs between a node of `vault` and a node of a cortex it is combined with,
+    /// strongest first: `(node, peer, peer_node, w)`. A disabled group's pairs stay in the file, frozen.
+    pub fn cross_pairs(
+        &self,
+        vault: &str,
+        half_life_days: f64,
+        now_t: Option<f64>,
+    ) -> Vec<CrossPair> {
+        let peers = self.peers(vault);
+        let of = |k: &str| {
+            k.split_once("::")
+                .map_or(k.to_string(), |x| x.0.to_string())
+        };
+        let after = |k: &str| {
+            k.split_once("::")
+                .map_or(String::new(), |x| x.1.to_string())
+        };
+        let mut out = Vec::new();
+        for ((a, b), w) in self.pairs(half_life_days, now_t) {
+            for (mine, theirs) in [(&a, &b), (&b, &a)] {
+                if of(mine) == vault && peers.contains_key(&of(theirs)) {
+                    out.push(CrossPair {
+                        node: after(mine),
+                        peer: of(theirs),
+                        peer_node: after(theirs),
+                        w: cortex_index::maint::pyround(w, 4),
+                    });
+                }
+            }
+        }
+        out.sort_by(|x, y| {
+            y.w.total_cmp(&x.w)
+                .then_with(|| x.node.cmp(&y.node))
+                .then_with(|| x.peer_node.cmp(&y.peer_node))
+        });
+        out
+    }
+
     fn rotate(&self) {
         let horizon = now() - TEL_MAX_AGE_DAYS * 86400.0;
         let mut keep: Vec<serde_json::Value> = self
@@ -406,6 +472,15 @@ impl Store {
             let _ = std::fs::rename(&tmp, &self.telemetry);
         }
     }
+}
+
+/// One weighted pair between a node here and a node of a combined cortex.
+#[derive(Debug, Clone)]
+pub struct CrossPair {
+    pub node: String,
+    pub peer: String,
+    pub peer_node: String,
+    pub w: f64,
 }
 
 /// A valid group of the file: an id, a mode of `read` or `maintain`, two or more cortex names.

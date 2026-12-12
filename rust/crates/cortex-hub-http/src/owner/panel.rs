@@ -3,6 +3,7 @@
 use super::{first, json_object, truthy as py_truthy, Owner, Req, Resp};
 use crate::pages::{parse_qs, quote, unquote};
 use cortex_hub::users;
+use cortex_mcp::bridge_views;
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 
@@ -340,7 +341,7 @@ fn read_store(path: &Path) -> Map<String, Value> {
 
 impl Owner {
     /// Where Strata's verdicts live, one `<vault>.jsonl` each, and progress.json.
-    fn review_dir(&self) -> PathBuf {
+    pub(super) fn review_dir(&self) -> PathBuf {
         self.cfg
             .data
             .clone()
@@ -362,7 +363,7 @@ impl Owner {
     }
 
     /// A link to a vault's panel for its scope: `http://claude.cortex.localhost:8790/`.
-    fn vault_url(&self, name: &str, scope: &str) -> Option<String> {
+    pub(super) fn vault_url(&self, name: &str, scope: &str) -> Option<String> {
         let d = if scope == "lan" {
             self.cfg.lan_domain.as_deref()
         } else if !self.cfg.lan {
@@ -427,8 +428,30 @@ impl Owner {
 
     /// `/v/<cortex>/combined.json` and `combined-activity.json`: what the combined panel draws, 404 when the cortex sits
     /// in no enabled group.
-    fn combined(&self, _v: &Path, _rel: &str) -> Resp {
-        Resp::text(404, "not found")
+    fn combined(&self, r: &Req, v: &Path, rel: &str) -> Resp {
+        let shown = self.shown(r);
+        let name = v
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let out = match self.bridges_store() {
+            Some(store) if shown.contains_key(&name) => {
+                if rel == "combined.json" {
+                    bridge_views::combined_json(store, &name, &shown, None)
+                } else {
+                    let since: String = first(&parse_qs(r.query()), "since")
+                        .chars()
+                        .take(32)
+                        .collect();
+                    bridge_views::combined_activity(store, &name, &shown, &since)
+                }
+            }
+            _ => None,
+        };
+        match out {
+            Some(v) => Resp::json_utf8(200, &v),
+            None => Resp::text(404, "not found"),
+        }
     }
 
     /// The panel's own GET routes; None when the path is none of them.
@@ -445,7 +468,7 @@ impl Owner {
                 path.trim_start_matches('/').to_string()
             };
             if COMBINED.contains(&rel.as_str()) {
-                return Some(self.combined(&own, &rel));
+                return Some(self.combined(r, &own, &rel));
             }
             if let Some(resp) = self.served(&own, &rel) {
                 return Some(resp);
@@ -509,7 +532,7 @@ impl Owner {
                     .map(|x| x.1)
             })?;
             if COMBINED.contains(&rel) {
-                return Some(self.combined(v, rel));
+                return Some(self.combined(r, v, rel));
             }
             return self.served(v, rel);
         }
@@ -702,10 +725,20 @@ impl Owner {
                     return err(404, "no such combination");
                 }
                 match action {
-                    "split-preview" | "split" => return err(
-                        501,
-                        "Smart Split is not available in this build: the combination is untouched",
-                    ),
+                    "split-preview" => bridge_views::settlement(store, id, &self.shown(r), None)
+                        .ok_or_else(|| "no such combination".to_string()),
+                    "split" => bridge_views::apply_split(
+                        store,
+                        id,
+                        &self.shown(r),
+                        req.get("items"),
+                        &|vault: &Path, paths: &[String], message: &str| {
+                            let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
+                            cortex_mcp::gitcommit::commit_paths(vault, &paths, message)
+                        },
+                        None,
+                    )
+                    .and_then(|o| o.ok_or_else(|| "no such combination".to_string())),
                     "delete" => store.delete(id).map(|_| json!({"deleted": id})),
                     "enabled" => store
                         .set_enabled(id, req.get("enabled").unwrap_or(&none))

@@ -1,5 +1,9 @@
 //! `cortex-mcp serve --vaults <dir-or-config> --port N`: the Cortex MCP service and the hub's owner surface (sign-in,
 //! approvals, forum, panel) in one process, on localhost (or, with `--lan`, behind the access key).
+//!
+//! TLS and the CA are not in this listener on purpose: it speaks plain HTTP and Docker (Coolify) terminates HTTPS in front
+//! of it. The Python hub's own CA, certificates and second (LAN) listener are therefore not ported; behind a reverse
+//! proxy, `--lan --lan-name <host> --trusted-proxy <net>` makes the panel hand out `https://<host>/v/<agent>/` links.
 use cortex_hub_http::owner::{mcp_filter, Config, Owner};
 use cortex_mcp::http::{router, Hub, Source};
 use std::path::PathBuf;
@@ -124,6 +128,9 @@ async fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     }
+    if let Some(e) = &engine {
+        std::env::set_var("CORTEX_ENGINE", e); // the engine repository: `brief` brings a vault up to its engine (cortex_mcp::update)
+    }
     let Some(vaults) = vaults else {
         eprintln!("cortex-mcp: --vaults is required\n{USAGE}");
         return ExitCode::from(2);
@@ -237,6 +244,16 @@ async fn main() -> ExitCode {
     );
     let mcp = router(hub.clone());
     let owner = cfg.map(|cfg| owner_surface(&hub, cfg, forum, approvals, oauth_store));
+    if let Some(owner) = &owner {
+        // every vault on the hub's engine and schema, as the Python hub does when it starts; then the schedules of REM and sync
+        if let Some(engine) = owner.cfg.engine.as_deref() {
+            let vaults: Vec<PathBuf> = owner.vaults().into_values().collect();
+            for line in cortex_mcp::update::upgrade_all(engine, &vaults) {
+                eprintln!("{line}");
+            }
+        }
+        owner.start_schedulers();
+    }
     let served = match owner {
         Some(owner) => {
             eprintln!("cortex-mcp: the owner's surface is on http://{addr}/ (panel, sign-in, approvals, forum)");

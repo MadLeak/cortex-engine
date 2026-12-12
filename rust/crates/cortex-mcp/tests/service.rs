@@ -412,6 +412,30 @@ fn brief_gives_the_hot_nodes_and_the_session_and_with_a_query_the_ask() {
 }
 
 #[test]
+fn brief_tells_when_a_cortex_with_sync_on_is_behind() {
+    // hub_sync.pull_if_stale: sync on, no cycle yet -> the cortex is stale and pulls first; here it has no remote
+    let (port, vault) = fern("sync-note");
+    let cfg = vault.join("_brain/config.json");
+    let mut c: Value = serde_json::from_str(&std::fs::read_to_string(&cfg).unwrap()).unwrap();
+    c["sync_enabled"] = json!(true);
+    std::fs::write(&cfg, c.to_string()).unwrap();
+    let out = text(&rpc(port, FERN, &call(1, json!({"action": "brief"}))));
+    assert!(
+        out.contains("\n\n## sync: not synced: no remote set"),
+        "{out}"
+    );
+    let st: Value = serde_json::from_str(
+        &std::fs::read_to_string(vault.parent().unwrap().join(".cortex-hub/sync-state.json"))
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(st["fern-cortex"]["result"], "not synced: no remote set");
+    // asked again at once, the state is fresh: nothing to say
+    let seen = text(&rpc(port, FERN, &call(2, json!({"action": "brief"}))));
+    assert!(!seen.contains("## sync"), "{seen}");
+}
+
+#[test]
 fn brief_opens_the_task_session_and_finish_closes_it() {
     let (port, vault) = fern("task");
     let path = format!("{FERN}?by=claude-code");
