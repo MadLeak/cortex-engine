@@ -114,6 +114,8 @@ pub struct RecallOpts {
     pub session: Option<String>,
     pub by: Option<String>,
     pub no_body: bool,
+    /// No leer ni escribir la instantánea (`--no-snapshot`): carga e indexa desde los Markdown.
+    pub no_snapshot: bool,
     pub host: Option<String>,
 }
 
@@ -168,8 +170,15 @@ pub fn run(root: &std::path::Path, query: &str, opts: &RecallOpts) -> Result<Vec
     use crate::state::{self, Sessions};
     use crate::traverse;
     use serde_json::Value;
-    let v = cortex_core::vault::load(root)
-        .map_err(|e| format!("no se pudo leer {}: {e}", root.display()))?;
+    let (v, pre) = if opts.no_snapshot {
+        let v = cortex_core::vault::load(root)
+            .map_err(|e| format!("no se pudo leer {}: {e}", root.display()))?;
+        let pre = crate::score::Prebuilt::build(&v, root);
+        (v, pre)
+    } else {
+        crate::snapshot::load_or_build(root)
+            .map_err(|e| format!("no se pudo leer {}: {e}", root.display()))?
+    };
     let host = opts.host.clone().unwrap_or_else(|| host_system(root));
     let ses = Sessions::new(root).with_titles(state::titles_by_key(&v));
     let mut out = Vec::new();
@@ -219,7 +228,7 @@ pub fn run(root: &std::path::Path, query: &str, opts: &RecallOpts) -> Result<Vec
         .max()
         .unwrap_or(3)
         .clamp(3, 5);
-    let sc = Scorer::new(&v, root, &host, max_layer);
+    let sc = Scorer::with_prebuilt(&v, root, &host, max_layer, pre);
     let ranked = sc.score(query, &weights);
     let tmode = traverse::Mode {
         top: mode.top as usize,

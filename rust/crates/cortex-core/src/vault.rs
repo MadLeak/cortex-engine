@@ -108,8 +108,8 @@ pub struct Vault {
     pub notes: BTreeMap<String, VaultNote>,
 }
 
-/// Lista las rutas `.md` de la bóveda (relativas, con `/`), ordenadas como Python.
-pub fn scan(root: &Path) -> io::Result<Vec<String>> {
+/// Recorre la bóveda y devuelve `(ruta, tamaño, mtime en ns)` de cada `.md`, ordenado por ruta.
+fn walk(root: &Path, with_meta: bool) -> Vec<(String, u64, i64)> {
     let mut found = Vec::new();
     let mut stack = vec![String::new()];
     while let Some(folder) = stack.pop() {
@@ -134,12 +134,67 @@ pub fn scan(root: &Path) -> io::Result<Vec<String>> {
                     stack.push(rel);
                 }
             } else if name.ends_with(".md") {
-                found.push(rel);
+                let (size, mtime) = if with_meta {
+                    e.metadata().map_or((0, 0), |m| {
+                        let ns = m
+                            .modified()
+                            .ok()
+                            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                            .map_or(0, |d| d.as_nanos() as i64);
+                        (m.len(), ns)
+                    })
+                } else {
+                    (0, 0)
+                };
+                found.push((rel, size, mtime));
             }
         }
     }
     found.sort();
-    Ok(found)
+    found
+}
+
+/// Lista las rutas `.md` de la bóveda (relativas, con `/`), ordenadas como Python.
+pub fn scan(root: &Path) -> io::Result<Vec<String>> {
+    Ok(walk(root, false).into_iter().map(|f| f.0).collect())
+}
+
+/// Si la ruta relativa `rel` es una nota que `load` lee (ni en carpeta de sistema ni en la raíz).
+pub fn is_note_path(rel: &str) -> bool {
+    let top = rel.split_once('/').map_or("", |(t, _)| t);
+    !top.is_empty() && !SYSTEM_FOLDERS.contains(&top)
+}
+
+/// `(ruta, tamaño, mtime en ns)` de cada nota que `load` lee, ordenado por ruta (huella para cachés).
+pub fn scan_stat(root: &Path) -> Vec<(String, u64, i64)> {
+    let mut v = walk(root, true);
+    v.retain(|f| is_note_path(&f.0));
+    v
+}
+
+/// Lee y parsea una nota por su ruta relativa (lo que `load` hace con cada archivo).
+pub fn read_note(root: &Path, rel: &str) -> io::Result<VaultNote> {
+    // como `read_text` de Python: \r\n y \r sueltos pasan a \n
+    let text = std::fs::read_to_string(root.join(rel))?
+        .replace("\r\n", "\n")
+        .replace('\r', "\n");
+    let tokens = crate::count_tokens(&text);
+    let (raw, body) = split_fm(&text);
+    let fm = raw.map(|r| parse_fm(&r).0).unwrap_or_default();
+    let title = rel
+        .rsplit('/')
+        .next()
+        .unwrap_or(rel)
+        .trim_end_matches(".md")
+        .to_string();
+    Ok(VaultNote {
+        rel: rel.to_string(),
+        title,
+        fm,
+        body: parse_body(&body),
+        text: body,
+        tokens,
+    })
 }
 
 /// Carga la bóveda de `root`; no escribe nada en disco.
@@ -152,34 +207,10 @@ pub fn load(root: &Path) -> io::Result<Vault> {
     }
     let mut vault = Vault::default();
     for rel in scan(root)? {
-        let top = rel.split_once('/').map_or("", |(t, _)| t);
-        if SYSTEM_FOLDERS.contains(&top) {
-            continue;
-        }
-        if top.is_empty() {
+        if !is_note_path(&rel) {
             continue; // los archivos de la raíz (MAP.md, AGENTS.md...) nunca son nodos
         }
-        // como `read_text` de Python: \r\n y \r sueltos pasan a \n
-        let text = std::fs::read_to_string(root.join(&rel))?
-            .replace("\r\n", "\n")
-            .replace('\r', "\n");
-        let tokens = crate::count_tokens(&text);
-        let (raw, body) = split_fm(&text);
-        let fm = raw.map(|r| parse_fm(&r).0).unwrap_or_default();
-        let title = rel
-            .rsplit('/')
-            .next()
-            .unwrap_or(&rel)
-            .trim_end_matches(".md")
-            .to_string();
-        let note = VaultNote {
-            rel,
-            title,
-            fm,
-            body: parse_body(&body),
-            text: body,
-            tokens,
-        };
+        let note = read_note(root, &rel)?;
         vault.notes.entry(note.key()).or_insert(note);
     }
     Ok(vault)

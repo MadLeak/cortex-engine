@@ -8,6 +8,7 @@ use cortex_core::es::{es_terms, looks_spanish};
 use cortex_core::note::Fm;
 use cortex_core::vault::{Vault, VaultNote};
 use cortex_core::{norm, term_list};
+use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::OnceLock;
 
@@ -80,11 +81,61 @@ pub fn foreign(n: &VaultNote, host: &str) -> bool {
     !s.is_empty() && !s.iter().any(|x| x == host)
 }
 
+/// Trigramas de los términos del índice (corrección de erratas).
+fn term_index(df: &BTreeMap<String, usize>) -> TermIndex {
+    let mut terms = TermIndex {
+        df: df.clone(),
+        tri: BTreeMap::new(),
+    };
+    for t in df.keys() {
+        if t.chars().count() >= 4 && !t.starts_with("es:") {
+            for g in crate::typo::trigrams(t) {
+                terms.tri.entry(g).or_default().push(t.clone());
+            }
+        }
+    }
+    terms
+}
+
+/// Lo que `Scorer` deriva solo del contenido de la bóveda (no del host): lo que guarda la instantánea.
+/// Las posiciones de `postings` y `norm_len` son las de `vault.notes` en orden de clave.
+#[derive(Debug, Clone, Default)]
+pub struct Prebuilt {
+    pub df: BTreeMap<String, usize>,
+    pub avg: f64,
+    pub n: usize,
+    pub norm_len: Vec<f64>,
+    pub postings: HashMap<String, Vec<(u32, f64)>>,
+}
+
+impl Prebuilt {
+    /// Indexa la bóveda (BM25 por campos, postings y longitudes normalizadas).
+    pub fn build(vault: &Vault, root: &std::path::Path) -> Prebuilt {
+        let ix = build(vault, &own_bodies(vault), &load_questions(root));
+        let mut postings: HashMap<String, Vec<(u32, f64)>> = HashMap::new();
+        let mut norm_len = Vec::with_capacity(ix.docs.len());
+        for (i, d) in ix.docs.values().enumerate() {
+            norm_len.push(K1 * (1.0 - B + B * d.len / ix.avg));
+            for (t, tf) in &d.tf {
+                postings.entry(t.clone()).or_default().push((i as u32, *tf));
+            }
+        }
+        Prebuilt {
+            df: ix.df,
+            avg: ix.avg,
+            n: ix.n,
+            norm_len,
+            postings,
+        }
+    }
+}
+
 /// Todo lo que `score` calcula una sola vez por bóveda.
 pub struct Scorer<'a> {
     vault: &'a Vault,
     ix: Bm25Index,
-    terms: TermIndex,
+    /// Trigramas de los términos del índice: solo se construyen si una consulta trae un término desconocido.
+    terms: OnceCell<TermIndex>,
     syn: BTreeMap<String, BTreeSet<String>>,
     superseded: BTreeSet<String>,
     twins: BTreeSet<String>,
@@ -199,28 +250,31 @@ fn excerpt_units(body: &str) -> Vec<(UnitKind, String)> {
 impl<'a> Scorer<'a> {
     /// `host`: sistema de este agente; `max_layer`: capas de la bóveda (3 a 5).
     pub fn new(vault: &'a Vault, root: &std::path::Path, host: &str, max_layer: i64) -> Self {
-        let ix = build(vault, &own_bodies(vault), &load_questions(root));
-        let mut terms = TermIndex {
-            df: ix.df.clone(),
-            tri: BTreeMap::new(),
+        Self::with_prebuilt(vault, root, host, max_layer, Prebuilt::build(vault, root))
+    }
+
+    /// Como `new`, con el índice ya construido (de `Prebuilt::build` o de una instantánea).
+    pub fn with_prebuilt(
+        vault: &'a Vault,
+        root: &std::path::Path,
+        host: &str,
+        max_layer: i64,
+        pre: Prebuilt,
+    ) -> Self {
+        let Prebuilt {
+            df,
+            avg,
+            n,
+            norm_len,
+            postings,
+        } = pre;
+        let ix = Bm25Index {
+            docs: BTreeMap::new(),
+            df,
+            avg,
+            n,
         };
-        for t in ix.df.keys() {
-            if t.chars().count() >= 4 && !t.starts_with("es:") {
-                for g in crate::typo::trigrams(t) {
-                    terms.tri.entry(g).or_default().push(t.clone());
-                }
-            }
-        }
-        let keys: Vec<String> = ix.docs.keys().cloned().collect();
-        let mut postings: HashMap<String, Vec<(u32, f64)>> = HashMap::new();
-        let mut norm_len = Vec::with_capacity(keys.len());
-        for (i, k) in keys.iter().enumerate() {
-            let d = &ix.docs[k];
-            norm_len.push(K1 * (1.0 - B + B * d.len / ix.avg));
-            for (t, tf) in &d.tf {
-                postings.entry(t.clone()).or_default().push((i as u32, *tf));
-            }
-        }
+        let keys: Vec<String> = vault.notes.keys().cloned().collect();
         let mut superseded = BTreeSet::new();
         let mut twins = BTreeSet::new();
         let host = host.to_string();
@@ -238,7 +292,7 @@ impl<'a> Scorer<'a> {
         Scorer {
             vault,
             ix,
-            terms,
+            terms: OnceCell::new(),
             syn: synonyms(),
             superseded,
             twins,
@@ -445,8 +499,11 @@ impl<'a> Scorer<'a> {
                 unknown.insert(t);
             }
         }
-        for t in correct_typos(&self.terms, &unknown) {
-            qw.entry(t).or_insert(1.0);
+        if !unknown.is_empty() {
+            let terms = self.terms.get_or_init(|| term_index(&ix.df));
+            for t in correct_typos(terms, &unknown) {
+                qw.entry(t).or_insert(1.0);
+            }
         }
         let n_docs = ix.n as f64;
         let idf: BTreeMap<&String, f64> = qw

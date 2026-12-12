@@ -5,15 +5,27 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::ExitCode;
 
-const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--mode quick|normal|deep] [--session S] [--by NOMBRE] [--no-body] [--host SISTEMA]\n     cortex read <bóveda> <título>\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]\n     cortex learn <bóveda> --title T --summary S --up U --content C --evidence E [--type T] [--by B] [--truth current|historical] [--contradicts T] [--verify-intent I] [--verify-keywords K...] [--verify L]... [--system S...]";
+const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--mode quick|normal|deep] [--session S] [--by NOMBRE] [--no-body] [--host SISTEMA] [--no-snapshot]\n     cortex read <bóveda> <título> [--no-snapshot]\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]\n     cortex learn <bóveda> --title T --summary S --up U --content C --evidence E [--type T] [--by B] [--truth current|historical] [--contradicts T] [--verify-intent I] [--verify-keywords K...] [--verify L]... [--system S...]";
 
 /// Imprime una nota: ruta, capa, resumen y cuerpo.
 fn read(args: &[String]) -> Result<(), String> {
+    let no_snapshot = args.iter().skip(1).any(|a| a == "--no-snapshot");
+    let rest: Vec<String> = args
+        .iter()
+        .skip(1)
+        .filter(|a| *a != "--no-snapshot")
+        .cloned()
+        .collect();
     let (root, title) = (
         args.first().ok_or(USAGE)?,
-        args.get(1..).filter(|t| !t.is_empty()).ok_or(USAGE)?,
+        Some(&rest[..]).filter(|t| !t.is_empty()).ok_or(USAGE)?,
     );
-    let v = vault::load(Path::new(root)).map_err(|e| format!("no se pudo leer {root}: {e}"))?;
+    let v = if no_snapshot {
+        vault::load(Path::new(root))
+    } else {
+        cortex_index::snapshot::load_vault(Path::new(root))
+    }
+    .map_err(|e| format!("no se pudo leer {root}: {e}"))?;
     let key = cortex_core::norm(&title.join(" "));
     let n = v
         .notes
@@ -223,6 +235,7 @@ fn recall(args: &[String]) -> Result<(), String> {
             "--by" => opts.by = Some(it.next().ok_or(USAGE)?.clone()),
             "--host" => opts.host = Some(it.next().ok_or(USAGE)?.to_lowercase()),
             "--no-body" => opts.no_body = true,
+            "--no-snapshot" => opts.no_snapshot = true,
             _ => words.push(a.as_str()),
         }
     }

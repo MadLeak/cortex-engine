@@ -107,3 +107,30 @@ What each column is, and the command behind it (`<v>` = a vault directory, `Q` =
 - Synthetic vaults have random vocabulary (3000 terms) and a flat link structure: they say little about real vault
   query mixes. Real vaults (`~/Vaults`) were not touched, as instructed.
 - Telemetry usage weights are empty in every vault (nothing credited), so the usage-weight path is not exercised.
+
+## Snapshot cache: `cortex recall` per process, before and after
+
+`cortex recall` and `cortex read` now keep `_brain/state/rust-snapshot.rkyv` (rkyv 0.8, memmap2, validated access;
+invalidated by a stat fingerprint of every note file plus `_brain/questions.jsonl`, content-confirmed only for files whose
+stat differs, see `crates/cortex-index/src/snapshot.rs`). `--no-snapshot` bypasses it. The file is Rust-only, safe to delete,
+and never read by Python.
+
+Method: `python rust/tools/bench_snapshot.py <cortex.exe> <vault> 20`, vaults from `rust/tools/gen_bench_vault.py` in a temp
+dir, query `term12 term99 garden`, wall time of one process spawn to exit, median of 20 iterations. Each iteration wipes
+`_brain/state`, times a **cold** run (the first one, which builds and writes the snapshot) and then a **warm** run (second).
+"Before" is the previous binary (no snapshot). This machine was busier than during the table above, so the "before" column
+(503 ms at 1000) is slower than the 328 ms measured earlier; compare columns of this table only with each other.
+Python reference at 1000 notes: 155 ms warm (table above).
+
+| notes | before (no snapshot) | after: cold (build + write) | after: warm (snapshot) | warm speed-up |
+|---|---|---|---|---|
+| 100 | 95.9 ms | 94.0 ms | 34.9 ms | 2.7x |
+| 1000 | 502.9 ms | 554.0 ms | 50.8 ms | 9.9x |
+| 5000 | 2373.6 ms | 2605.0 ms | 128.2 ms | 18.5x |
+
+Warm at 1000 notes (51 ms) is below Python's 155 ms (3x faster). The cold run costs about 10% more than before (fingerprint,
+serialize, write ~3 MB at 1000 notes), paid once per vault change. What remains in the warm run is process start (about 13 ms
+on Windows), the fingerprint walk (stat of every note), the rkyv validation pass (it scales with file size) and copying the
+archived notes into the engine's owned `Vault` and `Prebuilt` structures; this is the deserialize variant, not a zero-copy
+`Scorer`. Output of cold, warm and `--no-snapshot` is byte-identical (tests run the score/traverse/gate/body golden queries
+cold and warm and compare exact results).
