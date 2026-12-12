@@ -25,8 +25,44 @@ pub fn trigrams(term: &str) -> BTreeSet<String> {
 /// con mayor Jaccard de trigramas, si llega a `TYPO_MIN`; los demás se devuelven tal cual.
 /// Empate de Jaccard: gana mayor `df`; si sigue el empate, el menor alfabéticamente.
 pub fn correct_typos(ix: &TermIndex, terms: &BTreeSet<String>) -> BTreeSet<String> {
-    let _ = (ix, terms);
-    todo!("ticket Hermes H9: correct_typos, fixtures/golden/typo.json clave correct_typos")
+    let mut out = BTreeSet::new();
+    for t in terms {
+        if ix.df.contains_key(t) || t.chars().count() < 4 {
+            out.insert(t.clone());
+            continue;
+        }
+        let mine = trigrams(t);
+        let mut votes: BTreeMap<String, usize> = BTreeMap::new();
+        for g in &mine {
+            if let Some(cands) = ix.tri.get(g) {
+                for cand in cands {
+                    *votes.entry(cand.clone()).or_insert(0) += 1;
+                }
+            }
+        }
+        let df_of = |term: &str| ix.df.get(term).copied().unwrap_or(0);
+        let mut best: Option<&str> = None;
+        let mut best_j = 0.0f64;
+        // El BTreeMap recorre en orden alfabético: si `j` y `df` empatan, se conserva el menor.
+        for (cand, shared) in &votes {
+            let shared = *shared as f64;
+            // `len(cand)` de Python es la longitud en caracteres del candidato, no sus trigramas.
+            let j = shared / (mine.len() as f64 + cand.chars().count() as f64 - shared);
+            if j > best_j || (j == best_j && best.is_some_and(|b| df_of(cand) > df_of(b))) {
+                best = Some(cand.as_str());
+                best_j = j;
+            }
+        }
+        match best {
+            Some(b) if best_j >= TYPO_MIN => {
+                out.insert(b.to_string());
+            }
+            _ => {
+                out.insert(t.clone());
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]
