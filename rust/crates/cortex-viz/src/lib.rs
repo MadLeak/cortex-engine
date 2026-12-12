@@ -12,6 +12,7 @@ pub mod sizes;
 pub mod views;
 
 pub use model::{NodeUsage, Status, VizInput};
+pub use views::planet::{Cross, Planet};
 pub use views::target::Centrality;
 
 /// Name and version of the JSON schema. Bump `SCHEMA_VERSION` on any breaking change.
@@ -26,6 +27,10 @@ pub enum View {
     Target,
     Aggregate,
     Ego,
+    /// One cortex as a sphere.
+    Planet,
+    /// Several cortex placed as planets (needs `render_constellation`).
+    Constellation,
 }
 
 impl View {
@@ -35,6 +40,8 @@ impl View {
             "target" => Some(View::Target),
             "aggregate" => Some(View::Aggregate),
             "ego" => Some(View::Ego),
+            "planet" => Some(View::Planet),
+            "constellation" => Some(View::Constellation),
             _ => None,
         }
     }
@@ -44,6 +51,8 @@ impl View {
             View::Target => "target",
             View::Aggregate => "aggregate",
             View::Ego => "ego",
+            View::Planet => "planet",
+            View::Constellation => "constellation",
         }
     }
 }
@@ -84,6 +93,16 @@ pub fn render(inp: &VizInput, view: View, opts: &Options) -> Result<String, Stri
         View::Target => views::target::view(inp, &an, opts),
         View::Aggregate => views::aggregate::view(inp, &an, opts),
         View::Ego => views::ego::view(inp, &an, opts)?,
+        View::Planet => views::planet::planet_view(inp, &an, opts),
+        View::Constellation => {
+            return Err("la vista constellation necesita render_constellation".into())
+        }
     };
     Ok(out::render(&v))
+}
+
+/// Renders the constellation of several cortex (cross synapses come from `[[Cortex::Title]]` links).
+pub fn render_constellation(planets: &[views::planet::Planet], opts: &Options) -> String {
+    let cross = views::planet::cross_from_external(planets);
+    out::render(&views::planet::constellation_view(planets, &cross, opts))
 }

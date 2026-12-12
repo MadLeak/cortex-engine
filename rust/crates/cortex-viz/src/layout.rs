@@ -296,15 +296,15 @@ fn push_away<const D: usize>(
     }
 }
 
-/// Fruchterman-Reingold from `init`. `volume` is the measure of the domain
-/// (area, or sphere surface) used for the ideal edge length `k = (volume/n)^(1/D)`.
+/// Fruchterman-Reingold from `init` with ideal edge length `k` (`sqrt(area / n)` for a
+/// planar domain, `sqrt(surface / n)` on a sphere).
 /// Returns the final positions and the op count.
 pub fn force_layout<const D: usize>(
     init: Vec<[f64; D]>,
     edges: &[(usize, usize, f64)],
     dom: &Domain,
     iterations: usize,
-    volume: f64,
+    k: f64,
 ) -> (Vec<[f64; D]>, u64) {
     let n = init.len();
     let mut pos = init;
@@ -315,7 +315,6 @@ pub fn force_layout<const D: usize>(
         }
         return (pos, ops);
     }
-    let k = (volume / n as f64).powf(1.0 / D as f64);
     let span = dom.hi - dom.lo;
     let t0 = 0.1 * span;
     let centre = (dom.lo + dom.hi) / 2.0;

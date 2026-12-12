@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::ExitCode;
 
-const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--mode quick|normal|deep] [--session S] [--by NOMBRE] [--no-body] [--all] [--host SISTEMA] [--no-snapshot]\n     cortex read <bóveda> <título> [--session S] [--by NOMBRE] [--cold RAZÓN] [--full]\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]\n     cortex learn <bóveda> --title T --summary S --up U --content C --evidence E [--type T] [--by B] [--truth current|historical] [--contradicts T] [--verify-intent I] [--verify-keywords K...] [--verify L]... [--system S...]\n     cortex session <bóveda> new|status|close [--mode quick|normal|deep] [--session S] [--by NOMBRE]\n     cortex stats|affinity|doctor <bóveda>\n     cortex stats-graph <bóveda>\n     cortex viz <bóveda> --view force|target|aggregate|ego [--node T] [--seed N] [--centrality C] [--hops K] [--budget B] [--iterations I]
+const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--mode quick|normal|deep] [--session S] [--by NOMBRE] [--no-body] [--all] [--host SISTEMA] [--no-snapshot]\n     cortex read <bóveda> <título> [--session S] [--by NOMBRE] [--cold RAZÓN] [--full]\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]\n     cortex learn <bóveda> --title T --summary S --up U --content C --evidence E [--type T] [--by B] [--truth current|historical] [--contradicts T] [--verify-intent I] [--verify-keywords K...] [--verify L]... [--system S...]\n     cortex session <bóveda> new|status|close [--mode quick|normal|deep] [--session S] [--by NOMBRE]\n     cortex stats|affinity|doctor <bóveda>\n     cortex stats-graph <bóveda>\n     cortex viz <bóveda> --view force|target|aggregate|ego|planet [--node T] [--seed N] [--centrality C] [--hops K] [--budget B] [--iterations I]
      cortex growth-sim --seed N --steps K [--vault V] [--controller on|off] [--pa X]\n     cortex lint <bóveda> [--fix] [--quiet]\n     cortex activity <bóveda> dreamed|rested|measured [--nodes F] [--note T] [--alarm]\n     cortex questions <bóveda> status|todo|import [archivo] [--limit N]\n     cortex ideas <bóveda> [--min-count N] [--limit N] [--dry-run]\n     cortex externals <bóveda> [--clean]\n     cortex layers <bóveda> [--to N]\n     cortex build <bóveda> [--quiet]\n     cortex precommit <bóveda>\n     cortex prepush <bóveda> <remoto> <url>\n     cortex consolidate <bóveda> [--apply]\n     cortex external <bóveda> add <título> --in BÓVEDA --note NOTA\n     cortex import-memory <bóveda> <carpeta...> [--label L] [--by B] [--commit]\n     cortex migrate <bóveda> [--dry-run] [--commit]\n     cortex new <bóveda> --layer N --title T --summary S [--type T] [--up U] [--aliases A...] [--source S] [--system S...] [--verify-intent I] [--verify-keywords K...] [--verify L]...\n     cortex link <bóveda> <origen> <destino> --type T --reason R\n     cortex unlink <bóveda> <origen> <destino>\n     cortex move <bóveda> <título> --up U\n     cortex promote <bóveda> <título>\n     cortex demote <bóveda> <título> --up U [--type T]\n     cortex rename <bóveda> <antiguo> <nuevo>\n     cortex status <bóveda> <título> provisional|seed|consolidated|obsolete\n     cortex edit <bóveda> <título> [--section S] [--text T | --append T] [--summary S]";
 
 /// `brain.py read`: el cuerpo de un nodo dentro del presupuesto de la sesión (mismo texto, códigos y efectos).
@@ -906,8 +906,9 @@ fn viz(args: &[String]) -> Result<(), String> {
         match a.as_str() {
             "--view" => {
                 let v = val("--view")?;
-                view =
-                    View::parse(&v).ok_or(format!("--view: force|target|aggregate|ego, no {v}"))?;
+                view = View::parse(&v).ok_or(format!(
+                    "--view: force|target|aggregate|ego|planet|constellation, no {v}"
+                ))?;
             }
             "--centrality" => {
                 let v = val("--centrality")?;
@@ -924,9 +925,36 @@ fn viz(args: &[String]) -> Result<(), String> {
             _ => roots.push(a),
         }
     }
+    let load = |root: &String| -> Result<cortex_viz::VizInput, String> {
+        let v = vault::load(Path::new(root)).map_err(|e| format!("no se pudo leer {root}: {e}"))?;
+        Ok(cortex_viz::VizInput::from_vault(Path::new(root), &v))
+    };
+    if view == View::Constellation {
+        if roots.is_empty() {
+            return Err(USAGE.to_string());
+        }
+        let inputs = roots
+            .iter()
+            .map(|r| load(r))
+            .collect::<Result<Vec<_>, _>>()?;
+        let planets: Vec<cortex_viz::Planet> = roots
+            .iter()
+            .zip(&inputs)
+            .map(|(r, inp)| cortex_viz::Planet {
+                name: Path::new(r.as_str())
+                    .file_name()
+                    .map_or(r.to_string(), |n| n.to_string_lossy().into_owned()),
+                inp,
+            })
+            .collect();
+        print!("{}", cortex_viz::render_constellation(&planets, &opts));
+        return Ok(());
+    }
     let root = roots.first().ok_or(USAGE)?;
-    let v = vault::load(Path::new(root)).map_err(|e| format!("no se pudo leer {root}: {e}"))?;
-    let inp = cortex_viz::VizInput::from_vault(Path::new(root), &v);
+    if roots.len() > 1 {
+        return Err(format!("{} acepta una sola bóveda\n{USAGE}", view.name()));
+    }
+    let inp = load(root)?;
     print!("{}", cortex_viz::render(&inp, view, &opts)?);
     Ok(())
 }

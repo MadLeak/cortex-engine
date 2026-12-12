@@ -56,7 +56,13 @@ pub fn view(inp: &VizInput, an: &Analysis, opts: &Options) -> Value {
         hi,
         sphere: false,
     };
-    let (mut pos, _) = force_layout(init, &sedges, &dom, opts.iterations, (hi - lo).powi(2));
+    let (mut pos, _) = force_layout(
+        init,
+        &sedges,
+        &dom,
+        opts.iterations,
+        ((hi - lo).powi(2) / k.max(1) as f64).sqrt(),
+    );
     resolve_overlaps(&mut pos, &radii, 0.0, 1.0, 0.0, 150);
     let wmax = sedges.iter().map(|e| e.2).fold(1.0, f64::max);
     let nodes: Vec<Value> = (0..k)

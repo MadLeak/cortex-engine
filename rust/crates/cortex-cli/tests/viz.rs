@@ -24,7 +24,7 @@ fn json(args: &[&str]) -> Value {
 
 #[test]
 fn same_seed_is_byte_identical_for_every_view() {
-    for view in ["force", "target", "aggregate", "ego"] {
+    for view in ["force", "target", "aggregate", "ego", "planet"] {
         let args = [
             FERN,
             "--view",
@@ -75,4 +75,45 @@ fn unknown_view_fails() {
     let (ok, _, err) = run(&[FERN, "--view", "bogus"]);
     assert!(!ok);
     assert!(err.contains("--view"), "{err}");
+}
+
+const SYNTH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/vaults/synth-a");
+
+#[test]
+fn constellation_of_two_cortex_is_deterministic_and_does_not_overlap() {
+    let args = [FERN, SYNTH, "--view", "constellation", "--seed", "3"];
+    let (ok, a, err) = run(&args);
+    assert!(ok, "{err}");
+    let (_, b, _) = run(&args);
+    assert_eq!(a, b);
+    let v: Value = serde_json::from_str(&a).unwrap();
+    let ps = v["planets"].as_array().unwrap();
+    assert_eq!(ps.len(), 2);
+    let f = |p: &Value, k: &str| p[k].as_f64().unwrap();
+    let d = ((f(&ps[0], "x") - f(&ps[1], "x")).powi(2) + (f(&ps[0], "y") - f(&ps[1], "y")).powi(2))
+        .sqrt();
+    assert!(d >= f(&ps[0], "r") + f(&ps[1], "r") - 1e-3);
+}
+
+#[test]
+fn aggregate_node_count_is_the_community_count_and_ego_respects_the_budget() {
+    let v = json(&[FERN, "--view", "aggregate"]);
+    assert_eq!(
+        v["nodes"].as_array().unwrap().len() as u64,
+        v["stats"]["communities"].as_u64().unwrap()
+    );
+    let e = json(&[
+        FERN,
+        "--view",
+        "ego",
+        "--node",
+        "Fern Procedures",
+        "--hops",
+        "3",
+        "--budget",
+        "4",
+    ]);
+    assert!(e["nodes"].as_array().unwrap().len() <= 4);
+    let (ok, _, err) = run(&[FERN, "--view", "ego"]);
+    assert!(!ok && err.contains("--node"), "{err}");
 }

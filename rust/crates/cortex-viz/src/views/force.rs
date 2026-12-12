@@ -48,8 +48,13 @@ pub fn planar(inp: &VizInput, an: &Analysis, opts: &Options) -> Planar {
         hi,
         sphere: false,
     };
-    let (mut pos, mut ops) =
-        force_layout(init, &inp.edges, &dom, opts.iterations, (hi - lo).powi(2));
+    let (mut pos, mut ops) = force_layout(
+        init,
+        &inp.edges,
+        &dom,
+        opts.iterations,
+        ((hi - lo).powi(2) / n.max(1) as f64).sqrt(),
+    );
     ops += resolve_overlaps(&mut pos, &radii, 0.0, 1.0, 0.0, 150);
     Planar { pos, radii, ops }
 }
