@@ -1,5 +1,6 @@
 //! Cuerpo que `recall` y `read` entregan al agente (puerto de `body_lines` y `parse_uri` de brain_core.py).
 use crate::score::Scorer;
+use crate::traverse;
 use cortex_core::note::Fm;
 use cortex_core::vault::VaultNote;
 use regex::Regex;
@@ -114,6 +115,8 @@ pub struct RecallOpts {
     pub session: Option<String>,
     pub by: Option<String>,
     pub no_body: bool,
+    /// `--all`: también las bóvedas hermanas de `config.json` (`siblings`), cada una con su propia sección.
+    pub all: bool,
     /// No leer ni escribir la instantánea (`--no-snapshot`): carga e indexa desde los Markdown.
     pub no_snapshot: bool,
     pub host: Option<String>,
@@ -164,11 +167,118 @@ fn add_tokens_read(root: &std::path::Path, key: &str, amount: usize) -> Result<(
     crate::state::write_atomic(&path, &text).map_err(|e| e.to_string())
 }
 
+/// `siblings` de `config.json` en el orden en que está escrito: `(nombre, ruta relativa)`.
+pub fn config_siblings(root: &std::path::Path) -> Vec<(String, String)> {
+    use crate::maint::pyjson::{self, J};
+    let cfg = std::fs::read_to_string(root.join("_brain").join("config.json"))
+        .ok()
+        .and_then(|t| pyjson::parse(&t));
+    match cfg.as_ref().and_then(|c| c.get("siblings")) {
+        Some(J::Obj(o)) => o
+            .iter()
+            .map(|(k, v)| {
+                (
+                    k.clone(),
+                    match v {
+                        J::Str(s) => s.clone(),
+                        J::Null => "None".into(),
+                        J::Bool(b) => if *b { "True" } else { "False" }.into(),
+                        J::Num(n) => n.clone(),
+                        other => pyjson::dumps(other, false, None, false),
+                    },
+                )
+            })
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// `(root / rel).resolve()` sin exigir que exista: `.` y `..` resueltos con las rutas, no con el disco.
+pub fn resolve_rel(root: &std::path::Path, rel: &str) -> std::path::PathBuf {
+    let joined = root.join(rel);
+    if let Ok(p) = joined.canonicalize() {
+        let s = p.to_string_lossy().into_owned();
+        // Windows: `canonicalize` devuelve la forma `\\?\C:\...`
+        return std::path::PathBuf::from(s.strip_prefix(r"\\?\").unwrap_or(&s));
+    }
+    let mut out = std::path::PathBuf::new();
+    for c in joined.components() {
+        match c {
+            std::path::Component::ParentDir => {
+                out.pop();
+            }
+            std::path::Component::CurDir => {}
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+/// Las secciones de `recall --all`: por cada hermana de `config.json`, sus mejores firmas con medio presupuesto
+/// de líneas y caracteres y sin contexto, o la razón por la que no se pudo leer.
+fn sibling_sections(
+    root: &std::path::Path,
+    query: &str,
+    mode: &traverse::Mode,
+    _host: &str,
+) -> Vec<String> {
+    let mut out = Vec::new();
+    for (name, rel) in config_siblings(root) {
+        let path = resolve_rel(root, &rel);
+        if !path.is_dir() {
+            out.push(format!(
+                "# sibling vault \"{name}\" does not exist at {}",
+                path.display()
+            ));
+            continue;
+        }
+        let Ok((h, pre)) = crate::snapshot::load_or_build(&path) else {
+            out.push(format!("# cannot read {}", path.display()));
+            continue;
+        };
+        let host = host_system(&path);
+        let now = crate::usage::now_local();
+        let weights = crate::usage::load_weights(&h, &path, now);
+        let max_layer = h
+            .notes
+            .values()
+            .filter_map(|n| n.layer())
+            .max()
+            .unwrap_or(3)
+            .clamp(3, 5);
+        let sc = Scorer::with_prebuilt(&h, &path, &host, max_layer, pre);
+        let ranked = sc.score(query, &weights);
+        let sub = traverse::Mode {
+            top: mode.top,
+            expand: 0,
+            neighbors: mode.neighbors,
+            hops: mode.hops,
+            lines: (mode.lines / 2).max(4),
+            chars: (mode.chars / 2).max(500),
+        };
+        let (lines, _) = traverse::traverse(
+            &h,
+            &host,
+            &ranked,
+            &sub,
+            &weights,
+            &Default::default(),
+            &format!("{{{name}}} "),
+        );
+        if !lines.is_empty() {
+            out.push(format!(
+                "# sibling vault {name} (read it with its own brain.py):"
+            ));
+            out.extend(lines);
+        }
+    }
+    out
+}
+
 /// `cortex recall`: sesión, contexto de las respuestas, cuerpo de la ganadora si la puerta lo permite,
 /// presupuesto y registro de lo activado. Devuelve las líneas a imprimir.
 pub fn run(root: &std::path::Path, query: &str, opts: &RecallOpts) -> Result<Vec<String>, String> {
     use crate::state::{self, Sessions};
-    use crate::traverse;
     use serde_json::Value;
     let (v, pre) = if opts.no_snapshot {
         let v = cortex_core::vault::load(root)
@@ -281,6 +391,9 @@ pub fn run(root: &std::path::Path, query: &str, opts: &RecallOpts) -> Result<Vec
         }
     } else {
         out.extend(lines);
+    }
+    if opts.all {
+        out.extend(sibling_sections(root, query, &tmode, &host));
     }
     let total_bodies = data
         .get("total_bodies")
