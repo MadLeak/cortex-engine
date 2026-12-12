@@ -9,8 +9,12 @@
 //! *proposal* carrying its evidence. Nothing here writes to a vault.
 pub mod config;
 pub mod forget;
+pub mod living;
 pub mod nullsample;
+pub mod place;
 pub mod reinforce;
+pub mod restructure;
+pub mod rng_util;
 pub mod scaling;
 pub mod wgraph;
 

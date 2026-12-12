@@ -1,7 +1,10 @@
 //! One config struct per mechanism, collected here. Every `enabled` flag
 //! defaults to `false`: the default `GrowthConfig` changes nothing.
 use crate::forget::ForgetConfig;
+use crate::living::LivingConfig;
+use crate::place::PlaceConfig;
 use crate::reinforce::ReinforceConfig;
+use crate::restructure::RestructureConfig;
 use crate::scaling::ScalingConfig;
 
 #[derive(Debug, Clone, Default)]
@@ -9,6 +12,9 @@ pub struct GrowthConfig {
     pub reinforce: ReinforceConfig,
     pub scaling: ScalingConfig,
     pub forget: ForgetConfig,
+    pub place: PlaceConfig,
+    pub living: LivingConfig,
+    pub restructure: RestructureConfig,
     pub seed: u64,
 }
 
@@ -23,6 +29,11 @@ impl GrowthConfig {
         c.reinforce.enabled = true;
         c.scaling.enabled = true;
         c.forget.enabled = true;
+        c.place.enabled = true;
+        c.living.enabled = true;
+        c.restructure.enabled = true;
+        c.living.seed = seed;
+        c.restructure.seed = seed;
         c.reinforce.seed = seed;
         c.forget.seed = seed;
         c
