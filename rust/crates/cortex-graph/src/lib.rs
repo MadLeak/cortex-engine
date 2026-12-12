@@ -205,6 +205,49 @@ pub fn core_numbers<G: Graph>(g: &G) -> Vec<usize> {
     core
 }
 
+/// Newman's modularity Q of the given partition of the undirected view of
+/// `g`, where `community` holds one community label per node of `g`. With
+/// `m` the number of undirected edges, `k_i` the degree of node `i`, `L_c`
+/// the number of edges with both ends in community `c` and `D_c` the sum
+/// of the degrees of the nodes of `c`, it is `Q = sum_c [ L_c/m -
+/// (D_c/(2m))^2 ]`. Returns 0.0 when the graph has no edges. Panics when
+/// `community` does not hold exactly one label per node of `g`.
+pub fn modularity<G: Graph>(g: &G, community: &[usize]) -> f64 {
+    let adj = undirected_adjacency(g);
+    if community.len() != adj.len() {
+        panic!(
+            "modularity: community holds {} labels but the graph has {} nodes",
+            community.len(),
+            adj.len()
+        );
+    }
+    let m = adj.iter().map(|nbrs| nbrs.len()).sum::<usize>() / 2;
+    if m == 0 {
+        return 0.0;
+    }
+    let mut labels: Vec<usize> = community.to_vec();
+    labels.sort_unstable();
+    labels.dedup();
+    let index_of = |label: usize| labels.binary_search(&label).unwrap();
+    let mut degree_sum = vec![0usize; labels.len()];
+    for (i, nbrs) in adj.iter().enumerate() {
+        degree_sum[index_of(community[i])] += nbrs.len();
+    }
+    let mut internal = vec![0usize; labels.len()];
+    for (u, nbrs) in adj.iter().enumerate() {
+        for &v in nbrs {
+            if u < v && community[u] == community[v] {
+                internal[index_of(community[u])] += 1;
+            }
+        }
+    }
+    let m_f = m as f64;
+    let two_m = (2 * m) as f64;
+    (0..labels.len())
+        .map(|c| internal[c] as f64 / m_f - (degree_sum[c] as f64 / two_m).powi(2))
+        .sum()
+}
+
 impl Graph for Csr {
     fn node_count(&self) -> usize {
         self.offsets.len().saturating_sub(1)
@@ -344,5 +387,43 @@ mod tests {
     fn core_numbers_of_empty_graph_is_empty() {
         let g = Csr::from_edges(0, &[]);
         assert_eq!(core_numbers(&g), Vec::<usize>::new());
+    }
+
+    #[test]
+    fn modularity_of_two_disjoint_triangles_is_half() {
+        let g = Csr::from_edges(
+            6,
+            &[
+                (NodeId(0), NodeId(1)),
+                (NodeId(1), NodeId(2)),
+                (NodeId(2), NodeId(0)),
+                (NodeId(3), NodeId(4)),
+                (NodeId(4), NodeId(5)),
+                (NodeId(5), NodeId(3)),
+            ],
+        );
+        assert!((modularity(&g, &[0, 0, 0, 1, 1, 1]) - 0.5).abs() < 1e-12);
+    }
+
+    #[test]
+    fn modularity_of_two_triangles_in_one_community_is_zero() {
+        let g = Csr::from_edges(
+            6,
+            &[
+                (NodeId(0), NodeId(1)),
+                (NodeId(1), NodeId(2)),
+                (NodeId(2), NodeId(0)),
+                (NodeId(3), NodeId(4)),
+                (NodeId(4), NodeId(5)),
+                (NodeId(5), NodeId(3)),
+            ],
+        );
+        assert!((modularity(&g, &[0, 0, 0, 0, 0, 0]) - 0.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn modularity_of_graph_without_edges_is_zero() {
+        let g = Csr::from_edges(3, &[]);
+        assert_eq!(modularity(&g, &[0, 0, 0]), 0.0);
     }
 }
