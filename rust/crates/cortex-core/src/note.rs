@@ -116,7 +116,7 @@ fn fm_lines(raw: &str) -> Vec<&str> {
                 | '\u{2028}'
                 | '\u{2029}'
         );
-        if !brk {
+        if !brk || idx < start {
             continue;
         }
         let mut end = idx + ch.len_utf8();

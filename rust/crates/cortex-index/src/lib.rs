@@ -51,4 +51,5 @@ mod tests {
     }
 }
 pub mod bm25;
+pub mod score;
 pub mod typo;

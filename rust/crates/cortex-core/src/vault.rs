@@ -157,7 +157,10 @@ pub fn load(root: &Path) -> io::Result<Vault> {
         if top.is_empty() {
             continue; // los archivos de la raíz (MAP.md, AGENTS.md...) nunca son nodos
         }
-        let text = std::fs::read_to_string(root.join(&rel))?;
+        // como `read_text` de Python: \r\n y \r sueltos pasan a \n
+        let text = std::fs::read_to_string(root.join(&rel))?
+            .replace("\r\n", "\n")
+            .replace('\r', "\n");
         let (raw, body) = split_fm(&text);
         let fm = raw.map(|r| parse_fm(&r).0).unwrap_or_default();
         let title = rel

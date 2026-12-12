@@ -1,0 +1,325 @@
+//! `score` de brain_core.py: BM25 por campos con sinónimos, erratas, frase en el título, familia, uso, estado,
+//! verdad y sistema. El español (traducción de la consulta, glosario, preguntas generadas) aún no está portado.
+use crate::bm25::{build, own_bodies, Bm25Index};
+use crate::typo::{correct_typos, TermIndex};
+use crate::{B, K1};
+use cortex_core::note::Fm;
+use cortex_core::vault::{Vault, VaultNote};
+use cortex_core::{norm, term_list};
+use std::collections::{BTreeMap, BTreeSet};
+
+pub const SYN_WEIGHT: f64 = 1.0;
+pub const FAMILY_LIFT: f64 = 0.25;
+pub const USAGE_WEIGHT: f64 = 0.25;
+pub const OTHER_SYSTEM: f64 = 0.5;
+
+const SYNONYMS_TSV: &str =
+    include_str!("../../../../template-vault/_brain/scripts/synonyms_en.tsv");
+
+/// Grupos de sinónimos: el tallo de cada palabra apunta a los tallos del resto de su grupo.
+pub fn synonyms() -> BTreeMap<String, BTreeSet<String>> {
+    let mut out: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for line in SYNONYMS_TSV.lines() {
+        if line.trim().is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let group: BTreeSet<String> = term_list(line).into_iter().collect();
+        for t in &group {
+            let e = out.entry(t.clone()).or_default();
+            e.extend(group.iter().filter(|x| *x != t).cloned());
+        }
+    }
+    out
+}
+
+fn status_factor(status: &str) -> f64 {
+    match status {
+        "provisional" => 0.6,
+        "seed" => 0.8,
+        "consolidated" => 1.0,
+        "obsolete" => 0.0,
+        _ => 0.8,
+    }
+}
+
+/// Clave con la que `weights` guarda el peso de uso de una nota: su `id`, o `t:` + título normalizado.
+pub fn weight_key(n: &VaultNote) -> String {
+    match n.fm.get("id") {
+        Some(Fm::Str(s)) if !s.is_empty() => s.clone(),
+        Some(Fm::Int(i)) => i.to_string(),
+        _ => format!("t:{}", n.key()),
+    }
+}
+
+fn node_systems(n: &VaultNote) -> Vec<String> {
+    let one = |v: &Fm| match v {
+        Fm::Str(s) if !s.trim().is_empty() => Some(s.trim().to_lowercase()),
+        Fm::Int(i) => Some(i.to_string()),
+        _ => None,
+    };
+    match n.fm.get("system") {
+        Some(Fm::List(l)) => l.iter().filter_map(one).collect(),
+        Some(v) => one(v).into_iter().collect(),
+        None => Vec::new(),
+    }
+}
+
+fn foreign(n: &VaultNote, host: &str) -> bool {
+    let s = node_systems(n);
+    !s.is_empty() && !s.iter().any(|x| x == host)
+}
+
+/// Todo lo que `score` calcula una sola vez por bóveda.
+pub struct Scorer<'a> {
+    vault: &'a Vault,
+    ix: Bm25Index,
+    terms: TermIndex,
+    syn: BTreeMap<String, BTreeSet<String>>,
+    superseded: BTreeSet<String>,
+    twins: BTreeSet<String>,
+    host: String,
+    max_layer: i64,
+}
+
+impl<'a> Scorer<'a> {
+    /// `host`: sistema de este agente; `max_layer`: capas de la bóveda (3 a 5).
+    pub fn new(vault: &'a Vault, host: &str, max_layer: i64) -> Self {
+        let ix = build(vault, &own_bodies(vault));
+        let mut terms = TermIndex {
+            df: ix.df.clone(),
+            tri: BTreeMap::new(),
+        };
+        for t in ix.df.keys() {
+            if t.chars().count() >= 4 && !t.starts_with("es:") {
+                for g in crate::typo::trigrams(t) {
+                    terms.tri.entry(g).or_default().push(t.clone());
+                }
+            }
+        }
+        let mut superseded = BTreeSet::new();
+        let mut twins = BTreeSet::new();
+        let host = host.to_string();
+        for n in vault.notes.values() {
+            let mine = node_systems(n).contains(&host);
+            for s in &n.body.synapses {
+                if s.kind == "supersedes" {
+                    superseded.insert(norm(&s.target));
+                }
+                if mine {
+                    twins.insert(norm(&s.target));
+                }
+            }
+        }
+        Scorer {
+            vault,
+            ix,
+            terms,
+            syn: synonyms(),
+            superseded,
+            twins,
+            host,
+            max_layer,
+        }
+    }
+
+    fn truth_factor(&self, k: &str, n: &VaultNote) -> f64 {
+        let truth = match n.fm.get("truth") {
+            Some(Fm::Str(s)) if !s.is_empty() => s.as_str(),
+            _ => "current",
+        };
+        if truth != "historical" && self.superseded.contains(k) {
+            return 0.4;
+        }
+        if truth == "superseded" {
+            0.4
+        } else {
+            1.0
+        }
+    }
+
+    fn parent(&self, n: &VaultNote) -> Option<(&String, &VaultNote)> {
+        let up = n.up()?;
+        self.vault.notes.get_key_value(&norm(&up))
+    }
+
+    fn in_layers(&self, n: &VaultNote) -> bool {
+        n.layer().is_some_and(|l| (1..=self.max_layer).contains(&l))
+    }
+
+    /// Notas ordenadas por puntuación descendente (luego capa y clave), como `score` de Python.
+    pub fn score(&self, query: &str, weights: &BTreeMap<String, f64>) -> Vec<(f64, String)> {
+        let ix = &self.ix;
+        let phrase = norm(query);
+        let mut qw: BTreeMap<String, f64> = BTreeMap::new();
+        let mut unknown = BTreeSet::new();
+        for t in term_list(query).into_iter().collect::<BTreeSet<_>>() {
+            if ix.df.contains_key(&t) {
+                qw.insert(t, 1.0);
+                continue;
+            }
+            let known: Vec<&String> = self
+                .syn
+                .get(&t)
+                .map(|s| s.iter().filter(|x| ix.df.contains_key(*x)).collect())
+                .unwrap_or_default();
+            for x in &known {
+                qw.entry((*x).clone()).or_insert(SYN_WEIGHT);
+            }
+            if known.is_empty() {
+                unknown.insert(t);
+            }
+        }
+        for t in correct_typos(&self.terms, &unknown) {
+            qw.entry(t).or_insert(1.0);
+        }
+        let n_docs = ix.n as f64;
+        let idf: BTreeMap<&String, f64> = qw
+            .iter()
+            .map(|(t, w)| {
+                let df = ix.df.get(t).copied().unwrap_or(0) as f64;
+                (t, w * (1.0 + (n_docs - df + 0.5) / (df + 0.5)).ln())
+            })
+            .collect();
+        let mut raw: BTreeMap<&str, f64> = BTreeMap::new();
+        for (k, n) in &self.vault.notes {
+            if status_factor(&n.status()) == 0.0 || !self.in_layers(n) {
+                continue;
+            }
+            let d = &ix.docs[k];
+            let norm_len = K1 * (1.0 - B + B * d.len / ix.avg);
+            let mut s = 0.0;
+            for (t, i) in &idf {
+                if let Some(tf) = d.tf.get(*t) {
+                    s += i * tf * (K1 + 1.0) / (tf + norm_len);
+                }
+            }
+            if s == 0.0 {
+                continue;
+            }
+            if phrase.chars().count() > 3 && norm(&n.title).contains(&phrase) {
+                s *= 1.5;
+            }
+            raw.insert(k, s);
+        }
+        // un concepto atomizado hereda parte de la coincidencia de su mejor detalle
+        let mut lift: BTreeMap<&str, f64> = BTreeMap::new();
+        for (k, s) in &raw {
+            let n = &self.vault.notes[*k];
+            if n.layer().is_some_and(|l| l >= 3) {
+                if let Some((pk, p)) = self.parent(n) {
+                    if p.layer() == Some(2) && status_factor(&p.status()) != 0.0 {
+                        let e = lift.entry(pk.as_str()).or_insert(0.0);
+                        *e = e.max(*s);
+                    }
+                }
+            }
+        }
+        let mut res: BTreeMap<&str, f64> = BTreeMap::new();
+        let keys: BTreeSet<&str> = raw.keys().chain(lift.keys()).copied().collect();
+        for k in keys {
+            let n = &self.vault.notes[k];
+            let s = raw.get(k).copied().unwrap_or(0.0)
+                + FAMILY_LIFT * lift.get(k).copied().unwrap_or(0.0);
+            let w = if n.status() == "provisional" {
+                0.0
+            } else {
+                weights.get(&weight_key(n)).copied().unwrap_or(0.0)
+            };
+            let other = if self.twins.contains(k) && foreign(n, &self.host) {
+                OTHER_SYSTEM
+            } else {
+                1.0
+            };
+            res.insert(
+                k,
+                s * (1.0 + USAGE_WEIGHT * w.sqrt())
+                    * status_factor(&n.status())
+                    * self.truth_factor(k, n)
+                    * other,
+            );
+        }
+        // un detalle que casa por sí solo tan bien como su concepto va delante: el concepto lideraba por prestado
+        for (k, s) in &raw {
+            let n = &self.vault.notes[*k];
+            if n.layer().is_some_and(|l| l >= 3) {
+                if let Some((pk, _)) = self.parent(n) {
+                    if let Some(&rp) = res.get(pk.as_str()) {
+                        if *s >= raw.get(pk.as_str()).copied().unwrap_or(0.0)
+                            && res[*k] < rp
+                            && self.truth_factor(k, n) >= 1.0
+                        {
+                            res.insert(k, rp * 1.0001);
+                        }
+                    }
+                }
+            }
+        }
+        let mut out: Vec<(f64, String)> = res.iter().map(|(k, s)| (*s, (*k).to_string())).collect();
+        out.sort_by(|a, b| {
+            b.0.partial_cmp(&a.0)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then_with(|| {
+                    self.vault.notes[&a.1]
+                        .layer()
+                        .cmp(&self.vault.notes[&b.1].layer())
+                })
+                .then_with(|| a.1.cmp(&b.1))
+        });
+        out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::Value;
+    use std::path::Path;
+
+    #[test]
+    fn score_matches_python() {
+        let g: Value = serde_json::from_str(
+            &std::fs::read_to_string(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../fixtures/golden/score.json"
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        for (name, want) in g.as_object().unwrap() {
+            let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../fixtures/vaults")
+                .join(name);
+            let v = cortex_core::vault::load(&root).unwrap();
+            let weights: BTreeMap<String, f64> = want["weights"]
+                .as_object()
+                .unwrap()
+                .iter()
+                .map(|(k, w)| (k.clone(), w.as_f64().unwrap()))
+                .collect();
+            let sc = Scorer::new(&v, want["host"].as_str().unwrap(), 3);
+            for c in want["cases"].as_array().unwrap() {
+                let q = c["q"].as_str().unwrap();
+                let got = sc.score(q, &weights);
+                assert_eq!(got.len() as u64, c["n"].as_u64().unwrap(), "{name} {q:?} n");
+                for (i, r) in c["res"].as_array().unwrap().iter().enumerate() {
+                    let ws = r[0].as_f64().unwrap();
+                    assert!(
+                        (got[i].0 - ws).abs() < 1e-9 * ws.max(1.0),
+                        "{name} {q:?} #{i} score {} vs {ws}",
+                        got[i].0
+                    );
+                    let wk = r[1].as_str().unwrap();
+                    let tie = (i > 0 && (got[i - 1].0 - got[i].0).abs() < 1e-9)
+                        || got
+                            .get(i + 1)
+                            .is_some_and(|x| (x.0 - got[i].0).abs() < 1e-9);
+                    assert!(
+                        got[i].1 == wk || tie,
+                        "{name} {q:?} #{i} {} vs {wk}",
+                        got[i].1
+                    );
+                }
+            }
+        }
+    }
+}
