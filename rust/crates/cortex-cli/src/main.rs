@@ -5,7 +5,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::ExitCode;
 
-const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--mode quick|normal|deep] [--session S] [--by NOMBRE] [--no-body] [--all] [--host SISTEMA] [--no-snapshot]\n     cortex read <bóveda> <título> [--session S] [--by NOMBRE] [--cold RAZÓN] [--full]\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]\n     cortex learn <bóveda> --title T --summary S --up U --content C --evidence E [--type T] [--by B] [--truth current|historical] [--contradicts T] [--verify-intent I] [--verify-keywords K...] [--verify L]... [--system S...]\n     cortex session <bóveda> new|status|close [--mode quick|normal|deep] [--session S] [--by NOMBRE]\n     cortex stats|affinity|doctor <bóveda>\n     cortex stats-graph <bóveda>\n     cortex growth-sim --seed N --steps K [--vault V] [--controller on|off] [--pa X]\n     cortex lint <bóveda> [--fix] [--quiet]\n     cortex activity <bóveda> dreamed|rested|measured [--nodes F] [--note T] [--alarm]\n     cortex questions <bóveda> status|todo|import [archivo] [--limit N]\n     cortex ideas <bóveda> [--min-count N] [--limit N] [--dry-run]\n     cortex externals <bóveda> [--clean]\n     cortex layers <bóveda> [--to N]\n     cortex build <bóveda> [--quiet]\n     cortex precommit <bóveda>\n     cortex prepush <bóveda> <remoto> <url>\n     cortex consolidate <bóveda> [--apply]\n     cortex external <bóveda> add <título> --in BÓVEDA --note NOTA\n     cortex import-memory <bóveda> <carpeta...> [--label L] [--by B] [--commit]\n     cortex migrate <bóveda> [--dry-run] [--commit]\n     cortex new <bóveda> --layer N --title T --summary S [--type T] [--up U] [--aliases A...] [--source S] [--system S...] [--verify-intent I] [--verify-keywords K...] [--verify L]...\n     cortex link <bóveda> <origen> <destino> --type T --reason R\n     cortex unlink <bóveda> <origen> <destino>\n     cortex move <bóveda> <título> --up U\n     cortex promote <bóveda> <título>\n     cortex demote <bóveda> <título> --up U [--type T]\n     cortex rename <bóveda> <antiguo> <nuevo>\n     cortex status <bóveda> <título> provisional|seed|consolidated|obsolete\n     cortex edit <bóveda> <título> [--section S] [--text T | --append T] [--summary S]";
+const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--mode quick|normal|deep] [--session S] [--by NOMBRE] [--no-body] [--all] [--host SISTEMA] [--no-snapshot]\n     cortex read <bóveda> <título> [--session S] [--by NOMBRE] [--cold RAZÓN] [--full]\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]\n     cortex learn <bóveda> --title T --summary S --up U --content C --evidence E [--type T] [--by B] [--truth current|historical] [--contradicts T] [--verify-intent I] [--verify-keywords K...] [--verify L]... [--system S...]\n     cortex session <bóveda> new|status|close [--mode quick|normal|deep] [--session S] [--by NOMBRE]\n     cortex stats|affinity|doctor <bóveda>\n     cortex stats-graph <bóveda>\n     cortex viz <bóveda> --view force|target|aggregate|ego [--node T] [--seed N] [--centrality C] [--hops K] [--budget B] [--iterations I]
+     cortex growth-sim --seed N --steps K [--vault V] [--controller on|off] [--pa X]\n     cortex lint <bóveda> [--fix] [--quiet]\n     cortex activity <bóveda> dreamed|rested|measured [--nodes F] [--note T] [--alarm]\n     cortex questions <bóveda> status|todo|import [archivo] [--limit N]\n     cortex ideas <bóveda> [--min-count N] [--limit N] [--dry-run]\n     cortex externals <bóveda> [--clean]\n     cortex layers <bóveda> [--to N]\n     cortex build <bóveda> [--quiet]\n     cortex precommit <bóveda>\n     cortex prepush <bóveda> <remoto> <url>\n     cortex consolidate <bóveda> [--apply]\n     cortex external <bóveda> add <título> --in BÓVEDA --note NOTA\n     cortex import-memory <bóveda> <carpeta...> [--label L] [--by B] [--commit]\n     cortex migrate <bóveda> [--dry-run] [--commit]\n     cortex new <bóveda> --layer N --title T --summary S [--type T] [--up U] [--aliases A...] [--source S] [--system S...] [--verify-intent I] [--verify-keywords K...] [--verify L]...\n     cortex link <bóveda> <origen> <destino> --type T --reason R\n     cortex unlink <bóveda> <origen> <destino>\n     cortex move <bóveda> <título> --up U\n     cortex promote <bóveda> <título>\n     cortex demote <bóveda> <título> --up U [--type T]\n     cortex rename <bóveda> <antiguo> <nuevo>\n     cortex status <bóveda> <título> provisional|seed|consolidated|obsolete\n     cortex edit <bóveda> <título> [--section S] [--text T | --append T] [--summary S]";
 
 /// `brain.py read`: el cuerpo de un nodo dentro del presupuesto de la sesión (mismo texto, códigos y efectos).
 fn read(args: &[String]) -> Result<u8, CliErr> {
@@ -885,6 +886,51 @@ fn stats_graph(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+/// Datos del panel (cortex-viz): JSON versionado y determinista por semilla.
+fn viz(args: &[String]) -> Result<(), String> {
+    use cortex_viz::{Options, View};
+    let mut opts = Options::default();
+    let mut view = View::Force;
+    let mut roots: Vec<&String> = Vec::new();
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        let mut val = |name: &str| {
+            it.next()
+                .cloned()
+                .ok_or(format!("falta el valor de {name}"))
+        };
+        let num = |name: &str, v: String| {
+            v.parse::<u64>()
+                .map_err(|_| format!("{name} no es un entero"))
+        };
+        match a.as_str() {
+            "--view" => {
+                let v = val("--view")?;
+                view =
+                    View::parse(&v).ok_or(format!("--view: force|target|aggregate|ego, no {v}"))?;
+            }
+            "--centrality" => {
+                let v = val("--centrality")?;
+                opts.centrality = cortex_viz::Centrality::parse(&v).ok_or(format!(
+                    "--centrality: degree|strength|pagerank|betweenness|coreness, no {v}"
+                ))?;
+            }
+            "--node" => opts.node = Some(val("--node")?),
+            "--seed" => opts.seed = num("--seed", val("--seed")?)?,
+            "--hops" => opts.hops = num("--hops", val("--hops")?)? as usize,
+            "--budget" => opts.budget = num("--budget", val("--budget")?)? as usize,
+            "--iterations" => opts.iterations = num("--iterations", val("--iterations")?)? as usize,
+            o if o.starts_with("--") => return Err(format!("argumento desconocido: {o}\n{USAGE}")),
+            _ => roots.push(a),
+        }
+    }
+    let root = roots.first().ok_or(USAGE)?;
+    let v = vault::load(Path::new(root)).map_err(|e| format!("no se pudo leer {root}: {e}"))?;
+    let inp = cortex_viz::VizInput::from_vault(Path::new(root), &v);
+    print!("{}", cortex_viz::render(&inp, view, &opts)?);
+    Ok(())
+}
+
 /// Simulador de crecimiento orgánico (cortex-growth): salida determinista por semilla.
 fn growth_sim(args: &[String]) -> Result<(), String> {
     let (mut seed, mut steps, mut vault) = (0u64, 100usize, None);
@@ -951,6 +997,7 @@ fn main() -> ExitCode {
         Some("bench") => bench(&args[1..]).map(|()| 0).map_err(CliErr::from),
         Some("read") => read(&args[1..]),
         Some("stats-graph") => stats_graph(&args[1..]).map(|()| 0).map_err(CliErr::from),
+        Some("viz") => viz(&args[1..]).map(|()| 0).map_err(CliErr::from),
         Some("growth-sim") => growth_sim(&args[1..]).map(|()| 0).map_err(CliErr::from),
         Some("credit") => credit(&args[1..]).map(|()| 0).map_err(CliErr::from),
         Some("learn") => learn(&args[1..]).map(|()| 0),

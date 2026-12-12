@@ -251,6 +251,7 @@ dependencies = [
  "cortex-growth",
  "cortex-index",
  "cortex-stats",
+ "cortex-viz",
  "serde_json",
 ]
 
@@ -349,6 +350,17 @@ version = "0.1.0"
 dependencies = [
  "cortex-core",
  "cortex-graph",
+]
+
+[[package]]
+name = "cortex-viz"
+version = "0.1.0"
+dependencies = [
+ "cortex-core",
+ "cortex-graph",
+ "cortex-index",
+ "cortex-stats",
+ "serde_json",
 ]
 
 [[package]]

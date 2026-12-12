@@ -14,6 +14,7 @@ cortex-index = { path = "../cortex-index" }
 cortex-graph = { path = "../cortex-graph" }
 cortex-stats = { path = "../cortex-stats" }
 cortex-growth = { path = "../cortex-growth" }
+cortex-viz = { path = "../cortex-viz" }
 serde_json = "1"
 
 [lints]
