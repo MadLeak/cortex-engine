@@ -1,5 +1,6 @@
 //! Tipos base: nota, identificador de nodo y capas.
 pub mod note;
+pub mod vault;
 
 use unicode_normalization::{char::is_combining_mark, UnicodeNormalization};
 

@@ -1,0 +1,231 @@
+//! Carga de una bóveda Markdown: recorre carpetas, lee cada nota y la indexa por título normalizado
+//! (puerto de `Vault._scan` y `Vault._load` de brain_core.py, solo lectura y sin cachés).
+use crate::norm;
+use crate::note::{link_target, parse_body, parse_fm, split_fm, Body, Fm, FmMap};
+use std::collections::BTreeMap;
+use std::io;
+use std::path::Path;
+
+const IGNORED: [&str; 6] = [
+    ".git",
+    ".obsidian",
+    ".trash",
+    ".claude",
+    ".githooks",
+    "node_modules",
+];
+const SYSTEM_FOLDERS: [&str; 7] = [
+    "_brain",
+    "_inbox",
+    "_sources",
+    "_log",
+    "_archive",
+    "_templates",
+    "_attachments",
+];
+
+/// Nota ya leída de la bóveda.
+#[derive(Debug, Clone)]
+pub struct VaultNote {
+    /// Ruta relativa con `/`, por ejemplo `Pests/Slugs.md`.
+    pub rel: String,
+    pub title: String,
+    pub fm: FmMap,
+    pub body: Body,
+}
+
+impl VaultNote {
+    /// Clave de la nota: título normalizado.
+    pub fn key(&self) -> String {
+        norm(&self.title)
+    }
+
+    pub fn layer(&self) -> Option<i64> {
+        match self.fm.get("layer") {
+            Some(Fm::Int(i)) => Some(*i),
+            _ => None,
+        }
+    }
+
+    pub fn kind(&self) -> Option<String> {
+        self.fm_text("type")
+    }
+
+    pub fn summary(&self) -> String {
+        self.fm_text("summary").unwrap_or_default()
+    }
+
+    /// Estado, `seed` por omisión.
+    pub fn status(&self) -> String {
+        self.fm_text("status").unwrap_or_else(|| "seed".to_string())
+    }
+
+    /// Título del padre (`up`), sacado de un enlace `[[...]]` o del texto tal cual.
+    pub fn up(&self) -> Option<String> {
+        let raw = self.fm_text("up")?;
+        let raw = raw.trim();
+        if let (Some(start), Some(end)) = (raw.find("[["), raw.find("]]")) {
+            if end > start {
+                let inner = raw[start + 2..end]
+                    .split(['|', '#', '^'])
+                    .next()
+                    .unwrap_or("");
+                return link_target(inner);
+            }
+        }
+        (!raw.is_empty()).then(|| raw.to_string())
+    }
+
+    pub fn aliases(&self) -> Vec<String> {
+        match self.fm.get("aliases") {
+            Some(Fm::List(l)) => l.iter().filter_map(fm_string).collect(),
+            Some(other) => fm_string(other).into_iter().collect(),
+            None => Vec::new(),
+        }
+    }
+
+    fn fm_text(&self, key: &str) -> Option<String> {
+        self.fm.get(key).and_then(fm_string)
+    }
+}
+
+fn fm_string(v: &Fm) -> Option<String> {
+    match v {
+        Fm::Str(s) if !s.is_empty() => Some(s.clone()),
+        Fm::Int(i) => Some(i.to_string()),
+        Fm::Bool(b) => Some(if *b { "True" } else { "False" }.to_string()),
+        _ => None,
+    }
+}
+
+/// Bóveda cargada: notas por clave (título normalizado); ante títulos repetidos gana la primera por ruta.
+#[derive(Debug, Default)]
+pub struct Vault {
+    pub notes: BTreeMap<String, VaultNote>,
+}
+
+/// Lista las rutas `.md` de la bóveda (relativas, con `/`), ordenadas como Python.
+fn scan(root: &Path) -> io::Result<Vec<String>> {
+    let mut found = Vec::new();
+    let mut stack = vec![String::new()];
+    while let Some(folder) = stack.pop() {
+        let dir = if folder.is_empty() {
+            root.to_path_buf()
+        } else {
+            root.join(&folder)
+        };
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for e in entries.flatten() {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let rel = if folder.is_empty() {
+                name.clone()
+            } else {
+                format!("{folder}/{name}")
+            };
+            let Ok(kind) = e.file_type() else { continue };
+            if kind.is_dir() {
+                if !name.starts_with('.') && !IGNORED.contains(&name.as_str()) {
+                    stack.push(rel);
+                }
+            } else if name.ends_with(".md") {
+                found.push(rel);
+            }
+        }
+    }
+    found.sort();
+    Ok(found)
+}
+
+/// Carga la bóveda de `root`; no escribe nada en disco.
+pub fn load(root: &Path) -> io::Result<Vault> {
+    if !root.is_dir() {
+        return Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            format!("vault does not exist: {}", root.display()),
+        ));
+    }
+    let mut vault = Vault::default();
+    for rel in scan(root)? {
+        let top = rel.split_once('/').map_or("", |(t, _)| t);
+        if SYSTEM_FOLDERS.contains(&top) {
+            continue;
+        }
+        if top.is_empty() {
+            continue; // los archivos de la raíz (MAP.md, AGENTS.md...) nunca son nodos
+        }
+        let text = std::fs::read_to_string(root.join(&rel))?;
+        let (raw, body) = split_fm(&text);
+        let fm = raw.map(|r| parse_fm(&r).0).unwrap_or_default();
+        let title = rel
+            .rsplit('/')
+            .next()
+            .unwrap_or(&rel)
+            .trim_end_matches(".md")
+            .to_string();
+        let note = VaultNote {
+            rel,
+            title,
+            fm,
+            body: parse_body(&body),
+        };
+        vault.notes.entry(note.key()).or_insert(note);
+    }
+    Ok(vault)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::{json, Value};
+
+    #[test]
+    fn load_matches_python() {
+        let g: Value = serde_json::from_str(
+            &std::fs::read_to_string(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../fixtures/golden/vault.json"
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        for (name, want) in g.as_object().unwrap() {
+            let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../../examples")
+                .join(name);
+            let v = load(&root).unwrap();
+            assert_eq!(
+                v.notes.len() as u64,
+                want["count"].as_u64().unwrap(),
+                "{name}: count"
+            );
+            for w in want["notes"].as_array().unwrap() {
+                let n = &v.notes[w["k"].as_str().unwrap()];
+                assert_eq!(json!(n.rel), w["rel"], "{name}");
+                assert_eq!(json!(n.title), w["title"], "{name}");
+                assert_eq!(json!(n.layer()), w["layer"], "{name} {}", n.title);
+                assert_eq!(json!(n.kind()), w["type"], "{name} {}", n.title);
+                assert_eq!(json!(n.summary()), w["summary"], "{name} {}", n.title);
+                assert_eq!(json!(n.status()), w["status"], "{name} {}", n.title);
+                assert_eq!(json!(n.up()), w["up"], "{name} {}", n.title);
+                assert_eq!(json!(n.aliases()), w["aliases"], "{name} {}", n.title);
+                assert_eq!(json!(n.body.words), w["words"], "{name} {}", n.title);
+                assert_eq!(json!(n.body.links), w["links"], "{name} {}", n.title);
+                assert_eq!(
+                    json!(n.body.malformed),
+                    w["malformed"],
+                    "{name} {}",
+                    n.title
+                );
+                let syn: Vec<Value> = n
+                    .body
+                    .synapses
+                    .iter()
+                    .map(|s| json!([s.kind, s.target, s.reason, s.line]))
+                    .collect();
+                assert_eq!(json!(syn), w["synapses"], "{name} {}", n.title);
+            }
+        }
+    }
+}

@@ -231,7 +231,7 @@ const ATTACHMENT_EXTS: [&str; 16] = [
 
 /// Destino de un enlace (puerto de `link_target`): lo que sigue al último `/`, recortado,
 /// y sin la extensión `.md`. `None` si la extensión es de adjunto o el nombre queda vacío.
-fn link_target(raw: &str) -> Option<String> {
+pub(crate) fn link_target(raw: &str) -> Option<String> {
     let name = raw.trim();
     let name = match name.rfind('/') {
         Some(pos) => name[pos + 1..].trim(),
