@@ -11,7 +11,7 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
 
-const USAGE: &str = "usage: cortex-mcp serve --vaults <folder with the vaults | config.json> [--port N] [--host 127.0.0.1] [--timeout SECONDS] [--data DIR] [--forum FILE] [--bridges FILE] [--approvals FILE] [--oauth FILE] [--base-url URL] [--domain NAME] [--lan] [--lan-name NAME]... [--trusted-proxy NET]... [--mcp-only] [--no-commit] [--engine DIR] [--tls-dir DIR] [--lan-domain NAME] [--lan-address IP]\n\nconfig.json: {\"vaults\": \"<folder>\" | [\"<vault folder>\", ...], \"timeout\": 60}";
+const USAGE: &str = "usage: cortex-mcp serve --vaults <folder with the vaults | config.json> [--port N] [--host 127.0.0.1] [--timeout SECONDS] [--data DIR] [--forum FILE] [--bridges FILE] [--approvals FILE] [--oauth FILE] [--base-url URL] [--domain NAME] [--lan] [--lan-name NAME]... [--trusted-proxy NET]... [--mcp-only] [--no-commit] [--engine DIR] [--tls-dir DIR] [--lan-domain NAME] [--lan-address IP] [--lan-public-port N] [--public-https]\n\nconfig.json: {\"vaults\": \"<folder>\" | [\"<vault folder>\", ...], \"timeout\": 60}";
 
 /// Where the vaults are: a folder of vaults, or a JSON config naming them.
 fn source(arg: &str) -> Result<(Source, Option<f64>), String> {
@@ -65,6 +65,7 @@ async fn main() -> ExitCode {
     );
     let (mut data, mut approvals, mut oauth, mut base) = (None, None, None, None::<String>);
     let (mut domain, mut lan, mut mcp_only, mut no_commit) = (None::<String>, false, false, false);
+    let (mut lan_public_port, mut public_https) = (443u16, false);
     let mut engine = std::env::var("CORTEX_ENGINE").ok().map(PathBuf::from);
     let (mut tls_dir, mut lan_domain, mut lan_ip) =
         (None::<PathBuf>, None::<String>, None::<String>);
@@ -114,6 +115,15 @@ async fn main() -> ExitCode {
             "--tls-dir" => value().map(|v| tls_dir = Some(PathBuf::from(v))),
             "--lan-domain" => value().map(|v| lan_domain = Some(v.trim().to_lowercase())),
             "--lan-address" => value().map(|v| lan_ip = Some(v)),
+            "--lan-public-port" => value().and_then(|v| {
+                v.parse()
+                    .map(|p| lan_public_port = p)
+                    .map_err(|_| format!("bad port {v}"))
+            }),
+            "--public-https" => {
+                public_https = true;
+                Ok(())
+            }
             "--lan-name" => value().map(|v| lan_names.push(v.trim().to_lowercase())),
             "--trusted-proxy" => value().map(|v| proxies.push(v)),
             "--timeout" => value().and_then(|v| {
@@ -192,21 +202,6 @@ async fn main() -> ExitCode {
         .map(|a| a.to_string())
         .unwrap_or_default();
     let public_port = listener.local_addr().map_or(0, |a| a.port());
-    let mut oauth_store = None;
-    if let Some(o) = oauth {
-        let alerts = data.as_ref().map(PathBuf::from);
-        let base = base.unwrap_or_else(|| format!("http://{addr}"));
-        let store = Arc::new(cortex_hub::oauth::Store::open(o, {
-            let a = cortex_mcp::sessions::alert_to(alerts.clone());
-            Box::new(move |k, v, d| a(k, v, d))
-        }));
-        hub = hub.with_sessions(Arc::new(cortex_mcp::sessions::Sessions::new(
-            store.clone(),
-            &base,
-            alerts,
-        )));
-        oauth_store = Some(store);
-    }
     let cfg = match root.as_ref().filter(|_| !mcp_only) {
         Some(root) => match owner_config(
             root,
@@ -221,6 +216,8 @@ async fn main() -> ExitCode {
                 tls_dir,
                 lan_domain,
                 lan_ip,
+                lan_public_port,
+                public_https,
             },
         ) {
             Ok(c) => Some(c),
@@ -231,6 +228,25 @@ async fn main() -> ExitCode {
         },
         None => None,
     };
+    let default_base = cfg.as_ref().map_or_else(
+        || format!("http://{addr}"),
+        cortex_hub_http::owner::mcp_base_of,
+    );
+    let mut oauth_store = None;
+    if let Some(o) = oauth {
+        let alerts = data.as_ref().map(PathBuf::from);
+        let base = base.unwrap_or_else(|| default_base.clone());
+        let store = Arc::new(cortex_hub::oauth::Store::open(o, {
+            let a = cortex_mcp::sessions::alert_to(alerts.clone());
+            Box::new(move |k, v, d| a(k, v, d))
+        }));
+        hub = hub.with_sessions(Arc::new(cortex_mcp::sessions::Sessions::new(
+            store.clone(),
+            &base,
+            alerts,
+        )));
+        oauth_store = Some(store);
+    }
     if let Some(allows) = cfg.as_ref().and_then(mcp_filter) {
         hub = hub.with_allows(allows); // the LAN listener serves the cortexes marked lan
     }
@@ -281,6 +297,8 @@ struct Surface {
     tls_dir: Option<PathBuf>,
     lan_domain: Option<String>,
     lan_ip: Option<String>,
+    lan_public_port: u16,
+    public_https: bool,
 }
 
 /// The owner's configuration, the way the Python hub's `main` sets its `Hub` class.
@@ -317,7 +335,12 @@ fn owner_config(
     cfg.lan = s.lan;
     cfg.lan_names = s.lan_names.clone();
     cfg.trusted_proxies = proxies;
-    cfg.tls = false;
+    // TLS ends at the reverse proxy in front: the links it serves are https, on the port its browsers use
+    cfg.tls = s.public_https;
+    cfg.lan_public_port = s.lan_public_port;
+    if s.lan && s.public_https {
+        cfg.public_port = s.lan_public_port;
+    }
     cfg.engine = s.engine.clone();
     cfg.tls_dir = s.tls_dir.clone();
     cfg.lan_domain = s.lan_domain.clone();
@@ -332,6 +355,12 @@ fn owner_config(
     cfg.allowed.insert(domain);
     for n in &s.lan_names {
         cfg.allowed.insert(n.clone());
+    }
+    if s.lan {
+        // the LAN listener answers to its own address too
+        if let Some(ip) = &s.lan_ip {
+            cfg.allowed.insert(ip.clone());
+        }
     }
     if s.lan {
         let dir = data.clone().expect("checked above");

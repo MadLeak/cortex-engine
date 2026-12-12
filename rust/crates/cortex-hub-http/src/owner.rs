@@ -119,6 +119,38 @@ impl Config {
     }
 }
 
+impl Config {
+    /// A link to this listener, or with `lan` to the LAN listener: the two may differ in scheme and port.
+    pub fn url(&self, host: &str, lan: bool) -> String {
+        let (tls, port) = if lan {
+            (self.lan_tls, self.lan_public_port)
+        } else {
+            (self.tls, self.public_port)
+        };
+        if tls {
+            format!(
+                "https://{host}{}",
+                if port == 443 {
+                    String::new()
+                } else {
+                    format!(":{port}")
+                }
+            )
+        } else {
+            format!("http://{host}:{port}")
+        }
+    }
+}
+
+/// The name agents reach this hub at: the first proxied name on the LAN, else the hub's own domain.
+pub fn mcp_base_of(cfg: &Config) -> String {
+    if cfg.lan && !cfg.lan_names.is_empty() {
+        return format!("https://{}", cfg.lan_names[0]);
+    }
+    let domain = cfg.domain.as_deref().filter(|d| d.contains('.'));
+    cfg.url(domain.unwrap_or("localhost"), false)
+}
+
 /// What `mcp_allows` gives the MCP service of a LAN listener: only the cortexes the owner marked lan (re-read on every
 /// call, as Python does). None on this machine's listener, which serves every cortex.
 pub fn mcp_filter(cfg: &Config) -> Option<cortex_mcp::http::Allows> {
@@ -547,23 +579,7 @@ impl Owner {
 
     // -- addresses
     fn url(&self, host: &str, lan: bool) -> String {
-        let (tls, port) = if lan {
-            (self.cfg.lan_tls, self.cfg.lan_public_port)
-        } else {
-            (self.cfg.tls, self.cfg.public_port)
-        };
-        if tls {
-            format!(
-                "https://{host}{}",
-                if port == 443 {
-                    String::new()
-                } else {
-                    format!(":{port}")
-                }
-            )
-        } else {
-            format!("http://{host}:{port}")
-        }
+        self.cfg.url(host, lan)
     }
 
     fn domain(&self) -> Option<&str> {
@@ -572,10 +588,7 @@ impl Owner {
 
     /// The name agents reach this hub at.
     pub fn mcp_base(&self) -> String {
-        if self.cfg.lan && !self.cfg.lan_names.is_empty() {
-            return format!("https://{}", self.cfg.lan_names[0]);
-        }
-        self.url(self.domain().unwrap_or("localhost"), false)
+        mcp_base_of(&self.cfg)
     }
 
     /// Where invited people open their link: the LAN listener (by its proxied name first), or None without one.

@@ -114,7 +114,7 @@ impl Sessions {
         let rest = format!("/{}", rest.trim_end_matches('/'));
         let parts: Vec<&str> = rest.trim_matches('/').split('/').collect();
         let name = (parts.len() == 2 && parts[0] == "mcp")
-            .then(|| vault_name(parts[1]))
+            .then(|| vault_name(&unquote(parts[1])))
             .flatten();
         Some(match name {
             None => (404, json!({"error": "no such cortex here"})),
@@ -260,7 +260,11 @@ impl Sessions {
 }
 
 fn unquote_plus(s: &str) -> String {
-    let s = s.replace('+', " ");
+    unquote(&s.replace('+', " "))
+}
+
+/// `urllib.parse.unquote`.
+fn unquote(s: &str) -> String {
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
