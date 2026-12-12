@@ -216,8 +216,23 @@ pub fn coactivation_from_log(
 /// Activación base ACT-R de cada nota usada al menos una vez: `ln Σ w · max(horas, 1)^-HOT_DECAY` sobre
 /// lecturas, usos y validaciones (los `activated` no cuentan; eventos futuros tampoco).
 pub fn activation(events: &[Event], at: f64) -> BTreeMap<String, f64> {
-    let _ = (events, at);
-    todo!("ticket Hermes H11: activation, fixtures/golden/usage.json clave activation")
+    let mut acc: BTreeMap<&str, f64> = BTreeMap::new();
+    for e in events {
+        let w = if e.e == "activated" {
+            None
+        } else {
+            event_weight(&e.e)
+        };
+        if let Some(w) = w {
+            let age = (at - e.t) / 3600.0;
+            if age >= 0.0 {
+                *acc.entry(e.k.as_str()).or_insert(0.0) += w * age.max(1.0).powf(-HOT_DECAY);
+            }
+        }
+    }
+    acc.into_iter()
+        .map(|(k, x)| (k.to_string(), x.ln()))
+        .collect()
 }
 
 #[cfg(test)]
