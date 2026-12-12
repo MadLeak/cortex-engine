@@ -53,7 +53,7 @@ pub fn weight_key(n: &VaultNote) -> String {
     }
 }
 
-fn node_systems(n: &VaultNote) -> Vec<String> {
+pub fn node_systems(n: &VaultNote) -> Vec<String> {
     let one = |v: &Fm| match v {
         Fm::Str(s) if !s.trim().is_empty() => Some(s.trim().to_lowercase()),
         Fm::Int(i) => Some(i.to_string()),
@@ -66,7 +66,7 @@ fn node_systems(n: &VaultNote) -> Vec<String> {
     }
 }
 
-fn foreign(n: &VaultNote, host: &str) -> bool {
+pub fn foreign(n: &VaultNote, host: &str) -> bool {
     let s = node_systems(n);
     !s.is_empty() && !s.iter().any(|x| x == host)
 }

@@ -66,6 +66,15 @@ pub(crate) const STOPWORDS: &[&str] = &[
     "who", "why", "will", "with", "would", "y", "ya", "you", "your",
 ];
 
+/// Estimación de tokens sin tokenizador (`count_tokens`): `ceil(caracteres/4)` y `ceil(palabras*1.3)` a partes iguales.
+pub fn count_tokens(text: &str) -> usize {
+    static WORD_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let re = WORD_RE.get_or_init(|| regex::Regex::new(r"\w+").expect("valid word regex"));
+    let chars = text.chars().count().div_ceil(4);
+    let words = (re.find_iter(text).count() as f64 * 1.3).ceil() as usize;
+    (chars + words).div_ceil(2)
+}
+
 /// Términos de búsqueda: `[a-z0-9]+` sobre `norm`, sin stopwords, longitud > 1, con stem (Python `term_list`).
 pub fn term_list(text: &str) -> Vec<String> {
     norm(text)

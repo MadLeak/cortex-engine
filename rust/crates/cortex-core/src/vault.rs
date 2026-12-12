@@ -34,6 +34,8 @@ pub struct VaultNote {
     /// Cuerpo tal cual, sin el front matter.
     pub text: String,
     pub body: Body,
+    /// Estimación de tokens del archivo entero (`count_tokens` del texto con front matter).
+    pub tokens: usize,
 }
 
 impl VaultNote {
@@ -161,6 +163,7 @@ pub fn load(root: &Path) -> io::Result<Vault> {
         let text = std::fs::read_to_string(root.join(&rel))?
             .replace("\r\n", "\n")
             .replace('\r', "\n");
+        let tokens = crate::count_tokens(&text);
         let (raw, body) = split_fm(&text);
         let fm = raw.map(|r| parse_fm(&r).0).unwrap_or_default();
         let title = rel
@@ -175,6 +178,7 @@ pub fn load(root: &Path) -> io::Result<Vault> {
             fm,
             body: parse_body(&body),
             text: body,
+            tokens,
         };
         vault.notes.entry(note.key()).or_insert(note);
     }
