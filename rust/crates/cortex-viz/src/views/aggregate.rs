@@ -55,6 +55,7 @@ pub fn view(inp: &VizInput, an: &Analysis, opts: &Options) -> Value {
         lo,
         hi,
         sphere: false,
+        ball: false,
     };
     let (mut pos, _) = force_layout(
         init,

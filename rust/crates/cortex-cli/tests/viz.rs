@@ -43,8 +43,8 @@ fn same_seed_is_byte_identical_for_every_view() {
 }
 
 #[test]
-fn force_on_fern_cortex_is_inside_the_box_and_does_not_overlap() {
-    let v = json(&[FERN, "--view", "force"]);
+fn force_2d_on_fern_cortex_is_inside_the_box_and_does_not_overlap() {
+    let v = json(&[FERN, "--view", "force", "--dim", "2"]);
     assert_eq!(v["schema"], "cortex-viz");
     assert_eq!(v["version"], 1);
     let nodes = v["nodes"].as_array().unwrap();
@@ -68,6 +68,35 @@ fn force_on_fern_cortex_is_inside_the_box_and_does_not_overlap() {
             );
         }
     }
+}
+
+#[test]
+fn force_defaults_to_a_3d_ball_that_fills_its_volume() {
+    let v = json(&[FERN, "--view", "force"]);
+    assert_eq!(v["dim"], 3);
+    assert_eq!(v["box"]["shape"], "ball");
+    let nodes = v["nodes"].as_array().unwrap();
+    let radii: Vec<f64> = nodes
+        .iter()
+        .map(|n| {
+            let c = |k: &str| n[k].as_f64().unwrap();
+            assert!(c("x").is_finite() && c("y").is_finite() && c("z").is_finite());
+            (c("x").powi(2) + c("y").powi(2) + c("z").powi(2)).sqrt()
+        })
+        .collect();
+    assert!(radii.iter().all(|&r| r <= 1.0 + 1e-9), "outside the ball");
+    // Not a hollow shell: most notes sit well inside the surface.
+    let inside = radii.iter().filter(|&&r| r < 0.9).count();
+    assert!(
+        inside * 2 > radii.len(),
+        "{inside} of {} inside",
+        radii.len()
+    );
+    assert_eq!(
+        json(&[FERN, "--view", "force"]),
+        v,
+        "same seed, same output"
+    );
 }
 
 #[test]

@@ -14,6 +14,8 @@ pub struct Domain {
     pub lo: f64,
     pub hi: f64,
     pub sphere: bool,
+    /// Solid ball of radius `hi` centred on the origin (3D force view).
+    pub ball: bool,
 }
 
 /// Uniform grid over `[lo, hi]^D`; cells are at least `hint` wide.
@@ -128,6 +130,13 @@ fn project<const D: usize>(p: &mut [f64; D], dom: &Domain) {
         if r < 1e-12 {
             p[0] = dom.hi;
         } else {
+            for x in p.iter_mut() {
+                *x *= dom.hi / r;
+            }
+        }
+    } else if dom.ball {
+        let r = p.iter().map(|x| x * x).sum::<f64>().sqrt();
+        if r > dom.hi {
             for x in p.iter_mut() {
                 *x *= dom.hi / r;
             }
@@ -348,7 +357,15 @@ pub fn force_layout<const D: usize>(
         for i in 0..n {
             if !dom.sphere {
                 for c in 0..D {
-                    disp[i][c] -= (pos[i][c] - centre) * k / span;
+                    // A ball needs a stronger pull to the centre, or the cloud
+                    // ends up a hollow shell against the wall.
+                    // Balances the summed repulsion (about n k^2 / R) at R = 0.7.
+                    let g = if dom.ball {
+                        n as f64 * k * span / 0.5
+                    } else {
+                        1.0
+                    };
+                    disp[i][c] -= (pos[i][c] - centre) * g * k / span;
                 }
             }
             let len = disp[i].iter().map(|x| x * x).sum::<f64>().sqrt();

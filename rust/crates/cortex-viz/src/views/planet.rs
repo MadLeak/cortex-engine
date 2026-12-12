@@ -112,6 +112,7 @@ fn sphere_positions(inp: &VizInput, an: &Analysis, opts: &Options, salt: u64) ->
         lo: -1.0,
         hi: 1.0,
         sphere: true,
+        ball: false,
     };
     let k = (4.0 * PI / n.max(1) as f64).sqrt();
     let (pos, _) = force_layout(init, &inp.edges, &dom, opts.iterations, k);
@@ -293,6 +294,7 @@ pub fn place(
         lo,
         hi,
         sphere: false,
+        ball: false,
     };
     let k = ((hi - lo).powi(2) / p as f64).sqrt();
     let (mut pos, _) = force_layout(init, pair_w, &dom, 120, k);

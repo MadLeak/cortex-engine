@@ -68,6 +68,8 @@ pub struct Options {
     pub budget: usize,
     /// Force-layout iterations.
     pub iterations: usize,
+    /// Force view dimension: 3 (a ball, default) or 2 (the unit square).
+    pub dim: usize,
     /// Centrality that sets the distance to the centre (target view).
     pub centrality: Centrality,
 }
@@ -80,6 +82,7 @@ impl Default for Options {
             hops: 2,
             budget: 40,
             iterations: 80,
+            dim: 3,
             centrality: Centrality::Pagerank,
         }
     }
@@ -89,6 +92,7 @@ impl Default for Options {
 pub fn render(inp: &VizInput, view: View, opts: &Options) -> Result<String, String> {
     let an = analysis::analyze(inp, opts.seed);
     let v = match view {
+        View::Force if opts.dim == 3 => views::force::view3(inp, &an, opts),
         View::Force => views::force::view(inp, &an, opts),
         View::Target => views::target::view(inp, &an, opts),
         View::Aggregate => views::aggregate::view(inp, &an, opts),
