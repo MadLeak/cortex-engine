@@ -1,6 +1,6 @@
 //! Grafo de enlaces en formato CSR y métricas estructurales.
 use cortex_core::NodeId;
-use std::collections::{HashSet, VecDeque};
+use std::collections::{BTreeMap, HashSet, VecDeque};
 
 /// Contrato del grafo: solo lectura, índices densos.
 pub trait Graph {
@@ -248,6 +248,79 @@ pub fn modularity<G: Graph>(g: &G, community: &[usize]) -> f64 {
         .sum()
 }
 
+/// First phase of the Louvain algorithm: deterministic local moving of
+/// single nodes over the undirected view of `g`, returning one community
+/// label per node.
+///
+/// Every node starts in its own community, labelled with its own node id.
+/// Nodes are then scanned in id order for at most 100 passes, moving each
+/// node to the neighbouring community with the highest modularity gain,
+/// `k_i_in / m - k_i * D_c / (2 * m^2)`, only when that gain is strictly
+/// greater than the gain of staying put. `k_i_in` is the number of edges
+/// of node `i` to community `c`, `k_i` its degree, `D_c` the sum of the
+/// degrees of the nodes of `c` without counting `i`, and `m` the number of
+/// undirected edges; ties go to the smallest label. Afterwards the labels
+/// are renumbered to 0, 1, 2, ... in order of the first node of each
+/// community, and a graph without edges leaves every node in its own one.
+pub fn local_moving<G: Graph>(g: &G) -> Vec<usize> {
+    let adj = undirected_adjacency(g);
+    let n = adj.len();
+    let mut community: Vec<usize> = (0..n).collect();
+    let m: usize = adj.iter().map(|nbrs| nbrs.len()).sum::<usize>() / 2;
+    if m == 0 {
+        return community;
+    }
+    let mut degree_sum: Vec<usize> = vec![0; n];
+    for (i, nbrs) in adj.iter().enumerate() {
+        degree_sum[community[i]] += nbrs.len();
+    }
+    let m_f = m as f64;
+    let two_m_squared = 2.0 * m_f * m_f;
+    for _ in 0..100 {
+        let mut moved = false;
+        for i in 0..n {
+            let k_i = adj[i].len();
+            let current = community[i];
+            let mut edges_to: BTreeMap<usize, usize> = BTreeMap::new();
+            for &v in &adj[i] {
+                *edges_to.entry(community[v]).or_insert(0) += 1;
+            }
+            let gain = |c: usize, k_in: usize| -> f64 {
+                let without_i = if c == current { k_i } else { 0 };
+                (k_in as f64) / m_f
+                    - (k_i as f64) * (degree_sum[c] - without_i) as f64 / two_m_squared
+            };
+            let mut best = current;
+            let mut best_gain = gain(current, edges_to.get(&current).copied().unwrap_or(0));
+            for (&c, &k_in) in &edges_to {
+                let candidate = gain(c, k_in);
+                if candidate > best_gain {
+                    best_gain = candidate;
+                    best = c;
+                }
+            }
+            if best != current {
+                degree_sum[current] -= k_i;
+                degree_sum[best] += k_i;
+                community[i] = best;
+                moved = true;
+            }
+        }
+        if !moved {
+            break;
+        }
+    }
+    let mut labels: Vec<usize> = vec![usize::MAX; n];
+    let mut next = 0usize;
+    for i in 0..n {
+        if labels[community[i]] == usize::MAX {
+            labels[community[i]] = next;
+            next += 1;
+        }
+    }
+    community.iter().map(|&c| labels[c]).collect()
+}
+
 impl Graph for Csr {
     fn node_count(&self) -> usize {
         self.offsets.len().saturating_sub(1)
@@ -425,5 +498,39 @@ mod tests {
     fn modularity_of_graph_without_edges_is_zero() {
         let g = Csr::from_edges(3, &[]);
         assert_eq!(modularity(&g, &[0, 0, 0]), 0.0);
+    }
+
+    #[test]
+    fn local_moving_of_two_triangles_joined_by_one_edge() {
+        let g = Csr::from_edges(
+            6,
+            &[
+                (NodeId(0), NodeId(1)),
+                (NodeId(1), NodeId(2)),
+                (NodeId(2), NodeId(0)),
+                (NodeId(3), NodeId(4)),
+                (NodeId(4), NodeId(5)),
+                (NodeId(5), NodeId(3)),
+                (NodeId(2), NodeId(3)),
+            ],
+        );
+        assert_eq!(local_moving(&g), vec![0, 0, 0, 1, 1, 1]);
+        let singletons: Vec<usize> = (0..6).collect();
+        assert!(modularity(&g, &local_moving(&g)) >= modularity(&g, &singletons));
+    }
+
+    #[test]
+    fn local_moving_of_a_triangle_keeps_everything_together() {
+        let g = Csr::from_edges(
+            3,
+            &[
+                (NodeId(0), NodeId(1)),
+                (NodeId(1), NodeId(2)),
+                (NodeId(2), NodeId(0)),
+            ],
+        );
+        assert_eq!(local_moving(&g), vec![0, 0, 0]);
+        let singletons: Vec<usize> = (0..3).collect();
+        assert!(modularity(&g, &local_moving(&g)) >= modularity(&g, &singletons));
     }
 }
