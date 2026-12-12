@@ -235,9 +235,6 @@ fn recall(
     session: Option<&str>,
     by: Option<&str>,
 ) -> Run {
-    if all {
-        return Run::not_ported("recall --all");
-    }
     if let Some(m) = mode {
         if state::mode(m).is_none() {
             return Run {
@@ -252,6 +249,7 @@ fn recall(
         session: session.map(String::from),
         by: by.map(String::from),
         no_body,
+        all,
         ..Default::default()
     };
     match cortex_index::recall::run(root, query, &opts) {

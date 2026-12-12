@@ -22,6 +22,10 @@
   [
    "mcp-golden-\\w+",
    "mcp-golden-<tmp>"
+  ],
+  [
+   "does not exist at (?:[^\\\\\\\"]|\\\\\\\\)*",
+   "does not exist at <path>"
   ]
  ],
  "pending_text": "not yet ported in the Rust engine",
@@ -5752,7 +5756,6 @@
      }
     }
    },
-   "pending": "recall --all",
    "expect": {
     "status": 200,
     "headers": {},
@@ -5763,7 +5766,7 @@
       "content": [
        {
         "type": "text",
-        "text": "# recall \"ferns\" · vault Fern Cortex · system windows · mode normal · 5 signatures\n[L1] Fern Procedures — How Fern plans the season and when it must ask Sam first. (weight 0.19 · 184 tok · seed)\n[L2] Ask Sam before buying supplies — Fern proposes purchases with item and price and waits for Sam's yes; it never orders. (weight 0.05 · 152 tok · seed)\n[L3] Evening watering also works — Evening is fine for ferns in July. (weight 0.03 · 108 tok · PROVISIONAL, unconfirmed)\n   ↑ [L2] Water before 9 am\n   ↑ [L1] Garden Plot\n[L2] Surplus harvest goes to the kitchen — Gluts and end-of-season green tomatoes are handed to Basil, the kitchen agent. (weight 0.11 · 179 tok · seed)\n[L3] Lettuce bolted in bed A in July — Fixed error: summer lettuce in full-sun bed A bolted; it now goes in shaded bed B. (weight 0.05 · 173 tok · seed)\n# … 1 lines trimmed by budget\n# sibling vault \"Kitchen Cortex\" does not exist at C:\\Users\\AdhonysDiaz\\AppData\\Local\\Temp\\mcp-golden-<tmp>\\vaults\\kitchen-cortex\n# read: brain.py read \"<Title>\" · max 5 bodies in this query · 17 left in the session"
+        "text": "# recall \"ferns\" · vault Fern Cortex · system windows · mode normal · 5 signatures\n[L1] Fern Procedures — How Fern plans the season and when it must ask Sam first. (weight 0.19 · 184 tok · seed)\n[L2] Ask Sam before buying supplies — Fern proposes purchases with item and price and waits for Sam's yes; it never orders. (weight 0.05 · 152 tok · seed)\n[L3] Evening watering also works — Evening is fine for ferns in July. (weight 0.03 · 108 tok · PROVISIONAL, unconfirmed)\n   ↑ [L2] Water before 9 am\n   ↑ [L1] Garden Plot\n[L2] Surplus harvest goes to the kitchen — Gluts and end-of-season green tomatoes are handed to Basil, the kitchen agent. (weight 0.11 · 179 tok · seed)\n[L3] Lettuce bolted in bed A in July — Fixed error: summer lettuce in full-sun bed A bolted; it now goes in shaded bed B. (weight 0.05 · 173 tok · seed)\n# … 1 lines trimmed by budget\n# sibling vault \"Kitchen Cortex\" does not exist at <path>\n# read: brain.py read \"<Title>\" · max 5 bodies in this query · 17 left in the session"
        }
       ],
       "isError": false
@@ -5845,7 +5848,7 @@
       "content": [
        {
         "type": "text",
-        "text": "✖ sibling vault \"Kitchen Cortex\" does not exist at C:\\Users\\AdhonysDiaz\\AppData\\Local\\Temp\\mcp-golden-<tmp>\\vaults\\kitchen-cortex"
+        "text": "✖ sibling vault \"Kitchen Cortex\" does not exist at <path>"
        }
       ],
       "isError": true
@@ -5957,6 +5960,10 @@
   [
    "mcp-golden-\\w+",
    "mcp-golden-<tmp>"
+  ],
+  [
+   "does not exist at (?:[^\\\\\\\"]|\\\\\\\\)*",
+   "does not exist at <path>"
   ],
   [
    "\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}",

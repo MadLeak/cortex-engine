@@ -5,7 +5,7 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
 
-const USAGE: &str = "usage: cortex-mcp serve --vaults <folder with the vaults | config.json> [--port N] [--host 127.0.0.1] [--timeout SECONDS] [--data DIR] [--forum FILE] [--approvals FILE] [--oauth FILE] [--base-url URL]\n\nconfig.json: {\"vaults\": \"<folder>\" | [\"<vault folder>\", ...], \"timeout\": 60}";
+const USAGE: &str = "usage: cortex-mcp serve --vaults <folder with the vaults | config.json> [--port N] [--host 127.0.0.1] [--timeout SECONDS] [--data DIR] [--forum FILE] [--bridges FILE] [--approvals FILE] [--oauth FILE] [--base-url URL]\n\nconfig.json: {\"vaults\": \"<folder>\" | [\"<vault folder>\", ...], \"timeout\": 60}";
 
 /// Where the vaults are: a folder of vaults, or a JSON config naming them.
 fn source(arg: &str) -> Result<(Source, Option<f64>), String> {
@@ -49,8 +49,14 @@ async fn main() -> ExitCode {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     }
-    let (mut vaults, mut port, mut host, mut timeout, mut forum) =
-        (None, 0u16, "127.0.0.1".to_string(), None, None::<String>);
+    let (mut vaults, mut port, mut host, mut timeout, mut forum, mut bridges) = (
+        None,
+        0u16,
+        "127.0.0.1".to_string(),
+        None,
+        None::<String>,
+        None::<String>,
+    );
     let (mut data, mut approvals, mut oauth, mut base) = (None, None, None, None::<String>);
     let mut it = args.iter().skip(1);
     while let Some(a) = it.next() {
@@ -68,6 +74,7 @@ async fn main() -> ExitCode {
             }),
             "--host" => value().map(|v| host = v),
             "--forum" => value().map(|v| forum = Some(v)),
+            "--bridges" => value().map(|v| bridges = Some(v)),
             "--data" => value().map(|v| data = Some(v)),
             "--approvals" => value().map(|v| approvals = Some(v)),
             "--oauth" => value().map(|v| oauth = Some(v)),
@@ -103,6 +110,9 @@ async fn main() -> ExitCode {
     // --data DIR keeps the hub's state where the Python hub does: forum.json, approvals.json, oauth.json, alerts.jsonl
     let in_data = |name: &str| data.as_ref().map(|d| PathBuf::from(d).join(name));
     let forum = forum.map(PathBuf::from).or_else(|| in_data("forum.json"));
+    let bridges = bridges
+        .map(PathBuf::from)
+        .or_else(|| in_data("bridges.json"));
     let approvals = approvals
         .map(PathBuf::from)
         .or_else(|| in_data("approvals.json"));
@@ -110,6 +120,9 @@ async fn main() -> ExitCode {
     let mut hub = Hub::new(source, timeout);
     if let Some(f) = forum {
         hub = hub.with_forum(Arc::new(cortex_hub::forum::Store::open(f)));
+    }
+    if let Some(b) = bridges {
+        hub = hub.with_bridges(Arc::new(cortex_mcp::bridges::Store::open(b)));
     }
     if let Some(a) = approvals {
         hub = hub.with_approvals(Arc::new(cortex_hub::approvals::Store::open(a)));

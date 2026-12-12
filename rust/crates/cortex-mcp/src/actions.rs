@@ -1,20 +1,23 @@
 //! The `cortex` tool: one action, simple or combined, and `cortex_curate`. Port of `argv_for`, `run`, `ask`,
-//! `brief`, `finish`, `health`, `curate`, `write_layer`, `approved` and `curate_argv` of scripts/cortex_mcp.py, for one
-//! vault with no combined cortexes (the hub's bridges, forum and git commit are not ported).
+//! `brief`, `finish`, `health`, `curate`, `write_layer`, `approved` and `curate_argv` of scripts/cortex_mcp.py, with
+//! the cortexes combined with this one (see `combined`: `vault=<name>` reads, `all`, `Vault::Title` credits, writes
+//! into a maintain peer). The hub's git commit of a finished task and its sync and update notes are not ported.
 //!
 //! Approvals: a write to the graph first needs the owner's approval only where a store is attached (`St::approvals`,
 //! what the hub gives its servers). The standalone server has none, so every `cortex_curate` write runs at once, as
 //! Python's does when `approvals` is `None`; with a store the refusal, the request id and the repeat with `approval=`
 //! work as `approved` of Python.
 use crate::approvals::Approvals;
+use crate::bridges;
+use crate::combined::{self, Gates};
 use crate::engine::{self, Call, NOT_PORTED};
 use crate::schema::{self, ACTIONS, SIBLING_OK};
 use crate::verbs;
 use cortex_index::write::LearnArgs;
 use regex::Regex;
 use serde_json::{Map, Value};
-use std::path::PathBuf;
-use std::sync::{Arc, OnceLock};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 /// The engine version this server answers for (`engine_version` of the Python server reads it from `brain.py`).
@@ -49,6 +52,12 @@ pub struct St {
     pub approvals: Option<Arc<dyn Approvals>>,
     /// The hub's agents' forum; none on a standalone server.
     pub forum: Option<Arc<cortex_hub::forum::Store>>,
+    /// The owner's combinations of cortexes; none on a standalone server, which has its config's siblings in read mode.
+    pub bridges: Option<Arc<bridges::Store>>,
+    /// One gate per vault, for a call that writes in a peer.
+    pub gates: Option<Arc<Gates>>,
+    /// The bodies this agent's task has read, `Vault::Title` (what pairs across cortexes); kept between calls.
+    pub task_reads: Arc<Mutex<Vec<String>>>,
 }
 
 impl St {
@@ -72,7 +81,23 @@ impl St {
             timeout,
             approvals: None,
             forum: None,
+            bridges: None,
+            gates: None,
+            task_reads: Arc::default(),
         }
+    }
+
+    /// The same server with the owner's combinations of cortexes.
+    pub fn with_bridges(mut self, bridges: Arc<bridges::Store>) -> St {
+        self.bridges = Some(bridges);
+        self
+    }
+
+    /// The same server with the hub's gates, and the task reads this agent keeps between calls.
+    pub fn with_gates(mut self, gates: Arc<Gates>, task_reads: Arc<Mutex<Vec<String>>>) -> St {
+        self.gates = Some(gates);
+        self.task_reads = task_reads;
+        self
     }
 
     /// The same server with the hub's forum.
@@ -253,66 +278,130 @@ pub fn cap(t: &str) -> String {
     format!("{cut}\n… cut at {MAX_TEXT} characters: ask for less.")
 }
 
+/// The titles a credit's answer counted: the engine lists the ones it did not find after `not found:`.
+fn credited(used: &[String], got: &str) -> Vec<Option<String>> {
+    let missing: Vec<String> = match got.split_once("not found: ") {
+        Some((_, rest)) => rest
+            .lines()
+            .next()
+            .unwrap_or("")
+            .split(", ")
+            .map(|x| x.trim().to_string())
+            .collect(),
+        None => Vec::new(),
+    };
+    used.iter()
+        .filter(|u| !missing.contains(u))
+        .map(|u| Some(u.clone()))
+        .collect()
+}
+
+/// One simple action on one vault, the gate already held. On a peer the agent reads without its name: its task session
+/// belongs to its own vault (`named`: a credit there carries the agent's name).
+fn one_in(st: &St, a: &Map<String, Value>, vault: &Path, named: bool) -> Res {
+    let own = vault == st.vault;
+    let mut args = a.clone();
+    if !own {
+        args.remove("session");
+    }
+    let by = if own || named { st.by.as_deref() } else { None };
+    let call = call_for(&args, by)?;
+    let (ok, mut got) = engine::run_engine(vault, &call);
+    let act = a.get("action").and_then(Value::as_str);
+    if ok && act == Some("recall") && truthy(a.get("all")) {
+        got = st.scrub(&got);
+    }
+    if ok && act == Some("read") {
+        let title = a.get("title").and_then(Value::as_str).map(String::from);
+        st.touch("read", vault, &[title], true, None);
+    } else if ok && act == Some("credit") {
+        let used: Vec<String> = a
+            .get("used")
+            .and_then(Value::as_array)
+            .map(|l| {
+                l.iter()
+                    .filter_map(Value::as_str)
+                    .map(String::from)
+                    .collect()
+            })
+            .unwrap_or_default();
+        st.touch("used", vault, &credited(&used, &got), false, None);
+    }
+    Ok((ok, got))
+}
+
 /// One simple action on this vault.
 fn one(st: &St, a: &Map<String, Value>) -> Res {
-    let call = call_for(a, st.by.as_deref())?;
-    Ok(engine::run_engine(&st.vault, &call))
+    one_in(st, a, &st.vault, false)
 }
 
-/// A sibling vault by its folder name: only this vault itself, because no cortex is combined with it here.
-fn sibling(st: &St, name: &Value) -> Result<(), BadCall> {
-    let Value::String(n) = name else {
-        return bad(
-            "vault takes the name of a cortex combined with this one, such as Agents Cortex",
-        );
+/// Credit each cortex's titles in its own cortex, under the agent's name; nodes of two or more combined cortexes
+/// credited together strengthen their cross-cortex synapse.
+fn credit_all(
+    st: &St,
+    groups: &[(PathBuf, Vec<String>)],
+    session: Option<&Value>,
+) -> Result<(bool, Vec<String>), BadCall> {
+    let (mut ok, mut parts, mut keys) = (true, Vec::new(), Vec::<String>::new());
+    for (v, titles) in groups {
+        let own = *v == st.vault;
+        let _gate = st.peer_gate(v)?;
+        let mut c = Map::new();
+        c.insert("action".into(), "credit".into());
+        c.insert("used".into(), titles.clone().into());
+        if let (true, Some(s)) = (own, session) {
+            c.insert("session".into(), s.clone());
+        }
+        let (okc, got) = one_in(st, &c, v, true)?;
+        parts.push(format!(
+            "## credit{}\n{got}",
+            if own {
+                String::new()
+            } else {
+                format!(" in {}", folder(v))
+            }
+        ));
+        ok = ok && okc;
+        if okc {
+            keys.extend(
+                credited(titles, &got)
+                    .into_iter()
+                    .flatten()
+                    .map(|t| format!("{}::{t}", folder(v))),
+            );
+        }
+    }
+    if groups.len() > 1 {
+        st.joint_credit(&keys);
+    }
+    Ok((ok, parts))
+}
+
+/// One learning in `vault`: this cortex, or a combined maintain one, where it lands provisional under the calling
+/// agent's name like a learning of its own cortex.
+fn learn_in(st: &St, vault: &Path, l: &Map<String, Value>) -> Res {
+    let mut args = l.clone();
+    args.insert("action".into(), "learn".into());
+    if vault == st.vault {
+        return one(st, &args);
+    }
+    args.remove("vault");
+    if let Some(by) = st.by.as_ref().filter(|b| !b.is_empty()) {
+        args.insert("by".into(), by.clone().into());
+    }
+    let call = match call_for(&args, None) {
+        Ok(c) => c,
+        Err(BadCall(m)) => return Ok((false, format!("error: {m}"))),
     };
-    if n.trim().is_empty() || n.contains('/') || n.contains('\\') || n.starts_with('.') {
-        return bad(
-            "vault takes the name of a cortex combined with this one, such as Agents Cortex",
-        );
+    let (ok, got) = {
+        let _gate = st.peer_gate(vault)?;
+        engine::run_engine(vault, &call)
+    };
+    if ok {
+        let title = args.get("title").and_then(Value::as_str).map(String::from);
+        st.touch("wrote", vault, &[title], true, Some("learn"));
     }
-    if *n == folder(&st.vault) {
-        return Ok(());
-    }
-    bad(format!(
-        "no vault named {n} is combined with this cortex: the owner combines cortexes in the hub"
-    ))
-}
-
-/// The cortex a write goes to: this one (a combined cortex is not ported, so nothing else can be named).
-fn write_target(st: &St, name: Option<&Value>) -> Result<(), BadCall> {
-    match name {
-        Some(v) if truthy(Some(v)) => {
-            if let Value::String(s) = v {
-                if *s == folder(&st.vault) || *s == st.name {
-                    return Ok(());
-                }
-            }
-            sibling(st, v)
-        }
-        _ => Ok(()),
-    }
-}
-
-/// `used` as this cortex's titles: a plain title is this cortex's, `Vault::Title` another cortex's.
-fn credit_titles(st: &St, used: &[String]) -> Result<Vec<String>, BadCall> {
-    let mut own = Vec::new();
-    for u in used {
-        match u.split_once("::") {
-            None => own.push(u.clone()),
-            Some((vname, title)) => {
-                if vname.trim().is_empty() || title.trim().is_empty() {
-                    return bad("a node of another cortex is named Vault::Title");
-                }
-                let v = vname.trim();
-                if v != folder(&st.vault) && v != st.name {
-                    sibling(st, &Value::String(v.to_string()))?;
-                }
-                own.push(title.trim().to_string());
-            }
-        }
-    }
-    Ok(own)
+    Ok((ok, got))
 }
 
 /// `Sig`: a line of recall's ranking, `[L2] Title — summary`, or from `--all` a sibling's `{Vault} [L2] Title — ...`.
@@ -341,7 +430,7 @@ fn titles_from(recall_text: &str, n: usize) -> Vec<(Option<String>, String)> {
 }
 
 /// recall, then read what it points at unless it already handed the answer over.
-fn ask(st: &St, a: &Map<String, Value>) -> Res {
+fn ask(st: &St, a: &Map<String, Value>, vault: &Path) -> Res {
     let mut q = Map::new();
     q.insert("action".into(), "recall".into());
     q.insert("query".into(), text(a, "query")?.into());
@@ -351,7 +440,7 @@ fn ask(st: &St, a: &Map<String, Value>) -> Res {
     if truthy(a.get("session")) {
         q.insert("session".into(), a["session"].clone());
     }
-    let (ok, got) = one(st, &q)?;
+    let (ok, got) = one_in(st, &q, vault, false)?;
     let mut parts = vec![format!("## recall\n{got}")];
     if !ok || got.contains("# answer:") {
         return Ok((ok, parts.join("\n\n")));
@@ -374,19 +463,21 @@ fn ask(st: &St, a: &Map<String, Value>) -> Res {
         titles_from(&got, n)
     };
     for (vname, title) in picks {
-        if let Some(v) = vname {
+        let at = match vname {
             // a result from a cortex that is not combined (any more): not read
-            if sibling(st, &Value::String(v)).is_err() {
-                continue;
-            }
-        }
+            Some(v) => match st.sibling(&Value::String(v)) {
+                Ok(p) => p,
+                Err(_) => continue,
+            },
+            None => vault.to_path_buf(),
+        };
         let mut r = Map::new();
         r.insert("action".into(), "read".into());
         r.insert("title".into(), title.clone().into());
         if truthy(a.get("session")) {
             r.insert("session".into(), a["session"].clone());
         }
-        let (ok2, body) = one(st, &r)?;
+        let (ok2, body) = one_in(st, &r, &at, false)?;
         parts.push(format!("## read {title}\n{body}"));
         if !ok2 {
             break;
@@ -396,8 +487,8 @@ fn ask(st: &St, a: &Map<String, Value>) -> Res {
 }
 
 /// The Hot section of the vault's MAP.md: the nodes needed most lately, title and summary.
-fn hot(st: &St) -> String {
-    let Ok(text) = std::fs::read_to_string(st.vault.join("MAP.md")) else {
+fn hot(vault: &Path) -> String {
+    let Ok(text) = std::fs::read_to_string(vault.join("MAP.md")) else {
         return "(this vault has no MAP.md yet)".to_string();
     };
     let (mut out, mut on) = (Vec::new(), false);
@@ -422,41 +513,57 @@ fn hot(st: &St) -> String {
 
 /// Start of a task in one call: the Hot nodes, the task's own session (with the agent's name: it closes the agent's
 /// previous one) and with a query the ask as well.
-fn brief(st: &St, a: &Map<String, Value>) -> Res {
-    let (mut sid, ok, ses) = if let Some(by) = &st.by {
-        let r = engine::session_new(&st.vault, Some(by));
-        let (ok, ses) = engine::interpret("session", r);
-        let sid = if ok {
-            ses.lines()
-                .next()
-                .map(|l| l.trim().to_string())
-                .filter(|s| !s.is_empty())
-        } else {
-            None
-        };
-        let ses = match &sid {
-            Some(sid) => format!(
-                "{ses}\nThis task's session is {sid}: your calls use it; pass session={sid} only when you run tasks in parallel. End the task with action=finish."
-            ),
-            None => ses,
-        };
-        (sid, ok, ses)
-    } else {
-        let (ok, ses) = engine::interpret("session", engine::session_status(&st.vault, None, None));
-        (None, ok, ses)
+fn brief(st: &St, a: &Map<String, Value>, vault: &Path) -> Res {
+    let own = vault == st.vault;
+    let (mut sid, ok, ses) = match st.by.as_ref().filter(|_| own) {
+        Some(by) => {
+            let r = engine::session_new(vault, Some(by));
+            let (ok, ses) = engine::interpret("session", r);
+            let sid = if ok {
+                ses.lines()
+                    .next()
+                    .map(|l| l.trim().to_string())
+                    .filter(|s| !s.is_empty())
+            } else {
+                None
+            };
+            let ses = match &sid {
+                Some(sid) => format!(
+                    "{ses}\nThis task's session is {sid}: your calls use it; pass session={sid} only when you run tasks in parallel. End the task with action=finish."
+                ),
+                None => ses,
+            };
+            (sid, ok, ses)
+        }
+        None => {
+            let (ok, ses) = engine::interpret("session", engine::session_status(vault, None, None));
+            (None, ok, ses)
+        }
     };
     let mut parts = vec![
         format!(
             "## hot (when a summary here answers, answer from it and credit it)\n{}",
-            hot(st)
+            hot(vault)
         ),
         format!(
             "## session\n{}",
             if ok { ses } else { format!("unknown: {ses}") }
         ),
     ];
-    if let Some(news) = forum_news(st) {
-        parts.push(news);
+    let peers = if own { st.peers() } else { Default::default() };
+    if own {
+        st.task_reads
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear(); // a new task: its bodies pair up afresh
+    }
+    if !peers.is_empty() && a.get("all").is_none_or(|v| truthy(Some(v))) {
+        parts.push(combined_section(st, &peers));
+    }
+    if own {
+        if let Some(news) = forum_news(st) {
+            parts.push(news);
+        }
     }
     if truthy(a.get("query")) {
         let mut q: Map<String, Value> = a
@@ -467,11 +574,45 @@ fn brief(st: &St, a: &Map<String, Value>) -> Res {
         if let Some(sid) = sid.take() {
             q.insert("session".into(), sid.into());
         }
-        let (okq, got) = ask(st, &q)?;
+        let (okq, got) = ask(st, &q, vault)?;
         parts.push(got);
         return Ok((okq, parts.join("\n\n")));
     }
     Ok((true, parts.join("\n\n")))
+}
+
+/// brief's `## combined` section: each peer's hot nodes and what happened there lately, and what other agents did
+/// in this cortex.
+fn combined_section(st: &St, peers: &std::collections::BTreeMap<String, String>) -> String {
+    const PEER_KINDS: [&str; 3] = ["peer-read", "peer-used", "peer-wrote"];
+    let parent = st.vault.parent().unwrap_or(Path::new(""));
+    let by = st.by.as_deref();
+    let mut blocks = Vec::new();
+    for (n, m) in peers {
+        let there = parent.join(n);
+        let mut lines: Vec<String> = hot(&there).lines().take(5).map(String::from).collect();
+        let mut seen = combined::recent(&there, &PEER_KINDS, by, 3);
+        seen.extend(combined::recent(&there, &["used"], None, 2));
+        if !seen.is_empty() {
+            lines.push("lately here:".into());
+            lines.extend(seen.iter().map(combined::peer_line));
+        }
+        blocks.push(format!("### {n} ({m})\n{}", lines.join("\n")));
+    }
+    let mine = combined::recent(&st.vault, &PEER_KINDS, by, 4);
+    if !mine.is_empty() {
+        blocks.push(format!(
+            "### other agents in this cortex lately\n{}",
+            mine.iter()
+                .map(combined::peer_line)
+                .collect::<Vec<_>>()
+                .join("\n")
+        ));
+    }
+    format!(
+        "## combined (read a node there with vault=<name>, cite it as [[Vault::Title]])\n{}",
+        blocks.join("\n")
+    )
 }
 
 /// Who a caller is, for what it has seen in the forum: its name and its cortex.
@@ -674,44 +815,45 @@ fn finish(st: &St, a: &Map<String, Value>) -> Res {
             ));
         }
     }
-    let titles = if truthy(a.get("used")) {
-        Some(credit_titles(st, &words(a, "used")?)?)
+    let groups = if truthy(a.get("used")) {
+        st.credit_groups(&words(a, "used")?)?
     } else {
-        None
+        Vec::new()
     };
-    for l in ls.iter().take(5) {
-        write_target(
-            st,
-            l.get("vault")
-                .filter(|v| truthy(Some(v)))
-                .or(a.get("vault")),
-        )?;
-    }
+    let targets = ls
+        .iter()
+        .take(5)
+        .map(|l| {
+            st.write_target(
+                l.get("vault")
+                    .filter(|v| truthy(Some(v)))
+                    .or(a.get("vault")),
+            )
+        })
+        .collect::<Result<Vec<PathBuf>, BadCall>>()?;
     let (mut parts, mut ok) = (Vec::new(), true);
-    if let Some(titles) = titles {
-        let mut c = Map::new();
-        c.insert("action".into(), "credit".into());
-        c.insert("used".into(), titles.into());
-        if truthy(a.get("session")) {
-            c.insert("session".into(), a["session"].clone());
-        }
-        let (okc, got) = one(st, &c)?;
-        parts.push(format!("## credit\n{got}"));
-        ok = ok && okc;
+    if !groups.is_empty() {
+        let (okc, got) = credit_all(st, &groups, a.get("session").filter(|s| truthy(Some(s))))?;
+        parts.extend(got);
+        ok = okc;
     }
     for (i, l) in ls.iter().take(5).enumerate() {
         let Value::Object(l) = l else {
             return bad("each learning is an object with learn's fields");
         };
-        let mut args = l.clone();
-        args.insert("action".into(), "learn".into());
-        let (okl, got) = one(st, &args)?;
+        let at = &targets[i];
+        let (okl, got) = learn_in(st, at, l)?;
         let shown = match l.get("title") {
             None => "?".to_string(),
             Some(Value::String(s)) => s.clone(),
             Some(v) => v.to_string(),
         };
-        parts.push(format!("## learn {}: {shown}\n{got}", i + 1));
+        let place = if *at == st.vault {
+            String::new()
+        } else {
+            format!(" in {}", folder(at))
+        };
+        parts.push(format!("## learn {}: {shown}{place}\n{got}", i + 1));
         ok = ok && okl;
         if !okl && got.to_lowercase().contains("stop") {
             break;
@@ -727,21 +869,23 @@ fn finish(st: &St, a: &Map<String, Value>) -> Res {
         let (_, got) = engine::interpret("session", r);
         parts.push(format!("## session\n{got}"));
     }
+    st.task_reads
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clear();
     Ok((ok, parts.join("\n\n")))
 }
 
 /// stats, session, lint and the broken references of externals at once (`health`). A check that fails is marked and
 /// the others still run; `health` itself always answers.
-fn health(st: &St) -> Res {
+fn health(st: &St, vault: &Path) -> Res {
     let lint = Map::from_iter([("quiet".to_string(), Value::Bool(true))]);
+    let by = st.by.as_deref().filter(|_| vault == st.vault);
     let checks = [
-        ("stats", engine::run(&st.vault, &Call::Stats)),
-        (
-            "session",
-            engine::session_status(&st.vault, None, st.by.as_deref()),
-        ),
-        ("lint", verbs::run(&st.vault, "lint", &lint)),
-        ("externals", verbs::run(&st.vault, "externals", &Map::new())),
+        ("stats", engine::run(vault, &Call::Stats)),
+        ("session", engine::session_status(vault, None, by)),
+        ("lint", verbs::run(vault, "lint", &lint)),
+        ("externals", verbs::run(vault, "externals", &Map::new())),
     ];
     let mut parts = Vec::new();
     for (label, run) in checks {
@@ -782,10 +926,11 @@ pub fn run(st: &St, a: &Value) -> (bool, String) {
 
 fn run_inner(st: &St, a: &Map<String, Value>) -> Res {
     let act = a.get("action").and_then(Value::as_str).unwrap_or("");
+    let mut vault = st.vault.clone();
     if truthy(a.get("vault")) {
         let v = &a["vault"];
         if act == "learn" {
-            write_target(st, Some(v))?;
+            vault = st.write_target(Some(v))?;
         } else if act == "finish" {
             // each learning finds its own cortex (write_target); credits name theirs as Vault::Title
         } else if !SIBLING_OK.contains(&act) {
@@ -794,9 +939,19 @@ fn run_inner(st: &St, a: &Map<String, Value>) -> Res {
                 act_name(a)
             ));
         } else {
-            sibling(st, v)?;
+            vault = st.sibling(v)?;
         }
     }
+    let mut a = std::borrow::Cow::Borrowed(a);
+    if matches!(act, "ask" | "brief")
+        && vault == st.vault
+        && !a.contains_key("all")
+        && !st.peers().is_empty()
+    {
+        // combined cortexes are searched by default; all=false keeps it to this one
+        a.to_mut().insert("all".into(), Value::Bool(true));
+    }
+    let a: &Map<String, Value> = &a;
     let plain = |a: &Map<String, Value>| -> Map<String, Value> {
         a.iter()
             .filter(|(k, _)| k.as_str() != "vault")
@@ -804,11 +959,11 @@ fn run_inner(st: &St, a: &Map<String, Value>) -> Res {
             .collect()
     };
     match act {
-        "ask" => return ask(st, &plain(a)),
+        "ask" => return ask(st, &plain(a), &vault),
         "forum" => return forum(st, a),
-        "brief" => return brief(st, &plain(a)),
+        "brief" => return brief(st, &plain(a), &vault),
         "finish" => return finish(st, a),
-        "health" => return health(st),
+        "health" => return health(st, &vault),
         "batch" => {
             let steps = match a.get("steps") {
                 Some(Value::Array(s)) if !s.is_empty() => s,
@@ -869,19 +1024,16 @@ fn run_inner(st: &St, a: &Map<String, Value>) -> Res {
                         .any(|x| x.as_str().is_some_and(|s| s.contains("::")))
                 }) =>
         {
-            let titles = credit_titles(st, &words(a, "used")?)?;
-            let mut c = Map::new();
-            c.insert("action".into(), "credit".into());
-            c.insert("used".into(), titles.into());
-            if truthy(a.get("session")) {
-                c.insert("session".into(), a["session"].clone());
-            }
-            let (ok, got) = one(st, &c)?;
-            return Ok((ok, format!("## credit\n{got}")));
+            let groups = st.credit_groups(&words(a, "used")?)?;
+            let (ok, got) = credit_all(st, &groups, a.get("session").filter(|s| truthy(Some(s))))?;
+            return Ok((ok, got.join("\n\n")));
         }
         _ => {}
     }
-    one(st, &plain(a))
+    if act == "learn" && vault != st.vault {
+        return learn_in(st, &vault, &plain(a));
+    }
+    one_in(st, &plain(a), &vault, act == "credit")
 }
 
 /// The curate verbs, checked against the engine's own parser spec (`curate_argv`): nothing is run, no verb of the
@@ -1044,7 +1196,7 @@ fn node_layer(vault: &std::path::Path, title: Option<&Value>) -> String {
 }
 
 /// What a curator call writes, said for the owner (such as `L2` or `L3 -> L2`), or `None` when it writes nothing.
-fn write_layer(st: &St, verb: &str, args: &Map<String, Value>) -> Option<String> {
+fn write_layer(verb: &str, args: &Map<String, Value>, target: &Path) -> Option<String> {
     let (_, needs) = WRITES.iter().find(|(v, _)| *v == verb)?;
     if needs.is_some_and(|k| !truthy(args.get(k))) {
         return None;
@@ -1061,7 +1213,7 @@ fn write_layer(st: &St, verb: &str, args: &Map<String, Value>) -> Option<String>
         "link" | "unlink" => "source",
         _ => "title",
     };
-    let here = node_layer(&st.vault, args.get(key));
+    let here = node_layer(target, args.get(key));
     if here.is_empty() {
         return Some("a node".to_string());
     }
@@ -1080,12 +1232,25 @@ fn approved(
     verb: &str,
     args: &Map<String, Value>,
     approval: Option<&Value>,
+    target: &Path,
 ) -> Result<(bool, String), BadCall> {
-    let layer = write_layer(st, verb, args);
+    let layer = write_layer(verb, args, target);
     let (Some(layer), Some(store)) = (layer, st.approvals.as_ref()) else {
         return Ok((true, String::new()));
     };
-    let vault = folder(&st.vault);
+    let vault = folder(target);
+    let away = target != st.vault;
+    let who = if away {
+        format!(
+            "{} \u{2192} {vault}: ",
+            st.by
+                .as_deref()
+                .filter(|b| !b.is_empty())
+                .unwrap_or("agent")
+        )
+    } else {
+        String::new()
+    };
     let args = Value::Object(args.clone());
     if truthy(approval) {
         let Some(Value::String(id)) = approval else {
@@ -1096,7 +1261,15 @@ fn approved(
             Err(why) => (false, format!("error: {why}. Nothing was written.")),
         });
     }
-    let r = match store.ask(&vault, st.by.as_deref(), verb, &args, &layer, None) {
+    let origin = folder(&st.vault);
+    let r = match store.ask(
+        &vault,
+        st.by.as_deref(),
+        verb,
+        &args,
+        &layer,
+        away.then_some(origin.as_str()),
+    ) {
         Ok(r) => r,
         Err(e) => {
             return Ok((
@@ -1112,9 +1285,10 @@ fn approved(
             format!("error: the owner already approved this write as request {id}: call again with the same verb and args and approval=\"{id}\". Nothing was written."),
         ));
     }
+    let whose = if away { vault.as_str() } else { "this cortex" };
     Ok((
         false,
-        format!("error: writing {layer} of this cortex ({verb}) needs its owner's approval. Request {id} is waiting in the Cortex hub's Review view. Tell the human what you want to write and why, and ask them to approve request {id} there; once they have, call cortex_curate again with exactly the same verb and args plus approval=\"{id}\". Nothing was written."),
+        format!("error: {who}writing {layer} of {whose} ({verb}) needs its owner's approval. Request {id} is waiting in the Cortex hub's Review view. Tell the human what you want to write and why, and ask them to approve request {id} there; once they have, call cortex_curate again with exactly the same verb and args plus approval=\"{id}\". Nothing was written."),
     ))
 }
 
@@ -1138,10 +1312,15 @@ fn curate_inner(st: &St, a: &Map<String, Value>) -> Res {
         Some(v) if truthy(Some(v)) => v.clone(),
         _ => Value::Object(Map::new()),
     };
-    write_target(st, a.get("vault"))?;
+    let target = st.write_target(a.get("vault"))?;
+    if target != st.vault && st.approvals.is_none() {
+        return bad(
+            "a write to another cortex needs the hub's approval queue: this server has none",
+        );
+    }
     let verb = a.get("verb").cloned().unwrap_or(Value::Null);
     let engine_verb = |verb: &str, args: &Map<String, Value>| {
-        engine::interpret(verb, verbs::run(&st.vault, verb, args))
+        engine::interpret(verb, verbs::run(&target, verb, args))
     };
     if verb.as_str() == Some("create") {
         let Value::Object(o) = &args else {
@@ -1171,10 +1350,11 @@ fn curate_inner(st: &St, a: &Map<String, Value>) -> Res {
             curate_check(&Value::String("link".into()), &Value::Object(la.clone()))?;
             link_args.push(la);
         }
-        let (ok, why) = approved(st, "create", o, a.get("approval"))?;
+        let (ok, why) = approved(st, "create", o, a.get("approval"), &target)?;
         if !ok {
             return Ok((false, why));
         }
+        let gate = st.peer_gate(&target)?;
         let (mut ok, got) = engine_verb("new", &new);
         let mut parts = vec![format!("## new\n{got}")];
         for la in link_args {
@@ -1188,20 +1368,49 @@ fn curate_inner(st: &St, a: &Map<String, Value>) -> Res {
                 la.get("target").map_or(String::new(), scalar)
             ));
         }
+        drop(gate);
+        if target != st.vault {
+            let title = new
+                .get("title")
+                .filter(|t| truthy(Some(t)))
+                .and_then(Value::as_str)
+                .unwrap_or("create");
+            st.touch(
+                "wrote",
+                &target,
+                &[Some(title.into())],
+                true,
+                Some("create"),
+            );
+        }
         return Ok((ok, parts.join("\n\n")));
     }
     curate_check(&verb, &args)?;
     let (Some(name), Value::Object(args)) = (verb.as_str(), &args) else {
         return bad("args must be an object");
     };
-    let (ok, why) = approved(st, name, args, a.get("approval"))?;
+    let (ok, why) = approved(st, name, args, a.get("approval"), &target)?;
     if !ok {
         return Ok((false, why));
     }
     if !verbs::is_ported(name) {
         return Ok(not_ported(name));
     }
-    Ok(engine_verb(name, args))
+    let gate = st.peer_gate(&target)?;
+    let (ok, got) = engine_verb(name, args);
+    drop(gate);
+    if ok && target != st.vault {
+        let pick = ["title", "source", "old"]
+            .iter()
+            .find_map(|k| {
+                args.get(*k)
+                    .filter(|v| truthy(Some(v)))
+                    .and_then(Value::as_str)
+            })
+            .unwrap_or(name);
+        st.touch("wrote", &target, &[Some(pick.into())], true, Some(name));
+    }
+    Ok((ok, got))
 }
 
 #[cfg(test)]

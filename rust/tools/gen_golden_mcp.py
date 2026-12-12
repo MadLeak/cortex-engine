@@ -43,6 +43,7 @@ NORMALIZE = [
     [r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?", "<instant>"],
     [r"\d{4}-\d{2}-\d{2} \d{4}", "<date> <hhmm>"],
     [r"mcp-golden-\w+", "mcp-golden-<tmp>"],
+    [r"does not exist at (?:[^\\\"]|\\\\)*", "does not exist at <path>"],   # recall --all names a sibling folder that is not there
 ]
 PENDING = "not yet ported in the Rust engine"
 
@@ -288,9 +289,11 @@ post("health after the writes", MCP, call(144, {"action": "health"}))
 post("stats after the writes", MCP, call(145, {"action": "stats"}))
 post("recall finds what curate wrote", MCP, call(146, {"action": "recall", "query": "rain barrels May"}))
 
+# ---- recall --all is ported (combined cortexes: rust/tools/gen_golden_comb.py replays it across two vaults); here the
+# config's sibling is not beside this vault, which the answer says. It comes last: it counts a query of the session.
+post("recall --all", MCP, call(74, {"action": "recall", "query": "ferns", "all": True}))
 # ---- the engine's other verbs: Python's answer is kept, the Rust test expects the refusal. They come last because
-# some of them change the vault (or, recall --all, the session's count), which the Rust server does not
-post("recall --all", MCP, call(74, {"action": "recall", "query": "ferns", "all": True}), pending="recall --all")
+# some of them change the vault, which the Rust server does not
 post("curate: consolidate", MCP, cur(150, "consolidate"), pending="consolidate")
 post("curate: external", MCP, cur(151, "external", {"action": "add", "title": "Soil pH is 6.4", "in_vault": "Kitchen Cortex",
                                                     "note": "n"}), pending="external")

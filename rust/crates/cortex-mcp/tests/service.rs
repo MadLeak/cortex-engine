@@ -629,7 +629,8 @@ fn a_sibling_is_refused_without_an_enabled_group() {
         ),
     );
     assert!(!is_error(&r), "{}", text(&r));
-    // the config's own siblings are not combined here: recall --all is not ported
+    // the config's own sibling is not beside this vault (kitchen-cortex is not served here), so it is not combined: the
+    // engine's --all says so in its answer and nothing of another cortex is shown
     let r = rpc(
         port,
         FERN,
@@ -638,7 +639,13 @@ fn a_sibling_is_refused_without_an_enabled_group() {
             json!({"action": "recall", "query": "pests", "all": true}),
         ),
     );
-    assert!(is_error(&r) && text(&r).starts_with("not yet ported in the Rust engine"));
+    assert!(!is_error(&r), "{}", text(&r));
+    assert!(
+        text(&r).contains("# sibling vault \"Kitchen Cortex\" does not exist at "),
+        "{}",
+        text(&r)
+    );
+    assert!(!text(&r).contains("{Kitchen Cortex}"), "{}", text(&r));
 }
 
 fn cur(port: u16, path: &str, id: u64, args: Value) -> Resp {
