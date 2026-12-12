@@ -2,10 +2,12 @@
 //! defaults to `false`: the default `GrowthConfig` changes nothing.
 use crate::forget::ForgetConfig;
 use crate::living::LivingConfig;
+use crate::mature::MatureConfig;
 use crate::place::PlaceConfig;
 use crate::reinforce::ReinforceConfig;
 use crate::restructure::RestructureConfig;
 use crate::scaling::ScalingConfig;
+use crate::suggest::SuggestConfig;
 
 #[derive(Debug, Clone, Default)]
 pub struct GrowthConfig {
@@ -15,6 +17,8 @@ pub struct GrowthConfig {
     pub place: PlaceConfig,
     pub living: LivingConfig,
     pub restructure: RestructureConfig,
+    pub suggest: SuggestConfig,
+    pub mature: MatureConfig,
     pub seed: u64,
 }
 
@@ -32,6 +36,9 @@ impl GrowthConfig {
         c.place.enabled = true;
         c.living.enabled = true;
         c.restructure.enabled = true;
+        c.suggest.enabled = true;
+        c.mature.enabled = true;
+        c.mature.seed = seed;
         c.living.seed = seed;
         c.restructure.seed = seed;
         c.reinforce.seed = seed;

@@ -10,12 +10,14 @@
 pub mod config;
 pub mod forget;
 pub mod living;
+pub mod mature;
 pub mod nullsample;
 pub mod place;
 pub mod reinforce;
 pub mod restructure;
 pub mod rng_util;
 pub mod scaling;
+pub mod suggest;
 pub mod wgraph;
 
 pub use config::GrowthConfig;
