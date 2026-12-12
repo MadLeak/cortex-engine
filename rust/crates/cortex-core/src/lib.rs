@@ -2,7 +2,10 @@
 pub mod es;
 pub mod es_data;
 pub mod note;
+pub mod stem_en;
 pub mod vault;
+
+pub use stem_en::stem_en;
 
 use unicode_normalization::{char::is_combining_mark, UnicodeNormalization};
 
@@ -37,18 +40,6 @@ pub fn norm(text: &str) -> String {
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ")
-}
-
-/// Stemmer Snowball inglés (Python `snowball.stem_en`).
-pub fn stem_en(word: &str) -> String {
-    use rust_stemmers::{Algorithm, Stemmer};
-    // Palabras donde `rust-stemmers` (Snowball 2.x) difiere de snowballstemmer 3.0.1, el de Python.
-    // Pendiente: port fiel del stemmer 3.0.1 (ticket CRS-27) para quitar esta tabla.
-    const OVERRIDES: [(&str, &str); 2] = [("added", "add"), ("evening", "evening")];
-    if let Some((_, s)) = OVERRIDES.iter().find(|(w, _)| *w == word) {
-        return (*s).to_string();
-    }
-    Stemmer::create(Algorithm::English).stem(word).into_owned()
 }
 
 /// Stopwords inglesas y españolas del Python (`STOPWORDS`), ordenadas para `binary_search`.
