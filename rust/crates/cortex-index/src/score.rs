@@ -6,7 +6,7 @@ use crate::{B, K1};
 use cortex_core::note::Fm;
 use cortex_core::vault::{Vault, VaultNote};
 use cortex_core::{norm, term_list};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 pub const SYN_WEIGHT: f64 = 1.0;
 pub const FAMILY_LIFT: f64 = 0.25;
@@ -79,6 +79,10 @@ pub struct Scorer<'a> {
     twins: BTreeSet<String>,
     host: String,
     max_layer: i64,
+    /// Claves de nota por posición, y para cada término las notas que lo tienen con su frecuencia.
+    keys: Vec<String>,
+    postings: HashMap<String, Vec<(u32, f64)>>,
+    norm_len: Vec<f64>,
 }
 
 impl<'a> Scorer<'a> {
@@ -94,6 +98,16 @@ impl<'a> Scorer<'a> {
                 for g in crate::typo::trigrams(t) {
                     terms.tri.entry(g).or_default().push(t.clone());
                 }
+            }
+        }
+        let keys: Vec<String> = ix.docs.keys().cloned().collect();
+        let mut postings: HashMap<String, Vec<(u32, f64)>> = HashMap::new();
+        let mut norm_len = Vec::with_capacity(keys.len());
+        for (i, k) in keys.iter().enumerate() {
+            let d = &ix.docs[k];
+            norm_len.push(K1 * (1.0 - B + B * d.len / ix.avg));
+            for (t, tf) in &d.tf {
+                postings.entry(t.clone()).or_default().push((i as u32, *tf));
             }
         }
         let mut superseded = BTreeSet::new();
@@ -119,6 +133,9 @@ impl<'a> Scorer<'a> {
             twins,
             host,
             max_layer,
+            keys,
+            postings,
+            norm_len,
         }
     }
 
@@ -180,23 +197,24 @@ impl<'a> Scorer<'a> {
                 (t, w * (1.0 + (n_docs - df + 0.5) / (df + 0.5)).ln())
             })
             .collect();
-        let mut raw: BTreeMap<&str, f64> = BTreeMap::new();
-        for (k, n) in &self.vault.notes {
-            if status_factor(&n.status()) == 0.0 || !self.in_layers(n) {
-                continue;
-            }
-            let d = &ix.docs[k];
-            let norm_len = K1 * (1.0 - B + B * d.len / ix.avg);
-            let mut s = 0.0;
-            for (t, i) in &idf {
-                if let Some(tf) = d.tf.get(*t) {
-                    s += i * tf * (K1 + 1.0) / (tf + norm_len);
+        // sumas por nota en el orden de los términos de la consulta, como Python
+        let mut acc: HashMap<u32, f64> = HashMap::new();
+        for (t, i) in &idf {
+            if let Some(list) = self.postings.get(*t) {
+                for (d, tf) in list {
+                    *acc.entry(*d).or_insert(0.0) +=
+                        i * tf * (K1 + 1.0) / (tf + self.norm_len[*d as usize]);
                 }
             }
-            if s == 0.0 {
+        }
+        let mut raw: BTreeMap<&str, f64> = BTreeMap::new();
+        for (d, mut s) in acc {
+            let k = &self.keys[d as usize];
+            let n = &self.vault.notes[k];
+            if status_factor(&n.status()) == 0.0 || !self.in_layers(n) || s == 0.0 {
                 continue;
             }
-            if phrase.chars().count() > 3 && norm(&n.title).contains(&phrase) {
+            if phrase.chars().count() > 3 && k.contains(&phrase) {
                 s *= 1.5;
             }
             raw.insert(k, s);

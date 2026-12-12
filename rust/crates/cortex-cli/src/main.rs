@@ -58,10 +58,43 @@ fn recall(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+/// Medición de rendimiento: carga, índice y consulta media sobre una bóveda (herramienta de desarrollo).
+fn bench(args: &[String]) -> Result<(), String> {
+    use std::time::Instant;
+    let root = args.first().ok_or("uso: cortex bench <bóveda>")?;
+    let t = Instant::now();
+    let v = vault::load(Path::new(root)).map_err(|e| e.to_string())?;
+    let load = t.elapsed();
+    let t = Instant::now();
+    let scorer = Scorer::new(&v, default_host(), 3);
+    let index = t.elapsed();
+    let qs = [
+        "term12 term99 garden",
+        "slug water soil",
+        "term2500 memory",
+        "network graph recall index",
+    ];
+    let t = Instant::now();
+    let runs = 40;
+    for i in 0..runs {
+        scorer.score(qs[i % qs.len()], &BTreeMap::new());
+    }
+    let q = t.elapsed() / runs as u32;
+    println!(
+        "nodes={} load={:.0}ms index={:.0}ms score/query={:.2}ms",
+        v.notes.len(),
+        load.as_secs_f64() * 1e3,
+        index.as_secs_f64() * 1e3,
+        q.as_secs_f64() * 1e3
+    );
+    Ok(())
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let res = match args.first().map(String::as_str) {
         Some("recall") => recall(&args[1..]),
+        Some("bench") => bench(&args[1..]),
         Some("--version") | None => {
             println!("cortex {}", env!("CARGO_PKG_VERSION"));
             Ok(())
