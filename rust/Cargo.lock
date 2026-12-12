@@ -306,6 +306,7 @@ dependencies = [
  "cortex-core",
  "cortex-hub",
  "cortex-mcp",
+ "cortex-viz",
  "getrandom",
  "p256",
  "regex",

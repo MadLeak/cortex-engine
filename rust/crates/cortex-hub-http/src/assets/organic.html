@@ -1,0 +1,52 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#0f1311;color:#ddd;font-family:sans-serif;overflow:hidden">
+<div style="position:absolute;left:12px;top:8px;z-index:2;font-size:13px;text-shadow:0 0 4px #000"><b id=hd></b><br>Arrastra para girar · rueda para acercar · <b>pasa el cursor sobre una nota</b>: se ilumina su vecindario<br>Nube suave = comunidad · brillo de una nota = cuántas vecinas tiene · rojo = lazos entre comunidades</div>
+<div id=tip style="position:absolute;right:12px;top:8px;z-index:2;font-size:13px;max-width:320px;text-align:right;text-shadow:0 0 4px #000"></div>
+<canvas id=c style="width:100vw;height:100vh"></canvas><script>
+const D=__DATA__;
+document.getElementById('hd').textContent='__NAME__'+' · vista 3D orgánica · '+D.stats.nodes+' notas · '+D.stats.edges+' enlaces · '+D.stats.communities+' comunidades · Q='+D.stats.modularity;
+const pal=["#4e79a7","#f28e2b","#e15759","#76b7b2","#59a14f","#edc948","#b07aa1","#ff9da7","#9c755f","#bab0ac","#1f77b4","#d62728","#2ca02c","#9467bd","#8c564b","#17becf","#bcbd22"];
+const N=D.nodes.length,deg=new Array(N).fill(0),adj=Array.from({length:N},()=>[]);
+for(const e of D.edges){deg[e.s]++;deg[e.t]++;adj[e.s].push(e.t);adj[e.t].push(e.s)}
+const dmax=Math.max(...deg);
+const csize={};for(const v of D.nodes)csize[v.community]=(csize[v.community]||0)+1;
+const TOP=new Set(D.nodes.map((v,i)=>[v.importance,i]).sort((a,b)=>b[0]-a[0]).slice(0,12).map(x=>x[1]));
+const c=document.getElementById('c'),g=c.getContext('2d'),tip=document.getElementById('tip');let W,H;
+function rs(){W=c.width=innerWidth*devicePixelRatio;H=c.height=innerHeight*devicePixelRatio}rs();onresize=rs;
+let ay=0.6,ax=-0.35,zoom=1.25,drag=null,auto=true,T=0,hov=-1,mx=-1,my=-1;
+c.onmousedown=e=>{drag=[e.clientX,e.clientY];auto=false};onmouseup=()=>drag=null;
+onmousemove=e=>{mx=e.clientX*devicePixelRatio;my=e.clientY*devicePixelRatio;if(!drag)return;ay+=(e.clientX-drag[0])*0.008;ax+=(e.clientY-drag[1])*0.008;drag=[e.clientX,e.clientY]};
+onwheel=e=>{zoom*=e.deltaY<0?1.1:0.9;e.preventDefault()};
+const ph=D.nodes.map((v,i)=>[Math.sin(i*12.9898)*6.28,Math.sin(i*78.233)*6.28,Math.sin(i*37.719)*6.28]);
+function P(v,i){const w=0.018;let x=v.x+w*Math.sin(T*0.7+ph[i][0]),y=v.y+w*Math.sin(T*0.6+ph[i][1]),z=v.z+w*Math.sin(T*0.5+ph[i][2]);
+let cy=Math.cos(ay),sy=Math.sin(ay);let x1=x*cy+z*sy,z1=-x*sy+z*cy;let cx=Math.cos(ax),sx=Math.sin(ax);let y1=y*cx-z1*sx,z2=y*sx+z1*cx;
+const f=3/(3+z2*0.9),s=Math.min(W,H)*0.42*zoom;return[W/2+x1*s*f,H/2+y1*s*f,z2,f]}
+function draw(){T+=0.016;if(auto)ay+=0.0035;g.globalCompositeOperation='source-over';g.fillStyle='#0f1311';g.fillRect(0,0,W,H);
+const pr=D.nodes.map(P);
+// hover: nearest node under the cursor
+hov=-1;let best=(18*devicePixelRatio)**2;for(let i=0;i<N;i++){const dx=pr[i][0]-mx,dy=pr[i][1]-my,d=dx*dx+dy*dy;if(d<best){best=d;hov=i}}
+const nb=new Set();if(hov>=0){nb.add(hov);for(const j of adj[hov])nb.add(j)}
+const hc=hov>=0?D.nodes[hov].community:-1;
+// one soft cloud per community, centred on its members (not a glow per node)
+g.globalCompositeOperation='lighter';
+const cen={};for(let i=0;i<N;i++){const k=D.nodes[i].community;(cen[k]=cen[k]||{x:0,y:0,n:0,z:0}).x+=pr[i][0];cen[k].y+=pr[i][1];cen[k].z+=pr[i][2];cen[k].n++}
+for(const k in cen){const q=cen[k];q.x/=q.n;q.y/=q.n;q.z/=q.n;let s2=0;for(let i=0;i<N;i++)if(D.nodes[i].community==k){s2+=(pr[i][0]-q.x)**2+(pr[i][1]-q.y)**2}
+q.r=Math.sqrt(s2/q.n)*1.9+10*devicePixelRatio;const col=pal[k%pal.length];const a=(hov<0||hc==k)?'1c':'0a';
+const gr=g.createRadialGradient(q.x,q.y,0,q.x,q.y,q.r);gr.addColorStop(0,col+a);gr.addColorStop(0.6,col+(hov<0||hc==k?'10':'06'));gr.addColorStop(1,col+'00');g.fillStyle=gr;g.beginPath();g.arc(q.x,q.y,q.r,0,6.283);g.fill()}
+g.globalCompositeOperation='source-over';
+for(const e of D.edges){const a=pr[e.s],b=pr[e.t];const bend=(e.organic&&e.organic.bend||0.1)*(e.s%2?1:-1);
+const mxp=(a[0]+b[0])/2,myp=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1];const qx=mxp-dy*bend*1.6,qy=myp+dx*bend*1.6;
+const dep=(a[2]+b[2])/2;const on=hov>=0&&(e.s==hov||e.t==hov);
+g.globalAlpha=on?0.85:(hov>=0?0.04:(0.09+0.18*(1-(dep+1)/2))*(e.kind=='intra'?1:1.6));
+g.strokeStyle=on?'#ffffff':(e.kind=='intra'?'#9aa59d':'#e5534b');g.lineWidth=(on?1.4:(e.kind=='intra'?0.7:1.0))*devicePixelRatio;
+g.beginPath();g.moveTo(a[0],a[1]);g.quadraticCurveTo(qx,qy,b[0],b[1]);g.stroke()}
+const ord=pr.map((p,i)=>i).sort((i,j)=>pr[j][2]-pr[i][2]);
+for(const i of ord){const v=D.nodes[i],p=pr[i];const r=(1.6+v.r*170)*p[3]*devicePixelRatio;const col=pal[v.community%pal.length];
+const dim=hov>=0&&!nb.has(i);const base=0.5+0.5*(1-(p[2]+1)/2);g.globalAlpha=dim?0.15:base;
+// brightness of a note = how dense its neighbourhood is (degree), kept low
+g.shadowColor=col;g.shadowBlur=(nb.has(i)&&hov>=0?10:1+4*deg[i]/dmax)*devicePixelRatio;g.beginPath();g.arc(p[0],p[1],r,0,6.283);
+if(v.fill=='solid'){g.fillStyle=col;g.fill()}else{g.strokeStyle=col;g.lineWidth=1.2*devicePixelRatio;g.stroke()}g.shadowBlur=0;
+if(((v.label&&TOP.has(i))&&p[2]<0.2&&hov<0)||(hov>=0&&nb.has(i))){g.globalAlpha=0.9;g.fillStyle='#eee';g.font=(11*devicePixelRatio)+'px sans-serif';g.fillText(v.title,p[0]+r+4,p[1]+3)}}
+g.globalAlpha=1;
+if(hov>=0){const v=D.nodes[hov];tip.innerHTML='<b>'+v.title+'</b><br>comunidad '+v.community+' ('+csize[v.community]+' notas) · '+deg[hov]+' vecinas · capa L'+v.layer+' · '+v.status}else tip.innerHTML='';
+requestAnimationFrame(draw)}draw();
+</script>

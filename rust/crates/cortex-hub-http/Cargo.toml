@@ -16,6 +16,7 @@ path = "src/bin/cortex-mcp.rs"
 cortex-core = { path = "../cortex-core" }
 cortex-hub = { path = "../cortex-hub" }
 cortex-mcp = { path = "../cortex-mcp" }
+cortex-viz = { path = "../cortex-viz" }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 axum = "0.8"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync"] }

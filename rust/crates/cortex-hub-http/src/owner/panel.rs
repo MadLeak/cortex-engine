@@ -19,6 +19,9 @@ const VIEWS: [&str; 8] = [
 ];
 const PAGE: &str = include_str!("../assets/page.html");
 const CREDIT: &str = include_str!("../assets/credit.html");
+const ORGANIC: &str = include_str!("../assets/organic.html");
+/// A link the vault panel gets from the hub, to the organic 3D view.
+const ORGANIC_LINK: &str = "<a href=\"organic.html\" target=\"_blank\" rel=\"noopener\" style=\"position:fixed;right:14px;bottom:14px;z-index:50;padding:6px 12px;border-radius:16px;background:#1d2622;color:#cfe;border:1px solid #3a4a42;font:13px sans-serif;text-decoration:none\">Vista 3D orgánica ↗</a>";
 const ACTIVITY_PREFIX: &str = "window.BRAIN_ACTIVITY = ";
 /// A vault with activity this recent shows as live.
 const LIVE_MINUTES: f64 = 10.0;
@@ -375,9 +378,47 @@ impl Owner {
         })
     }
 
+    /// The organic 3D force view of a vault: laid out by cortex-viz at request time, one self-contained page.
+    fn organic(v: &Path) -> Resp {
+        let vault = match cortex_core::vault::load(v) {
+            Ok(x) => x,
+            Err(e) => return Resp::text(500, &e.to_string()),
+        };
+        let inp = cortex_viz::VizInput::from_vault(v, &vault);
+        let opts = cortex_viz::Options {
+            seed: 7,
+            iterations: 150,
+            ..cortex_viz::Options::default()
+        };
+        match cortex_viz::render(&inp, cortex_viz::View::Force, &opts) {
+            Ok(data) => {
+                let name = v
+                    .file_name()
+                    .map_or(String::new(), |n| n.to_string_lossy().into_owned());
+                let name = serde_json::to_string(&name).unwrap_or_else(|_| "\"\"".into());
+                let page = ORGANIC
+                    .replace("'__NAME__'", &name.replace("</", "<\\/"))
+                    .replace("__DATA__", &data.replace("</", "<\\/"));
+                Resp::html(200, page)
+            }
+            Err(e) => Resp::text(500, &e),
+        }
+    }
+
     fn served(&self, v: &Path, rel: &str) -> Option<Resp> {
+        if rel == "organic.html" {
+            return Some(Self::organic(v));
+        }
         let (_, ctype) = SERVED.iter().find(|(k, _)| *k == rel)?;
         match std::fs::read(v.join("_brain").join(rel)) {
+            Ok(b) if rel == "Panel.html" => {
+                let page = String::from_utf8_lossy(&b).replacen(
+                    "</body>",
+                    &format!("{ORGANIC_LINK}</body>"),
+                    1,
+                );
+                Some(Resp::new(200, page.into_bytes(), ctype))
+            }
             Ok(b) => Some(Resp::new(200, b, ctype)),
             Err(_) if rel == "state/activity.js" => Some(Resp::new(200, "", ctype)),
             Err(_) => None,
