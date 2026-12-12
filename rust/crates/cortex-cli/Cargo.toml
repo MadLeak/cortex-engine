@@ -11,6 +11,7 @@ path = "src/main.rs"
 [dependencies]
 cortex-core = { path = "../cortex-core" }
 cortex-index = { path = "../cortex-index" }
+serde_json = "1"
 
 [lints]
 workspace = true

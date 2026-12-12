@@ -54,6 +54,7 @@ pub mod bm25;
 pub mod glossary;
 pub mod recall;
 pub mod score;
+pub mod state;
 pub mod traverse;
 pub mod typo;
 pub mod usage;

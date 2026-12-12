@@ -71,6 +71,7 @@ version = "0.1.0"
 dependencies = [
  "cortex-core",
  "cortex-index",
+ "serde_json",
 ]
 
 [[package]]
