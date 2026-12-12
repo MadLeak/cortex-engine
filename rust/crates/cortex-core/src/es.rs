@@ -1,5 +1,7 @@
 //! Español: raíz Snowball, detección de texto español y términos `es:` (puerto de `es_stem`, `looks_spanish`
 //! y `es_terms` de brain_core.py).
+use std::sync::OnceLock;
+
 use crate::es_data::{SPANISH_STOP, SPANISH_WORDS};
 use crate::{norm, STOPWORDS};
 
@@ -19,8 +21,51 @@ pub fn es_stem(word: &str) -> String {
 /// Python `looks_spanish(text, ignore)`: el texto de `ignore` (los alias de la nota) se salta; las palabras con
 /// mayúscula cuentan como nombres propios.
 pub fn looks_spanish(text: &str, ignore: &[String]) -> Option<String> {
-    let _ = (text, ignore, SPANISH_WORDS, norm);
-    todo!("ticket Hermes H10: looks_spanish, fixtures/golden/es.json clave looks_spanish")
+    // Quitar cada alias (sin espacios en los extremos), del más largo al más corto, ignorando
+    // mayúsculas, como texto literal (Python `re.sub(re.escape(a), " ", text, flags=re.I)`).
+    let mut text = text.to_string();
+    let mut aliases: Vec<&str> = ignore
+        .iter()
+        .map(|a| a.trim())
+        .filter(|a| !a.is_empty())
+        .collect();
+    aliases.sort_by_key(|a| std::cmp::Reverse(a.chars().count()));
+    for alias in aliases {
+        let re =
+            regex::Regex::new(&format!("(?i){}", regex::escape(alias))).expect("valid alias regex");
+        text = re.replace_all(&text, " ").into_owned();
+    }
+    // Algún carácter de `[ñÑ¿¡]`: devuelve el primero encontrado.
+    if let Some(c) = text.chars().find(|c| matches!(c, 'ñ' | 'Ñ' | '¿' | '¡')) {
+        return Some(format!("contains {c}"));
+    }
+    // Palabras `[^\W\d_]+` totalmente minúsculas cuya forma `norm` está en `SPANISH_WORDS`,
+    // sin repetir y ordenadas (Python `re.findall` + `w.islower()` + `norm(w) in SPANISH_WORDS`).
+    static WORD_RE: OnceLock<regex::Regex> = OnceLock::new();
+    let word_re =
+        WORD_RE.get_or_init(|| regex::Regex::new(r"[^\W\d_]+").expect("valid word regex"));
+    let mut words: Vec<&str> = word_re
+        .find_iter(&text)
+        .map(|m| m.as_str())
+        .filter(|w| is_all_lower(w))
+        .filter(|w| SPANISH_WORDS.contains(&norm(w).as_str()))
+        .collect();
+    words.sort();
+    words.dedup();
+    if words.len() >= 2 {
+        Some(format!("Spanish words: {}", words.join(", ")))
+    } else {
+        None
+    }
+}
+
+/// Python `str.islower`: al menos un carácter con caso y todos en minúsculas.
+fn is_all_lower(w: &str) -> bool {
+    let cased: Vec<char> = w
+        .chars()
+        .filter(|c| c.is_uppercase() || c.is_lowercase())
+        .collect();
+    !cased.is_empty() && cased.iter().all(|c| c.is_lowercase())
 }
 
 /// Texto español como raíces con prefijo `es:` (el campo `questions_es`).
