@@ -1,0 +1,398 @@
+{
+ "parse_body": [
+  {
+   "input": "# AGENTS.md — Fern Cortex\n\nFern Cortex is the graph memory of Fern, kept for Sam. It holds what Fern needs to remember across conversations: its role, its environment and tools, its procedures, the work it maintains and its own lessons.\n\n## Who does what\n- **Fern reads.** `recall` before acting on anything it may have learned; `credit` what helped.\n- **Fern learns with `B learn`**: one fact per call, as a `provisional` L3 under an existing L2 concept, with content and evidence. The engine refuses it before writing anything if it breaks a rule (Spanish title or summary, secrets or email addresses, links, over 300 words, too close to an existing node, too many already pending). A learning that corrects a node passes `--contradicts \"<title>\"`. Fern never edits, moves or links existing nodes.\n- **Use confirms it.** A provisional node ranks low and its credit does not lift it; once it has helped in 3 sessions, is 2 days old and is in no contradiction, `credit` turns it into a seed.\n- **the curator agent curates.** `consolidate` lists pending learnings, conflicts and confirmed ones to sample; the curator places `_inbox/`, decides conflicts, links and commits `learning:`.\n- **Sam alone marks a node consolidated.**\n\n## Access\n- CLI `B` = `python3 _brain/scripts/brain.py`. Sessions are automatic: `recall`, `read` and `credit` share one until 10 minutes idle (`--session <id>` still works). A session that read bodies and credited none credits the last one it read.\n- When one answer is clearly ahead, `recall` prints its body under `# answer:`: answer from it, no `read` needed.\n- `read` and `# answer:` hand over only the lines of a long body that match the last question, marked `# excerpt:`; `read \"<title>\" --full` gives the rest once, at no cost to the budget.\n- `MAP.md` lists under **Hot** the nodes needed most lately (ACT-R activation of reads and credits). When a summary there answers the question, answer from it with no recall, then `B credit --used \"<title>\"` so the use counts.\n- Exit code 2 = budget spent: stop reading and answer with what you have.\n- Never read the vault with generic file tools; only grep on `_brain/generated/index.tsv`.\n- A node of a sibling vault appears as an external reference (`<Sibling>::<title>`): read it with `B --vault \"<path to sibling>\" read \"<title>\"`.\n\n## Language\nStored knowledge is English. Query in English; a Spanish query is translated through the engine's lexicon and `_brain/glossary.json`.\n\n## Layers\n| Layer | What | Max words |\n|---|---|---|\n| L0 | AGENTS.md + MAP.md (generated) | — |\n| L1 | Domain or subdomain | 250 |\n| L2 | Concept: one standing fact or rule | 300 |\n| L3 | Detail: lesson (fact, error, decision, procedure) or episode (example) | 300 |\n| Cold | `_inbox` `_sources` `_log` `_archive` | — |\n\n## Truth\n`truth: current` = verify anything measurable against the live system before stating it · `historical` = a dated record, never present state · `superseded` = wrong now, read only for its lesson.\n\n## Read: budgeted funnel\n1. `recall \"<English query>\"` → signatures, and the body when one answer is clear. 2. Otherwise `read` at most the two bodies you need. 3. Stop when you can answer, after 2 useless reads, or on exit 2. 4. Cite [[Title]]. 5. `credit` what helped.\n\n## Never\nMark a node consolidated (only Sam) · edit generated files (MAP.md, _brain/Panel.*, _brain/generated/, _brain/state/) · store credentials or personal data · skip the hook.\n",
+   "links": [
+    "Title"
+   ],
+   "malformed": [],
+   "synapses": [],
+   "words": 524
+  },
+  {
+   "input": "\n## Idea\nFern may research seeds, tools and barriers, but a purchase is always Sam's decision.\n\n## Why it matters\nFern proposes the item, the shop and the price, then waits for an explicit yes.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+   "links": [],
+   "malformed": [],
+   "synapses": [],
+   "words": 30
+  },
+  {
+   "input": "\n## Synthesis\nFern plans from the last frost date and keeps Sam in charge of spending. It proposes; Sam decides.\n\n## Branches\n%% One line per concept: link to the concept — when to go down here. %%\n- [[Planting dates count from the last frost]] — Sowing and planting dates are set as weeks before or after the last frost date.\n- [[Ask Sam before buying supplies]] — Fern proposes purchases with item and price and waits for Sam's yes; it never orders.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+   "links": [
+    "Ask Sam before buying supplies",
+    "Planting dates count from the last frost"
+   ],
+   "malformed": [],
+   "synapses": [],
+   "words": 18
+  },
+  {
+   "input": "\n## Idea\nEvery sowing date in Fern's calendar is written relative to the last frost: tomatoes sown 8 weeks before, planted out 2 weeks after.\n\n## Why it matters\nWhen the frost date changes, the whole calendar shifts with it.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[Last frost date is April 20]] — The plot's average last frost is April 20; tender plants go out from May 1.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+   "links": [
+    "Last frost date is April 20"
+   ],
+   "malformed": [],
+   "synapses": [],
+   "words": 35
+  },
+  {
+   "input": "\n## Content\nThe average last frost for the plot is April 20. Tender plants (tomatoes, beans, squash) go out from May 1.\n\n## Evidence\nRegional frost table used by the community garden, 2026.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+   "links": [],
+   "malformed": [],
+   "synapses": [],
+   "words": 29
+  },
+  {
+   "input": "\n## Idea\nThe fence on the west side shades bed B from about 2 pm in summer. Bed A is in sun until evening.\n\n## Why it matters\nLettuce, spinach and coriander go in bed B from June to August; tomatoes and beans go in bed A.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[Lettuce bolted in bed A in July]] — Fixed error: summer lettuce in full-sun bed A bolted; it now goes in shaded bed B.\n- [[Shade was measured on 2026-07-14]] — Episode: bed B lost direct sun at 14:05 and bed A at 19:30 on a clear July day.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+   "links": [
+    "Lettuce bolted in bed A in July",
+    "Shade was measured on 2026-07-14"
+   ],
+   "malformed": [],
+   "synapses": [],
+   "words": 41
+  },
+  {
+   "input": "\n## Content\nError: in July 2026 the lettuce sown in bed A bolted within three weeks of heat.\nFix: summer sowings of lettuce move to bed B, which is shaded after 2 pm.\n\n## Evidence\nFern's season log, July 2026; Sam confirmed the bolted plants.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n- related:: [[Planting dates count from the last frost]] — the calendar now places summer lettuce in bed B\n",
+   "links": [
+    "Planting dates count from the last frost"
+   ],
+   "malformed": [],
+   "synapses": [
+    {
+     "line": 11,
+     "reason": "the calendar now places summer lettuce in bed B",
+     "target": "Planting dates count from the last frost",
+     "type": "related"
+    }
+   ],
+   "words": 42
+  },
+  {
+   "input": "\n## Content\nOn a clear day, 2026-07-14, Sam noted when direct sun left each bed: bed B at 14:05, bed A at 19:30.\n\n## Evidence\nSam's note to Fern on that date.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+   "links": [],
+   "malformed": [],
+   "synapses": [],
+   "words": 33
+  },
+  {
+   "input": "\n## Synthesis\nTwo raised beds of 1.2 × 2.4 m. Bed A has full sun; bed B is shaded after 2 pm, so heat-sensitive crops go there in summer. Soil is pH 6.4 after the spring lime. Watering is a morning drip line. Surplus produce goes to the kitchen agent.\n\n## Branches\n%% One line per concept: link to the concept — when to go down here. %%\n- [[Bed B gets afternoon shade]] — Bed B is shaded from about 2 pm by the neighbour's fence; bed A gets full sun.\n- [[Soil pH is 6.4]] — Both beds test at pH 6.4 since the spring lime: right for most vegetables, no more lime needed.\n- [[Water before 9 am]] — Beds are watered in the morning only, so leaves and soil surface dry before night.\n- [[Surplus harvest goes to the kitchen]] — Gluts and end-of-season green tomatoes are handed to Basil, the kitchen agent.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+   "links": [
+    "Bed B gets afternoon shade",
+    "Soil pH is 6.4",
+    "Surplus harvest goes to the kitchen",
+    "Water before 9 am"
+   ],
+   "malformed": [],
+   "synapses": [],
+   "words": 51
+  },
+  {
+   "input": "\n## Idea\nA home test kit read pH 6.4 in both beds in April 2026, after lime was dug in during March.\n\n## Why it matters\nNo lime this year. Re-test every spring before sowing brassicas.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The 2025 soil test read pH 5.8]] — Superseded: before liming the beds read pH 5.8, too acid for brassicas.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+   "links": [
+    "The 2025 soil test read pH 5.8"
+   ],
+   "malformed": [],
+   "synapses": [],
+   "words": 32
+  },
+  {
+   "input": "\n## Content\nThe autumn 2025 test read pH 5.8 in both beds, too acid for cabbage and kale. Lime was added in March 2026.\n\n## Evidence\nTest kit result recorded by Sam, October 2025.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n- contradicts:: [[Soil pH is 6.4]] — the old reading is superseded by the April 2026 test after liming\n",
+   "links": [
+    "Soil pH is 6.4"
+   ],
+   "malformed": [],
+   "synapses": [
+    {
+     "line": 10,
+     "reason": "the old reading is superseded by the April 2026 test after liming",
+     "target": "Soil pH is 6.4",
+     "type": "contradicts"
+    }
+   ],
+   "words": 31
+  },
+  {
+   "input": "\n## Idea\nWhen a crop gluts, or at the first frost, Fern tells Basil the expected weight a week ahead so the kitchen can plan preserving.\n\n## Why it matters\nNothing is composted that the kitchen could use; green tomatoes in particular go to chutney.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+   "links": [],
+   "malformed": [],
+   "synapses": [],
+   "words": 39
+  },
+  {
+   "input": "\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+   "links": [
+    "The drip timer runs 20 minutes at 7 am"
+   ],
+   "malformed": [],
+   "synapses": [],
+   "words": 31
+  },
+  {
+   "input": "\n## Content\n1. The drip line timer starts at 07:00.\n2. It runs 20 minutes a day.\n3. When the forecast is above 30 °C, Fern asks Sam to set 30 minutes.\n\n## Evidence\nTimer settings read by Sam, June 2026.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+   "links": [],
+   "malformed": [],
+   "synapses": [],
+   "words": 38
+  },
+  {
+   "input": "# MAP\n\n%% L0 core. Generated by brain.py build — do not edit by hand. %%\n\nVault **Fern Cortex** · 3 domains · 7 concepts · 6 details · updated 2026-10-30\n\n## Domains\n- [[Fern Procedures]] — How Fern plans the season and when it must ask Sam first. · 2 branches\n- [[Garden Plot]] — Sam's community-garden plot: two raised beds, their light, soil and watering. · 4 branches\n- [[Pests]] — What attacks the plot, when, and what has worked against it. · 1 branches\n\n## How to read\nUse `brain.py recall \"<query>\"`; go down from L1 to L2 to L3 only along the relevant branch.\n",
+   "links": [
+    "Fern Procedures",
+    "Garden Plot",
+    "Pests"
+   ],
+   "malformed": [],
+   "synapses": [],
+   "words": 78
+  },
+  {
+   "input": "\n## Synthesis\nSlugs are the only pest that has cost whole sowings. Control relies on morning watering and physical barriers; no pellets are used on the plot (community-garden rule).\n\n## Branches\n%% One line per concept: link to the concept — when to go down here. %%\n- [[Slugs are the main pest]] — Slugs cause most losses, on lettuce and seedlings, on damp nights from April to June.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+   "links": [
+    "Slugs are the main pest"
+   ],
+   "malformed": [],
+   "synapses": [],
+   "words": 28
+  },
+  {
+   "input": "\n## Idea\nSlugs ate two lettuce sowings in May 2026. They feed at night on damp soil from April to June.\n\n## Why it matters\nSeedlings get a barrier at planting; no slug pellets (community-garden rule).\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[Copper tape kept slugs off bed B]] — A 5 cm copper tape round bed B in May 2026 stopped slug damage there for four weeks.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n- causes:: [[Water before 9 am]] — slugs feed on damp soil at night, which is why watering happens in the morning\n",
+   "links": [
+    "Copper tape kept slugs off bed B",
+    "Water before 9 am"
+   ],
+   "malformed": [],
+   "synapses": [
+    {
+     "line": 14,
+     "reason": "slugs feed on damp soil at night, which is why watering happens in the morning",
+     "target": "Water before 9 am",
+     "type": "causes"
+    }
+   ],
+   "words": 31
+  },
+  {
+   "input": "\n## Content\nSam fixed a 5 cm copper tape round the frame of bed B on 2026-05-10. No new slug damage was seen in bed B for four weeks, while bed A lost seedlings.\n\n## Evidence\nSam's photos and notes, May to June 2026.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+   "links": [],
+   "malformed": [],
+   "synapses": [],
+   "words": 43
+  },
+  {
+   "input": "# AGENTS.md — Kitchen Cortex\n\nKitchen Cortex is the graph memory of Basil, kept for Sam. It holds what Basil needs to remember across conversations: its role, its environment and tools, its procedures, the work it maintains and its own lessons.\n\n## Who does what\n- **Basil reads.** `recall` before acting on anything it may have learned; `credit` what helped.\n- **Basil learns with `B learn`**: one fact per call, as a `provisional` L3 under an existing L2 concept, with content and evidence. The engine refuses it before writing anything if it breaks a rule (Spanish title or summary, secrets or email addresses, links, over 300 words, too close to an existing node, too many already pending). A learning that corrects a node passes `--contradicts \"<title>\"`. Basil never edits, moves or links existing nodes.\n- **Use confirms it.** A provisional node ranks low and its credit does not lift it; once it has helped in 3 sessions, is 2 days old and is in no contradiction, `credit` turns it into a seed.\n- **the curator agent curates.** `consolidate` lists pending learnings, conflicts and confirmed ones to sample; the curator places `_inbox/`, decides conflicts, links and commits `learning:`.\n- **Sam alone marks a node consolidated.**\n\n## Access\n- CLI `B` = `python3 _brain/scripts/brain.py`. Sessions are automatic: `recall`, `read` and `credit` share one until 10 minutes idle (`--session <id>` still works). A session that read bodies and credited none credits the last one it read.\n- When one answer is clearly ahead, `recall` prints its body under `# answer:`: answer from it, no `read` needed.\n- `read` and `# answer:` hand over only the lines of a long body that match the last question, marked `# excerpt:`; `read \"<title>\" --full` gives the rest once, at no cost to the budget.\n- `MAP.md` lists under **Hot** the nodes needed most lately (ACT-R activation of reads and credits). When a summary there answers the question, answer from it with no recall, then `B credit --used \"<title>\"` so the use counts.\n- Exit code 2 = budget spent: stop reading and answer with what you have.\n- Never read the vault with generic file tools; only grep on `_brain/generated/index.tsv`.\n- A node of a sibling vault appears as an external reference (`<Sibling>::<title>`): read it with `B --vault \"<path to sibling>\" read \"<title>\"`.\n\n## Language\nStored knowledge is English. Query in English; a Spanish query is translated through the engine's lexicon and `_brain/glossary.json`.\n\n## Layers\n| Layer | What | Max words |\n|---|---|---|\n| L0 | AGENTS.md + MAP.md (generated) | — |\n| L1 | Domain or subdomain | 250 |\n| L2 | Concept: one standing fact or rule | 300 |\n| L3 | Detail: lesson (fact, error, decision, procedure) or episode (example) | 300 |\n| Cold | `_inbox` `_sources` `_log` `_archive` | — |\n\n## Truth\n`truth: current` = verify anything measurable against the live system before stating it · `historical` = a dated record, never present state · `superseded` = wrong now, read only for its lesson.\n\n## Read: budgeted funnel\n1. `recall \"<English query>\"` → signatures, and the body when one answer is clear. 2. Otherwise `read` at most the two bodies you need. 3. Stop when you can answer, after 2 useless reads, or on exit 2. 4. Cite [[Title]]. 5. `credit` what helped.\n\n## Never\nMark a node consolidated (only Sam) · edit generated files (MAP.md, _brain/Panel.*, _brain/generated/, _brain/state/) · store credentials or personal data · skip the hook.\n",
+   "links": [
+    "Title"
+   ],
+   "malformed": [],
+   "synapses": [],
+   "words": 524
+  },
+  {
+   "input": "# MAP\n\n%% L0 core. Generated by brain.py build — do not edit by hand. %%\n\nVault **Kitchen Cortex** · 1 domains · 2 concepts · 1 details · updated 2026-10-30\n\n## Domains\n- [[Preserving]] — How surplus produce from the household garden is preserved: chutneys, pickles, freezing. · 2 branches\n\n## How to read\nUse `brain.py recall \"<query>\"`; go down from L1 to L2 to L3 only along the relevant branch.\n",
+   "links": [
+    "Preserving"
+   ],
+   "malformed": [],
+   "synapses": [],
+   "words": 46
+  },
+  {
+   "input": "\n## Idea\nWhen the first frost is forecast, every tomato still green is picked. Ripe ones are eaten fresh; green ones are cooked into chutney within three days.\n\n## Why it matters\nBasil plans one chutney session per autumn and asks Fern for the expected green-tomato weight a week ahead.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[Green tomato chutney recipe]] — 1 kg green tomatoes, 2 onions, 250 g brown sugar, 250 ml cider vinegar; simmer 90 minutes.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+   "links": [
+    "Green tomato chutney recipe"
+   ],
+   "malformed": [],
+   "synapses": [],
+   "words": 45
+  },
+  {
+   "input": "\n## Content\n1. Chop 1 kg green tomatoes and 2 onions.\n2. Add 250 g brown sugar, 250 ml cider vinegar, 1 tsp salt, mustard seed.\n3. Simmer uncovered 90 minutes, stirring, until thick.\n4. Jar hot in sterilised jars; keeps 12 months.\n\n## Evidence\nHousehold recipe card, tested in autumn 2025.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+   "links": [],
+   "malformed": [],
+   "synapses": [],
+   "words": 48
+  },
+  {
+   "input": "\n## Synthesis\nBasil turns what the garden over-produces into food that keeps. Green tomatoes at the end of the season become chutney; herbs follow the household's taste rules.\n\n## Branches\n%% One line per concept: link to the concept — when to go down here. %%\n- [[Green tomatoes become chutney]] — Unripe tomatoes left at the first frost are cooked into chutney, not discarded.\n- [[The household avoids cilantro]] — Sam dislikes cilantro: substitute flat-leaf parsley in every recipe.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+   "links": [
+    "Green tomatoes become chutney",
+    "The household avoids cilantro"
+   ],
+   "malformed": [],
+   "synapses": [],
+   "words": 28
+  },
+  {
+   "input": "\n## Idea\nSam finds cilantro soapy. Recipes that call for it get flat-leaf parsley plus a squeeze of lime instead.\n\n## Why it matters\nBasil rewrites any imported recipe before proposing it.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+   "links": [],
+   "malformed": [],
+   "synapses": [],
+   "words": 27
+  },
+  {
+   "input": "# AGENTS.md — {{VAULT}}\n\n{{VAULT}} is the graph memory of {{AGENT}}, kept for {{OWNER}}. It holds what {{AGENT}} needs to remember across conversations: its role, its environment and tools, its procedures, the work it maintains and its own lessons.\n\n## Who does what\n- **{{AGENT}} reads.** `recall` before acting on anything it may have learned; `credit` what helped.\n- **{{AGENT}} learns with `B learn`**: one fact per call, as a `provisional` L3 under an existing L2 concept, with content and evidence. The engine refuses it before writing anything if it breaks a rule (Spanish title or summary, secrets or email addresses, links, over 300 words, too close to an existing node, too many already pending). A learning that corrects a node passes `--contradicts \"<title>\"`. A `current` learning also carries its verify contract, so renewal can check it later with code: `--verify-intent` (config, file, service, endpoint, version, code, rule, behavior or history), `--verify-keywords` and up to five read-only `--verify` lines whose expected value is what the note claims (`key a.b in <file> = <value>`, `path <path>`, `grep <regex> in <file>`, `service <unit> active`…). {{AGENT}} never edits, moves or links existing nodes.\n- **Use confirms it.** A provisional node ranks low and its credit does not lift it; once it has helped in 3 sessions, is 2 days old and is in no contradiction, `credit` turns it into a seed.\n- **{{CURATOR}} curates.** `consolidate` lists pending learnings, conflicts and confirmed ones to sample; the curator places `_inbox/`, decides conflicts, links and commits `learning:`.\n- **{{OWNER}} alone marks a node consolidated.**\n\n## Access\n- CLI `B` = `python3 _brain/scripts/brain.py`. Sessions are automatic: `recall`, `read` and `credit` share one until 10 minutes idle (`--session <id>` still works). A session that read bodies and credited none credits the last one it read.\n- When one answer is clearly ahead, `recall` prints its body under `# answer:`: answer from it, no `read` needed.\n- `read` and `# answer:` hand over only the lines of a long body that match the last question, marked `# excerpt:`; `read \"<title>\" --full` gives the rest once, at no cost to the budget.\n- `MAP.md` lists under **Hot** the nodes needed most lately (ACT-R activation of reads and credits). When a summary there answers the question, answer from it with no recall, then `B credit --used \"<title>\"` so the use counts.\n- Exit code 2 = budget spent: stop reading and answer with what you have.\n- Never read the vault with generic file tools; only grep on `_brain/generated/index.tsv`.\n- A node of a sibling vault appears as an external reference (`<Sibling>::<title>`): read it with `B --vault \"<path to sibling>\" read \"<title>\"`.\n\n## Language\nStored knowledge is English. Query in English; a Spanish query is translated through the engine's lexicon and `_brain/glossary.json`.\n\n## Layers\n| Layer | What | Max words |\n|---|---|---|\n| L0 | AGENTS.md + MAP.md (generated) | — |\n| L1 | Domain or subdomain | 250 |\n| L2 | Concept: one standing fact or rule | 300 |\n| L3 | Detail: lesson (fact, error, decision, procedure) or episode (example) | 300 |\n| Cold | `_inbox` `_sources` `_log` `_archive` | — |\n\n## Truth\n`truth: current` = verify anything measurable against the live system before stating it · `historical` = a dated record, never present state · `superseded` = wrong now, read only for its lesson.\n\n## Read: budgeted funnel\n1. `recall \"<English query>\"` → signatures, and the body when one answer is clear. 2. Otherwise `read` at most the two bodies you need. 3. Stop when you can answer, after 2 useless reads, or on exit 2. 4. Cite [[Title]]. 5. `credit` what helped.\n\n## Never\nMark a node consolidated (only {{OWNER}}) · edit generated files (MAP.md, _brain/Panel.*, _brain/generated/, _brain/state/) · store credentials or personal data · skip a hook · publish the vault: no public repository, upload, paste or share of its notes, graph or panels anywhere on the internet, because the graph exposes what its agents learned about {{OWNER}}.\n",
+   "links": [
+    "Title"
+   ],
+   "malformed": [],
+   "synapses": [],
+   "words": 612
+  },
+  {
+   "input": "@AGENTS.md\n\n## Claude Code specifics\n- Skills (if installed): /capture /atomize /link /review /consolidate.\n- Panel: _brain/Panel.html (browser; 2D orbit and 3D sphere views) · _brain/Panel.md (Obsidian).\n- Commits: learning: · consolidation: · manual: · engine: · config:\n",
+   "links": [],
+   "malformed": [],
+   "synapses": [],
+   "words": 31
+  },
+  {
+   "input": "## Connections\n- depends_on:: [[A|alias]] — porque sí\n- related:: [[B#sec]]\n- mal formada [[C]]\n- other:: [[D]] - razón\n%% oculto [[X]] %%\n## Branches\n- [[E]] — child\ntexto [[F.md]] ![[img.png]] [[dir/G]]\n",
+   "links": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G"
+   ],
+   "malformed": [
+    4
+   ],
+   "synapses": [
+    {
+     "line": 2,
+     "reason": "porque sí",
+     "target": "A",
+     "type": "depends_on"
+    },
+    {
+     "line": 3,
+     "reason": "",
+     "target": "B",
+     "type": "related"
+    },
+    {
+     "line": 5,
+     "reason": "razón",
+     "target": "D",
+     "type": "other"
+    }
+   ],
+   "words": 0
+  },
+  {
+   "input": "## Details\nwords here and more\n# heading\nnot counted? [[H]]\n",
+   "links": [
+    "H"
+   ],
+   "malformed": [],
+   "synapses": [],
+   "words": 0
+  }
+ ],
+ "parse_fm": [
+  {
+   "data": {
+    "aliases": [],
+    "created": "2026-10-30",
+    "external": [],
+    "id": "20261030-120949-390c3292",
+    "layer": 1,
+    "source": null,
+    "status": "seed",
+    "summary": "What: attacks #1",
+    "type": "domain",
+    "up": "[[MAP]]"
+   },
+   "errors": [],
+   "input": "id: 20261030-120949-390c3292\nlayer: 1\ntype: domain\nsummary: \"What: attacks #1\"\nup: \"[[MAP]]\"\naliases: []\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30"
+  },
+  {
+   "data": {
+    "aliases": [
+     "a",
+     "b, c",
+     "d"
+    ],
+    "dq": "say \"hi\" \\ ok",
+    "empty": null,
+    "flag": true,
+    "neg": -5,
+    "none": null,
+    "off": false,
+    "sq": "it's",
+    "tags": [
+     "x",
+     "y z"
+    ],
+    "tilde": null,
+    "word": "plain"
+   },
+   "errors": [],
+   "input": "aliases: [a, \"b, c\", 'd']\ntags:\n  - x\n  - \"y z\"\n  -\nempty:\nflag: true\noff: false\nnone: null\ntilde: ~\nneg: -5\nword: plain # comment\nsq: 'it''s'\ndq: \"say \\\"hi\\\" \\\\ ok\""
+  },
+  {
+   "data": {
+    "key": [
+     "orphan"
+    ],
+    "ok_2": 1
+   },
+   "errors": [
+    "frontmatter line 4 is invalid",
+    "frontmatter line 6 is invalid"
+   ],
+   "input": "# comment\n\nkey: value\nbad line\n  - orphan\n9bad: x\nok_2: 1"
+  },
+  {
+   "data": {
+    "after": 3,
+    "list": [
+     1,
+     "two"
+    ]
+   },
+   "errors": [],
+   "input": "list:\n  - 1\n  - two\nafter: 3"
+  }
+ ],
+ "split_fm": [
+  {
+   "body": "body\n",
+   "input": "---\nid: a\n---\nbody\n",
+   "raw": "id: a"
+  },
+  {
+   "body": "body",
+   "input": "---\r\nid: a\r\n---\r\nbody",
+   "raw": "id: a"
+  },
+  {
+   "body": "no front matter\n",
+   "input": "no front matter\n",
+   "raw": null
+  },
+  {
+   "body": "",
+   "input": "---\nid: a\n---",
+   "raw": "id: a"
+  },
+  {
+   "body": "rest\n",
+   "input": "---\nid: a\n--- \nrest\n",
+   "raw": "id: a"
+  },
+  {
+   "body": "---\n---\nempty\n",
+   "input": "---\n---\nempty\n",
+   "raw": null
+  },
+  {
+   "body": "text\n---\nid: a\n---\n",
+   "input": "text\n---\nid: a\n---\n",
+   "raw": null
+  }
+ ]
+}
