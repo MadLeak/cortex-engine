@@ -5,7 +5,30 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::ExitCode;
 
-const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--top N] [--host SISTEMA]";
+const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--top N] [--host SISTEMA]\n     cortex read <bóveda> <título>";
+
+/// Imprime una nota: ruta, capa, resumen y cuerpo.
+fn read(args: &[String]) -> Result<(), String> {
+    let (root, title) = (
+        args.first().ok_or(USAGE)?,
+        args.get(1..).filter(|t| !t.is_empty()).ok_or(USAGE)?,
+    );
+    let v = vault::load(Path::new(root)).map_err(|e| format!("no se pudo leer {root}: {e}"))?;
+    let key = cortex_core::norm(&title.join(" "));
+    let n = v
+        .notes
+        .get(&key)
+        .ok_or_else(|| format!("no hay ninguna nota llamada \"{}\"", title.join(" ")))?;
+    println!(
+        "# {} ({}, L{})\n{}\n\n{}",
+        n.title,
+        n.rel,
+        n.layer().unwrap_or(0),
+        n.summary(),
+        n.text.trim()
+    );
+    Ok(())
+}
 
 fn default_host() -> &'static str {
     if cfg!(windows) {
@@ -95,6 +118,7 @@ fn main() -> ExitCode {
     let res = match args.first().map(String::as_str) {
         Some("recall") => recall(&args[1..]),
         Some("bench") => bench(&args[1..]),
+        Some("read") => read(&args[1..]),
         Some("--version") | None => {
             println!("cortex {}", env!("CARGO_PKG_VERSION"));
             Ok(())

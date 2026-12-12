@@ -41,6 +41,7 @@ name = "cortex-index"
 version = "0.1.0"
 dependencies = [
  "cortex-core",
+ "regex",
  "serde_json",
 ]
 

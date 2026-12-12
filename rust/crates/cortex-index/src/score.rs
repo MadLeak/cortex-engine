@@ -1,8 +1,10 @@
 //! `score` de brain_core.py: BM25 por campos con sinónimos, erratas, frase en el título, familia, uso, estado,
 //! verdad y sistema. El español (traducción de la consulta, glosario, preguntas generadas) aún no está portado.
 use crate::bm25::{build, load_questions, own_bodies, Bm25Index};
+use crate::glossary::Glossary;
 use crate::typo::{correct_typos, TermIndex};
 use crate::{B, K1};
+use cortex_core::es::{es_terms, looks_spanish};
 use cortex_core::note::Fm;
 use cortex_core::vault::{Vault, VaultNote};
 use cortex_core::{norm, term_list};
@@ -80,6 +82,7 @@ pub struct Scorer<'a> {
     host: String,
     max_layer: i64,
     /// Claves de nota por posición, y para cada término las notas que lo tienen con su frecuencia.
+    glossary: Glossary,
     keys: Vec<String>,
     postings: HashMap<String, Vec<(u32, f64)>>,
     norm_len: Vec<f64>,
@@ -133,6 +136,7 @@ impl<'a> Scorer<'a> {
             twins,
             host,
             max_layer,
+            glossary: Glossary::load(root),
             keys,
             postings,
             norm_len,
@@ -166,9 +170,18 @@ impl<'a> Scorer<'a> {
     /// Notas ordenadas por puntuación descendente (luego capa y clave), como `score` de Python.
     pub fn score(&self, query: &str, weights: &BTreeMap<String, f64>) -> Vec<(f64, String)> {
         let ix = &self.ix;
+        let raw_query = query;
+        let query = &self.glossary.translate_query(raw_query);
         let phrase = norm(query);
         let mut qw: BTreeMap<String, f64> = BTreeMap::new();
         let mut unknown = BTreeSet::new();
+        if looks_spanish(raw_query, &[]).is_some() {
+            for t in es_terms(raw_query) {
+                if ix.df.contains_key(&t) {
+                    qw.insert(t, 1.0);
+                }
+            }
+        }
         for t in term_list(query).into_iter().collect::<BTreeSet<_>>() {
             if ix.df.contains_key(&t) {
                 qw.insert(t, 1.0);
@@ -295,6 +308,15 @@ mod tests {
 
     #[test]
     fn score_matches_python() {
+        run_golden("cases");
+    }
+
+    #[test]
+    fn score_spanish_matches_python() {
+        run_golden("es_cases");
+    }
+
+    fn run_golden(key: &str) {
         let g: Value = serde_json::from_str(
             &std::fs::read_to_string(concat!(
                 env!("CARGO_MANIFEST_DIR"),
@@ -318,7 +340,7 @@ mod tests {
                 .map(|(k, w)| (k.clone(), w.as_f64().unwrap()))
                 .collect();
             let sc = Scorer::new(&v, &root, want["host"].as_str().unwrap(), 3);
-            for c in want["cases"].as_array().unwrap() {
+            for c in want[key].as_array().into_iter().flatten() {
                 let q = c["q"].as_str().unwrap();
                 let got = sc.score(q, &weights);
                 assert_eq!(got.len() as u64, c["n"].as_u64().unwrap(), "{name} {q:?} n");
