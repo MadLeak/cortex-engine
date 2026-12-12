@@ -185,7 +185,9 @@ name = "cortex-cli"
 version = "0.1.0"
 dependencies = [
  "cortex-core",
+ "cortex-graph",
  "cortex-index",
+ "cortex-stats",
  "serde_json",
 ]
 
@@ -233,6 +235,14 @@ dependencies = [
  "serde_json",
  "subtle",
  "tokio",
+]
+
+[[package]]
+name = "cortex-stats"
+version = "0.1.0"
+dependencies = [
+ "cortex-core",
+ "cortex-graph",
 ]
 
 [[package]]

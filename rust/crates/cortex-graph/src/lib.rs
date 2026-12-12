@@ -110,6 +110,39 @@ fn undirected_adjacency<G: Graph>(g: &G) -> Vec<Vec<usize>> {
     adj
 }
 
+/// Undirected simple adjacency of `g`: every edge joined with its reverse,
+/// self-loops dropped and repeated edges collapsed. Neighbour order follows
+/// the scan order of `g`, so it is deterministic.
+pub fn undirected_simple<G: Graph>(g: &G) -> Vec<Vec<usize>> {
+    undirected_adjacency(g)
+}
+
+/// Link graph of a loaded vault: nodes are the notes in key order (dense
+/// ids 0..n) and an edge goes from a note to every note its `[[links]]`
+/// resolve to (by normalised title; unresolved links and self-links are
+/// ignored). Returns the note titles, indexed by node id, and the CSR graph.
+pub fn vault_graph(v: &cortex_core::vault::Vault) -> (Vec<String>, Csr) {
+    let index: BTreeMap<&str, usize> = v
+        .notes
+        .keys()
+        .enumerate()
+        .map(|(i, k)| (k.as_str(), i))
+        .collect();
+    let titles: Vec<String> = v.notes.values().map(|n| n.title.clone()).collect();
+    let mut edges: Vec<(NodeId, NodeId)> = Vec::new();
+    for (i, note) in v.notes.values().enumerate() {
+        for target in &note.body.links {
+            if let Some(&j) = index.get(cortex_core::norm(target).as_str()) {
+                if j != i {
+                    edges.push((NodeId(i as u32), NodeId(j as u32)));
+                }
+            }
+        }
+    }
+    let csr = Csr::from_edges(titles.len(), &edges);
+    (titles, csr)
+}
+
 /// Connected-component label of every node of `g`, computed with a
 /// breadth-first search over the undirected view of the graph. Labels are
 /// 0, 1, 2, ... assigned in order of the first node of each component.

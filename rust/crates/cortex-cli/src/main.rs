@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::ExitCode;
 
-const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--mode quick|normal|deep] [--session S] [--by NOMBRE] [--no-body] [--host SISTEMA] [--no-snapshot]\n     cortex read <bóveda> <título> [--no-snapshot]\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]\n     cortex learn <bóveda> --title T --summary S --up U --content C --evidence E [--type T] [--by B] [--truth current|historical] [--contradicts T] [--verify-intent I] [--verify-keywords K...] [--verify L]... [--system S...]\n     cortex session <bóveda> new|status|close [--mode quick|normal|deep] [--session S] [--by NOMBRE]\n     cortex stats|affinity|doctor <bóveda>\n     cortex lint <bóveda> [--fix] [--quiet]\n     cortex activity <bóveda> dreamed|rested|measured [--nodes F] [--note T] [--alarm]\n     cortex questions <bóveda> status|todo|import [archivo] [--limit N]\n     cortex ideas <bóveda> [--min-count N] [--limit N] [--dry-run]\n     cortex externals <bóveda> [--clean]\n     cortex layers <bóveda> [--to N]\n     cortex build <bóveda> [--quiet]\n     cortex precommit <bóveda>\n     cortex prepush <bóveda> <remoto> <url>\n     cortex consolidate <bóveda> [--apply]\n     cortex external <bóveda> add <título> --in BÓVEDA --note NOTA\n     cortex import-memory <bóveda> <carpeta...> [--label L] [--by B] [--commit]\n     cortex migrate <bóveda> [--dry-run] [--commit]\n     cortex new <bóveda> --layer N --title T --summary S [--type T] [--up U] [--aliases A...] [--source S] [--system S...] [--verify-intent I] [--verify-keywords K...] [--verify L]...\n     cortex link <bóveda> <origen> <destino> --type T --reason R\n     cortex unlink <bóveda> <origen> <destino>\n     cortex move <bóveda> <título> --up U\n     cortex promote <bóveda> <título>\n     cortex demote <bóveda> <título> --up U [--type T]\n     cortex rename <bóveda> <antiguo> <nuevo>\n     cortex status <bóveda> <título> provisional|seed|consolidated|obsolete\n     cortex edit <bóveda> <título> [--section S] [--text T | --append T] [--summary S]";
+const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--mode quick|normal|deep] [--session S] [--by NOMBRE] [--no-body] [--host SISTEMA] [--no-snapshot]\n     cortex read <bóveda> <título> [--no-snapshot]\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]\n     cortex learn <bóveda> --title T --summary S --up U --content C --evidence E [--type T] [--by B] [--truth current|historical] [--contradicts T] [--verify-intent I] [--verify-keywords K...] [--verify L]... [--system S...]\n     cortex session <bóveda> new|status|close [--mode quick|normal|deep] [--session S] [--by NOMBRE]\n     cortex stats|affinity|doctor <bóveda>\n     cortex stats-graph <bóveda>\n     cortex lint <bóveda> [--fix] [--quiet]\n     cortex activity <bóveda> dreamed|rested|measured [--nodes F] [--note T] [--alarm]\n     cortex questions <bóveda> status|todo|import [archivo] [--limit N]\n     cortex ideas <bóveda> [--min-count N] [--limit N] [--dry-run]\n     cortex externals <bóveda> [--clean]\n     cortex layers <bóveda> [--to N]\n     cortex build <bóveda> [--quiet]\n     cortex precommit <bóveda>\n     cortex prepush <bóveda> <remoto> <url>\n     cortex consolidate <bóveda> [--apply]\n     cortex external <bóveda> add <título> --in BÓVEDA --note NOTA\n     cortex import-memory <bóveda> <carpeta...> [--label L] [--by B] [--commit]\n     cortex migrate <bóveda> [--dry-run] [--commit]\n     cortex new <bóveda> --layer N --title T --summary S [--type T] [--up U] [--aliases A...] [--source S] [--system S...] [--verify-intent I] [--verify-keywords K...] [--verify L]...\n     cortex link <bóveda> <origen> <destino> --type T --reason R\n     cortex unlink <bóveda> <origen> <destino>\n     cortex move <bóveda> <título> --up U\n     cortex promote <bóveda> <título>\n     cortex demote <bóveda> <título> --up U [--type T]\n     cortex rename <bóveda> <antiguo> <nuevo>\n     cortex status <bóveda> <título> provisional|seed|consolidated|obsolete\n     cortex edit <bóveda> <título> [--section S] [--text T | --append T] [--summary S]";
 
 /// Imprime una nota: ruta, capa, resumen y cuerpo.
 fn read(args: &[String]) -> Result<(), String> {
@@ -857,12 +857,42 @@ fn maint(cmd: &str, args: &[String]) -> Result<u8, CliErr> {
     res.map_err(|e| CliErr(format!("✖ {}", e.msg), e.code))
 }
 
+/// Estadística del grafo de enlaces: comunidades, PageRank desde la primera nota y betweenness.
+fn stats_graph(args: &[String]) -> Result<(), String> {
+    use cortex_stats::betweenness::{betweenness, BetweennessConfig};
+    use cortex_stats::community::{communities, CommunityConfig};
+    use cortex_stats::pagerank::{personalized_pagerank, top_k, PprConfig};
+    let root = args.first().ok_or(USAGE)?;
+    let v = vault::load(Path::new(root)).map_err(|e| format!("no se pudo leer {root}: {e}"))?;
+    let (titles, g) = cortex_graph::vault_graph(&v);
+    if titles.is_empty() {
+        return Err(format!("la bóveda {root} no tiene notas"));
+    }
+    let edges = cortex_graph::degree_stats(&g).edges;
+    let comm = communities(&g, &CommunityConfig::default()).ok_or("comunidades desactivadas")?;
+    println!("notes={} links={}", titles.len(), edges);
+    println!("communities={} Q={:.4}", comm.count, comm.modularity);
+    let ppr =
+        personalized_pagerank(&g, &[0], &PprConfig::default()).ok_or("pagerank desactivado")?;
+    println!("pagerank from \"{}\":", titles[0]);
+    for i in top_k(&ppr.p, 5) {
+        println!("  {:.6}  {}", ppr.p[i], titles[i]);
+    }
+    let bc = betweenness(&g, &BetweennessConfig::default());
+    println!("betweenness:");
+    for i in top_k(&bc, 5) {
+        println!("  {:.4}  {}", bc[i], titles[i]);
+    }
+    Ok(())
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let res = match args.first().map(String::as_str) {
         Some("recall") => recall(&args[1..]).map(|()| 0).map_err(CliErr::from),
         Some("bench") => bench(&args[1..]).map(|()| 0).map_err(CliErr::from),
         Some("read") => read(&args[1..]).map(|()| 0).map_err(CliErr::from),
+        Some("stats-graph") => stats_graph(&args[1..]).map(|()| 0).map_err(CliErr::from),
         Some("credit") => credit(&args[1..]).map(|()| 0).map_err(CliErr::from),
         Some("learn") => learn(&args[1..]).map(|()| 0),
         Some(
