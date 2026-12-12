@@ -7,7 +7,7 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
 
-const USAGE: &str = "usage: cortex-mcp serve --vaults <folder with the vaults | config.json> [--port N] [--host 127.0.0.1] [--timeout SECONDS] [--data DIR] [--forum FILE] [--bridges FILE] [--approvals FILE] [--oauth FILE] [--base-url URL] [--domain NAME] [--lan] [--lan-name NAME]... [--trusted-proxy NET]... [--mcp-only]\n\nconfig.json: {\"vaults\": \"<folder>\" | [\"<vault folder>\", ...], \"timeout\": 60}";
+const USAGE: &str = "usage: cortex-mcp serve --vaults <folder with the vaults | config.json> [--port N] [--host 127.0.0.1] [--timeout SECONDS] [--data DIR] [--forum FILE] [--bridges FILE] [--approvals FILE] [--oauth FILE] [--base-url URL] [--domain NAME] [--lan] [--lan-name NAME]... [--trusted-proxy NET]... [--mcp-only] [--engine DIR] [--tls-dir DIR] [--lan-domain NAME] [--lan-address IP]\n\nconfig.json: {\"vaults\": \"<folder>\" | [\"<vault folder>\", ...], \"timeout\": 60}";
 
 /// Where the vaults are: a folder of vaults, or a JSON config naming them.
 fn source(arg: &str) -> Result<(Source, Option<f64>), String> {
@@ -61,6 +61,9 @@ async fn main() -> ExitCode {
     );
     let (mut data, mut approvals, mut oauth, mut base) = (None, None, None, None::<String>);
     let (mut domain, mut lan, mut mcp_only) = (None::<String>, false, false);
+    let mut engine = std::env::var("CORTEX_ENGINE").ok().map(PathBuf::from);
+    let (mut tls_dir, mut lan_domain, mut lan_ip) =
+        (None::<PathBuf>, None::<String>, None::<String>);
     let mut lan_names: Vec<String> = std::env::var("CORTEX_LAN_NAMES")
         .unwrap_or_default()
         .split(',')
@@ -99,6 +102,10 @@ async fn main() -> ExitCode {
                 mcp_only = true;
                 Ok(())
             }
+            "--engine" => value().map(|v| engine = Some(PathBuf::from(v))),
+            "--tls-dir" => value().map(|v| tls_dir = Some(PathBuf::from(v))),
+            "--lan-domain" => value().map(|v| lan_domain = Some(v.trim().to_lowercase())),
+            "--lan-address" => value().map(|v| lan_ip = Some(v)),
             "--lan-name" => value().map(|v| lan_names.push(v.trim().to_lowercase())),
             "--trusted-proxy" => value().map(|v| proxies.push(v)),
             "--timeout" => value().and_then(|v| {
@@ -207,6 +214,10 @@ async fn main() -> ExitCode {
                     lan_names,
                     proxies,
                     port: public_port,
+                    engine,
+                    tls_dir,
+                    lan_domain,
+                    lan_ip,
                 },
                 forum,
                 approvals,
@@ -244,6 +255,10 @@ struct Surface {
     lan_names: Vec<String>,
     proxies: Vec<String>,
     port: u16,
+    engine: Option<PathBuf>,
+    tls_dir: Option<PathBuf>,
+    lan_domain: Option<String>,
+    lan_ip: Option<String>,
 }
 
 /// The owner's surface on the same hub: the Python hub's `Hub` handler configured the way its `main` does.
@@ -286,6 +301,10 @@ fn owner_surface(
     cfg.lan_names = s.lan_names.clone();
     cfg.trusted_proxies = proxies;
     cfg.tls = false;
+    cfg.engine = s.engine.clone();
+    cfg.tls_dir = s.tls_dir.clone();
+    cfg.lan_domain = s.lan_domain.clone();
+    cfg.lan_ip = s.lan_ip.clone();
     if let Ok(o) = std::env::var("CORTEX_OWNER") {
         if !o.trim().is_empty() {
             cfg.owner = o;

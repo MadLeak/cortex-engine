@@ -25,6 +25,8 @@ use subtle::ConstantTimeEq;
 
 pub type Alert = Arc<dyn Fn(&str, Option<&str>, &str) + Send + Sync>;
 
+mod panel;
+
 const TEXT: &str = "text/plain; charset=utf-8";
 const HTML: &str = "text/html; charset=utf-8";
 const JSON: &str = "application/json";
@@ -73,6 +75,12 @@ pub struct Config {
     /// The names a reverse proxy forwards to the LAN listener.
     pub lan_names: Vec<String>,
     pub lan_domain: Option<String>,
+    /// The LAN listener's address, for the by-IP links (`/v/<agent>/`).
+    pub lan_ip: Option<String>,
+    /// The folder with ca.crt when the hub speaks HTTPS: `/ca.crt` serves it.
+    pub tls_dir: Option<PathBuf>,
+    /// The engine repository (scripts/new_vault.py): where "connect an agent" can make a vault; None: it cannot.
+    pub engine: Option<PathBuf>,
     pub lan_tls: bool,
     pub lan_public_port: u16,
     pub owner: String,
@@ -98,6 +106,9 @@ impl Config {
             public_port: 8790,
             lan_names: Vec::new(),
             lan_domain: None,
+            lan_ip: None,
+            tls_dir: None,
+            engine: None,
             lan_tls: true,
             lan_public_port: 443,
             owner: "the owner".into(),
@@ -570,7 +581,7 @@ impl Owner {
     /// Refuses foreign Host names and, in the LAN scope, anyone not signed in. Some(answer) when it answered.
     pub fn gate(&self, r: &Req) -> Option<Resp> {
         let path = r.path();
-        if !self.cfg.allowed.contains(&r.hostname()) {
+        if !self.cfg.allowed.contains(&r.hostname()) && self.vault_host(r).is_none() {
             return Some(Resp::text(
                 421,
                 "this hub does not answer to that host name",
@@ -663,6 +674,9 @@ impl Owner {
             "/oauth/authorize" if self.oauth_on() => return self.authorize_page(r),
             "/api/oauth" if self.oauth_on() => return self.oauth_sessions(r),
             _ => {}
+        }
+        if let Some(out) = self.panel_get(r, path) {
+            return out;
         }
         match path {
             "/login" => {
