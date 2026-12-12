@@ -6,9 +6,8 @@ publish.workspace = true
 
 [dependencies]
 cortex-core = { path = "../cortex-core" }
-
-[dev-dependencies]
 serde_json = "1"
+
 
 [lints]
 workspace = true

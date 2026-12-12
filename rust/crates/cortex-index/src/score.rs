@@ -1,6 +1,6 @@
 //! `score` de brain_core.py: BM25 por campos con sinónimos, erratas, frase en el título, familia, uso, estado,
 //! verdad y sistema. El español (traducción de la consulta, glosario, preguntas generadas) aún no está portado.
-use crate::bm25::{build, own_bodies, Bm25Index};
+use crate::bm25::{build, load_questions, own_bodies, Bm25Index};
 use crate::typo::{correct_typos, TermIndex};
 use crate::{B, K1};
 use cortex_core::note::Fm;
@@ -87,8 +87,8 @@ pub struct Scorer<'a> {
 
 impl<'a> Scorer<'a> {
     /// `host`: sistema de este agente; `max_layer`: capas de la bóveda (3 a 5).
-    pub fn new(vault: &'a Vault, host: &str, max_layer: i64) -> Self {
-        let ix = build(vault, &own_bodies(vault));
+    pub fn new(vault: &'a Vault, root: &std::path::Path, host: &str, max_layer: i64) -> Self {
+        let ix = build(vault, &own_bodies(vault), &load_questions(root));
         let mut terms = TermIndex {
             df: ix.df.clone(),
             tri: BTreeMap::new(),
@@ -317,7 +317,7 @@ mod tests {
                 .iter()
                 .map(|(k, w)| (k.clone(), w.as_f64().unwrap()))
                 .collect();
-            let sc = Scorer::new(&v, want["host"].as_str().unwrap(), 3);
+            let sc = Scorer::new(&v, &root, want["host"].as_str().unwrap(), 3);
             for c in want["cases"].as_array().unwrap() {
                 let q = c["q"].as_str().unwrap();
                 let got = sc.score(q, &weights);

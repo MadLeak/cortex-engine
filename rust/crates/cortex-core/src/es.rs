@@ -25,8 +25,15 @@ pub fn looks_spanish(text: &str, ignore: &[String]) -> Option<String> {
 
 /// Texto español como raíces con prefijo `es:` (el campo `questions_es`).
 pub fn es_terms(text: &str) -> Vec<String> {
-    let _ = (text, SPANISH_STOP, STOPWORDS);
-    todo!("ticket Hermes H11: es_terms, fixtures/golden/es.json clave es_terms")
+    norm(text)
+        .split(|c: char| !(c.is_ascii_lowercase() || c.is_ascii_digit()))
+        .filter(|w| {
+            w.len() > 1
+                && SPANISH_STOP.binary_search(w).is_err()
+                && STOPWORDS.binary_search(w).is_err()
+        })
+        .map(|w| format!("es:{}", es_stem(w)))
+        .collect()
 }
 
 #[cfg(test)]

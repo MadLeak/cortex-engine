@@ -6,14 +6,52 @@ use std::collections::BTreeMap;
 
 /// Peso de cada campo: título 6, alias 4, resumen 3, tags 0.5, cuerpo 0.25, keywords 0.25
 /// (`questions` y `questions_es` llegan cuando se porte `questions.jsonl`).
-pub const FIELD_BOOSTS: [(&str, f64); 6] = [
+pub const FIELD_BOOSTS: [(&str, f64); 8] = [
     ("title", 6.0),
     ("aliases", 4.0),
     ("summary", 3.0),
     ("tags", 0.5),
     ("body", 0.25),
+    ("questions", 0.5),
+    ("questions_es", 1.0),
     ("keywords", 0.25),
 ];
+
+/// Preguntas generadas por nota (`_brain/questions.jsonl`): clave de peso → (inglés, español).
+pub type Questions = BTreeMap<String, (Vec<String>, Vec<String>)>;
+
+/// Lee `_brain/questions.jsonl` de la bóveda; líneas rotas o sin `key` se saltan, como en Python.
+pub fn load_questions(root: &std::path::Path) -> Questions {
+    let mut out = Questions::new();
+    let Ok(text) = std::fs::read_to_string(root.join("_brain").join("questions.jsonl")) else {
+        return out;
+    };
+    for line in text.lines() {
+        let Ok(serde_json::Value::Object(d)) = serde_json::from_str::<serde_json::Value>(line)
+        else {
+            continue;
+        };
+        let Some(key) = d
+            .get("key")
+            .and_then(|k| k.as_str())
+            .filter(|k| !k.is_empty())
+        else {
+            continue;
+        };
+        let list = |f: &str| -> Vec<String> {
+            d.get(f)
+                .and_then(|v| v.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|x| x.as_str().map(String::from))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        out.insert(key.to_string(), (list("en"), list("es")));
+    }
+    out
+}
 
 /// Frecuencias ponderadas por término y longitud ponderada de cada documento.
 #[derive(Debug, Clone, PartialEq)]
@@ -66,14 +104,21 @@ fn field_text(n: &VaultNote, field: &str, body_own: &str) -> String {
 }
 
 /// Construye el índice de una bóveda ya cargada.
-pub fn build(vault: &Vault, bodies: &BTreeMap<String, String>) -> Bm25Index {
+pub fn build(vault: &Vault, bodies: &BTreeMap<String, String>, qs: &Questions) -> Bm25Index {
     let mut docs = BTreeMap::new();
     for (k, n) in &vault.notes {
         let body = bodies.get(k).map(String::as_str).unwrap_or("");
         let mut tf: BTreeMap<String, f64> = BTreeMap::new();
         let mut len = 0.0;
+        let gen = qs.get(&crate::score::weight_key(n));
         for (field, boost) in FIELD_BOOSTS {
-            let terms = term_list(&field_text(n, field, body));
+            let terms = match field {
+                "questions" => term_list(&gen.map(|g| g.0.join(" ")).unwrap_or_default()),
+                "questions_es" => {
+                    cortex_core::es::es_terms(&gen.map(|g| g.1.join(" ")).unwrap_or_default())
+                }
+                _ => term_list(&field_text(n, field, body)),
+            };
             len += boost * terms.len() as f64;
             for t in terms {
                 *tf.entry(t).or_insert(0.0) += boost;
@@ -131,7 +176,7 @@ mod tests {
             for (k, t) in want["own_text"].as_object().unwrap() {
                 assert_eq!(bodies[k], t.as_str().unwrap(), "{name} own_text {k}");
             }
-            let ix = build(&v, &bodies);
+            let ix = build(&v, &bodies, &Questions::new());
             assert_eq!(ix.n as u64, want["n"].as_u64().unwrap(), "{name}");
             assert!(
                 (ix.avg - want["avg"].as_f64().unwrap()).abs() < 1e-9,

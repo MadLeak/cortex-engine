@@ -41,7 +41,7 @@ fn recall(args: &[String]) -> Result<(), String> {
         .max()
         .unwrap_or(3)
         .clamp(3, 5);
-    let scorer = Scorer::new(&v, &host, max_layer);
+    let scorer = Scorer::new(&v, Path::new(root), &host, max_layer);
     let ranked = scorer.score(&words.join(" "), &BTreeMap::new());
     if ranked.is_empty() {
         println!("(sin resultados)");
@@ -66,7 +66,7 @@ fn bench(args: &[String]) -> Result<(), String> {
     let v = vault::load(Path::new(root)).map_err(|e| e.to_string())?;
     let load = t.elapsed();
     let t = Instant::now();
-    let scorer = Scorer::new(&v, default_host(), 3);
+    let scorer = Scorer::new(&v, Path::new(root), default_host(), 3);
     let index = t.elapsed();
     let qs = [
         "term12 term99 garden",
