@@ -1,0 +1,18 @@
+//! Organic growth of the synapse graph (design doc, section 7): every
+//! mechanism is pure, deterministic (explicit seed) and behind a config
+//! struct whose `enabled` switch defaults to OFF. A disabled mechanism
+//! returns an empty result (or `None`) without doing any work.
+//!
+//! Telemetry-level changes (weights, communities, placement labels) are
+//! applied to in-memory structures; everything that would touch the graph
+//! files (links, merges, splits, promotions, archiving) is only a
+//! *proposal* carrying its evidence. Nothing here writes to a vault.
+pub mod config;
+pub mod forget;
+pub mod nullsample;
+pub mod reinforce;
+pub mod scaling;
+pub mod wgraph;
+
+pub use config::GrowthConfig;
+pub use wgraph::{pair, Ops, Pair, WeightedGraph};

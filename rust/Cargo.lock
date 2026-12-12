@@ -234,6 +234,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "cortex-growth"
+version = "0.1.0"
+dependencies = [
+ "cortex-core",
+ "cortex-graph",
+ "cortex-stats",
+]
+
+[[package]]
 name = "cortex-hub"
 version = "0.1.0"
 dependencies = [
