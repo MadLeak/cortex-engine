@@ -1,0 +1,360 @@
+//! MCP's streamable HTTP on `/mcp/<vault>`: JSON replies, one path per vault, one gate per vault, a bearer token per
+//! vault. Port of `McpRoutes` and `Hub` of scripts/cortex_mcp.py, hand-written on axum so the replies are the Python
+//! server's byte for byte in meaning (plain JSON, 202 for notifications, the same status codes).
+use crate::actions::{folder, St};
+use crate::protocol::{self, failure, Headers};
+use crate::token;
+use axum::body::{to_bytes, Body};
+use axum::extract::{Request, State};
+use axum::response::Response;
+use axum::Router;
+use regex::Regex;
+use serde_json::{json, Value};
+use std::collections::{BTreeSet, HashMap};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Duration;
+use tokio::net::TcpListener;
+
+/// The largest request body.
+pub const MAX_BODY: usize = 1 << 20;
+
+/// Where the vaults are.
+#[derive(Debug, Clone)]
+pub enum Source {
+    /// Every vault under one folder.
+    Root(PathBuf),
+    /// These vault folders.
+    List(Vec<PathBuf>),
+}
+
+/// Every vault served by one process. The gate is per vault and shared by every agent, so two agents reading the same
+/// vault wait for each other instead of trampling its session and telemetry.
+pub struct Hub {
+    pub source: Source,
+    pub timeout: Duration,
+    gates: Mutex<HashMap<PathBuf, Arc<tokio::sync::Mutex<()>>>>,
+}
+
+fn is_vault(p: &std::path::Path) -> bool {
+    let brain = p.join("_brain");
+    brain.join("scripts").join("brain.py").is_file() || brain.join("config.json").is_file()
+}
+
+impl Hub {
+    pub fn new(source: Source, timeout: Duration) -> Hub {
+        Hub {
+            source,
+            timeout,
+            gates: Mutex::new(HashMap::new()),
+        }
+    }
+
+    /// slug -> vault: the folder name's first word in lower case (claude, hermes) and the full name both work.
+    pub fn vaults(&self) -> HashMap<String, PathBuf> {
+        let mut found: Vec<PathBuf> = match &self.source {
+            Source::Root(root) => std::fs::read_dir(root)
+                .map(|d| d.flatten().map(|e| e.path()).collect())
+                .unwrap_or_default(),
+            Source::List(l) => l.clone(),
+        };
+        found.sort();
+        let mut out = HashMap::new();
+        for v in found {
+            let name = folder(&v);
+            if !v.is_dir() || name.starts_with('.') || !is_vault(&v) {
+                continue;
+            }
+            if let Some(first) = name.split_whitespace().next() {
+                out.insert(first.to_lowercase(), v.clone());
+            }
+            out.insert(name, v);
+        }
+        out
+    }
+
+    /// The folder names served, sorted.
+    pub fn names(&self) -> Vec<String> {
+        self.vaults()
+            .values()
+            .map(|v| folder(v))
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect()
+    }
+
+    /// Makes every vault's token (the service asks for them at start).
+    pub fn ensure_tokens(&self) {
+        for v in self.vaults().into_values().collect::<BTreeSet<_>>() {
+            token::ensure_token(&v);
+        }
+    }
+
+    fn gate(&self, vault: &std::path::Path) -> Arc<tokio::sync::Mutex<()>> {
+        let mut g = self.gates.lock().unwrap_or_else(|e| e.into_inner());
+        g.entry(vault.to_path_buf()).or_default().clone()
+    }
+}
+
+fn send(code: u16, body: Option<Value>, extra: &[(&str, &str)]) -> Response {
+    let mut b = Response::builder().status(code);
+    if body.is_some() {
+        b = b.header("Content-Type", "application/json");
+    }
+    for (k, v) in extra {
+        b = b.header(*k, *v);
+    }
+    let data = body.map(|v| v.to_string()).unwrap_or_default();
+    b.body(Body::from(data)).expect("a valid response")
+}
+
+fn unquote(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() {
+            if let Some(v) = s
+                .get(i + 1..i + 3)
+                .and_then(|h| u8::from_str_radix(h, 16).ok())
+            {
+                out.push(v);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// `parse_qs`, last value of each key, blank values dropped.
+fn query(q: &str) -> HashMap<String, String> {
+    let mut out = HashMap::new();
+    for pair in q.split('&') {
+        let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
+        let (k, v) = (unquote(&k.replace('+', " ")), unquote(&v.replace('+', " ")));
+        if !v.is_empty() {
+            out.insert(k, v);
+        }
+    }
+    out
+}
+
+fn local_origin(o: &str) -> bool {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"^https?://(([a-z0-9-]+\.)*localhost|127\.0\.0\.1|\[::1\])(:\d+)?$")
+            .expect("valid")
+    })
+    .is_match(&o.to_lowercase())
+}
+
+fn headers_of(req: &Request) -> Headers {
+    Headers(
+        req.headers()
+            .iter()
+            .filter_map(|(k, v)| Some((k.as_str().to_lowercase(), v.to_str().ok()?.to_string())))
+            .collect(),
+    )
+}
+
+async fn handle(State(hub): State<Arc<Hub>>, req: Request) -> Response {
+    let target = req.uri().path().to_string();
+    let parts: Vec<String> = target.trim_matches('/').split('/').map(unquote).collect();
+    match req.method().as_str() {
+        "GET" => {
+            if parts == ["health"] || parts == ["mcp", "health"] {
+                return send(200, Some(json!({"ok": true, "vaults": hub.names()})), &[]);
+            }
+            if parts.len() == 2 && parts[0] == "mcp" {
+                return send(405, None, &[("Allow", "POST")]);
+            }
+            send(404, Some(json!({"error": "not found"})), &[])
+        }
+        "DELETE" => send(405, None, &[("Allow", "POST")]),
+        "POST" => post(hub, req, parts).await,
+        _ => send(501, Some(json!({"error": "unsupported method"})), &[]),
+    }
+}
+
+async fn post(hub: Arc<Hub>, req: Request, parts: Vec<String>) -> Response {
+    let headers = headers_of(&req);
+    if headers.get("origin").is_some_and(|o| !local_origin(o)) {
+        return send(
+            403,
+            Some(failure(
+                &Value::Null,
+                -32600,
+                "origin not allowed: this service is for local agents",
+            )),
+            &[],
+        );
+    }
+    let q = query(req.uri().query().unwrap_or(""));
+    if parts.len() != 2 || parts[0] != "mcp" {
+        return send(
+            404,
+            Some(failure(
+                &Value::Null,
+                -32601,
+                "post to /mcp/<vault>, such as /mcp/claude",
+            )),
+            &[],
+        );
+    }
+    let role = q.get("role").map_or("curator", String::as_str);
+    if role != "reader" && role != "curator" {
+        return send(
+            400,
+            Some(failure(&Value::Null, -32602, "role is reader or curator")),
+            &[],
+        );
+    }
+    let Some(vault) = hub.vaults().get(&parts[1]).cloned() else {
+        let msg = format!(
+            "no vault {}; served here: {}",
+            parts[1],
+            hub.names().join(", ")
+        );
+        return send(404, Some(failure(&Value::Null, -32602, &msg)), &[]);
+    };
+    if !token::token_ok(&vault, headers.get("authorization")) {
+        let msg = format!(
+            "this cortex needs its token: Authorization: Bearer <the line in {}/{}>",
+            folder(&vault),
+            token::TOKEN_IGNORE
+        );
+        return send(
+            401,
+            Some(failure(&Value::Null, -32001, &msg)),
+            &[("WWW-Authenticate", "Bearer realm=\"cortex\"")],
+        );
+    }
+    let st = St::new(
+        vault.clone(),
+        q.get("by").cloned(),
+        role == "curator",
+        hub.timeout,
+    );
+    if let Some(n) = headers.get("content-length") {
+        match n.trim().parse::<i64>() {
+            Ok(n) if n < 0 => return bad_length(),
+            Ok(n) if n as usize > MAX_BODY => {
+                return send(
+                    413,
+                    Some(failure(&Value::Null, -32600, "request too large")),
+                    &[],
+                )
+            }
+            Ok(_) => {}
+            Err(_) => return bad_length(),
+        }
+    }
+    let Ok(bytes) = to_bytes(req.into_body(), MAX_BODY + 1).await else {
+        return send(
+            413,
+            Some(failure(&Value::Null, -32600, "request too large")),
+            &[],
+        );
+    };
+    let msg: Value = match std::str::from_utf8(&bytes)
+        .ok()
+        .and_then(|t| serde_json::from_str(t).ok())
+    {
+        Some(m) => m,
+        None => {
+            return send(
+                400,
+                Some(failure(&Value::Null, -32700, "that body is not json")),
+                &[],
+            )
+        }
+    };
+    let is_list = msg.is_array();
+    let msgs: Vec<Value> = match msg {
+        Value::Array(l) => l,
+        other => vec![other],
+    };
+    let (mut replies, mut status) = (Vec::new(), 200);
+    for m in &msgs {
+        if !m.is_object() {
+            replies.push(failure(&Value::Null, -32600, "a message is an object"));
+            continue;
+        }
+        let r = answer_gated(&hub, &st, m, &headers).await;
+        if let Some(r) = r {
+            if protocol::is_modern(m, &headers) && !is_list {
+                if let Some(code) = r.get("error").and_then(|e| e["code"].as_i64()) {
+                    status = protocol::http_status(code);
+                }
+            }
+            replies.push(r);
+        }
+    }
+    if replies.is_empty() {
+        return send(202, None, &[]);
+    }
+    let body = if is_list {
+        Value::Array(replies)
+    } else {
+        replies.remove(0)
+    };
+    send(status, Some(body), &[])
+}
+
+fn bad_length() -> Response {
+    send(
+        400,
+        Some(failure(&Value::Null, -32600, "bad Content-Length")),
+        &[],
+    )
+}
+
+/// One message: a tool call holds the vault's gate (one engine call at a time per vault), the rest does not.
+async fn answer_gated(hub: &Arc<Hub>, st: &St, m: &Value, headers: &Headers) -> Option<Value> {
+    let is_call = m.get("method").and_then(Value::as_str) == Some("tools/call");
+    let name = m
+        .get("params")
+        .and_then(|p| p.get("name"))
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let mut guard = None;
+    let mut busy = false;
+    if is_call && (name == "cortex" || name == "cortex_curate") {
+        let args = m.get("params").and_then(|p| p.get("arguments"));
+        let what = args
+            .and_then(|a| a.get("verb").filter(|v| !v.is_null()).or(a.get("action")))
+            .and_then(Value::as_str)
+            .unwrap_or("None");
+        eprintln!(
+            "call {} by={} {name} {what}",
+            folder(&st.vault),
+            st.by.as_deref().unwrap_or("-")
+        );
+        let wait = st.timeout.max(Duration::from_secs(1));
+        match tokio::time::timeout(wait, hub.gate(&st.vault).lock_owned()).await {
+            Ok(g) => guard = Some(g),
+            Err(_) => busy = true,
+        }
+    }
+    let (m, st, headers) = (m.clone(), st.clone(), headers.clone());
+    let r = tokio::task::spawn_blocking(move || protocol::answer(&m, &st, &headers, busy))
+        .await
+        .unwrap_or_else(|_| {
+            Some(failure(
+                &Value::Null,
+                -32603,
+                "the engine crashed: retry once",
+            ))
+        });
+    drop(guard);
+    r
+}
+
+/// Serves `/mcp/<vault>` on this listener until it is dropped.
+pub async fn serve(listener: TcpListener, hub: Arc<Hub>) -> std::io::Result<()> {
+    let app = Router::new().fallback(handle).with_state(hub);
+    axum::serve(listener, app).await
+}
