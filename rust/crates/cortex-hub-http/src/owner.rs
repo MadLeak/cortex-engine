@@ -118,6 +118,28 @@ impl Config {
     }
 }
 
+/// What `mcp_allows` gives the MCP service of a LAN listener: only the cortexes the owner marked lan (re-read on every
+/// call, as Python does). None on this machine's listener, which serves every cortex.
+pub fn mcp_filter(cfg: &Config) -> Option<cortex_mcp::http::Allows> {
+    if !cfg.lan {
+        return None;
+    }
+    let (root, data) = (cfg.root.clone(), cfg.data.clone());
+    Some(cortex_mcp::http::Allows::new(move |name| {
+        let lan = data
+            .as_ref()
+            .and_then(|d| std::fs::read(d.join("scopes.json")).ok())
+            .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+            .is_some_and(|s| s.get(name).and_then(Value::as_str) == Some("lan"));
+        lan && root
+            .join(name)
+            .join("_brain")
+            .join("scripts")
+            .join("brain.py")
+            .is_file()
+    }))
+}
+
 struct Challenge {
     purpose: String,
     uid: Option<String>,
@@ -138,6 +160,8 @@ pub struct Owner {
     pub challenge_limiter: Limiter,
     pub alert: Alert,
     challenges: Mutex<HashMap<String, Challenge>>,
+    /// One change to the cortexes at a time.
+    creating: Mutex<()>,
 }
 
 /// One response before the hub's standard headers.
@@ -363,6 +387,7 @@ impl Owner {
             challenge_limiter: Limiter::new(30, 60.0, 60.0),
             alert,
             challenges: Mutex::new(HashMap::new()),
+            creating: Mutex::new(()),
         }
     }
 
@@ -795,6 +820,9 @@ impl Owner {
             } else {
                 self.approvals_decide(r)
             };
+        }
+        if path.starts_with("/api/bridges/") {
+            return self.bridges_post(r, path);
         }
         Resp::text(404, "not found")
     }

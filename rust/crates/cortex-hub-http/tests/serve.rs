@@ -82,3 +82,62 @@ fn mcp_only_serves_no_owner_routes() {
     let (_s, port) = start(&["--mcp-only"], &vaults);
     assert_eq!(http(port, "GET", "/api/approvals", &[], None).status, 404);
 }
+
+fn git(repo: &std::path::Path, args: &[&str]) -> String {
+    let o = Command::new("git")
+        .arg("-C")
+        .arg(repo)
+        .args(args)
+        .env("GIT_AUTHOR_NAME", "Base")
+        .env("GIT_AUTHOR_EMAIL", "base@x.test")
+        .env("GIT_COMMITTER_NAME", "Base")
+        .env("GIT_COMMITTER_EMAIL", "base@x.test")
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    String::from_utf8_lossy(&o.stdout).into_owned()
+}
+
+fn finish(port: u16, path: &str) -> String {
+    rpc(
+        port,
+        path,
+        &json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"cortex","arguments":{
+            "action":"finish","used":["Soil pH is 6.4"],"learnings":[{"up":"Water before 9 am",
+            "title":"Evening watering also works","summary":"Evening is fine for ferns in July.",
+            "content":"Evening watering worked in July.","evidence":"Tried on July 9.",
+            "truth":"historical","type":"procedure"}]}}}),
+    )
+    .body
+}
+
+#[test]
+fn a_finished_task_is_committed_by_the_hub_and_not_by_the_standalone_server() {
+    for (tag, extra, commits) in [
+        ("serve-commit", vec![], true),
+        ("serve-nocommit", vec!["--no-commit"], false),
+        ("serve-mcp-only-commit", vec!["--mcp-only"], false),
+    ] {
+        let (vaults, vault) = fresh_fern(tag);
+        git(&vault, &["init", "-q"]);
+        git(&vault, &["config", "core.autocrlf", "false"]);
+        git(&vault, &["add", "-A"]);
+        git(&vault, &["commit", "-q", "-m", "baseline"]);
+        let (_s, port) = start(&extra, &vaults);
+        let body = finish(port, "/mcp/fern-cortex?by=tester");
+        assert!(body.contains("## learn 1"), "{body}");
+        let log = git(&vault, &["log", "--format=%an|%s|%b"]);
+        if commits {
+            assert!(body.contains("## commit\\ncommitted "), "{body}");
+            assert!(
+                log.starts_with(
+                    "tester|learning: Evening watering also works|by tester through the Cortex MCP"
+                ),
+                "{log}"
+            );
+        } else {
+            assert!(!body.contains("## commit"), "{body}");
+            assert!(log.starts_with("Base|baseline"), "{log}");
+        }
+    }
+}

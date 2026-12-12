@@ -1,6 +1,6 @@
 //! The panel's routes of scripts/cortex_hub.py: the page shell and its views, each cortex's own host and `/v/<cortex>/`
 //! panel, `/api/vaults`, the review lists, the memory folders, `/ca.crt` and the installable-app files.
-use super::{first, Owner, Req, Resp};
+use super::{first, json_object, truthy as py_truthy, Owner, Req, Resp};
 use crate::pages::{parse_qs, quote, unquote};
 use cortex_hub::users;
 use serde_json::{json, Map, Value};
@@ -448,6 +448,7 @@ impl Owner {
                 ));
             }
             "/api/vaults" => return Some(self.vaults_get(r)),
+            "/api/bridges" => return Some(self.bridges_get(r)),
             _ => {}
         }
         if let Some(rest) = path.strip_prefix("/v/") {
@@ -605,5 +606,91 @@ impl Owner {
             200,
             &json!({"vaults": data.into_iter().map(Value::Object).collect::<Vec<_>>(), "hub": hub, "t": t}),
         )
+    }
+
+    fn bridges_store(&self) -> Option<&std::sync::Arc<cortex_mcp::bridges::Store>> {
+        self.mcp.as_ref().and_then(|m| m.bridges.as_ref())
+    }
+
+    /// `GET /api/bridges`: the combinations, for a hub admin.
+    fn bridges_get(&self, r: &Req) -> Resp {
+        if !self.is_owner(r) {
+            return Resp::text(403, "only a hub admin combines cortexes");
+        }
+        let store = self.bridges_store();
+        Resp::json_utf8(
+            200,
+            &json!({"groups": store.map_or(Vec::new(), |s| s.list()),
+                "vaults": self.shown(r).keys().collect::<Vec<_>>(),
+                "available": store.is_some()}),
+        )
+    }
+
+    /// `POST /api/bridges/<create|enabled|mode|delete|split-preview|split>`: a hub admin's, in a browser.
+    pub(super) fn bridges_post(&self, r: &Req, path: &str) -> Resp {
+        if !self.is_owner(r) {
+            return Resp::text(403, "only a hub admin combines cortexes");
+        }
+        if !r.csrf_ok(self) {
+            return Resp::text(403, "stale page: reload it");
+        }
+        let action = path.rsplit('/').next().unwrap_or("");
+        let err = |code: u16, m: &str| Resp::json(code, &json!({"error": m}));
+        let Some(store) = self.bridges_store() else {
+            return err(404, "this hub serves no MCP, so it has no combinations");
+        };
+        let req = match json_object(r.body) {
+            Ok(o) => o,
+            Err(e) => return err(400, &e),
+        };
+        let _one_at_a_time = self.creating.lock().unwrap_or_else(|e| e.into_inner());
+        let gid = req.get("id").and_then(Value::as_str);
+        let none = Value::Null;
+        let out: Result<Value, String> = match (action, gid) {
+            ("create", _) => {
+                let known: std::collections::BTreeSet<String> = self.shown(r).into_keys().collect();
+                let mode = if py_truthy(req.get("mode")) {
+                    req.get("mode").cloned().unwrap_or(Value::Null)
+                } else {
+                    json!("read")
+                };
+                store.create(req.get("vaults"), &mode, req.get("name"), Some(&known))
+            }
+            ("split-preview" | "split" | "enabled" | "mode" | "delete", Some(id)) => {
+                if store.get(id).is_none() {
+                    return err(404, "no such combination");
+                }
+                match action {
+                    "split-preview" | "split" => return err(
+                        501,
+                        "Smart Split is not available in this build: the combination is untouched",
+                    ),
+                    "delete" => store.delete(id).map(|_| json!({"deleted": id})),
+                    "enabled" => store
+                        .set_enabled(id, req.get("enabled").unwrap_or(&none))
+                        .map(|v| v.unwrap_or(Value::Null)),
+                    _ => store
+                        .set_mode(id, req.get("mode").unwrap_or(&none))
+                        .map(|v| v.unwrap_or(Value::Null)),
+                }
+            }
+            _ => Err(
+                "create, enabled, mode, delete, split-preview or split, with the combination's id"
+                    .into(),
+            ),
+        };
+        match out {
+            Ok(v) => {
+                for name in store.sync(&self.cfg.root) {
+                    cortex_mcp::gitcommit::commit_paths(
+                        &self.cfg.root.join(&name),
+                        &["_brain/config.json"],
+                        "combinations: siblings follow the hub's groups",
+                    );
+                }
+                Resp::json_utf8(200, &v)
+            }
+            Err(e) => err(400, &e),
+        }
     }
 }

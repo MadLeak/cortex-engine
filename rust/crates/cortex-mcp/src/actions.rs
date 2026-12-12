@@ -1,7 +1,7 @@
 //! The `cortex` tool: one action, simple or combined, and `cortex_curate`. Port of `argv_for`, `run`, `ask`,
 //! `brief`, `finish`, `health`, `curate`, `write_layer`, `approved` and `curate_argv` of scripts/cortex_mcp.py, with
 //! the cortexes combined with this one (see `combined`: `vault=<name>` reads, `all`, `Vault::Title` credits, writes
-//! into a maintain peer). The hub's git commit of a finished task and its sync and update notes are not ported.
+//! into a maintain peer). The hub's sync and update notes are not ported.
 //!
 //! Approvals: a write to the graph first needs the owner's approval only where a store is attached (`St::approvals`,
 //! what the hub gives its servers). The standalone server has none, so every `cortex_curate` write runs at once, as
@@ -11,6 +11,7 @@ use crate::approvals::Approvals;
 use crate::bridges;
 use crate::combined::{self, Gates};
 use crate::engine::{self, Call, NOT_PORTED};
+use crate::gitcommit;
 use crate::schema::{self, ACTIONS, SIBLING_OK};
 use crate::verbs;
 use cortex_index::write::LearnArgs;
@@ -58,6 +59,10 @@ pub struct St {
     pub gates: Option<Arc<Gates>>,
     /// The bodies this agent's task has read, `Vault::Title` (what pairs across cortexes); kept between calls.
     pub task_reads: Arc<Mutex<Vec<String>>>,
+    /// What the listener serving this call serves: it narrows the cortexes this one may reach beside itself.
+    pub allows: Option<crate::http::Allows>,
+    /// `finish` commits what the task learned (the Cortex hub sets it).
+    pub commit: bool,
 }
 
 impl St {
@@ -84,7 +89,15 @@ impl St {
             bridges: None,
             gates: None,
             task_reads: Arc::default(),
+            allows: None,
+            commit: false,
         }
+    }
+
+    /// The same server kept to the cortexes `allows` names.
+    pub fn with_allows(mut self, allows: crate::http::Allows) -> St {
+        self.allows = Some(allows);
+        self
     }
 
     /// The same server with the owner's combinations of cortexes.
@@ -831,7 +844,20 @@ fn finish(st: &St, a: &Map<String, Value>) -> Res {
             )
         })
         .collect::<Result<Vec<PathBuf>, BadCall>>()?;
+    let own_before = (st.commit && !ls.is_empty())
+        .then(|| gitcommit::git_dirty(&st.vault))
+        .flatten();
+    let mut other_before: Vec<(PathBuf, Option<std::collections::BTreeSet<String>>)> = Vec::new();
+    if st.commit {
+        for v in &targets {
+            if *v != st.vault && !other_before.iter().any(|(p, _)| p == v) {
+                other_before.push((v.clone(), gitcommit::git_dirty(v)));
+            }
+        }
+    }
     let (mut parts, mut ok) = (Vec::new(), true);
+    let (mut learned, mut learned_in): (Vec<String>, Vec<(PathBuf, Vec<String>)>) =
+        (Vec::new(), Vec::new());
     if !groups.is_empty() {
         let (okc, got) = credit_all(st, &groups, a.get("session").filter(|s| truthy(Some(s))))?;
         parts.extend(got);
@@ -855,6 +881,21 @@ fn finish(st: &St, a: &Map<String, Value>) -> Res {
         };
         parts.push(format!("## learn {}: {shown}{place}\n{got}", i + 1));
         ok = ok && okl;
+        if okl {
+            let title = match l.get("title") {
+                None | Some(Value::Null) => "?".to_string(),
+                Some(Value::String(s)) if s.is_empty() => "?".to_string(),
+                Some(Value::String(s)) => s.clone(),
+                Some(v) => v.to_string(),
+            };
+            if *at == st.vault {
+                learned.push(title);
+            } else if let Some((_, t)) = learned_in.iter_mut().find(|(p, _)| p == at) {
+                t.push(title);
+            } else {
+                learned_in.push((at.clone(), vec![title]));
+            }
+        }
         if !okl && got.to_lowercase().contains("stop") {
             break;
         }
@@ -868,6 +909,23 @@ fn finish(st: &St, a: &Map<String, Value>) -> Res {
         let r = engine::session_close(&st.vault, session.as_deref(), st.by.as_deref());
         let (_, got) = engine::interpret("session", r);
         parts.push(format!("## session\n{got}"));
+    }
+    if let Some(before) = own_before.filter(|_| !learned.is_empty()) {
+        parts.push(format!(
+            "## commit\n{}",
+            gitcommit::agent_commit(&st.vault, st.by.as_deref(), &learned, &before)
+        ));
+    }
+    for (v, titles) in &learned_in {
+        // a learning in another cortex is committed there, as that cortex's owner
+        if let Some(Some(before)) = other_before.iter().find(|(p, _)| p == v).map(|x| &x.1) {
+            let _gate = st.peer_gate(v)?;
+            parts.push(format!(
+                "## commit in {}\n{}",
+                folder(v),
+                gitcommit::agent_commit(v, st.by.as_deref(), titles, before)
+            ));
+        }
     }
     st.task_reads
         .lock()
@@ -1031,7 +1089,22 @@ fn run_inner(st: &St, a: &Map<String, Value>) -> Res {
         _ => {}
     }
     if act == "learn" && vault != st.vault {
-        return learn_in(st, &vault, &plain(a));
+        let before = st.commit.then(|| gitcommit::git_dirty(&vault)).flatten();
+        let (ok, mut got) = learn_in(st, &vault, &plain(a))?;
+        if let (true, Some(before)) = (ok, before) {
+            let title = match a.get("title") {
+                None | Some(Value::Null) => "?".to_string(),
+                Some(Value::String(s)) if s.is_empty() => "?".to_string(),
+                Some(Value::String(s)) => s.clone(),
+                Some(v) => v.to_string(),
+            };
+            got.push_str(&format!(
+                "\n\n## commit in {}\n{}",
+                folder(&vault),
+                gitcommit::agent_commit(&vault, st.by.as_deref(), &[title], &before)
+            ));
+        }
+        return Ok((ok, got));
     }
     one_in(st, &plain(a), &vault, act == "credit")
 }

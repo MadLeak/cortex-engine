@@ -23,6 +23,28 @@ use tokio::net::TcpListener;
 /// The largest request body.
 pub const MAX_BODY: usize = 1 << 20;
 
+/// Whether this listener serves a vault over MCP (the Cortex hub narrows it on its LAN listener: only the cortexes the
+/// owner marked lan).
+#[derive(Clone)]
+pub struct Allows(Arc<dyn Fn(&str) -> bool + Send + Sync>);
+
+impl Allows {
+    pub fn new(f: impl Fn(&str) -> bool + Send + Sync + 'static) -> Allows {
+        Allows(Arc::new(f))
+    }
+
+    /// Whether this listener serves the cortex named `name` (its folder name).
+    pub fn serves(&self, name: &str) -> bool {
+        (self.0)(name)
+    }
+}
+
+impl std::fmt::Debug for Allows {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Allows")
+    }
+}
+
 /// A task's reads, per vault, agent and role.
 type TaskReads = HashMap<(PathBuf, Option<String>, String), Arc<Mutex<Vec<String>>>>;
 
@@ -49,6 +71,10 @@ pub struct Hub {
     /// The owner's combinations of cortexes: where there is a store, cortexes read each other and cross-cortex
     /// co-reads and joint credits are recorded; without one, a cortex reads the siblings its config declares.
     pub bridges: Option<Arc<bridges::Store>>,
+    /// What this listener serves: a cortex it does not is answered as if it did not exist, and is no combined peer.
+    pub allows: Option<Allows>,
+    /// `finish` commits what the task learned (the Cortex hub sets it).
+    pub commit: bool,
     gates: Arc<Gates>,
     reads: Mutex<TaskReads>,
 }
@@ -67,6 +93,8 @@ impl Hub {
             forum: None,
             sessions: None,
             bridges: None,
+            allows: None,
+            commit: false,
             gates: Arc::default(),
             reads: Mutex::new(HashMap::new()),
         }
@@ -87,6 +115,18 @@ impl Hub {
     /// The same hub with the owner's combinations of cortexes.
     pub fn with_bridges(mut self, bridges: Arc<bridges::Store>) -> Hub {
         self.bridges = Some(bridges);
+        self
+    }
+
+    /// The same hub committing what each finished task learned, as the owner when the hub knows who that is.
+    pub fn with_commit(mut self, commit: bool) -> Hub {
+        self.commit = commit;
+        self
+    }
+
+    /// The same hub serving only the cortexes `allows` names (`mcp_allows`).
+    pub fn with_allows(mut self, allows: Allows) -> Hub {
+        self.allows = Some(allows);
         self
     }
 
@@ -129,6 +169,7 @@ impl Hub {
         self.vaults()
             .values()
             .map(|v| folder(v))
+            .filter(|n| self.allows.as_ref().is_none_or(|a| a.serves(n)))
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect()
@@ -311,7 +352,12 @@ async fn post(hub: Arc<Hub>, req: Request, parts: Vec<String>) -> Response {
             &[],
         );
     }
-    let Some(vault) = hub.vaults().get(&parts[1]).cloned() else {
+    let Some(vault) = hub
+        .vaults()
+        .get(&parts[1])
+        .filter(|v| hub.allows.as_ref().is_none_or(|a| a.serves(&folder(v))))
+        .cloned()
+    else {
         let msg = format!(
             "no vault {}; served here: {}",
             parts[1],
@@ -337,6 +383,10 @@ async fn post(hub: Arc<Hub>, req: Request, parts: Vec<String>) -> Response {
     if let Some(b) = &hub.bridges {
         st = st.with_bridges(b.clone());
     }
+    if let Some(a) = &hub.allows {
+        st = st.with_allows(a.clone());
+    }
+    st.commit = hub.commit;
     st = st.with_gates(
         hub.gates.clone(),
         hub.task_reads(&vault, q.get("by").map(String::as_str), role),

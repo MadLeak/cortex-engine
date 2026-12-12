@@ -1,13 +1,13 @@
 //! `cortex-mcp serve --vaults <dir-or-config> --port N`: the Cortex MCP service and the hub's owner surface (sign-in,
 //! approvals, forum, panel) in one process, on localhost (or, with `--lan`, behind the access key).
-use cortex_hub_http::owner::{Config, Owner};
+use cortex_hub_http::owner::{mcp_filter, Config, Owner};
 use cortex_mcp::http::{router, Hub, Source};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
 
-const USAGE: &str = "usage: cortex-mcp serve --vaults <folder with the vaults | config.json> [--port N] [--host 127.0.0.1] [--timeout SECONDS] [--data DIR] [--forum FILE] [--bridges FILE] [--approvals FILE] [--oauth FILE] [--base-url URL] [--domain NAME] [--lan] [--lan-name NAME]... [--trusted-proxy NET]... [--mcp-only] [--engine DIR] [--tls-dir DIR] [--lan-domain NAME] [--lan-address IP]\n\nconfig.json: {\"vaults\": \"<folder>\" | [\"<vault folder>\", ...], \"timeout\": 60}";
+const USAGE: &str = "usage: cortex-mcp serve --vaults <folder with the vaults | config.json> [--port N] [--host 127.0.0.1] [--timeout SECONDS] [--data DIR] [--forum FILE] [--bridges FILE] [--approvals FILE] [--oauth FILE] [--base-url URL] [--domain NAME] [--lan] [--lan-name NAME]... [--trusted-proxy NET]... [--mcp-only] [--no-commit] [--engine DIR] [--tls-dir DIR] [--lan-domain NAME] [--lan-address IP]\n\nconfig.json: {\"vaults\": \"<folder>\" | [\"<vault folder>\", ...], \"timeout\": 60}";
 
 /// Where the vaults are: a folder of vaults, or a JSON config naming them.
 fn source(arg: &str) -> Result<(Source, Option<f64>), String> {
@@ -60,7 +60,7 @@ async fn main() -> ExitCode {
         None::<String>,
     );
     let (mut data, mut approvals, mut oauth, mut base) = (None, None, None, None::<String>);
-    let (mut domain, mut lan, mut mcp_only) = (None::<String>, false, false);
+    let (mut domain, mut lan, mut mcp_only, mut no_commit) = (None::<String>, false, false, false);
     let mut engine = std::env::var("CORTEX_ENGINE").ok().map(PathBuf::from);
     let (mut tls_dir, mut lan_domain, mut lan_ip) =
         (None::<PathBuf>, None::<String>, None::<String>);
@@ -96,6 +96,10 @@ async fn main() -> ExitCode {
             "--domain" => value().map(|v| domain = Some(v.trim().to_lowercase())),
             "--lan" => {
                 lan = true;
+                Ok(())
+            }
+            "--no-commit" => {
+                no_commit = true;
                 Ok(())
             }
             "--mcp-only" => {
@@ -196,42 +200,43 @@ async fn main() -> ExitCode {
         )));
         oauth_store = Some(store);
     }
+    let cfg = match root.as_ref().filter(|_| !mcp_only) {
+        Some(root) => match owner_config(
+            root,
+            data.as_deref().map(PathBuf::from),
+            &Surface {
+                domain,
+                lan,
+                lan_names,
+                proxies,
+                port: public_port,
+                engine,
+                tls_dir,
+                lan_domain,
+                lan_ip,
+            },
+        ) {
+            Ok(c) => Some(c),
+            Err(e) => {
+                eprintln!("cortex-mcp: {e}");
+                return ExitCode::from(2);
+            }
+        },
+        None => None,
+    };
+    if let Some(allows) = cfg.as_ref().and_then(mcp_filter) {
+        hub = hub.with_allows(allows); // the LAN listener serves the cortexes marked lan
+    }
+    if cfg.is_some() && !no_commit {
+        hub = hub.with_commit(true); // the Cortex hub commits what each finished task learned
+    }
     let hub = Arc::new(hub);
     eprintln!(
         "cortex-mcp: serving {} on http://{addr}/mcp/<vault>",
         hub.names().join(", ")
     );
     let mcp = router(hub.clone());
-    let owner = match (&root, mcp_only) {
-        (Some(root), false) => {
-            match owner_surface(
-                &hub,
-                root,
-                data.as_deref().map(PathBuf::from),
-                &Surface {
-                    domain,
-                    lan,
-                    lan_names,
-                    proxies,
-                    port: public_port,
-                    engine,
-                    tls_dir,
-                    lan_domain,
-                    lan_ip,
-                },
-                forum,
-                approvals,
-                oauth_store,
-            ) {
-                Ok(o) => Some(o),
-                Err(e) => {
-                    eprintln!("cortex-mcp: {e}");
-                    return ExitCode::from(2);
-                }
-            }
-        }
-        _ => None,
-    };
+    let owner = cfg.map(|cfg| owner_surface(&hub, cfg, forum, approvals, oauth_store));
     let served = match owner {
         Some(owner) => {
             eprintln!("cortex-mcp: the owner's surface is on http://{addr}/ (panel, sign-in, approvals, forum)");
@@ -261,17 +266,12 @@ struct Surface {
     lan_ip: Option<String>,
 }
 
-/// The owner's surface on the same hub: the Python hub's `Hub` handler configured the way its `main` does.
-#[allow(clippy::too_many_arguments)]
-fn owner_surface(
-    hub: &Arc<Hub>,
+/// The owner's configuration, the way the Python hub's `main` sets its `Hub` class.
+fn owner_config(
     root: &std::path::Path,
     data: Option<PathBuf>,
     s: &Surface,
-    forum: Option<Arc<cortex_hub::forum::Store>>,
-    approvals: Option<Arc<cortex_hub::approvals::Store>>,
-    oauth: Option<Arc<cortex_hub::oauth::Store>>,
-) -> Result<Arc<Owner>, String> {
+) -> Result<Config, String> {
     if s.lan && data.is_none() {
         return Err(
             "the LAN scope needs --data: the access key and which vaults are marked lan".into(),
@@ -337,7 +337,18 @@ fn owner_surface(
             .map(|k| k.trim().to_string())
             .filter(|k| !k.is_empty());
     }
-    let users = Arc::new(match &data {
+    Ok(cfg)
+}
+
+/// The owner's surface on the same hub: the Python hub's `Hub` handler configured the way its `main` does.
+fn owner_surface(
+    hub: &Arc<Hub>,
+    cfg: Config,
+    forum: Option<Arc<cortex_hub::forum::Store>>,
+    approvals: Option<Arc<cortex_hub::approvals::Store>>,
+    oauth: Option<Arc<cortex_hub::oauth::Store>>,
+) -> Arc<Owner> {
+    let users = Arc::new(match &cfg.data {
         Some(d) => cortex_hub::users::Store::open(d.join("users.json")),
         None => cortex_hub::users::Store::memory(),
     });
@@ -351,5 +362,5 @@ fn owner_surface(
     if let Some(a) = approvals {
         owner = owner.with_approvals(a);
     }
-    Ok(Arc::new(owner))
+    Arc::new(owner)
 }

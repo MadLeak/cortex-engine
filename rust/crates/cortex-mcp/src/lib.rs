@@ -7,6 +7,7 @@ pub mod bridges;
 pub mod combined;
 pub mod difflib;
 pub mod engine;
+pub mod gitcommit;
 pub mod http;
 pub mod protocol;
 pub mod schema;
