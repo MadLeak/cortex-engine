@@ -468,7 +468,7 @@ pub fn tokens(s: &str) -> BTreeSet<String> {
 }
 
 /// `str.splitlines` de Python.
-fn splitlines(text: &str) -> Vec<&str> {
+pub(crate) fn splitlines(text: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let (mut start, mut chars) = (0usize, text.char_indices().peekable());
     while let Some((i, c)) = chars.next() {
