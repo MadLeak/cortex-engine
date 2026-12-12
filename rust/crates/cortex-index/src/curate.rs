@@ -58,7 +58,7 @@ fn role(layer: Option<i64>) -> Option<Role> {
 }
 
 /// `child_section`: el encabezado bajo el que una nota de esta capa lista a sus hijos.
-fn child_section(layer: Option<i64>) -> &'static str {
+pub(crate) fn child_section(layer: Option<i64>) -> &'static str {
     match layer {
         Some(1) => "Branches",
         Some(2) => "Details",
@@ -248,7 +248,7 @@ fn link_re() -> &'static Regex {
 }
 
 /// `remove_from_section`: quita de la sección las viñetas que enlazan a `title`.
-fn remove_from_section(body: &str, section: &str, title: &str) -> String {
+pub(crate) fn remove_from_section(body: &str, section: &str, title: &str) -> String {
     let lines: Vec<String> = body.split('\n').map(str::to_string).collect();
     let Some((start, end)) = section_bounds(&lines, section) else {
         return body.to_string();
@@ -745,7 +745,7 @@ fn quote(x: &str) -> String {
     out
 }
 
-fn obsidian_uri(vault: &str, note: &str) -> String {
+pub(crate) fn obsidian_uri(vault: &str, note: &str) -> String {
     format!(
         "obsidian://open?vault={}&file={}",
         quote(vault),

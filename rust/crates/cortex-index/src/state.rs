@@ -237,7 +237,7 @@ impl Drop for Lock {
     }
 }
 
-/// `Telemetry.record`: una línea JSON por clave en `state/usage.jsonl`, bajo el cerrojo.
+/// `Telemetry.record` sin consulta.
 pub fn record(
     root: &Path,
     event: &str,
@@ -246,7 +246,22 @@ pub fn record(
     group: Option<&str>,
     extra: &Map<String, Value>,
 ) -> Result<(), String> {
-    if keys.is_empty() {
+    record_q(root, event, keys, session, group, extra, None)
+}
+
+/// `Telemetry.record`: una línea JSON por clave en `state/usage.jsonl`, bajo el cerrojo, y la señal del panel
+/// (`log_activity`: `state/activity.js`, con la consulta de un recall si la hay). Python registra con la bóveda
+/// cargada ANTES de la operación, así que un nodo recién plantado (`planted`) aún no tiene señal.
+pub fn record_q(
+    root: &Path,
+    event: &str,
+    keys: &[String],
+    session: Option<&str>,
+    group: Option<&str>,
+    extra: &Map<String, Value>,
+    query: Option<&str>,
+) -> Result<(), String> {
+    if keys.is_empty() && query.is_none() {
         return Ok(());
     }
     let t = Value::String(now_iso());
@@ -276,18 +291,36 @@ pub fn record(
             .collect();
         out.push_str(&format!("{{{}}}\n", fields.join(", ")));
     }
-    let _lock = Lock::vault(root)?;
-    let path = state_dir(root).join("usage.jsonl");
-    let open = || fs::OpenOptions::new().append(true).create(true).open(&path);
-    let mut f = match open() {
-        Ok(f) => f,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => {
-            fs::create_dir_all(state_dir(root)).map_err(|e| e.to_string())?;
-            open().map_err(|e| e.to_string())?
-        }
-        Err(e) => return Err(e.to_string()),
+    // antes del cerrojo: cargar la bóveda puede reescribir su instantánea, que toma el mismo cerrojo
+    let titles = if event == "planted" {
+        crate::activity::Titles::new()
+    } else {
+        crate::activity::titles_of(root)
     };
-    f.write_all(out.as_bytes()).map_err(|e| e.to_string())
+    let _lock = Lock::vault(root)?;
+    if !keys.is_empty() {
+        let path = state_dir(root).join("usage.jsonl");
+        let open = || fs::OpenOptions::new().append(true).create(true).open(&path);
+        let mut f = match open() {
+            Ok(f) => f,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                fs::create_dir_all(state_dir(root)).map_err(|e| e.to_string())?;
+                open().map_err(|e| e.to_string())?
+            }
+            Err(e) => return Err(e.to_string()),
+        };
+        f.write_all(out.as_bytes()).map_err(|e| e.to_string())?;
+    }
+    crate::activity::log_activity(
+        root,
+        &crate::maint::vault_name(root),
+        event,
+        keys,
+        session,
+        query,
+        &titles,
+    )
+    .map_err(|e| e.to_string())
 }
 
 /// Nombre de agente como parte de un archivo: `claude-code`, `codex`, `my-agent`.
