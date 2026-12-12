@@ -337,7 +337,7 @@ fn read_store(path: &Path) -> Map<String, Value> {
 
 impl Owner {
     /// Where Strata's verdicts live, one `<vault>.jsonl` each, and progress.json.
-    fn review_dir(&self) -> PathBuf {
+    pub(super) fn review_dir(&self) -> PathBuf {
         self.cfg
             .data
             .clone()
@@ -359,7 +359,7 @@ impl Owner {
     }
 
     /// A link to a vault's panel for its scope: `http://claude.cortex.localhost:8790/`.
-    fn vault_url(&self, name: &str, scope: &str) -> Option<String> {
+    pub(super) fn vault_url(&self, name: &str, scope: &str) -> Option<String> {
         let d = if scope == "lan" {
             self.cfg.lan_domain.as_deref()
         } else if !self.cfg.lan {

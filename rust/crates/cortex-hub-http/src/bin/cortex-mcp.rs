@@ -240,6 +240,16 @@ async fn main() -> ExitCode {
     );
     let mcp = router(hub.clone());
     let owner = cfg.map(|cfg| owner_surface(&hub, cfg, forum, approvals, oauth_store));
+    if let Some(owner) = &owner {
+        // every vault on the hub's engine and schema, as the Python hub does when it starts; then the schedules of REM and sync
+        if let Some(engine) = owner.cfg.engine.as_deref() {
+            let vaults: Vec<PathBuf> = owner.vaults().into_values().collect();
+            for line in cortex_mcp::update::upgrade_all(engine, &vaults) {
+                eprintln!("{line}");
+            }
+        }
+        owner.start_schedulers();
+    }
     let served = match owner {
         Some(owner) => {
             eprintln!("cortex-mcp: the owner's surface is on http://{addr}/ (panel, sign-in, approvals, forum)");

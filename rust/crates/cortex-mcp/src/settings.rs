@@ -202,6 +202,13 @@ pub fn env_refs(env: &[(String, String)]) -> Vec<(&str, &str)> {
     env.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect()
 }
 
+/// What Python's `text=True` reads from a subprocess: UTF-8 with replacement, every line ending a "\n".
+pub fn py_text(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(bytes)
+        .replace("\r\n", "\n")
+        .replace('\r', "\n")
+}
+
 /// The last `n` characters of the trimmed text.
 pub fn tail(s: &str, n: usize) -> String {
     let c: Vec<char> = s.trim().chars().collect();
@@ -589,11 +596,7 @@ pub fn find_ideas(v: &Path) -> Result<String, String> {
         .current_dir(v.parent().unwrap_or(Path::new(".")))
         .output()
         .map_err(|e| e.to_string())?;
-    let text = format!(
-        "{}{}",
-        String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
-    );
+    let text = format!("{}{}", py_text(&out.stdout), py_text(&out.stderr));
     let text = text.trim();
     if !out.status.success() {
         return Err(format!(

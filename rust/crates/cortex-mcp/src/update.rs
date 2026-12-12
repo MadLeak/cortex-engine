@@ -8,7 +8,7 @@
 //!    (through `curl`: the hub carries no TLS client of its own). CORTEX_UPDATE_CHECK=0 turns the check off.
 //!
 //! Never an error for the agent: whatever fails here comes back as one line, or nothing.
-use crate::settings::{env_refs, git_run, python, tail};
+use crate::settings::{env_refs, git_run, py_text, python, tail};
 use regex::Regex;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -153,10 +153,7 @@ pub fn upgrade_one(engine: &Path, v: &Path, want: &str, why: &str) -> String {
         .arg(v)
         .output();
     let (stdout, stderr) = match &r {
-        Ok(o) => (
-            String::from_utf8_lossy(&o.stdout).into_owned(),
-            String::from_utf8_lossy(&o.stderr).into_owned(),
-        ),
+        Ok(o) => (py_text(&o.stdout), py_text(&o.stderr)),
         Err(e) => (String::new(), e.to_string()),
     };
     if !stdout.contains("update") {
@@ -220,11 +217,7 @@ pub fn migrate_one(v: &Path) -> Vec<String> {
     else {
         return Vec::new();
     };
-    let text = format!(
-        "{}{}",
-        String::from_utf8_lossy(&o.stdout),
-        String::from_utf8_lossy(&o.stderr)
-    );
+    let text = format!("{}{}", py_text(&o.stdout), py_text(&o.stderr));
     let name = name_of(v);
     text.lines()
         .filter(|x| !x.trim().is_empty() && !x.starts_with("schema "))
@@ -469,6 +462,25 @@ pub fn on_brief_with(
         all.push(note);
     }
     all.join("\n")
+}
+
+/// What the hub does for every vault when it starts: each on the hub's engine (`engine: v<version>`), then each one's data
+/// up to its schema. One line for each thing done.
+pub fn upgrade_all(engine: &Path, vaults: &[PathBuf]) -> Vec<String> {
+    let want = hub_version(engine);
+    let mut out: Vec<String> = Vec::new();
+    if !want.is_empty() {
+        out.extend(
+            vaults
+                .iter()
+                .map(|v| upgrade_one(engine, v, &want, "upgraded by the Cortex hub on start"))
+                .filter(|l| !l.is_empty()),
+        );
+    }
+    for v in vaults {
+        out.extend(migrate_one(v));
+    }
+    out
 }
 
 pub fn on_brief(v: &Path) -> String {
