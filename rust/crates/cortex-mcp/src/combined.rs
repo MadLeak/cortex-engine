@@ -67,6 +67,7 @@ impl St {
         named
             .into_iter()
             .filter(|(n, _)| is_vault(&parent.join(n)))
+            .filter(|(n, _)| self.allows.as_ref().is_none_or(|a| a.serves(n)))
             .collect()
     }
 

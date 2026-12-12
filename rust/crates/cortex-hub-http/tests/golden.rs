@@ -1,6 +1,7 @@
 //! Replays the conversation rust/fixtures/golden/mcp.json (recorded from the Python server by
 //! rust/tools/gen_golden_mcp.py) against the Rust server on a fresh copy of examples/fern-cortex and compares the
 //! normalised answers exactly. Steps marked `pending` are not ported yet: they must answer "not yet ported".
+#[path = "mcp_common/mod.rs"]
 mod common;
 use common::*;
 use serde_json::Value;
@@ -21,7 +22,7 @@ fn start(vaults: &std::path::Path, extra: &[&std::ffi::OsStr]) -> (Server, u16) 
     let mut child = Command::new(env!("CARGO_BIN_EXE_cortex-mcp"))
         .args(["serve", "--vaults"])
         .arg(vaults)
-        .args(["--port", "0"])
+        .args(["--port", "0", "--mcp-only"])
         .args(extra)
         .env("CORTEX_SYSTEM", "windows")
         .stderr(Stdio::piped())

@@ -25,6 +25,8 @@ use subtle::ConstantTimeEq;
 
 pub type Alert = Arc<dyn Fn(&str, Option<&str>, &str) + Send + Sync>;
 
+mod panel;
+
 const TEXT: &str = "text/plain; charset=utf-8";
 const HTML: &str = "text/html; charset=utf-8";
 const JSON: &str = "application/json";
@@ -73,6 +75,12 @@ pub struct Config {
     /// The names a reverse proxy forwards to the LAN listener.
     pub lan_names: Vec<String>,
     pub lan_domain: Option<String>,
+    /// The LAN listener's address, for the by-IP links (`/v/<agent>/`).
+    pub lan_ip: Option<String>,
+    /// The folder with ca.crt when the hub speaks HTTPS: `/ca.crt` serves it.
+    pub tls_dir: Option<PathBuf>,
+    /// The engine repository (scripts/new_vault.py): where "connect an agent" can make a vault; None: it cannot.
+    pub engine: Option<PathBuf>,
     pub lan_tls: bool,
     pub lan_public_port: u16,
     pub owner: String,
@@ -98,6 +106,9 @@ impl Config {
             public_port: 8790,
             lan_names: Vec::new(),
             lan_domain: None,
+            lan_ip: None,
+            tls_dir: None,
+            engine: None,
             lan_tls: true,
             lan_public_port: 443,
             owner: "the owner".into(),
@@ -105,6 +116,28 @@ impl Config {
             fail_delay: Duration::from_secs(1),
         }
     }
+}
+
+/// What `mcp_allows` gives the MCP service of a LAN listener: only the cortexes the owner marked lan (re-read on every
+/// call, as Python does). None on this machine's listener, which serves every cortex.
+pub fn mcp_filter(cfg: &Config) -> Option<cortex_mcp::http::Allows> {
+    if !cfg.lan {
+        return None;
+    }
+    let (root, data) = (cfg.root.clone(), cfg.data.clone());
+    Some(cortex_mcp::http::Allows::new(move |name| {
+        let lan = data
+            .as_ref()
+            .and_then(|d| std::fs::read(d.join("scopes.json")).ok())
+            .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+            .is_some_and(|s| s.get(name).and_then(Value::as_str) == Some("lan"));
+        lan && root
+            .join(name)
+            .join("_brain")
+            .join("scripts")
+            .join("brain.py")
+            .is_file()
+    }))
 }
 
 struct Challenge {
@@ -127,6 +160,8 @@ pub struct Owner {
     pub challenge_limiter: Limiter,
     pub alert: Alert,
     challenges: Mutex<HashMap<String, Challenge>>,
+    /// One change to the cortexes at a time.
+    creating: Mutex<()>,
 }
 
 /// One response before the hub's standard headers.
@@ -352,6 +387,7 @@ impl Owner {
             challenge_limiter: Limiter::new(30, 60.0, 60.0),
             alert,
             challenges: Mutex::new(HashMap::new()),
+            creating: Mutex::new(()),
         }
     }
 
@@ -570,7 +606,7 @@ impl Owner {
     /// Refuses foreign Host names and, in the LAN scope, anyone not signed in. Some(answer) when it answered.
     pub fn gate(&self, r: &Req) -> Option<Resp> {
         let path = r.path();
-        if !self.cfg.allowed.contains(&r.hostname()) {
+        if !self.cfg.allowed.contains(&r.hostname()) && self.vault_host(r).is_none() {
             return Some(Resp::text(
                 421,
                 "this hub does not answer to that host name",
@@ -663,6 +699,9 @@ impl Owner {
             "/oauth/authorize" if self.oauth_on() => return self.authorize_page(r),
             "/api/oauth" if self.oauth_on() => return self.oauth_sessions(r),
             _ => {}
+        }
+        if let Some(out) = self.panel_get(r, path) {
+            return out;
         }
         match path {
             "/login" => {
@@ -781,6 +820,9 @@ impl Owner {
             } else {
                 self.approvals_decide(r)
             };
+        }
+        if path.starts_with("/api/bridges/") {
+            return self.bridges_post(r, path);
         }
         Resp::text(404, "not found")
     }

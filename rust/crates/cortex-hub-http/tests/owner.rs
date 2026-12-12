@@ -969,3 +969,173 @@ fn the_forum_is_the_owners_alone() {
         403
     );
 }
+
+// ---- the LAN listener serves the cortexes marked lan over MCP too (`mcp_allows`)
+#[test]
+fn the_lan_listener_serves_only_the_lan_cortexes_over_mcp() {
+    let ping = |s: &Site, vault: &str| {
+        request(
+            s.port,
+            "POST",
+            &format!("/mcp/{vault}"),
+            &s.host,
+            &[
+                ("Authorization", "Bearer test-token"),
+                ("Content-Type", "application/json"),
+            ],
+            Some(br#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#),
+        )
+    };
+    let s = site("lan-mcp", lan);
+    let r = ping(&s, "Fern%20Cortex");
+    assert_eq!(r.status, 200, "{}", r.body);
+    let r = ping(&s, "Mint%20Cortex");
+    assert_eq!(r.status, 404, "{}", r.body);
+    assert!(
+        r.body.contains("served here: Fern Cortex, Kale Cortex"),
+        "{}",
+        r.body
+    );
+    // this machine's listener serves every cortex
+    let local = site("local-mcp", |_| {});
+    let r = ping(&local, "Mint%20Cortex");
+    assert_eq!(r.status, 200, "{}", r.body);
+}
+
+// ---- the owner's combinations of cortexes (`/api/bridges`, scripts/cortex_hub.py bridges_post)
+#[test]
+fn the_owner_combines_cortexes_and_their_configs_follow() {
+    let s = site("bridges", |_| {});
+    let r = s.get("/api/bridges", "");
+    assert_eq!(r.status, 200, "{}", r.body);
+    let j = r.json();
+    assert_eq!(j["groups"], json!([]));
+    assert_eq!(j["available"], true);
+    assert_eq!(
+        j["vaults"],
+        json!(["Fern Cortex", "Kale Cortex", "Mint Cortex"])
+    );
+    // a write needs the page's token and a same-origin request
+    let r = s.call(
+        "POST",
+        "/api/bridges/create",
+        &[("Content-Type", "application/json")],
+        Some(br#"{"vaults":["Fern Cortex","Kale Cortex"]}"#),
+    );
+    assert_eq!((r.status, r.body.as_str()), (403, "stale page: reload it"));
+    let r = request(
+        s.port,
+        "POST",
+        "/api/bridges/create",
+        &s.host,
+        &[
+            ("Origin", "http://evil.example"),
+            ("X-Cortex-Csrf", &s.owner.csrf),
+        ],
+        Some(b"{}"),
+    );
+    assert_eq!(r.status, 403, "{}", r.body);
+    // bad input is a 400 with the reason, as Python's ValueError
+    let r = s.api(
+        "/api/bridges/create",
+        "",
+        &json!({"vaults": ["Fern Cortex"]}),
+    );
+    assert_eq!(r.status, 400);
+    assert_eq!(
+        r.json()["error"],
+        "a combination takes at least two different cortexes"
+    );
+    let r = s.api(
+        "/api/bridges/create",
+        "",
+        &json!({"vaults": ["Fern Cortex", "Ghost"]}),
+    );
+    assert_eq!(r.json()["error"], "no such cortex in the list");
+    let r = s.api(
+        "/api/bridges/create",
+        "",
+        &json!({"vaults": ["Fern Cortex", "Kale Cortex"], "name": "Garden"}),
+    );
+    assert_eq!(r.status, 200, "{}", r.body);
+    let g = r.json();
+    assert_eq!(
+        (g["mode"].as_str(), g["enabled"].as_bool()),
+        (Some("read"), Some(false))
+    );
+    let id = g["id"].as_str().unwrap().to_string();
+    let cfg = |v: &str| {
+        std::fs::read_to_string(s.root.join(v).join("_brain").join("config.json")).unwrap()
+    };
+    assert_eq!(cfg("Fern Cortex"), "{}");
+    let r = s.api(
+        "/api/bridges/enabled",
+        "",
+        &json!({"id": id, "enabled": true}),
+    );
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(
+        cfg("Fern Cortex"),
+        "{\n  \"siblings\": {\n    \"Kale Cortex\": \"../Kale Cortex\"\n  }\n}\n"
+    );
+    let r = s.api(
+        "/api/bridges/mode",
+        "",
+        &json!({"id": id, "mode": "maintain"}),
+    );
+    assert_eq!(r.json()["mode"], "maintain");
+    assert_eq!(
+        s.get("/api/bridges", "").json()["groups"][0]["mode"],
+        "maintain"
+    );
+    // the MCP hub's store is the same one: the agents obey it
+    assert_eq!(
+        s.owner
+            .mcp
+            .as_ref()
+            .unwrap()
+            .bridges
+            .as_ref()
+            .unwrap()
+            .peers("Fern Cortex")["Kale Cortex"],
+        "maintain"
+    );
+    let r = s.api(
+        "/api/bridges/enabled",
+        "",
+        &json!({"id": id, "enabled": "yes"}),
+    );
+    assert_eq!(
+        (r.status, r.json()["error"].as_str()),
+        (400, Some("enabled is true or false"))
+    );
+    let r = s.api(
+        "/api/bridges/enabled",
+        "",
+        &json!({"id": "br-nope", "enabled": true}),
+    );
+    assert_eq!(
+        (r.status, r.json()["error"].as_str()),
+        (404, Some("no such combination"))
+    );
+    let r = s.api("/api/bridges/frobnicate", "", &json!({"id": id}));
+    assert_eq!(r.status, 400);
+    let r = s.api("/api/bridges/split-preview", "", &json!({"id": id}));
+    assert_eq!(r.status, 501);
+    let r = s.api("/api/bridges/delete", "", &json!({"id": id}));
+    assert_eq!(r.json(), json!({"deleted": id}));
+    // what the store added is taken away again (an empty map stays, as Python leaves it)
+    assert_eq!(cfg("Fern Cortex"), "{\n  \"siblings\": {}\n}\n");
+}
+
+#[test]
+fn only_a_hub_admin_combines_cortexes() {
+    let s = site("bridges-lan", lan);
+    // not signed in on the LAN: the gate answers first
+    assert_eq!(s.get("/api/bridges", "").status, 401);
+    let cookie = s.sign_in_key();
+    let r = s.get("/api/bridges", &cookie);
+    assert_eq!(r.status, 200, "{}", r.body);
+    // only the vaults marked lan are shown there
+    assert_eq!(r.json()["vaults"], json!(["Fern Cortex", "Kale Cortex"]));
+}

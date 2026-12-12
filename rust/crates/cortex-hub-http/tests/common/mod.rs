@@ -158,16 +158,24 @@ pub fn site(tag: &str, edit: impl FnOnce(&mut Config)) -> Site {
     let oauth = Arc::new(oauth::Store::memory());
     let forum = Arc::new(forum::Store::memory());
     let approvals = Arc::new(approvals::Store::new());
+    let bridges = Arc::new(cortex_mcp::bridges::Store::open(data.join("bridges.json")));
     let mcp = Arc::new(
-        Hub::new(Source::Root(root.clone()), Duration::from_secs(30)).with_forum(forum.clone()),
+        Hub::new(Source::Root(root.clone()), Duration::from_secs(30))
+            .with_forum(forum.clone())
+            .with_bridges(bridges.clone()),
     );
     let owner = Owner::new(cfg, users.clone())
         .with_oauth(oauth.clone())
         .with_forum(forum.clone())
         .with_approvals(approvals.clone());
     let base = owner.mcp_base();
+    let mut plain =
+        Hub::new(Source::Root(root.clone()), Duration::from_secs(30)).with_bridges(bridges.clone());
+    if let Some(a) = cortex_hub_http::owner::mcp_filter(&owner.cfg) {
+        plain = plain.with_allows(a);
+    }
     let hub = Arc::new(
-        Hub::new(Source::Root(root.clone()), Duration::from_secs(30))
+        plain
             .with_forum(forum.clone())
             .with_sessions(Arc::new(Sessions::new(
                 oauth.clone(),
