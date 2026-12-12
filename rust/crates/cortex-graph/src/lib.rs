@@ -1,5 +1,6 @@
 //! Grafo de enlaces en formato CSR y métricas estructurales.
 use cortex_core::NodeId;
+use std::collections::{HashSet, VecDeque};
 
 /// Contrato del grafo: solo lectura, índices densos.
 pub trait Graph {
@@ -87,6 +88,90 @@ pub fn degree_stats<G: Graph>(g: &G) -> DegreeStats {
     }
 }
 
+/// Builds the undirected adjacency of `g`: every edge is joined with its
+/// reverse, self-loops are ignored and repeated edges are collapsed into one.
+fn undirected_adjacency<G: Graph>(g: &G) -> Vec<Vec<usize>> {
+    let n = g.node_count();
+    let mut adj: Vec<Vec<usize>> = vec![Vec::new(); n];
+    let mut seen: HashSet<(usize, usize)> = HashSet::new();
+    for u in 0..n {
+        for &v in g.neighbors(NodeId(u as u32)) {
+            let v = v.0 as usize;
+            if v == u || v >= n {
+                continue;
+            }
+            let key = (u.min(v), u.max(v));
+            if seen.insert(key) {
+                adj[u].push(v);
+                adj[v].push(u);
+            }
+        }
+    }
+    adj
+}
+
+/// Connected-component label of every node of `g`, computed with a
+/// breadth-first search over the undirected view of the graph. Labels are
+/// 0, 1, 2, ... assigned in order of the first node of each component.
+pub fn components<G: Graph>(g: &G) -> Vec<usize> {
+    let adj = undirected_adjacency(g);
+    let mut labels = vec![usize::MAX; adj.len()];
+    let mut next = 0usize;
+    for start in 0..adj.len() {
+        if labels[start] != usize::MAX {
+            continue;
+        }
+        labels[start] = next;
+        let mut queue = VecDeque::new();
+        queue.push_back(start);
+        while let Some(u) = queue.pop_front() {
+            for &v in &adj[u] {
+                if labels[v] == usize::MAX {
+                    labels[v] = next;
+                    queue.push_back(v);
+                }
+            }
+        }
+        next += 1;
+    }
+    labels
+}
+
+/// Number of connected components of the undirected view of `g`.
+pub fn component_count<G: Graph>(g: &G) -> usize {
+    components(g).into_iter().max().map_or(0, |label| label + 1)
+}
+
+/// Global clustering coefficient (transitivity) of the undirected view of
+/// `g`: 3 * triangles / connected triples, where the number of connected
+/// triples is the sum of d * (d - 1) / 2 over undirected degrees d.
+/// Returns 0.0 when there are no triples.
+pub fn transitivity<G: Graph>(g: &G) -> f64 {
+    let adj = undirected_adjacency(g);
+    let edges: HashSet<(usize, usize)> = adj
+        .iter()
+        .enumerate()
+        .flat_map(|(u, nbrs)| nbrs.iter().map(move |&v| (u.min(v), u.max(v))))
+        .collect();
+    let mut triples = 0usize;
+    let mut closed = 0usize;
+    for nbrs in &adj {
+        let d = nbrs.len();
+        triples += d * d.saturating_sub(1) / 2;
+        for (i, &v) in nbrs.iter().enumerate() {
+            for &w in &nbrs[i + 1..] {
+                if edges.contains(&(v.min(w), v.max(w))) {
+                    closed += 1;
+                }
+            }
+        }
+    }
+    if triples == 0 {
+        return 0.0;
+    }
+    closed as f64 / triples as f64
+}
+
 impl Graph for Csr {
     fn node_count(&self) -> usize {
         self.offsets.len().saturating_sub(1)
@@ -147,5 +232,39 @@ mod tests {
         assert!((s.mean - 2.0 / 3.0).abs() < 1e-12);
         assert_eq!(s.max, 2);
         assert!((s.gini - 2.0 / 3.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn triangle_is_one_component_with_full_transitivity() {
+        let g = Csr::from_edges(
+            3,
+            &[
+                (NodeId(0), NodeId(1)),
+                (NodeId(1), NodeId(2)),
+                (NodeId(2), NodeId(0)),
+            ],
+        );
+        assert_eq!(components(&g), vec![0, 0, 0]);
+        assert_eq!(component_count(&g), 1);
+        assert!((transitivity(&g) - 1.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn path_has_zero_transitivity() {
+        let g = Csr::from_edges(3, &[(NodeId(0), NodeId(1)), (NodeId(1), NodeId(2))]);
+        assert!((transitivity(&g) - 0.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn disjoint_edges_yield_three_components() {
+        let g = Csr::from_edges(5, &[(NodeId(0), NodeId(1)), (NodeId(2), NodeId(3))]);
+        assert_eq!(component_count(&g), 3);
+    }
+
+    #[test]
+    fn empty_graph_has_no_components_and_zero_transitivity() {
+        let g = Csr::from_edges(0, &[]);
+        assert_eq!(component_count(&g), 0);
+        assert!((transitivity(&g) - 0.0).abs() < 1e-12);
     }
 }
