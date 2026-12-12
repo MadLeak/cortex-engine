@@ -52,6 +52,7 @@ mod tests {
 }
 pub mod bm25;
 pub mod glossary;
+pub mod recall;
 pub mod score;
 pub mod traverse;
 pub mod typo;
