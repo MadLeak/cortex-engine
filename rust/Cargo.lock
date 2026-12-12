@@ -216,6 +216,7 @@ dependencies = [
  "blake3",
  "chrono",
  "cortex-core",
+ "cortex-index",
  "indexmap",
  "memmap2",
  "regex",

@@ -60,6 +60,7 @@ pub mod hot;
 pub mod maint;
 pub mod memory;
 pub mod migrate;
+pub mod read;
 pub mod recall;
 pub mod score;
 pub mod snapshot;

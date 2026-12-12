@@ -1,6 +1,6 @@
 //! Camino de escritura de la bóveda que usa `learn` (puerto de brain_core.py: `save_node`, validaciones,
 //! `add_to_section`, `sensitive`, `cmd_learn`, `capture_learning` y `confirm_provisional`). Rust y Python escriben
-//! las mismas notas byte a byte; el reloj se puede inyectar con `CORTEX_FAKE_NOW` (solo pruebas).
+//! las mismas notas byte a byte; el reloj se puede inyectar con `CORTEX_FAKE_NOW` (solo pruebas, con la característica `test-clock`).
 use crate::state::{self, Lock};
 use crate::usage::parse_events;
 use chrono::Datelike;
@@ -275,7 +275,7 @@ fn ratio(a: &[char], b: &[char]) -> f64 {
 }
 
 /// `difflib.get_close_matches(word, possibilities, n, cutoff)`.
-fn close_matches(word: &str, possibilities: &[String], n: usize, cutoff: f64) -> Vec<String> {
+pub fn close_matches(word: &str, possibilities: &[String], n: usize, cutoff: f64) -> Vec<String> {
     let w: Vec<char> = word.chars().collect();
     let mut hits: Vec<(f64, &String)> = possibilities
         .iter()
@@ -895,6 +895,7 @@ pub fn learn_coded(root: &Path, a: &LearnArgs) -> R<String> {
 }
 
 /// `capture_learning`: una lección sin concepto donde colgar va a `_inbox`, ya comprobada, para el curador.
+/// Como en Python (`write_text`), el archivo lleva los saltos de la plataforma: CRLF en Windows, LF en el resto.
 fn capture_learning(
     ctx: &Ctx,
     a: &LearnArgs,
@@ -943,8 +944,11 @@ fn capture_learning(
     ];
     {
         let _lock = Lock::vault(&ctx.root).map_err(BrainError::new)?;
-        state::write_atomic(&ctx.root.join(&rel), &lines.join("\n"))
-            .map_err(|e| BrainError::new(e.to_string()))?;
+        state::write_atomic(
+            &ctx.root.join(&rel),
+            &state::platform_newlines(&lines.join("\n")),
+        )
+        .map_err(|e| BrainError::new(e.to_string()))?;
     }
     Ok(format!(
         "captured {rel} in _inbox: {}, so there is no concept to hang it from yet. The curator places it (atomize); to learn straight into the graph next time, create the L1 domain and the L2 concept first (cortex_curate verb=create, or `new --layer 1/2`)",
