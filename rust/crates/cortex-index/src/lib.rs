@@ -54,3 +54,4 @@ pub mod bm25;
 pub mod glossary;
 pub mod score;
 pub mod typo;
+pub mod usage;
