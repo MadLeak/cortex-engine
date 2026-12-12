@@ -353,11 +353,7 @@ impl Sessions {
     }
 
     pub fn new_session(&self, mode: &str) -> Result<String, String> {
-        let sid = format!(
-            "s{}-{}",
-            chrono::Local::now().format("%Y%m%d-%H%M%S"),
-            random_hex(2)
-        );
+        let sid = format!("s{}-{}", now_naive().format("%Y%m%d-%H%M%S"), random_hex(2));
         let mut d = Data::new();
         d.insert("mode".into(), mode.into());
         d.insert("created".into(), now_iso().into());

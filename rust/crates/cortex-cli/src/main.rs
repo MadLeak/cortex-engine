@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::ExitCode;
 
-const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--mode quick|normal|deep] [--session S] [--by NOMBRE] [--no-body] [--host SISTEMA] [--no-snapshot]\n     cortex read <bóveda> <título> [--no-snapshot]\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]\n     cortex learn <bóveda> --title T --summary S --up U --content C --evidence E [--type T] [--by B] [--truth current|historical] [--contradicts T] [--verify-intent I] [--verify-keywords K...] [--verify L]... [--system S...]";
+const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--mode quick|normal|deep] [--session S] [--by NOMBRE] [--no-body] [--host SISTEMA] [--no-snapshot]\n     cortex read <bóveda> <título> [--no-snapshot]\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]\n     cortex learn <bóveda> --title T --summary S --up U --content C --evidence E [--type T] [--by B] [--truth current|historical] [--contradicts T] [--verify-intent I] [--verify-keywords K...] [--verify L]... [--system S...]\n     cortex session <bóveda> new|status|close [--mode quick|normal|deep] [--session S] [--by NOMBRE]\n     cortex stats|affinity|doctor <bóveda>\n     cortex lint <bóveda> [--fix] [--quiet]\n     cortex activity <bóveda> dreamed|rested|measured [--nodes F] [--note T] [--alarm]\n     cortex questions <bóveda> status|todo|import [archivo] [--limit N]\n     cortex ideas <bóveda> [--min-count N] [--limit N] [--dry-run]\n     cortex externals <bóveda> [--clean]\n     cortex layers <bóveda> [--to N]";
 
 /// Imprime una nota: ruta, capa, resumen y cuerpo.
 fn read(args: &[String]) -> Result<(), String> {
@@ -280,22 +280,203 @@ fn bench(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+/// Argumentos de un comando de mantenimiento, como los reparte argparse: posicionales, opciones con valor y banderas.
+struct Parsed {
+    pos: Vec<String>,
+    opts: std::collections::HashMap<String, String>,
+    flags: std::collections::HashSet<String>,
+}
+
+fn parse_args(args: &[String], valued: &[&str], flagged: &[&str]) -> Result<Parsed, CliErr> {
+    let mut p = Parsed {
+        pos: Vec::new(),
+        opts: Default::default(),
+        flags: Default::default(),
+    };
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        let (name, inline) = match a.split_once('=') {
+            Some((n, v)) if n.starts_with("--") => (n.to_string(), Some(v.to_string())),
+            _ => (a.clone(), None),
+        };
+        if valued.contains(&name.as_str()) {
+            let v = match inline {
+                Some(v) => v,
+                None => it
+                    .next()
+                    .ok_or_else(|| CliErr(format!("argument {name}: expected one argument"), 2))?
+                    .clone(),
+            };
+            p.opts.insert(name, v);
+        } else if flagged.contains(&name.as_str()) && inline.is_none() {
+            p.flags.insert(name);
+        } else if a.starts_with("--") {
+            return Err(CliErr(format!("unrecognized arguments: {a}\n{USAGE}"), 2));
+        } else {
+            p.pos.push(a.clone());
+        }
+    }
+    Ok(p)
+}
+
+fn int_opt(p: &Parsed, name: &str, default: i64) -> Result<i64, CliErr> {
+    match p.opts.get(name) {
+        None => Ok(default),
+        Some(v) => v
+            .trim()
+            .parse::<i64>()
+            .map_err(|_| CliErr(format!("argument {name}: invalid int value: '{v}'"), 2)),
+    }
+}
+
+fn choice(what: &str, v: &str, choices: &[&str]) -> Result<(), CliErr> {
+    if choices.contains(&v) {
+        return Ok(());
+    }
+    let list: Vec<String> = choices.iter().map(|c| format!("'{c}'")).collect();
+    Err(CliErr(
+        format!(
+            "argument {what}: invalid choice: '{v}' (choose from {})",
+            list.join(", ")
+        ),
+        2,
+    ))
+}
+
+/// Comandos de lectura y mantenimiento (`session`, `stats`, `lint`, `doctor`, ...): imprimen lo que imprime
+/// `brain.py` y salen con su código.
+fn maint(cmd: &str, args: &[String]) -> Result<u8, CliErr> {
+    use cortex_index::maint as m;
+    let root = args.first().ok_or(USAGE.to_string())?;
+    let root = Path::new(root);
+    let rest = &args[1..];
+    let mut out: Vec<String> = Vec::new();
+    let res =
+        match cmd {
+            "session" => {
+                let p = parse_args(rest, &["--mode", "--session", "--by"], &[])?;
+                let action = p.pos.first().ok_or_else(|| {
+                    CliErr("the following arguments are required: action".into(), 2)
+                })?;
+                choice("action", action, &["new", "status", "close"])?;
+                let mode = p.opts.get("--mode").cloned().unwrap_or("normal".into());
+                choice("--mode", &mode, &["quick", "normal", "deep"])?;
+                m::cmd_session(
+                    root,
+                    &m::SessionArgs {
+                        action: action.clone(),
+                        mode,
+                        session: p.opts.get("--session").cloned(),
+                        by: p.opts.get("--by").cloned(),
+                    },
+                    &mut out,
+                )
+            }
+            "stats" => m::cmd_stats(root, &mut out),
+            "affinity" => m::cmd_affinity(root, &mut out),
+            "doctor" => m::doctor::cmd_doctor(root, &mut out),
+            "lint" => {
+                let p = parse_args(rest, &[], &["--fix", "--quiet"])?;
+                m::audit::cmd_lint(
+                    root,
+                    &m::audit::LintArgs {
+                        fix: p.flags.contains("--fix"),
+                        quiet: p.flags.contains("--quiet"),
+                    },
+                    &mut out,
+                )
+            }
+            "activity" => {
+                let p = parse_args(rest, &["--nodes", "--note"], &["--alarm"])?;
+                let event = p.pos.first().ok_or_else(|| {
+                    CliErr("the following arguments are required: event".into(), 2)
+                })?;
+                choice("event", event, &["dreamed", "rested", "measured"])?;
+                m::cmd_activity(
+                    root,
+                    &m::ActivityArgs {
+                        event: event.clone(),
+                        nodes: p.opts.get("--nodes").cloned(),
+                        note: p.opts.get("--note").cloned(),
+                        alarm: p.flags.contains("--alarm"),
+                    },
+                    &mut out,
+                )
+            }
+            "questions" => {
+                let p = parse_args(rest, &["--limit"], &[])?;
+                let action = p.pos.first().ok_or_else(|| {
+                    CliErr("the following arguments are required: action".into(), 2)
+                })?;
+                choice("action", action, &["status", "todo", "import"])?;
+                m::cmd_questions(
+                    root,
+                    &m::QuestionsArgs {
+                        action: action.clone(),
+                        file: p.pos.get(1).cloned(),
+                        limit: int_opt(&p, "--limit", 100)?,
+                    },
+                    &mut out,
+                )
+            }
+            "ideas" => {
+                let p = parse_args(rest, &["--min-count", "--limit"], &["--dry-run"])?;
+                m::ideas::cmd_ideas(
+                    root,
+                    &m::ideas::IdeasArgs {
+                        min_count: int_opt(&p, "--min-count", 4)?,
+                        limit: int_opt(&p, "--limit", 5)?,
+                        dry_run: p.flags.contains("--dry-run"),
+                    },
+                    &mut out,
+                )
+            }
+            "externals" => {
+                let p = parse_args(rest, &[], &["--clean"])?;
+                m::cmd_externals(
+                    root,
+                    &m::ExternalsArgs {
+                        clean: p.flags.contains("--clean"),
+                    },
+                    &mut out,
+                )
+            }
+            "layers" => {
+                let p = parse_args(rest, &["--to"], &[])?;
+                let to = match p.opts.get("--to") {
+                    None => None,
+                    Some(_) => Some(int_opt(&p, "--to", 0)?),
+                };
+                m::layers::cmd_layers(root, &m::layers::LayersArgs { to }, &mut out)
+            }
+            other => return Err(CliErr(format!("comando desconocido: {other}\n{USAGE}"), 1)),
+        };
+    for line in &out {
+        println!("{line}");
+    }
+    res.map_err(|e| CliErr(format!("✖ {}", e.msg), e.code))
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let res = match args.first().map(String::as_str) {
-        Some("recall") => recall(&args[1..]).map_err(CliErr::from),
-        Some("bench") => bench(&args[1..]).map_err(CliErr::from),
-        Some("read") => read(&args[1..]).map_err(CliErr::from),
-        Some("credit") => credit(&args[1..]).map_err(CliErr::from),
-        Some("learn") => learn(&args[1..]),
+        Some("recall") => recall(&args[1..]).map(|()| 0).map_err(CliErr::from),
+        Some("bench") => bench(&args[1..]).map(|()| 0).map_err(CliErr::from),
+        Some("read") => read(&args[1..]).map(|()| 0).map_err(CliErr::from),
+        Some("credit") => credit(&args[1..]).map(|()| 0).map_err(CliErr::from),
+        Some("learn") => learn(&args[1..]).map(|()| 0),
+        Some(
+            c @ ("session" | "stats" | "affinity" | "doctor" | "lint" | "activity" | "questions"
+            | "ideas" | "externals" | "layers"),
+        ) => maint(c, &args[1..]),
         Some("--version") | None => {
             println!("cortex {}", env!("CARGO_PKG_VERSION"));
-            Ok(())
+            Ok(0)
         }
         Some(other) => Err(CliErr(format!("comando desconocido: {other}\n{USAGE}"), 1)),
     };
     match res {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(code) => ExitCode::from(code),
         Err(CliErr(msg, code)) => {
             eprintln!("{msg}");
             ExitCode::from(code)

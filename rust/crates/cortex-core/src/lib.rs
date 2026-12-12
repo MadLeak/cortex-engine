@@ -43,7 +43,7 @@ pub fn norm(text: &str) -> String {
 }
 
 /// Stopwords inglesas y españolas del Python (`STOPWORDS`), ordenadas para `binary_search`.
-pub(crate) const STOPWORDS: &[&str] = &[
+pub const STOPWORDS: &[&str] = &[
     "a", "about", "after", "al", "algo", "all", "also", "an", "and", "ante", "antes", "any", "are",
     "as", "at", "be", "been", "but", "by", "can", "como", "con", "contra", "could", "cual",
     "cuando", "de", "del", "desde", "did", "do", "does", "donde", "e", "el", "ella", "ellas",
