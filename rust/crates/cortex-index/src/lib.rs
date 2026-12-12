@@ -26,8 +26,9 @@ pub trait Recall {
 /// Puntuación BM25 de un término (Python: idf * tf*(K1+1)/(tf+norm_len), con
 /// idf = ln(1 + (n - df + 0.5)/(df + 0.5)) y norm_len = K1*(1 - B + B*len/avg)).
 pub fn bm25_term(tf: f64, df: f64, n_docs: f64, len: f64, avg_len: f64) -> f64 {
-    let _ = (tf, df, n_docs, len, avg_len);
-    todo!("ticket Hermes H4: fórmula BM25, ver fixtures/golden/text.json")
+    let idf = (1.0 + (n_docs - df + 0.5) / (df + 0.5)).ln();
+    let norm_len = K1 * (1.0 - B + B * len / avg_len);
+    idf * (tf * (K1 + 1.0)) / (tf + norm_len)
 }
 
 #[cfg(test)]
