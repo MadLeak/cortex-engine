@@ -8,10 +8,6 @@ publish.workspace = true
 name = "cortex_mcp"
 path = "src/lib.rs"
 
-[[bin]]
-name = "cortex-mcp"
-path = "src/main.rs"
-
 [dependencies]
 cortex-core = { path = "../cortex-core" }
 cortex-index = { path = "../cortex-index" }

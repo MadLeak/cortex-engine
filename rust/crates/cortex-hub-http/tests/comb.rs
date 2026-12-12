@@ -3,6 +3,7 @@
 //! examples/kitchen-cortex configured as siblings, in four scenarios (the config's siblings under the vaults' own names
 //! and under their folder names; the hub's `read` and `maintain` combinations), and compares exactly the normalised
 //! answers, the cross-cortex telemetry (without its instants) and the peer events of both vaults' feeds.
+#[path = "mcp_common/mod.rs"]
 mod common;
 use common::*;
 use serde_json::{json, Value};

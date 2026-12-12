@@ -8,9 +8,15 @@ publish.workspace = true
 name = "cortex_hub_http"
 path = "src/lib.rs"
 
+[[bin]]
+name = "cortex-mcp"
+path = "src/bin/cortex-mcp.rs"
+
 [dependencies]
+cortex-core = { path = "../cortex-core" }
 cortex-hub = { path = "../cortex-hub" }
 cortex-mcp = { path = "../cortex-mcp" }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 axum = "0.8"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync"] }
 tower = { version = "0.5", features = ["util"] }
@@ -19,6 +25,7 @@ subtle = "2"
 getrandom = "0.3"
 
 [dev-dependencies]
+regex = "1"
 p256 = { version = "0.14", default-features = false, features = ["ecdsa"] }
 sha2 = "0.10"
 
