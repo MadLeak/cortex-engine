@@ -286,9 +286,12 @@ mod tests {
         )
         .unwrap();
         for (name, want) in g.as_object().unwrap() {
-            let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../../fixtures/vaults")
-                .join(name);
+            let base = if want.get("example").is_some() {
+                "../../../examples"
+            } else {
+                "../../fixtures/vaults"
+            };
+            let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(base).join(name);
             let v = cortex_core::vault::load(&root).unwrap();
             let weights: BTreeMap<String, f64> = want["weights"]
                 .as_object()

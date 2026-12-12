@@ -1,4 +1,1590 @@
 {
+ "fern-cortex": {
+  "cases": [
+   {
+    "n": 13,
+    "q": "ask sam before buying supplies",
+    "res": [
+     [
+      22.164647218191,
+      "ask sam before buying supplies"
+     ],
+     [
+      3.965839238475,
+      "fern procedures"
+     ],
+     [
+      2.362838754953,
+      "water before 9 am"
+     ],
+     [
+      1.511225832651,
+      "planting dates count from the last frost"
+     ],
+     [
+      1.085216157403,
+      "garden plot"
+     ],
+     [
+      0.761394090001,
+      "soil ph is 6.4"
+     ],
+     [
+      0.733328582049,
+      "the 2025 soil test read ph 5.8"
+     ],
+     [
+      0.588186289271,
+      "the drip timer runs 20 minutes at 7 am"
+     ],
+     [
+      0.28260493013,
+      "shade was measured on 2026-07-14"
+     ],
+     [
+      0.201833472968,
+      "copper tape kept slugs off bed b"
+     ],
+     [
+      0.169938709392,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      0.070651232533,
+      "bed b gets afternoon shade"
+     ]
+    ]
+   },
+   {
+    "n": 2,
+    "q": "never item price",
+    "res": [
+     [
+      9.757011329045,
+      "ask sam before buying supplies"
+     ],
+     [
+      0.919934294422,
+      "water before 9 am"
+     ]
+    ]
+   },
+   {
+    "n": 9,
+    "q": "ordesr. fern",
+    "res": [
+     [
+      1.47525767752,
+      "fern procedures"
+     ],
+     [
+      1.036888597362,
+      "ask sam before buying supplies"
+     ],
+     [
+      0.220469799963,
+      "water before 9 am"
+     ],
+     [
+      0.19699773263,
+      "surplus harvest goes to the kitchen"
+     ],
+     [
+      0.169938709392,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      0.154418823453,
+      "shade was measured on 2026-07-14"
+     ],
+     [
+      0.147246814145,
+      "planting dates count from the last frost"
+     ],
+     [
+      0.142690553804,
+      "the drip timer runs 20 minutes at 7 am"
+     ],
+     [
+      0.042484677348,
+      "bed b gets afternoon shade"
+     ]
+    ]
+   },
+   {
+    "n": 9,
+    "q": "fern procedures",
+    "res": [
+     [
+      7.979167021364,
+      "fern procedures"
+     ],
+     [
+      2.579191186058,
+      "the drip timer runs 20 minutes at 7 am"
+     ],
+     [
+      1.036888597362,
+      "ask sam before buying supplies"
+     ],
+     [
+      0.829594958027,
+      "water before 9 am"
+     ],
+     [
+      0.19699773263,
+      "surplus harvest goes to the kitchen"
+     ],
+     [
+      0.169938709392,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      0.154418823453,
+      "shade was measured on 2026-07-14"
+     ],
+     [
+      0.147246814145,
+      "planting dates count from the last frost"
+     ],
+     [
+      0.042484677348,
+      "bed b gets afternoon shade"
+     ]
+    ]
+   },
+   {
+    "n": 9,
+    "q": "when plans fern",
+    "res": [
+     [
+      4.849946021,
+      "fern procedures"
+     ],
+     [
+      1.036888597362,
+      "ask sam before buying supplies"
+     ],
+     [
+      0.741801807172,
+      "surplus harvest goes to the kitchen"
+     ],
+     [
+      0.220469799963,
+      "water before 9 am"
+     ],
+     [
+      0.169938709392,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      0.154418823453,
+      "shade was measured on 2026-07-14"
+     ],
+     [
+      0.147246814145,
+      "planting dates count from the last frost"
+     ],
+     [
+      0.142690553804,
+      "the drip timer runs 20 minutes at 7 am"
+     ],
+     [
+      0.042484677348,
+      "bed b gets afternoon shade"
+     ]
+    ]
+   },
+   {
+    "n": 4,
+    "q": "lpans season",
+    "res": [
+     [
+      2.721896443823,
+      "fern procedures"
+     ],
+     [
+      2.340862503234,
+      "surplus harvest goes to the kitchen"
+     ],
+     [
+      0.387478597062,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      0.096869649266,
+      "bed b gets afternoon shade"
+     ]
+    ]
+   },
+   {
+    "n": 8,
+    "q": "planting dates count from the last frost",
+    "res": [
+     [
+      24.767501615725,
+      "planting dates count from the last frost"
+     ],
+     [
+      9.847963702589,
+      "last frost date is april 20"
+     ],
+     [
+      1.777701331931,
+      "fern procedures"
+     ],
+     [
+      0.397836147799,
+      "slugs are the main pest"
+     ],
+     [
+      0.377750606674,
+      "surplus harvest goes to the kitchen"
+     ],
+     [
+      0.325863905707,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      0.29610393715,
+      "shade was measured on 2026-07-14"
+     ],
+     [
+      0.081465976427,
+      "bed b gets afternoon shade"
+     ]
+    ]
+   },
+   {
+    "n": 9,
+    "q": "frost weeks date.",
+    "res": [
+     [
+      8.219156126204,
+      "planting dates count from the last frost"
+     ],
+     [
+      4.904912079247,
+      "last frost date is april 20"
+     ],
+     [
+      1.331223221427,
+      "copper tape kept slugs off bed b"
+     ],
+     [
+      1.114867449775,
+      "fern procedures"
+     ],
+     [
+      0.755501213348,
+      "surplus harvest goes to the kitchen"
+     ],
+     [
+      0.443741073809,
+      "slugs are the main pest"
+     ],
+     [
+      0.325863905707,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      0.29610393715,
+      "shade was measured on 2026-07-14"
+     ],
+     [
+      0.081465976427,
+      "bed b gets afternoon shade"
+     ]
+    ]
+   },
+   {
+    "n": 6,
+    "q": "adte. weeks",
+    "res": [
+     [
+      1.837990081986,
+      "planting dates count from the last frost"
+     ],
+     [
+      1.331223221427,
+      "copper tape kept slugs off bed b"
+     ],
+     [
+      0.443741073809,
+      "slugs are the main pest"
+     ],
+     [
+      0.377750606674,
+      "surplus harvest goes to the kitchen"
+     ],
+     [
+      0.325863905707,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      0.081465976427,
+      "bed b gets afternoon shade"
+     ]
+    ]
+   },
+   {
+    "n": 10,
+    "q": "last frost date is april 20",
+    "res": [
+     [
+      22.075980808703,
+      "last frost date is april 20"
+     ],
+     [
+      13.641179728775,
+      "planting dates count from the last frost"
+     ],
+     [
+      3.571720528543,
+      "the drip timer runs 20 minutes at 7 am"
+     ],
+     [
+      2.463262109193,
+      "slugs are the main pest"
+     ],
+     [
+      1.777701331931,
+      "fern procedures"
+     ],
+     [
+      0.892930132136,
+      "water before 9 am"
+     ],
+     [
+      0.424450091974,
+      "soil ph is 6.4"
+     ],
+     [
+      0.377750606674,
+      "surplus harvest goes to the kitchen"
+     ],
+     [
+      0.29610393715,
+      "shade was measured on 2026-07-14"
+     ],
+     [
+      0.074025984288,
+      "bed b gets afternoon shade"
+     ]
+    ]
+   },
+   {
+    "n": 4,
+    "q": "plot's tender average",
+    "res": [
+     [
+      9.146836794037,
+      "last frost date is april 20"
+     ],
+     [
+      3.220914081794,
+      "garden plot"
+     ],
+     [
+      3.091233907602,
+      "pests"
+     ],
+     [
+      2.286709198509,
+      "planting dates count from the last frost"
+     ]
+    ]
+   },
+   {
+    "n": 3,
+    "q": "plnats last",
+    "res": [
+     [
+      3.731136912975,
+      "last frost date is april 20"
+     ],
+     [
+      3.730763836591,
+      "planting dates count from the last frost"
+     ],
+     [
+      0.662833882156,
+      "fern procedures"
+     ]
+    ]
+   },
+   {
+    "n": 9,
+    "q": "bed b gets afternoon shade",
+    "res": [
+     [
+      19.266870693334,
+      "bed b gets afternoon shade"
+     ],
+     [
+      3.48828562891,
+      "shade was measured on 2026-07-14"
+     ],
+     [
+      3.318045498881,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      1.597667961277,
+      "garden plot"
+     ],
+     [
+      1.293218626659,
+      "soil ph is 6.4"
+     ],
+     [
+      1.029718162602,
+      "water before 9 am"
+     ],
+     [
+      0.985730734124,
+      "copper tape kept slugs off bed b"
+     ],
+     [
+      0.902348999338,
+      "slugs are the main pest"
+     ],
+     [
+      0.416439235309,
+      "the 2025 soil test read ph 5.8"
+     ]
+    ]
+   },
+   {
+    "n": 4,
+    "q": "full from shaded",
+    "res": [
+     [
+      5.998494872806,
+      "bed b gets afternoon shade"
+     ],
+     [
+      4.092657436705,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      2.266847529045,
+      "shade was measured on 2026-07-14"
+     ],
+     [
+      0.944277344812,
+      "garden plot"
+     ]
+    ]
+   },
+   {
+    "n": 4,
+    "q": "abuot sun.",
+    "res": [
+     [
+      2.392607128031,
+      "bed b gets afternoon shade"
+     ],
+     [
+      1.841303758249,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      1.820974417939,
+      "shade was measured on 2026-07-14"
+     ],
+     [
+      0.431357871509,
+      "garden plot"
+     ]
+    ]
+   },
+   {
+    "n": 9,
+    "q": "lettuce bolted in bed a in july",
+    "res": [
+     [
+      18.998735166681,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      6.6307212282,
+      "shade was measured on 2026-07-14"
+     ],
+     [
+      6.630058222378,
+      "bed b gets afternoon shade"
+     ],
+     [
+      2.791839020568,
+      "slugs are the main pest"
+     ],
+     [
+      1.293218626659,
+      "soil ph is 6.4"
+     ],
+     [
+      1.166310089768,
+      "garden plot"
+     ],
+     [
+      1.029718162602,
+      "water before 9 am"
+     ],
+     [
+      0.985730734124,
+      "copper tape kept slugs off bed b"
+     ],
+     [
+      0.416439235309,
+      "the 2025 soil test read ph 5.8"
+     ]
+    ]
+   },
+   {
+    "n": 5,
+    "q": "summer error: fixed",
+    "res": [
+     [
+      8.484217887954,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      2.521964233354,
+      "bed b gets afternoon shade"
+     ],
+     [
+      0.512919473303,
+      "garden plot"
+     ],
+     [
+      0.303649255251,
+      "copper tape kept slugs off bed b"
+     ],
+     [
+      0.101216418417,
+      "slugs are the main pest"
+     ]
+    ]
+   },
+   {
+    "n": 3,
+    "q": "ifxed lettuce",
+    "res": [
+     [
+      3.080567089784,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      2.463262109193,
+      "slugs are the main pest"
+     ],
+     [
+      1.171051533812,
+      "bed b gets afternoon shade"
+     ]
+    ]
+   },
+   {
+    "n": 12,
+    "q": "shade was measured on 2026-07-14",
+    "res": [
+     [
+      23.318458001087,
+      "shade was measured on 2026-07-14"
+     ],
+     [
+      8.580392833893,
+      "bed b gets afternoon shade"
+     ],
+     [
+      2.670664296283,
+      "the drip timer runs 20 minutes at 7 am"
+     ],
+     [
+      2.211573620262,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      0.716951381137,
+      "copper tape kept slugs off bed b"
+     ],
+     [
+      0.667666074071,
+      "water before 9 am"
+     ],
+     [
+      0.44645617811,
+      "slugs are the main pest"
+     ],
+     [
+      0.431357871509,
+      "garden plot"
+     ],
+     [
+      0.233561788921,
+      "soil ph is 6.4"
+     ],
+     [
+      0.167138988075,
+      "last frost date is april 20"
+     ],
+     [
+      0.075853246529,
+      "the 2025 soil test read ph 5.8"
+     ],
+     [
+      0.041784747019,
+      "planting dates count from the last frost"
+     ]
+    ]
+   },
+   {
+    "n": 5,
+    "q": "direct july lost",
+    "res": [
+     [
+      8.397299727512,
+      "shade was measured on 2026-07-14"
+     ],
+     [
+      3.438313876756,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      2.099324931878,
+      "bed b gets afternoon shade"
+     ],
+     [
+      0.303649255251,
+      "copper tape kept slugs off bed b"
+     ],
+     [
+      0.101216418417,
+      "slugs are the main pest"
+     ]
+    ]
+   },
+   {
+    "n": 4,
+    "q": "1:930 14:05",
+    "res": [
+     [
+      7.2609079774,
+      "shade was measured on 2026-07-14"
+     ],
+     [
+      1.81522699435,
+      "bed b gets afternoon shade"
+     ],
+     [
+      0.303649255251,
+      "copper tape kept slugs off bed b"
+     ],
+     [
+      0.101216418417,
+      "slugs are the main pest"
+     ]
+    ]
+   },
+   {
+    "n": 5,
+    "q": "garden plot",
+    "res": [
+     [
+      8.894484481465,
+      "garden plot"
+     ],
+     [
+      3.898488154205,
+      "pests"
+     ],
+     [
+      2.56664838496,
+      "last frost date is april 20"
+     ],
+     [
+      0.64166209624,
+      "planting dates count from the last frost"
+     ],
+     [
+      0.397836147799,
+      "slugs are the main pest"
+     ]
+    ]
+   },
+   {
+    "n": 6,
+    "q": "watering. raised community-garden",
+    "res": [
+     [
+      11.237495354706,
+      "garden plot"
+     ],
+     [
+      3.303541893309,
+      "water before 9 am"
+     ],
+     [
+      2.574399225097,
+      "pests"
+     ],
+     [
+      0.795672295597,
+      "slugs are the main pest"
+     ],
+     [
+      0.640990668281,
+      "last frost date is april 20"
+     ],
+     [
+      0.16024766707,
+      "planting dates count from the last frost"
+     ]
+    ]
+   },
+   {
+    "n": 9,
+    "q": "raiesd beds,",
+    "res": [
+     [
+      1.833176539136,
+      "bed b gets afternoon shade"
+     ],
+     [
+      1.414847479177,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      1.293218626659,
+      "soil ph is 6.4"
+     ],
+     [
+      1.221438099864,
+      "shade was measured on 2026-07-14"
+     ],
+     [
+      1.166310089768,
+      "garden plot"
+     ],
+     [
+      1.029718162602,
+      "water before 9 am"
+     ],
+     [
+      0.985730734124,
+      "copper tape kept slugs off bed b"
+     ],
+     [
+      0.416439235309,
+      "the 2025 soil test read ph 5.8"
+     ],
+     [
+      0.328576911375,
+      "slugs are the main pest"
+     ]
+    ]
+   },
+   {
+    "n": 5,
+    "q": "soil ph is 6.4",
+    "res": [
+     [
+      9.032762922334,
+      "soil ph is 6.4"
+     ],
+     [
+      2.328231117959,
+      "garden plot"
+     ],
+     [
+      2.072154628791,
+      "the 2025 soil test read ph 5.8"
+     ],
+     [
+      1.676413319208,
+      "water before 9 am"
+     ],
+     [
+      0.33777151963,
+      "slugs are the main pest"
+     ]
+    ]
+   },
+   {
+    "n": 3,
+    "q": "both lime: right",
+    "res": [
+     [
+      9.994327915727,
+      "soil ph is 6.4"
+     ],
+     [
+      1.15930118719,
+      "the 2025 soil test read ph 5.8"
+     ],
+     [
+      0.512919473303,
+      "garden plot"
+     ]
+    ]
+   },
+   {
+    "n": 2,
+    "q": "test test",
+    "res": [
+     [
+      3.821598239205,
+      "soil ph is 6.4"
+     ],
+     [
+      1.416727008705,
+      "the 2025 soil test read ph 5.8"
+     ]
+    ]
+   },
+   {
+    "n": 6,
+    "q": "the 2025 soil test read ph 5.8",
+    "res": [
+     [
+      14.64745931485,
+      "soil ph is 6.4"
+     ],
+     [
+      9.805473884618,
+      "the 2025 soil test read ph 5.8"
+     ],
+     [
+      2.328231117959,
+      "garden plot"
+     ],
+     [
+      1.757750784638,
+      "water before 9 am"
+     ],
+     [
+      0.33777151963,
+      "slugs are the main pest"
+     ],
+     [
+      0.325349861722,
+      "the drip timer runs 20 minutes at 7 am"
+     ]
+    ]
+   },
+   {
+    "n": 5,
+    "q": "read superseded: liming",
+    "res": [
+     [
+      5.591623383475,
+      "soil ph is 6.4"
+     ],
+     [
+      3.617841755728,
+      "the 2025 soil test read ph 5.8"
+     ],
+     [
+      0.512919473303,
+      "garden plot"
+     ],
+     [
+      0.325349861722,
+      "the drip timer runs 20 minutes at 7 am"
+     ],
+     [
+      0.081337465431,
+      "water before 9 am"
+     ]
+    ]
+   },
+   {
+    "n": 4,
+    "q": "read superseded:",
+    "res": [
+     [
+      2.668315357438,
+      "the 2025 soil test read ph 5.8"
+     ],
+     [
+      2.092147190373,
+      "soil ph is 6.4"
+     ],
+     [
+      0.325349861722,
+      "the drip timer runs 20 minutes at 7 am"
+     ],
+     [
+      0.081337465431,
+      "water before 9 am"
+     ]
+    ]
+   },
+   {
+    "n": 4,
+    "q": "surplus harvest goes to the kitchen",
+    "res": [
+     [
+      22.05087198312,
+      "surplus harvest goes to the kitchen"
+     ],
+     [
+      2.189459417001,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      1.75715586542,
+      "garden plot"
+     ],
+     [
+      0.54736485425,
+      "bed b gets afternoon shade"
+     ]
+    ]
+   },
+   {
+    "n": 1,
+    "q": "basil, gluts green",
+    "res": [
+     [
+      11.114818318881,
+      "surplus harvest goes to the kitchen"
+     ]
+    ]
+   },
+   {
+    "n": 2,
+    "q": "baisl, agent.",
+    "res": [
+     [
+      2.839223764217,
+      "surplus harvest goes to the kitchen"
+     ],
+     [
+      0.622118196058,
+      "garden plot"
+     ]
+    ]
+   },
+   {
+    "n": 8,
+    "q": "water before 9 am",
+    "res": [
+     [
+      14.303095698995,
+      "water before 9 am"
+     ],
+     [
+      3.18579410246,
+      "the drip timer runs 20 minutes at 7 am"
+     ],
+     [
+      2.542399924086,
+      "garden plot"
+     ],
+     [
+      2.002379182957,
+      "ask sam before buying supplies"
+     ],
+     [
+      1.511225832651,
+      "planting dates count from the last frost"
+     ],
+     [
+      0.959890731891,
+      "pests"
+     ],
+     [
+      0.71398581092,
+      "soil ph is 6.4"
+     ],
+     [
+      0.65747533552,
+      "the 2025 soil test read ph 5.8"
+     ]
+    ]
+   },
+   {
+    "n": 6,
+    "q": "soil morning only,",
+    "res": [
+     [
+      6.71211433639,
+      "water before 9 am"
+     ],
+     [
+      2.546724507832,
+      "soil ph is 6.4"
+     ],
+     [
+      2.328231117959,
+      "garden plot"
+     ],
+     [
+      2.12413877007,
+      "pests"
+     ],
+     [
+      0.818313118392,
+      "the 2025 soil test read ph 5.8"
+     ],
+     [
+      0.33777151963,
+      "slugs are the main pest"
+     ]
+    ]
+   },
+   {
+    "n": 9,
+    "q": "bfeore beds",
+    "res": [
+     [
+      1.833176539136,
+      "bed b gets afternoon shade"
+     ],
+     [
+      1.414847479177,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      1.293218626659,
+      "soil ph is 6.4"
+     ],
+     [
+      1.221438099864,
+      "shade was measured on 2026-07-14"
+     ],
+     [
+      1.166310089768,
+      "garden plot"
+     ],
+     [
+      1.029718162602,
+      "water before 9 am"
+     ],
+     [
+      0.985730734124,
+      "copper tape kept slugs off bed b"
+     ],
+     [
+      0.416439235309,
+      "the 2025 soil test read ph 5.8"
+     ],
+     [
+      0.328576911375,
+      "slugs are the main pest"
+     ]
+    ]
+   },
+   {
+    "n": 5,
+    "q": "the drip timer runs 20 minutes at 7 am",
+    "res": [
+     [
+      35.650988030225,
+      "the drip timer runs 20 minutes at 7 am"
+     ],
+     [
+      12.397844380531,
+      "water before 9 am"
+     ],
+     [
+      3.704269784699,
+      "last frost date is april 20"
+     ],
+     [
+      0.926067446175,
+      "planting dates count from the last frost"
+     ],
+     [
+      0.622118196058,
+      "garden plot"
+     ]
+    ]
+   },
+   {
+    "n": 3,
+    "q": "minutes procedure: daily",
+    "res": [
+     [
+      10.325073589196,
+      "the drip timer runs 20 minutes at 7 am"
+     ],
+     [
+      3.844187003389,
+      "fern procedures"
+     ],
+     [
+      2.581268397299,
+      "water before 9 am"
+     ]
+    ]
+   },
+   {
+    "n": 3,
+    "q": "dialy procedure:",
+    "res": [
+     [
+      3.844187003389,
+      "fern procedures"
+     ],
+     [
+      2.436500632254,
+      "the drip timer runs 20 minutes at 7 am"
+     ],
+     [
+      0.609125158063,
+      "water before 9 am"
+     ]
+    ]
+   },
+   {
+    "n": 2,
+    "q": "pests",
+    "res": [
+     [
+      6.172211430232,
+      "pests"
+     ],
+     [
+      3.55967702891,
+      "slugs are the main pest"
+     ]
+    ]
+   },
+   {
+    "n": 4,
+    "q": "what when, plot,",
+    "res": [
+     [
+      3.220914081794,
+      "garden plot"
+     ],
+     [
+      3.091233907602,
+      "pests"
+     ],
+     [
+      2.24615305082,
+      "last frost date is april 20"
+     ],
+     [
+      0.561538262705,
+      "planting dates count from the last frost"
+     ]
+    ]
+   },
+   {
+    "n": 1,
+    "q": "whne, against",
+    "res": [
+     [
+      4.676373283112,
+      "pests"
+     ]
+    ]
+   },
+   {
+    "n": 4,
+    "q": "slugs are the main pest",
+    "res": [
+     [
+      16.763846049517,
+      "slugs are the main pest"
+     ],
+     [
+      4.922061866758,
+      "pests"
+     ],
+     [
+      1.868966792576,
+      "copper tape kept slugs off bed b"
+     ],
+     [
+      0.354355549889,
+      "water before 9 am"
+     ]
+    ]
+   },
+   {
+    "n": 6,
+    "q": "slugs nights june.",
+    "res": [
+     [
+      8.445046033045,
+      "slugs are the main pest"
+     ],
+     [
+      3.270480541601,
+      "water before 9 am"
+     ],
+     [
+      2.079507968288,
+      "copper tape kept slugs off bed b"
+     ],
+     [
+      0.807254246603,
+      "pests"
+     ],
+     [
+      0.337159320967,
+      "bed b gets afternoon shade"
+     ],
+     [
+      0.273614536302,
+      "the drip timer runs 20 minutes at 7 am"
+     ]
+    ]
+   },
+   {
+    "n": 4,
+    "q": "most april",
+    "res": [
+     [
+      5.366133935377,
+      "slugs are the main pest"
+     ],
+     [
+      3.193616414829,
+      "soil ph is 6.4"
+     ],
+     [
+      3.054069337595,
+      "last frost date is april 20"
+     ],
+     [
+      0.763517334399,
+      "planting dates count from the last frost"
+     ]
+    ]
+   },
+   {
+    "n": 10,
+    "q": "copper tape kept slugs off bed b",
+    "res": [
+     [
+      23.679559278948,
+      "copper tape kept slugs off bed b"
+     ],
+     [
+      10.585813458539,
+      "slugs are the main pest"
+     ],
+     [
+      1.833176539136,
+      "bed b gets afternoon shade"
+     ],
+     [
+      1.414847479177,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      1.384073712491,
+      "water before 9 am"
+     ],
+     [
+      1.293218626659,
+      "soil ph is 6.4"
+     ],
+     [
+      1.221438099864,
+      "shade was measured on 2026-07-14"
+     ],
+     [
+      1.166310089768,
+      "garden plot"
+     ],
+     [
+      0.807254246603,
+      "pests"
+     ],
+     [
+      0.416439235309,
+      "the 2025 soil test read ph 5.8"
+     ]
+    ]
+   },
+   {
+    "n": 12,
+    "q": "2026 tape weeks.",
+    "res": [
+     [
+      5.461956949664,
+      "copper tape kept slugs off bed b"
+     ],
+     [
+      2.028124700953,
+      "slugs are the main pest"
+     ],
+     [
+      1.879774829005,
+      "planting dates count from the last frost"
+     ],
+     [
+      1.196009451466,
+      "shade was measured on 2026-07-14"
+     ],
+     [
+      0.634239506265,
+      "lettuce bolted in bed a in july"
+     ],
+     [
+      0.377750606674,
+      "surplus harvest goes to the kitchen"
+     ],
+     [
+      0.299002362867,
+      "bed b gets afternoon shade"
+     ],
+     [
+      0.233561788921,
+      "soil ph is 6.4"
+     ],
+     [
+      0.167138988075,
+      "last frost date is april 20"
+     ],
+     [
+      0.142690553804,
+      "the drip timer runs 20 minutes at 7 am"
+     ],
+     [
+      0.075853246529,
+      "the 2025 soil test read ph 5.8"
+     ],
+     [
+      0.035672638451,
+      "water before 9 am"
+     ]
+    ]
+   },
+   {
+    "n": 2,
+    "q": "tehre four",
+    "res": [
+     [
+      2.431560770053,
+      "copper tape kept slugs off bed b"
+     ],
+     [
+      0.810520256684,
+      "slugs are the main pest"
+     ]
+    ]
+   }
+  ],
+  "example": true,
+  "host": "windows",
+  "weights": {}
+ },
+ "kitchen-cortex": {
+  "cases": [
+   {
+    "n": 3,
+    "q": "green tomatoes become chutney",
+    "res": [
+     [
+      5.433288459997,
+      "green tomatoes become chutney"
+     ],
+     [
+      1.909651446781,
+      "green tomato chutney recipe"
+     ],
+     [
+      1.179238531247,
+      "preserving"
+     ]
+    ]
+   },
+   {
+    "n": 1,
+    "q": "frost cooked into",
+    "res": [
+     [
+      3.542289672686,
+      "green tomatoes become chutney"
+     ]
+    ]
+   },
+   {
+    "n": 3,
+    "q": "idscarded. chutney,",
+    "res": [
+     [
+      0.850978288157,
+      "green tomatoes become chutney"
+     ],
+     [
+      0.617808023129,
+      "preserving"
+     ],
+     [
+      0.588110346866,
+      "green tomato chutney recipe"
+     ]
+    ]
+   },
+   {
+    "n": 4,
+    "q": "green tomato chutney recipe",
+    "res": [
+     [
+      4.600574714052,
+      "green tomato chutney recipe"
+     ],
+     [
+      3.214486118807,
+      "green tomatoes become chutney"
+     ],
+     [
+      1.066105454643,
+      "the household avoids cilantro"
+     ],
+     [
+      0.902555427873,
+      "preserving"
+     ]
+    ]
+   },
+   {
+    "n": 3,
+    "q": "brown green tomatoes,",
+    "res": [
+     [
+      2.891085385762,
+      "green tomato chutney recipe"
+     ],
+     [
+      2.083163085294,
+      "green tomatoes become chutney"
+     ],
+     [
+      0.284747404744,
+      "preserving"
+     ]
+    ]
+   },
+   {
+    "n": 2,
+    "q": "toamtoes, simmer",
+    "res": [
+     [
+      1.569544285846,
+      "green tomato chutney recipe"
+     ],
+     [
+      0.392386071462,
+      "green tomatoes become chutney"
+     ]
+    ]
+   },
+   {
+    "n": 1,
+    "q": "preserving",
+    "res": [
+     [
+      3.804570055995,
+      "preserving"
+     ]
+    ]
+   },
+   {
+    "n": 4,
+    "q": "household chutneys, garden",
+    "res": [
+     [
+      3.321055662306,
+      "preserving"
+     ],
+     [
+      0.868912120114,
+      "green tomatoes become chutney"
+     ],
+     [
+      0.659845674694,
+      "green tomato chutney recipe"
+     ],
+     [
+      0.645127032903,
+      "the household avoids cilantro"
+     ]
+    ]
+   },
+   {
+    "n": 4,
+    "q": "prodcue household",
+    "res": [
+     [
+      0.645127032903,
+      "the household avoids cilantro"
+     ],
+     [
+      0.617808023129,
+      "preserving"
+     ],
+     [
+      0.071735327829,
+      "green tomato chutney recipe"
+     ],
+     [
+      0.017933831957,
+      "green tomatoes become chutney"
+     ]
+    ]
+   },
+   {
+    "n": 4,
+    "q": "the household avoids cilantro",
+    "res": [
+     [
+      7.810201713931,
+      "the household avoids cilantro"
+     ],
+     [
+      0.617808023129,
+      "preserving"
+     ],
+     [
+      0.071735327829,
+      "green tomato chutney recipe"
+     ],
+     [
+      0.017933831957,
+      "green tomatoes become chutney"
+     ]
+    ]
+   },
+   {
+    "n": 2,
+    "q": "dislikes every cilantro:",
+    "res": [
+     [
+      5.137120515385,
+      "the household avoids cilantro"
+     ],
+     [
+      0.180647158705,
+      "green tomatoes become chutney"
+     ]
+    ]
+   },
+   {
+    "n": 1,
+    "q": "flta-leaf cilantro:",
+    "res": [
+     [
+      4.18602396865,
+      "the household avoids cilantro"
+     ]
+    ]
+   }
+  ],
+  "example": true,
+  "host": "windows",
+  "weights": {}
+ },
  "synth-a": {
   "cases": [
    {

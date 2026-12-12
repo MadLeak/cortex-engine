@@ -8,6 +8,9 @@ publish.workspace = true
 name = "cortex"
 path = "src/main.rs"
 
+[dependencies]
+cortex-core = { path = "../cortex-core" }
+cortex-index = { path = "../cortex-index" }
 
 [lints]
 workspace = true

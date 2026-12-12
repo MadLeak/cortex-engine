@@ -14,6 +14,10 @@ dependencies = [
 [[package]]
 name = "cortex-cli"
 version = "0.1.0"
+dependencies = [
+ "cortex-core",
+ "cortex-index",
+]
 
 [[package]]
 name = "cortex-core"

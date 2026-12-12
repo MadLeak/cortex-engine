@@ -86,6 +86,32 @@ try:
             res = b.score(v, q, weights)
             cases.append({"q": q, "res": [[round(s, 12), n.k] for s, n in res[:12]], "n": len(res)})
         out[name] = {"host": b.host_system(v), "weights": {k: w for k, w in weights.items() if w}, "cases": cases}
+    
+    # bóvedas de ejemplo reales (solo lectura): consultas desde títulos, resúmenes y erratas
+    for name in ("fern-cortex", "kitchen-cortex"):
+        root = Path(ROOT) / "examples" / name
+        tmpv = tmp2 = Path(tempfile.mkdtemp(prefix="cortex-golden-")) / name
+        shutil.copytree(root, tmpv)
+        v = b.Vault(tmpv)
+        rnd = random.Random(5)
+        qs = []
+        for n in v.net.values():
+            qs.append(n.title.lower())
+            sw = [w for w in b.norm(n.summary).split() if len(w) > 3]
+            if len(sw) >= 3:
+                qs.append(" ".join(rnd.sample(sw, 3)))
+            if sw:
+                w = list(rnd.choice(sw))
+                if len(w) > 4:
+                    i = rnd.randrange(1, len(w) - 1); w[i], w[i - 1] = w[i - 1], w[i]
+                qs.append("".join(w) + " " + rnd.choice(sw))
+        qs = [q for q in dict.fromkeys(qs) if not b.looks_spanish(q)]
+        cases = []
+        for q in qs:
+            res = b.score(v, q, {})
+            cases.append({"q": q, "res": [[round(sc, 12), n.k] for sc, n in res[:12]], "n": len(res)})
+        out[name] = {"host": b.host_system(v), "weights": {}, "cases": cases, "example": True}
+        shutil.rmtree(tmpv.parent, ignore_errors=True)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 # .gitignore de bóvedas sintéticas: no ignorar _brain/config.json
