@@ -55,8 +55,169 @@ pub fn split_fm(text: &str) -> (Option<String>, String) {
 
 /// Lee el front matter crudo: devuelve las claves y los mensajes de error por línea inválida.
 pub fn parse_fm(raw: &str) -> (FmMap, Vec<String>) {
-    let _ = raw;
-    todo!("ticket Hermes H6: parse_fm, fixtures/golden/notes.json clave parse_fm")
+    static ITEM_RE: OnceLock<regex::Regex> = OnceLock::new();
+    static KEY_RE: OnceLock<regex::Regex> = OnceLock::new();
+    let item_re =
+        ITEM_RE.get_or_init(|| regex::Regex::new(r"^\s*-(?:\s+(.*))?$").expect("valid item regex"));
+    let key_re = KEY_RE.get_or_init(|| {
+        regex::Regex::new(r"^([A-Za-z_][\w-]*)\s*:(.*)$").expect("valid key regex")
+    });
+    let mut data: FmMap = FmMap::new();
+    let mut errors: Vec<String> = Vec::new();
+    let mut key: Option<String> = None;
+    for (n, line) in fm_lines(raw).into_iter().enumerate() {
+        if line.trim().is_empty() || line.trim_start().starts_with('#') {
+            continue;
+        }
+        if let Some(caps) = item_re.captures(line) {
+            if let Some(k) = key.as_deref() {
+                let value = caps.get(1).and_then(|m| scalar(m.as_str()));
+                if !matches!(data.get(k), Some(Fm::List(_))) {
+                    data.insert(k.to_owned(), Fm::List(Vec::new()));
+                }
+                if let (Some(Fm::List(items)), Some(val)) = (data.get_mut(k), value) {
+                    items.push(val);
+                }
+                continue;
+            }
+        }
+        match key_re.captures(line) {
+            Some(caps) => {
+                let name = caps[1].to_owned();
+                let value = caps[2].trim();
+                let parsed = if value.starts_with('[') && value.ends_with(']') {
+                    Fm::List(inline_list(value))
+                } else {
+                    scalar(value).unwrap_or(Fm::Null)
+                };
+                data.insert(name.clone(), parsed);
+                key = Some(name);
+            }
+            None => errors.push(format!("frontmatter line {} is invalid", n + 1)),
+        }
+    }
+    (data, errors)
+}
+
+/// Divide el crudo en líneas como `str.splitlines()` de Python.
+fn fm_lines(raw: &str) -> Vec<&str> {
+    let mut lines = Vec::new();
+    let mut start = 0;
+    for (idx, ch) in raw.char_indices() {
+        let brk = matches!(
+            ch,
+            '\n' | '\r'
+                | '\u{0B}'
+                | '\u{0C}'
+                | '\u{1C}'
+                | '\u{1D}'
+                | '\u{1E}'
+                | '\u{85}'
+                | '\u{2028}'
+                | '\u{2029}'
+        );
+        if !brk {
+            continue;
+        }
+        let mut end = idx + ch.len_utf8();
+        if ch == '\r' && raw[end..].starts_with('\n') {
+            end += 1;
+        }
+        lines.push(&raw[start..idx]);
+        start = end;
+    }
+    if start < raw.len() {
+        lines.push(&raw[start..]);
+    }
+    lines
+}
+
+/// Escalar del front matter (puerto de `_scalar`): `None` representa un valor nulo.
+fn scalar(v: &str) -> Option<Fm> {
+    static INT_RE: OnceLock<regex::Regex> = OnceLock::new();
+    let int_re = INT_RE.get_or_init(|| regex::Regex::new(r"-?\d+").expect("valid integer regex"));
+    let v = v.trim();
+    if v.is_empty() {
+        return None;
+    }
+    if v.len() >= 2 && v.starts_with('"') && v.ends_with('"') {
+        return Some(Fm::Str(unescape_dq(&v[1..v.len() - 1])));
+    }
+    if v.len() >= 2 && v.starts_with('\'') && v.ends_with('\'') {
+        return Some(Fm::Str(v[1..v.len() - 1].replace("''", "'")));
+    }
+    let v = match v.find(" #") {
+        Some(pos) => v[..pos].trim_end(),
+        None => v,
+    };
+    if int_re.is_match(v) {
+        // Python da enteros arbitrarios; Fm::Int es i64, lo que desborda queda como texto.
+        if let Ok(i) = v.parse::<i64>() {
+            return Some(Fm::Int(i));
+        }
+    }
+    match v {
+        "true" => Some(Fm::Bool(true)),
+        "false" => Some(Fm::Bool(false)),
+        "null" | "~" => None,
+        _ => Some(Fm::Str(v.to_owned())),
+    }
+}
+
+/// Desescapa `\"` y `\\` dentro de comillas dobles (el `re.sub` de `_scalar`).
+fn unescape_dq(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut chars = s.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some(n @ ('"' | '\\')) => out.push(n),
+            Some(other) => {
+                out.push('\\');
+                out.push(other);
+            }
+            None => out.push('\\'),
+        }
+    }
+    out
+}
+
+/// Lista en línea `[a, "b, c"]` (puerto de `_inline_list`): respeta comillas y descarta nulos.
+fn inline_list(v: &str) -> Vec<Fm> {
+    let s = v.trim();
+    let inner = s.get(1..s.len().saturating_sub(1)).unwrap_or("");
+    let mut items: Vec<String> = Vec::new();
+    let mut current = String::new();
+    let mut quote: Option<char> = None;
+    for c in inner.chars() {
+        match quote {
+            Some(q) => {
+                current.push(c);
+                if c == q {
+                    quote = None;
+                }
+            }
+            None if c == '"' || c == '\'' => {
+                quote = Some(c);
+                current.push(c);
+            }
+            None if c == ',' => items.push(std::mem::take(&mut current)),
+            None => current.push(c),
+        }
+    }
+    if !current.trim().is_empty() {
+        items.push(current);
+    }
+    let mut result = Vec::new();
+    for item in &items {
+        if let Some(fm) = scalar(item) {
+            result.push(fm);
+        }
+    }
+    result
 }
 
 /// Lee el cuerpo: sinapsis, enlaces, líneas mal formadas y número de palabras.
