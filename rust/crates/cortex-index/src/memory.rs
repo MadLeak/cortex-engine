@@ -435,12 +435,12 @@ pub fn cmd_import_memory(root: &Path, a: &ImportArgs, out: &mut Vec<String>) -> 
             }
             std::fs::write(
                 &path,
-                format!(
+                crate::state::platform_newlines(&format!(
                     "---\ncaptured: {}\nsource: {}\n---\n\n# {}\n\n{body}\n",
                     today(),
                     c.source,
                     c.title
-                ),
+                )),
             )
             .map_err(|e| be(e.to_string()))?;
             out.push(format!(

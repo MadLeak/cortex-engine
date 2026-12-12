@@ -130,6 +130,33 @@ pub fn dumps(v: &Value) -> String {
     }
 }
 
+/// `text` con los saltos de la plataforma, como los deja `Path.write_text(text, encoding="utf-8")` de Python (sin
+/// `newline=`): CRLF en Windows y LF en el resto. Solo las notas que Python escribe así (las capturas de `_inbox`
+/// de `learn`, `ideas` e `import-memory`) lo usan; el estado y las notas del grafo van siempre en LF.
+pub fn platform_newlines(text: &str) -> String {
+    newlines_for(text, cfg!(windows))
+}
+
+fn newlines_for(text: &str, crlf: bool) -> String {
+    if crlf {
+        text.replace('\n', "\r\n")
+    } else {
+        text.to_string()
+    }
+}
+
+#[cfg(test)]
+mod newline_tests {
+    use super::newlines_for;
+
+    #[test]
+    fn inbox_newlines_follow_the_platform() {
+        assert_eq!(newlines_for("a\nb\n", true), "a\r\nb\r\n");
+        assert_eq!(newlines_for("a\nb\n", false), "a\nb\n");
+        assert_eq!(super::platform_newlines("x"), "x");
+    }
+}
+
 /// Escribe `text` (saltos LF) en un temporal único de la misma carpeta y lo mueve sobre `path`.
 pub fn write_atomic(path: &Path, text: &str) -> io::Result<()> {
     let name = path

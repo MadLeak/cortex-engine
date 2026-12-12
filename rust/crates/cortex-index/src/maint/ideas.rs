@@ -379,7 +379,8 @@ pub fn cmd_ideas(root: &Path, a: &IdeasArgs, out: &mut Vec<String>) -> R<u8> {
         if dest.exists() {
             continue;
         }
-        std::fs::write(&dest, text).map_err(|e| be(e.to_string()))?;
+        std::fs::write(&dest, crate::state::platform_newlines(&text))
+            .map_err(|e| be(e.to_string()))?;
         let ledger = v.root.join("_log").join("ideas.jsonl");
         std::fs::create_dir_all(v.root.join("_log")).map_err(|e| be(e.to_string()))?;
         let entry = format!(

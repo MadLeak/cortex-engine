@@ -23,6 +23,7 @@ RS = [str(ROOT / "rust" / "target" / "debug" / ("cortex.exe" if os.name == "nt" 
 ID = re.compile(r"(\d{8})-\d{6}-[0-9a-f]{8}")
 SID = re.compile(r"\b(s\d{8})-\d{6}-[0-9a-f]{4}\b")
 STAMP = re.compile(r'"(?:t|g)": "[^"]*"')
+HM = re.compile(r"(\d{4}-\d\d-\d\d) \d{4}(?=[ .])")   # the minute in an _inbox capture name
 TS = re.compile(r"\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d")
 HASH = re.compile(r"(`)[0-9a-f]{7}(`)|(\"hash\":\")[0-9a-f]{7}(\")")
 ENV = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
@@ -32,8 +33,9 @@ ENV.pop("CORTEX_SYSTEM", None)
 KEEP = ("_brain/state/usage.jsonl", "_brain/state/tokens_read.json", "_brain/state/hot.jsonl", "_brain/state/history.csv", "_brain/state/activity.js")
 
 
-def norm(t, base=None):
-    t = t.replace("\r\n", "\n")
+def norm(t, base=None, keep_crlf=False):
+    if not keep_crlf:
+        t = t.replace("\r\n", "\n")
     if base:
         for form in {str(base), str(base).replace("\\", "/")}:
             t = t.replace(form, "<BASE>")
@@ -41,6 +43,7 @@ def norm(t, base=None):
     t = STAMP.sub(lambda m: m.group(0)[:5] + ' "X"', t)
     t = HASH.sub(lambda m: (m.group(1) or m.group(3)) + "#######" + (m.group(2) or m.group(4)), t)
     t = TS.sub("<TS>", t)
+    t = HM.sub(r"\1 ####", t)
     return SID.sub(r"\1-######-####", ID.sub(r"\1-######-########", t))
 
 
@@ -54,7 +57,7 @@ def tree(root, base):
             continue
         if rel.startswith("_brain/state/") and rel not in KEEP:
             continue
-        out[rel] = norm(p.read_bytes().decode("utf-8", "replace"), base)
+        out[HM.sub(r"\1 ####", rel)] = norm(p.read_bytes().decode("utf-8", "replace"), base, keep_crlf=rel.startswith("_inbox/"))   # _inbox: the platform newline, byte for byte
     return out
 
 
@@ -163,6 +166,7 @@ def main():
         both(fern, "prepush", "origin", "https://example.com/me/repo.git")
         both(fern, "prepush", "origin", "ssh://host/me/repo.git")
         both(kitchen, "build")
+        both(fern, "learn", "--up", "No such concept", "--title", "Loose washer idea", "--summary", "Washers harden.", "--content", "Line one.\nLine two.", "--evidence", "Seen once.", "--truth", "historical")
         both(fern, "read", "Stray idea", "--by", "claude-code", prep=write("_inbox/Stray idea.md", "A loose thought about hose washers.\n\nMore text.\n"))
         both(fern, "read", "Stray idea", "--cold", "", "--by", "claude-code")
         both(fern, "read", "Stray idea", "--cold", "checking an old capture", "--by", "claude-code")

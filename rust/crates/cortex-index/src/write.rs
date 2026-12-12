@@ -895,6 +895,7 @@ pub fn learn_coded(root: &Path, a: &LearnArgs) -> R<String> {
 }
 
 /// `capture_learning`: una lección sin concepto donde colgar va a `_inbox`, ya comprobada, para el curador.
+/// Como en Python (`write_text`), el archivo lleva los saltos de la plataforma: CRLF en Windows, LF en el resto.
 fn capture_learning(
     ctx: &Ctx,
     a: &LearnArgs,
@@ -943,8 +944,11 @@ fn capture_learning(
     ];
     {
         let _lock = Lock::vault(&ctx.root).map_err(BrainError::new)?;
-        state::write_atomic(&ctx.root.join(&rel), &lines.join("\n"))
-            .map_err(|e| BrainError::new(e.to_string()))?;
+        state::write_atomic(
+            &ctx.root.join(&rel),
+            &state::platform_newlines(&lines.join("\n")),
+        )
+        .map_err(|e| BrainError::new(e.to_string()))?;
     }
     Ok(format!(
         "captured {rel} in _inbox: {}, so there is no concept to hang it from yet. The curator places it (atomize); to learn straight into the graph next time, create the L1 domain and the L2 concept first (cortex_curate verb=create, or `new --layer 1/2`)",
