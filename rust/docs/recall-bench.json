@@ -1,0 +1,1090 @@
+{
+  "benchmark": "cortex bench-recall",
+  "configs": [
+    {
+      "health": {
+        "communities": 20,
+        "density": 0.00539,
+        "gini": 0.493793,
+        "modularity": 0.810614,
+        "orphans": 0.0,
+        "strong_edges": 617
+      },
+      "mechanisms_on": [],
+      "name": "lexical only (no graph)",
+      "queries": {
+        "summary": {
+          "mrr": {
+            "ci95": 0.027726,
+            "delta_vs_baseline": -0.049326,
+            "value": 0.336459
+          },
+          "recall@10": {
+            "ci95": 0.060018,
+            "delta_vs_baseline": -0.135499,
+            "value": 0.48949
+          },
+          "recall@20": {
+            "ci95": 0.051012,
+            "delta_vs_baseline": -0.147175,
+            "value": 0.599431
+          },
+          "recall@5": {
+            "ci95": 0.057682,
+            "delta_vs_baseline": -0.147467,
+            "value": 0.35421
+          }
+        },
+        "title": {
+          "mrr": {
+            "ci95": 0.024641,
+            "delta_vs_baseline": -0.049993,
+            "value": 0.371083
+          },
+          "recall@10": {
+            "ci95": 0.051014,
+            "delta_vs_baseline": -0.13123,
+            "value": 0.465384
+          },
+          "recall@20": {
+            "ci95": 0.045797,
+            "delta_vs_baseline": -0.129307,
+            "value": 0.570155
+          },
+          "recall@5": {
+            "ci95": 0.049166,
+            "delta_vs_baseline": -0.118308,
+            "value": 0.375711
+          }
+        }
+      }
+    },
+    {
+      "health": {
+        "communities": 20,
+        "density": 0.00539,
+        "gini": 0.493793,
+        "modularity": 0.810614,
+        "orphans": 0.0,
+        "strong_edges": 617
+      },
+      "mechanisms_on": [],
+      "name": "static train graph (no growth cycles)",
+      "queries": {
+        "summary": {
+          "mrr": {
+            "ci95": 0.019255,
+            "delta_vs_baseline": 0.013551,
+            "value": 0.399336
+          },
+          "recall@10": {
+            "ci95": 0.03167,
+            "delta_vs_baseline": -0.020402,
+            "value": 0.604587
+          },
+          "recall@20": {
+            "ci95": 0.036972,
+            "delta_vs_baseline": -0.026836,
+            "value": 0.71977
+          },
+          "recall@5": {
+            "ci95": 0.041423,
+            "delta_vs_baseline": -0.028249,
+            "value": 0.473428
+          }
+        },
+        "title": {
+          "mrr": {
+            "ci95": 0.014755,
+            "delta_vs_baseline": -0.008584,
+            "value": 0.412492
+          },
+          "recall@10": {
+            "ci95": 0.032038,
+            "delta_vs_baseline": -0.007981,
+            "value": 0.588633
+          },
+          "recall@20": {
+            "ci95": 0.026542,
+            "delta_vs_baseline": 0.001664,
+            "value": 0.701125
+          },
+          "recall@5": {
+            "ci95": 0.024397,
+            "delta_vs_baseline": -0.012376,
+            "value": 0.481643
+          }
+        }
+      }
+    },
+    {
+      "health": {
+        "communities": 13,
+        "density": 0.023698,
+        "gini": 0.496357,
+        "modularity": 0.643787,
+        "orphans": 0.0,
+        "strong_edges": 2713
+      },
+      "mechanisms_on": [],
+      "name": "baseline (all off)",
+      "queries": {
+        "summary": {
+          "mrr": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.385785
+          },
+          "recall@10": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.624989
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.746606
+          },
+          "recall@5": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.501677
+          }
+        },
+        "title": {
+          "mrr": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.421076
+          },
+          "recall@10": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.596615
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.699462
+          },
+          "recall@5": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.494018
+          }
+        }
+      }
+    },
+    {
+      "health": {
+        "communities": 20,
+        "density": 0.006586,
+        "gini": 0.596015,
+        "modularity": 0.812671,
+        "orphans": 0.0,
+        "strong_edges": 754
+      },
+      "mechanisms_on": [
+        "reinforce"
+      ],
+      "name": "reinforce",
+      "queries": {
+        "summary": {
+          "mrr": {
+            "ci95": 0.019251,
+            "delta_vs_baseline": 0.007491,
+            "value": 0.393276
+          },
+          "recall@10": {
+            "ci95": 0.037002,
+            "delta_vs_baseline": -0.013622,
+            "value": 0.611367
+          },
+          "recall@20": {
+            "ci95": 0.036765,
+            "delta_vs_baseline": -0.040301,
+            "value": 0.706304
+          },
+          "recall@5": {
+            "ci95": 0.041335,
+            "delta_vs_baseline": -0.009165,
+            "value": 0.492512
+          }
+        },
+        "title": {
+          "mrr": {
+            "ci95": 0.013457,
+            "delta_vs_baseline": -0.015354,
+            "value": 0.405722
+          },
+          "recall@10": {
+            "ci95": 0.036391,
+            "delta_vs_baseline": -0.013317,
+            "value": 0.583297
+          },
+          "recall@20": {
+            "ci95": 0.02873,
+            "delta_vs_baseline": -0.011425,
+            "value": 0.688037
+          },
+          "recall@5": {
+            "ci95": 0.029226,
+            "delta_vs_baseline": -0.021038,
+            "value": 0.47298
+          }
+        }
+      }
+    },
+    {
+      "health": {
+        "communities": 18,
+        "density": 0.011163,
+        "gini": 0.338018,
+        "modularity": 0.819939,
+        "orphans": 0.0,
+        "strong_edges": 1278
+      },
+      "mechanisms_on": [
+        "scaling"
+      ],
+      "name": "scaling",
+      "queries": {
+        "summary": {
+          "mrr": {
+            "ci95": 0.014691,
+            "delta_vs_baseline": -0.008188,
+            "value": 0.377597
+          },
+          "recall@10": {
+            "ci95": 0.034609,
+            "delta_vs_baseline": -0.021814,
+            "value": 0.603175
+          },
+          "recall@20": {
+            "ci95": 0.038879,
+            "delta_vs_baseline": -0.022316,
+            "value": 0.724289
+          },
+          "recall@5": {
+            "ci95": 0.044856,
+            "delta_vs_baseline": -0.01177,
+            "value": 0.489907
+          }
+        },
+        "title": {
+          "mrr": {
+            "ci95": 0.010949,
+            "delta_vs_baseline": -0.000535,
+            "value": 0.420541
+          },
+          "recall@10": {
+            "ci95": 0.034694,
+            "delta_vs_baseline": -0.005493,
+            "value": 0.591122
+          },
+          "recall@20": {
+            "ci95": 0.035377,
+            "delta_vs_baseline": -0.028908,
+            "value": 0.670554
+          },
+          "recall@5": {
+            "ci95": 0.040699,
+            "delta_vs_baseline": -0.012241,
+            "value": 0.481777
+          }
+        }
+      }
+    },
+    {
+      "health": {
+        "communities": 13,
+        "density": 0.023698,
+        "gini": 0.496357,
+        "modularity": 0.643787,
+        "orphans": 0.0,
+        "strong_edges": 2713
+      },
+      "mechanisms_on": [
+        "forget"
+      ],
+      "name": "forget",
+      "queries": {
+        "summary": {
+          "mrr": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.385785
+          },
+          "recall@10": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.624989
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.746606
+          },
+          "recall@5": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.501677
+          }
+        },
+        "title": {
+          "mrr": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.421076
+          },
+          "recall@10": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.596615
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.699462
+          },
+          "recall@5": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.494018
+          }
+        }
+      }
+    },
+    {
+      "health": {
+        "communities": 13,
+        "density": 0.023698,
+        "gini": 0.496357,
+        "modularity": 0.643787,
+        "orphans": 0.0,
+        "strong_edges": 2713
+      },
+      "mechanisms_on": [
+        "place"
+      ],
+      "name": "place",
+      "queries": {
+        "summary": {
+          "mrr": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.385785
+          },
+          "recall@10": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.624989
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.746606
+          },
+          "recall@5": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.501677
+          }
+        },
+        "title": {
+          "mrr": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.421076
+          },
+          "recall@10": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.596615
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.699462
+          },
+          "recall@5": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.494018
+          }
+        }
+      }
+    },
+    {
+      "health": {
+        "communities": 13,
+        "density": 0.023698,
+        "gini": 0.496357,
+        "modularity": 0.643787,
+        "orphans": 0.0,
+        "strong_edges": 2713
+      },
+      "mechanisms_on": [
+        "living"
+      ],
+      "name": "living",
+      "queries": {
+        "summary": {
+          "mrr": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.385785
+          },
+          "recall@10": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.624989
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.746606
+          },
+          "recall@5": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.501677
+          }
+        },
+        "title": {
+          "mrr": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.421076
+          },
+          "recall@10": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.596615
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.699462
+          },
+          "recall@5": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.494018
+          }
+        }
+      }
+    },
+    {
+      "health": {
+        "communities": 13,
+        "density": 0.023698,
+        "gini": 0.496357,
+        "modularity": 0.643787,
+        "orphans": 0.0,
+        "strong_edges": 2713
+      },
+      "mechanisms_on": [
+        "restructure"
+      ],
+      "name": "restructure",
+      "queries": {
+        "summary": {
+          "mrr": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.385785
+          },
+          "recall@10": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.624989
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.746606
+          },
+          "recall@5": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.501677
+          }
+        },
+        "title": {
+          "mrr": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.421076
+          },
+          "recall@10": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.596615
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.699462
+          },
+          "recall@5": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.494018
+          }
+        }
+      }
+    },
+    {
+      "health": {
+        "communities": 13,
+        "density": 0.023698,
+        "gini": 0.496357,
+        "modularity": 0.643787,
+        "orphans": 0.0,
+        "strong_edges": 2713
+      },
+      "mechanisms_on": [
+        "suggest"
+      ],
+      "name": "suggest",
+      "queries": {
+        "summary": {
+          "mrr": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.385785
+          },
+          "recall@10": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.624989
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.746606
+          },
+          "recall@5": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.501677
+          }
+        },
+        "title": {
+          "mrr": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.421076
+          },
+          "recall@10": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.596615
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.699462
+          },
+          "recall@5": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.494018
+          }
+        }
+      },
+      "suggestions": {
+        "chance_precision": 0.001352,
+        "distinct_pairs": 166,
+        "held_out_hits": 12,
+        "precision": 0.072289
+      }
+    },
+    {
+      "health": {
+        "communities": 19,
+        "density": 0.008412,
+        "gini": 0.502468,
+        "modularity": 0.771273,
+        "orphans": 0.0,
+        "strong_edges": 963
+      },
+      "mechanisms_on": [
+        "homeostasis"
+      ],
+      "name": "homeostasis",
+      "queries": {
+        "summary": {
+          "mrr": {
+            "ci95": 0.010861,
+            "delta_vs_baseline": -0.002415,
+            "value": 0.38337
+          },
+          "recall@10": {
+            "ci95": 0.022832,
+            "delta_vs_baseline": -0.024482,
+            "value": 0.600507
+          },
+          "recall@20": {
+            "ci95": 0.020657,
+            "delta_vs_baseline": 0.004426,
+            "value": 0.751031
+          },
+          "recall@5": {
+            "ci95": 0.015999,
+            "delta_vs_baseline": -0.006591,
+            "value": 0.495086
+          }
+        },
+        "title": {
+          "mrr": {
+            "ci95": 0.006937,
+            "delta_vs_baseline": -0.004709,
+            "value": 0.416367
+          },
+          "recall@10": {
+            "ci95": 0.016922,
+            "delta_vs_baseline": 0.007869,
+            "value": 0.604484
+          },
+          "recall@20": {
+            "ci95": 0.014849,
+            "delta_vs_baseline": 0.008977,
+            "value": 0.708439
+          },
+          "recall@5": {
+            "ci95": 0.017416,
+            "delta_vs_baseline": -0.008475,
+            "value": 0.485544
+          }
+        }
+      }
+    },
+    {
+      "health": {
+        "communities": 13,
+        "density": 0.023698,
+        "gini": 0.496357,
+        "modularity": 0.643787,
+        "orphans": 0.0,
+        "strong_edges": 2713
+      },
+      "mechanisms_on": [
+        "mature"
+      ],
+      "name": "mature",
+      "queries": {
+        "summary": {
+          "mrr": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.385785
+          },
+          "recall@10": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.624989
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.746606
+          },
+          "recall@5": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.501677
+          }
+        },
+        "title": {
+          "mrr": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.421076
+          },
+          "recall@10": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.596615
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.699462
+          },
+          "recall@5": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.494018
+          }
+        }
+      }
+    },
+    {
+      "health": {
+        "communities": 13,
+        "density": 0.023698,
+        "gini": 0.496357,
+        "modularity": 0.643787,
+        "orphans": 0.0,
+        "strong_edges": 2713
+      },
+      "mechanisms_on": [
+        "living",
+        "place"
+      ],
+      "name": "living+place",
+      "queries": {
+        "summary": {
+          "mrr": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.385785
+          },
+          "recall@10": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.624989
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.746606
+          },
+          "recall@5": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.501677
+          }
+        },
+        "title": {
+          "mrr": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.421076
+          },
+          "recall@10": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.596615
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.699462
+          },
+          "recall@5": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.494018
+          }
+        }
+      }
+    },
+    {
+      "health": {
+        "communities": 13,
+        "density": 0.023698,
+        "gini": 0.496357,
+        "modularity": 0.643787,
+        "orphans": 0.0,
+        "strong_edges": 2713
+      },
+      "mechanisms_on": [
+        "living",
+        "mature"
+      ],
+      "name": "living+mature",
+      "queries": {
+        "summary": {
+          "mrr": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.385785
+          },
+          "recall@10": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.624989
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.746606
+          },
+          "recall@5": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.501677
+          }
+        },
+        "title": {
+          "mrr": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.421076
+          },
+          "recall@10": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.596615
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.699462
+          },
+          "recall@5": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.494018
+          }
+        }
+      }
+    },
+    {
+      "health": {
+        "communities": 13,
+        "density": 0.023698,
+        "gini": 0.496357,
+        "modularity": 0.643787,
+        "orphans": 0.0,
+        "strong_edges": 2713
+      },
+      "mechanisms_on": [
+        "living",
+        "restructure"
+      ],
+      "name": "living+restructure",
+      "queries": {
+        "summary": {
+          "mrr": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.385785
+          },
+          "recall@10": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.624989
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.746606
+          },
+          "recall@5": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.501677
+          }
+        },
+        "title": {
+          "mrr": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.421076
+          },
+          "recall@10": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.596615
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.699462
+          },
+          "recall@5": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.494018
+          }
+        }
+      }
+    },
+    {
+      "health": {
+        "communities": 12,
+        "density": 0.024712,
+        "gini": 0.506974,
+        "modularity": 0.619137,
+        "orphans": 0.0,
+        "strong_edges": 2829
+      },
+      "mechanisms_on": [
+        "suggest"
+      ],
+      "name": "suggest, auto-accept top 3/cycle",
+      "queries": {
+        "summary": {
+          "mrr": {
+            "ci95": 0.001218,
+            "delta_vs_baseline": -0.00048,
+            "value": 0.385304
+          },
+          "recall@10": {
+            "ci95": 0.011726,
+            "delta_vs_baseline": 0.006905,
+            "value": 0.631894
+          },
+          "recall@20": {
+            "ci95": 0.0,
+            "delta_vs_baseline": 0.0,
+            "value": 0.746606
+          },
+          "recall@5": {
+            "ci95": 0.003691,
+            "delta_vs_baseline": 0.001883,
+            "value": 0.50356
+          }
+        },
+        "title": {
+          "mrr": {
+            "ci95": 0.002194,
+            "delta_vs_baseline": 0.001338,
+            "value": 0.422414
+          },
+          "recall@10": {
+            "ci95": 0.006204,
+            "delta_vs_baseline": -0.001412,
+            "value": 0.595202
+          },
+          "recall@20": {
+            "ci95": 0.003691,
+            "delta_vs_baseline": 0.001883,
+            "value": 0.701345
+          },
+          "recall@5": {
+            "ci95": 0.006835,
+            "delta_vs_baseline": -0.003901,
+            "value": 0.490117
+          }
+        }
+      },
+      "suggestions": {
+        "chance_precision": 0.001352,
+        "distinct_pairs": 309,
+        "held_out_hits": 17,
+        "precision": 0.055016
+      }
+    },
+    {
+      "health": {
+        "communities": 22,
+        "density": 0.00566,
+        "gini": 0.464027,
+        "modularity": 0.819098,
+        "orphans": 0.0,
+        "strong_edges": 648
+      },
+      "mechanisms_on": [
+        "reinforce",
+        "scaling",
+        "forget",
+        "place",
+        "living",
+        "restructure",
+        "suggest",
+        "homeostasis",
+        "mature"
+      ],
+      "name": "all on",
+      "queries": {
+        "summary": {
+          "mrr": {
+            "ci95": 0.017821,
+            "delta_vs_baseline": -0.005124,
+            "value": 0.380661
+          },
+          "recall@10": {
+            "ci95": 0.03705,
+            "delta_vs_baseline": -0.029316,
+            "value": 0.595673
+          },
+          "recall@20": {
+            "ci95": 0.039749,
+            "delta_vs_baseline": -0.047834,
+            "value": 0.698771
+          },
+          "recall@5": {
+            "ci95": 0.044545,
+            "delta_vs_baseline": -0.020716,
+            "value": 0.480961
+          }
+        },
+        "title": {
+          "mrr": {
+            "ci95": 0.017612,
+            "delta_vs_baseline": -0.004495,
+            "value": 0.416581
+          },
+          "recall@10": {
+            "ci95": 0.032357,
+            "delta_vs_baseline": -0.017586,
+            "value": 0.579029
+          },
+          "recall@20": {
+            "ci95": 0.030074,
+            "delta_vs_baseline": -0.012178,
+            "value": 0.687284
+          },
+          "recall@5": {
+            "ci95": 0.03248,
+            "delta_vs_baseline": -0.025087,
+            "value": 0.468931
+          }
+        }
+      },
+      "suggestions": {
+        "chance_precision": 0.001352,
+        "distinct_pairs": 70,
+        "held_out_hits": 15,
+        "precision": 0.214286
+      }
+    }
+  ],
+  "graph_health_reference": {
+    "full": {
+      "communities": 16,
+      "density": 0.006735,
+      "gini": 0.51302,
+      "modularity": 0.754132,
+      "orphans": 0.0,
+      "strong_edges": 771
+    },
+    "train": {
+      "communities": 20,
+      "density": 0.00539,
+      "gini": 0.493793,
+      "modularity": 0.810614,
+      "orphans": 0.0,
+      "strong_edges": 617
+    }
+  },
+  "params": {
+    "cycles": 60,
+    "edge_floor": 0.5,
+    "holdout": 0.2,
+    "ks": [
+      5,
+      10,
+      20
+    ],
+    "lambda": 1.0,
+    "reads_per_session": 8,
+    "seed": 1,
+    "sessions_per_cycle": 6
+  },
+  "vault": {
+    "held_out": 154,
+    "links": 771,
+    "notes": 479,
+    "queries": {
+      "summary": 177,
+      "title": 177
+    },
+    "train_links": 617
+  }
+}
