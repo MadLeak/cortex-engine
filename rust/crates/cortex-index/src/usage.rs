@@ -97,6 +97,25 @@ pub fn parse_events(text: &str) -> Vec<Event> {
     out
 }
 
+/// Pesos de uso de la bóveda en `root`: lee `_brain/state/usage.jsonl` y `half_life_days` de `_brain/config.json`
+/// (30 por omisión). Sin registro, solo cuentan las sinapsis entrantes.
+pub fn load_weights(vault: &Vault, root: &std::path::Path, now: f64) -> BTreeMap<String, f64> {
+    let text = std::fs::read_to_string(root.join("_brain").join("state").join("usage.jsonl"))
+        .unwrap_or_default();
+    let half_life = std::fs::read_to_string(root.join("_brain").join("config.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|c| c.get("half_life_days").and_then(|h| h.as_f64()))
+        .unwrap_or(30.0);
+    weights_from_log(vault, &parse_events(&text), half_life, now)
+}
+
+/// Hora local ingenua actual, en segundos (la misma escala que `Event.t`).
+pub fn now_local() -> f64 {
+    let n = chrono::Local::now().naive_local();
+    n.and_utc().timestamp() as f64 + f64::from(n.and_utc().timestamp_subsec_nanos()) / 1e9
+}
+
 /// `decay` de Python: `0.5 ** (días / vida media)`.
 pub fn decay(t: f64, half_life_days: f64, now: f64) -> f64 {
     let days = ((now - t) / 86400.0).max(0.0);

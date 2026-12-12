@@ -65,7 +65,9 @@ fn recall(args: &[String]) -> Result<(), String> {
         .unwrap_or(3)
         .clamp(3, 5);
     let scorer = Scorer::new(&v, Path::new(root), &host, max_layer);
-    let ranked = scorer.score(&words.join(" "), &BTreeMap::new());
+    let weights =
+        cortex_index::usage::load_weights(&v, Path::new(root), cortex_index::usage::now_local());
+    let ranked = scorer.score(&words.join(" "), &weights);
     if ranked.is_empty() {
         println!("(sin resultados)");
     }
