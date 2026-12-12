@@ -1,5 +1,6 @@
 //! Parser de notas: front matter y cuerpo (puerto de `split_fm`, `parse_fm` y `parse_body` de brain_core.py).
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::OnceLock;
 
 /// Valor del front matter (subconjunto de YAML que usa Cortex).
 #[derive(Debug, Clone, PartialEq)]
@@ -38,8 +39,18 @@ pub struct Body {
 
 /// Separa el front matter del cuerpo: `(Some(raw), cuerpo)` o `(None, texto)` si no hay.
 pub fn split_fm(text: &str) -> (Option<String>, String) {
-    let _ = text;
-    todo!("ticket Hermes H5: split_fm, fixtures/golden/notes.json clave split_fm")
+    static FM_RE: OnceLock<regex::Regex> = OnceLock::new();
+    let re = FM_RE.get_or_init(|| {
+        regex::Regex::new(r"(?s)\A---\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\z)")
+            .expect("valid front matter regex")
+    });
+    match re.captures(text) {
+        Some(caps) => (
+            Some(caps[1].to_owned()),
+            text[caps.get(0).expect("full match").end()..].to_owned(),
+        ),
+        None => (None, text.to_owned()),
+    }
 }
 
 /// Lee el front matter crudo: devuelve las claves y los mensajes de error por línea inválida.
