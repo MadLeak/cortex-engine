@@ -1,5 +1,5 @@
 //! Parser de notas: front matter y cuerpo (puerto de `split_fm`, `parse_fm` y `parse_body` de brain_core.py).
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
 /// Valor del front matter (subconjunto de YAML que usa Cortex).
@@ -13,7 +13,7 @@ pub enum Fm {
 }
 
 /// Claves del front matter.
-pub type FmMap = BTreeMap<String, Fm>;
+pub type FmMap = indexmap::IndexMap<String, Fm>;
 
 /// Sinapsis tipada de la sección Connections (`- tipo:: [[Destino]] — razón`).
 #[derive(Debug, Clone, PartialEq)]
@@ -51,6 +51,59 @@ pub fn split_fm(text: &str) -> (Option<String>, String) {
         ),
         None => (None, text.to_owned()),
     }
+}
+
+/// Orden fijo de las primeras claves del front matter (`FM_ORDER`); el resto va después, en su orden.
+const FM_ORDER: [&str; 12] = [
+    "id", "layer", "type", "summary", "up", "aliases", "status", "source", "external", "created",
+    "updated", "reviewed",
+];
+
+/// Citado de un escalar (`_quote` de Python): sin comillas si es seguro, si no entre comillas con `\\` y `\"`.
+fn quote(v: &Fm) -> String {
+    let s = match v {
+        Fm::Bool(b) => return if *b { "true" } else { "false" }.to_string(),
+        Fm::Int(i) => return i.to_string(),
+        Fm::Str(s) => s.as_str(),
+        Fm::Null | Fm::List(_) => "",
+    };
+    static NUM_RE: OnceLock<regex::Regex> = OnceLock::new();
+    let num = NUM_RE.get_or_init(|| {
+        regex::Regex::new(r"^(?:-?\d+|true|false|null|~)$").expect("valid scalar regex")
+    });
+    let special = |c: char| ":#[]{},\"'&*!|>%@`".contains(c);
+    let safe = !s.is_empty()
+        && s == s.trim()
+        && !s.contains(special)
+        && !s.starts_with(['-', '?'])
+        && !num.is_match(s);
+    if safe {
+        s.to_string()
+    } else {
+        format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
+    }
+}
+
+/// Escribe el front matter como Python (`serialize_fm`): claves de `FM_ORDER` primero, listas con guiones.
+pub fn serialize_fm(data: &FmMap) -> String {
+    let mut keys: Vec<&String> = FM_ORDER
+        .iter()
+        .filter_map(|k| data.get_key_value(*k).map(|(k, _)| k))
+        .collect();
+    keys.extend(data.keys().filter(|k| !FM_ORDER.contains(&k.as_str())));
+    let mut lines = Vec::new();
+    for k in keys {
+        match &data[k] {
+            Fm::List(l) if l.is_empty() => lines.push(format!("{k}: []")),
+            Fm::List(l) => {
+                let items: Vec<String> = l.iter().map(|x| format!("  - {}", quote(x))).collect();
+                lines.push(format!("{k}:\n{}", items.join("\n")));
+            }
+            Fm::Null => lines.push(format!("{k}:")),
+            v => lines.push(format!("{k}: {}", quote(v))),
+        }
+    }
+    format!("---\n{}\n---\n", lines.join("\n"))
 }
 
 /// Lee el front matter crudo: devuelve las claves y los mensajes de error por línea inválida.
@@ -352,6 +405,22 @@ pub fn own_text(body: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn serialize_matches_python() {
+        let p = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../fixtures/golden/serialize.json"
+        );
+        let g: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(p).unwrap()).unwrap();
+        for c in g.as_array().unwrap() {
+            let raw = c["raw"].as_str().unwrap();
+            let (fm, _) = split_fm(raw);
+            let (map, _) = parse_fm(&fm.unwrap());
+            assert_eq!(serialize_fm(&map), c["out"].as_str().unwrap(), "{raw}");
+        }
+    }
+
     use super::*;
     use serde_json::{json, Value};
 
