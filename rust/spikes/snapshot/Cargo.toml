@@ -1,0 +1,18 @@
+[package]
+name = "spike-snapshot"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+cortex-core = { path = "../../crates/cortex-core" }
+cortex-index = { path = "../../crates/cortex-index" }
+cortex-graph = { path = "../../crates/cortex-graph" }
+blake3 = "1"
+rkyv = "0.8"
+bincode = { version = "2", features = ["serde"] }
+memmap2 = "0.9"
+memory-stats = "1"
+serde = { version = "1", features = ["derive"] }
