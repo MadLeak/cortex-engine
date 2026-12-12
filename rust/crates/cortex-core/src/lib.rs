@@ -1,5 +1,7 @@
 //! Tipos base: nota, identificador de nodo y capas.
 
+use unicode_normalization::{char::is_combining_mark, UnicodeNormalization};
+
 /// Identificador denso de un nodo (índice en el grafo CSR).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct NodeId(pub u32);
@@ -24,8 +26,13 @@ pub struct Note {
 
 /// Normaliza: NFKD, quita marcas combinantes, casefold, colapsa espacios (Python `norm`).
 pub fn norm(text: &str) -> String {
-    let _ = text;
-    todo!("ticket Hermes H1: norm, ver fixtures/golden/text.json")
+    text.nfkd()
+        .filter(|c| !is_combining_mark(*c))
+        .collect::<String>()
+        .to_lowercase()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// Stemmer Snowball inglés (Python `snowball.stem_en`).
