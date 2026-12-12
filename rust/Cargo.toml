@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/cortex-core", "crates/cortex-graph", "crates/cortex-index", "crates/cortex-cli"]
+members = ["crates/cortex-core", "crates/cortex-graph", "crates/cortex-index", "crates/cortex-cli", "crates/cortex-mcp"]
 
 [workspace.package]
 version = "0.1.0"

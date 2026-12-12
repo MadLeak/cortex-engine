@@ -1,0 +1,265 @@
+"""Golden fixture for the Rust MCP server (rust/crates/cortex-mcp).
+
+Starts the PYTHON server (scripts/cortex_mcp.py --http, --require-token) on a temp COPY of examples/fern-cortex (with
+the template engine in its _brain/scripts, as an installed vault has), replays a scripted conversation over HTTP and
+stores every request with the normalised response in rust/fixtures/golden/mcp.json. The Rust test
+(rust/crates/cortex-mcp/tests/golden.rs) replays the same requests against the Rust server on a fresh copy and compares.
+
+Also writes rust/crates/cortex-mcp/curate_spec.json: the engine's verbs as its own parser defines them (what
+cortex_mcp.engine_spec reads at start), which the Rust server embeds for the cortex_curate schema.
+
+A step with "pending" is something the Rust server has not ported yet: the Python answer is kept, the Rust test checks
+the "not yet ported" answer instead.
+
+Usage: python rust/tools/gen_golden_mcp.py
+"""
+import http.client
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SERVER = ROOT / "scripts" / "cortex_mcp.py"
+TOKEN = "test-token-fern"
+VAULT = "fern-cortex"
+MCP = f"/mcp/{VAULT}"
+BY = f"{MCP}?by=tester"
+OUT = ROOT / "rust" / "fixtures" / "golden" / "mcp.json"
+SPEC_OUT = ROOT / "rust" / "crates" / "cortex-mcp" / "curate_spec.json"
+MODERN = "2026-07-28"
+META = {"io.modelcontextprotocol/protocolVersion": MODERN, "io.modelcontextprotocol/clientCapabilities": {}}
+
+# what differs between two runs: session ids, learn ids, instants
+NORMALIZE = [
+    [r"s\d{8}-\d{6}-[0-9a-f]{4}", "s########-######-####"],
+    [r"\d{8}-\d{6}-[0-9a-f]{8}", "########-######-########"],
+    [r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?", "<instant>"],
+    [r"\d{4}-\d{2}-\d{2} \d{4}", "<date> <hhmm>"],
+]
+PENDING = "not yet ported in the Rust engine"
+
+
+def rpc(i, method, params=None):
+    m = {"jsonrpc": "2.0", "id": i, "method": method}
+    if params is not None:
+        m["params"] = params
+    return m
+
+
+def call(i, args, name="cortex"):
+    return rpc(i, "tools/call", {"name": name, "arguments": args})
+
+
+AUTH = {"Authorization": "Bearer $TOKEN"}
+JSON = {"Content-Type": "application/json"}
+STEPS = []
+
+
+def step(name, method, path, body=None, headers=None, raw=None, pending=None, token=True):
+    h = dict(AUTH if token else {})
+    h.update(headers or {})
+    if body is not None or raw is not None:
+        h.update(JSON)
+    s = {"name": name, "method": method, "path": path, "headers": h}
+    if body is not None:
+        s["body"] = body
+    if raw is not None:
+        s["raw"] = raw
+    if pending:
+        s["pending"] = pending
+    STEPS.append(s)
+
+
+def post(name, path, body, **kw):
+    step(name, "POST", path, body=body, **kw)
+
+
+# ---- HTTP level
+step("health", "GET", "/health", token=False)
+step("mcp health", "GET", "/mcp/health", token=False)
+step("get on a vault path is 405", "GET", MCP, token=False)
+step("get elsewhere is 404", "GET", "/oauth/whatever", token=False)
+step("delete is 405", "DELETE", MCP, token=False)
+post("no token is 401", MCP, rpc(1, "ping"), token=False)
+post("wrong token is 401", MCP, rpc(1, "ping"), headers={"Authorization": "Bearer nope"}, token=False)
+post("token of the wrong scheme is 401", MCP, rpc(1, "ping"), headers={"Authorization": "Basic $TOKEN"}, token=False)
+post("unknown vault is 404 before the token", "/mcp/nope", rpc(1, "ping"), token=False)
+post("foreign origin is 403", MCP, rpc(1, "ping"), headers={"Origin": "https://evil.example"})
+post("local origin is fine", MCP, rpc(1, "ping"), headers={"Origin": "http://localhost:3000"})
+post("a path that is not /mcp/<vault> is 404", "/mcp", rpc(1, "ping"))
+post("a bad role is 400", MCP + "?role=boss", rpc(1, "ping"))
+step("a body that is not json is 400", "POST", MCP, raw="{not json")
+post("a batch answers a list", MCP, [rpc(1, "ping"), rpc(2, "ping"), 5])
+post("a notification gets 202 and no body", MCP, {"jsonrpc": "2.0", "method": "notifications/initialized"})
+
+# ---- protocol
+post("initialize echoes a known revision", MCP, rpc(1, "initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
+                                                                    "clientInfo": {"name": "t", "version": "0"}}))
+post("initialize answers its own revision to an unknown one", BY,
+     rpc(2, "initialize", {"protocolVersion": "2099-01-01", "capabilities": {}}))
+post("initialize as a reader", MCP + "?role=reader", rpc(3, "initialize", {"protocolVersion": "2025-11-25"}))
+post("tools/list", MCP, rpc(4, "tools/list"))
+post("tools/list for a reader has no curate tool", MCP + "?role=reader", rpc(5, "tools/list"))
+post("ping", MCP, rpc(6, "ping"))
+post("an unknown method says what the server answers", MCP, rpc(7, "prompts/list"))
+post("a tool it lacks is a jsonrpc error", MCP, call(8, {}, "other"))
+post("a reader has no curate tool", MCP + "?role=reader", call(9, {"verb": "lint"}, "cortex_curate"))
+post("modern tools/list", MCP, rpc(10, "tools/list", {"_meta": META}),
+     headers={"MCP-Protocol-Version": MODERN})
+post("modern without capabilities is 400", MCP,
+     rpc(11, "tools/list", {"_meta": {"io.modelcontextprotocol/protocolVersion": MODERN}}))
+post("modern without a revision is 400", MCP, rpc(12, "tools/list"), headers={"MCP-Protocol-Version": MODERN})
+post("modern with a revision it does not speak", MCP,
+     rpc(13, "tools/list", {"_meta": {**META, "io.modelcontextprotocol/protocolVersion": "2099-01-01"}}))
+post("modern with a mismatched header", MCP, rpc(14, "tools/list", {"_meta": META}),
+     headers={"MCP-Protocol-Version": "2099-01-01"})
+post("modern with a method it does not answer", MCP, rpc(15, "ping", {"_meta": META}))
+post("modern tools/call", MCP, call(16, {"action": "nothing"}) | {"params": {"name": "cortex",
+     "arguments": {"action": "nothing"}, "_meta": META}}, headers={"MCP-Protocol-Version": MODERN})
+
+# ---- tools: argument errors first, they touch nothing
+post("no action", MCP, call(20, {}))
+post("a bad action", MCP, call(21, {"action": "explode"}))
+post("arguments that are not an object", MCP, rpc(22, "tools/call", {"name": "cortex", "arguments": ["x"]}))
+post("an argument the action does not take", MCP, call(23, {"action": "recall", "query": "x", "bogus": 1}))
+post("recall needs a query", MCP, call(24, {"action": "recall"}))
+post("credit needs titles", MCP, call(25, {"action": "credit", "used": []}))
+post("vault= on an action that cannot take it", MCP, call(26, {"action": "learn", "vault": "Agents Cortex", "up": "a",
+                                                           "title": "b", "summary": "c", "content": "d", "evidence": "e"}))
+post("a vault that is not combined", MCP, call(27, {"action": "recall", "query": "slugs", "vault": "Agents Cortex"}))
+post("the forum is the hub's", MCP, call(28, {"action": "forum", "op": "list"}))
+post("finish needs something", MCP, call(29, {"action": "finish"}))
+post("finish refuses a forbidden title before anything is written", MCP,
+     call(30, {"action": "finish", "learnings": [{"title": "a/b: c"}]}))
+post("a curate verb that does not exist", MCP, call(31, {"verb": "explode"}, "cortex_curate"))
+post("a curate verb needs its arguments", MCP, call(32, {"verb": "lint", "args": {"bogus": 1}}, "cortex_curate"))
+
+# ---- the funnel, one agent (by=tester) through a task
+post("brief opens the task session", BY, call(40, {"action": "brief"}))
+post("brief with a question answers it too", BY, call(41, {"action": "brief", "query": "when should I water the ferns"}))
+post("recall", BY, call(42, {"action": "recall", "query": "slugs in bed B"}))
+post("recall with no_body", BY, call(43, {"action": "recall", "query": "soil pH", "no_body": True}))
+post("recall that matches nothing", BY, call(44, {"action": "recall", "query": "zzqqxx"}))
+post("read", BY, call(45, {"action": "read", "title": "Last frost date is April 20"}))
+post("read a node twice", BY, call(46, {"action": "read", "title": "Last frost date is April 20"}))
+post("read a node that is not there, with a hint", BY, call(47, {"action": "read", "title": "Last frost date"}))
+post("read with a bad session", BY, call(48, {"action": "read", "title": "Soil pH is 6.4", "session": "nope"}))
+post("ask reads what recall points at", BY, call(49, {"action": "ask", "query": "copper tape slugs"}))
+post("ask with titles", BY, call(50, {"action": "ask", "query": "frost", "titles": ["Garden Plot"]}))
+post("ask with reads out of range", BY, call(51, {"action": "ask", "query": "frost", "reads": 3}))
+post("credit", BY, call(52, {"action": "credit", "used": ["Soil pH is 6.4", "No such note"]}))
+post("learn", BY, call(53, {
+    "action": "learn", "up": "Water before 9 am", "title": "Hose washers harden in frost",
+    "summary": "Rubber hose washers crack after a frost night.",
+    "content": "The hose washers cracked after the frost of March 3.", "evidence": "Seen on the plot hose on March 4.",
+    "truth": "historical"}))
+post("learn with a missing field", BY, call(54, {"action": "learn", "up": "Water before 9 am", "title": "x"}))
+post("learn under a concept that does not exist", BY, call(55, {
+    "action": "learn", "up": "No such concept", "title": "Another thing", "summary": "One line.",
+    "content": "Some content.", "evidence": "Seen today.", "truth": "historical"}))
+post("finish credits, learns and closes the session", BY, call(56, {
+    "action": "finish", "used": ["Soil pH is 6.4"],
+    "learnings": [{"up": "Water before 9 am", "title": "Evening watering also works",
+                   "summary": "Evening is fine for ferns in July.", "content": "Evening watering worked in July.",
+                   "evidence": "Tried on July 9.", "truth": "historical", "type": "procedure"}]}))
+post("finish with a session that is not open", BY, call(57, {"action": "finish", "used": ["Pests"], "session": "nope"}))
+post("brief again after finish", BY, call(58, {"action": "brief"}))
+post("batch runs steps in order", MCP, call(59, {"action": "batch", "steps": [
+    {"action": "recall", "query": "pests"}, {"action": "read", "title": "Pests"}]}))
+post("batch stops at the first failure", MCP, call(60, {"action": "batch", "steps": [
+    {"action": "read", "title": "No such node"}, {"action": "recall", "query": "pests"}]}))
+post("batch refuses a batch inside it", MCP, call(61, {"action": "batch", "steps": [{"action": "batch", "steps": []}]}))
+post("an agent with no name: brief", MCP, call(62, {"action": "brief"}))
+post("an agent with no name: recall", MCP, call(63, {"action": "recall", "query": "ferns"}))
+post("an agent with no name: read", MCP, call(64, {"action": "read", "title": "Fern Procedures"}))
+
+# ---- what the Rust server has not ported yet: Python's answer is kept, the Rust test expects the refusal
+post("health", MCP, call(70, {"action": "health"}), pending="health")
+post("stats", MCP, call(71, {"action": "stats"}), pending="stats")
+post("session", MCP, call(72, {"action": "session"}), pending="session")
+post("a curate verb", MCP, call(73, {"verb": "lint", "args": {}}, "cortex_curate"), pending="lint")
+post("recall --all", MCP, call(74, {"action": "recall", "query": "ferns", "all": True}), pending="recall --all")
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def normalise(text):
+    for pat, rep in NORMALIZE:
+        text = re.sub(pat, rep, text)
+    return text
+
+
+def send(port, s, token):
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
+    headers = {k: v.replace("$TOKEN", token) for k, v in s["headers"].items()}
+    body = s.get("raw")
+    if "body" in s:
+        body = json.dumps(s["body"])
+    c.request(s["method"], s["path"], body=body.encode("utf-8") if body is not None else None, headers=headers)
+    r = c.getresponse()
+    data = r.read().decode("utf-8")
+    keep = {k.lower(): v for k, v in r.getheaders() if k.lower() in ("www-authenticate", "allow")}
+    c.close()
+    out = {"status": r.status, "headers": keep}
+    if data:
+        out["body"] = json.loads(normalise(data))
+    return out
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    tmp = Path(tempfile.mkdtemp(prefix="mcp-golden-"))
+    proc = None
+    try:
+        vault = tmp / "vaults" / VAULT
+        shutil.copytree(ROOT / "examples" / VAULT, vault)
+        shutil.copytree(ROOT / "template-vault" / "_brain" / "scripts", vault / "_brain" / "scripts",
+                        ignore=shutil.ignore_patterns("tests", "__pycache__", "migrations"))
+        (vault / "_brain" / "state").mkdir(parents=True, exist_ok=True)
+        (vault / "_brain" / "state" / "mcp.token").write_text(TOKEN + "\n", encoding="utf-8")
+        port = free_port()
+        proc = subprocess.Popen([sys.executable, str(SERVER), "--http", f"127.0.0.1:{port}", "--vaults",
+                                 str(tmp / "vaults"), "--require-token"], stderr=subprocess.DEVNULL,
+                                env={**os.environ, "PYTHONUTF8": "1", "CORTEX_SYSTEM": "windows"})
+        for _ in range(100):
+            try:
+                socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
+                break
+            except OSError:
+                time.sleep(0.1)
+        else:
+            sys.exit("the python server did not start")
+        steps = []
+        for s in STEPS:
+            got = send(port, s, TOKEN)
+            steps.append({**s, "expect": got})
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import cortex_mcp
+        spec = cortex_mcp.engine_spec(ROOT / "template-vault" / "_brain" / "scripts" / "brain.py")
+        SPEC_OUT.write_text(json.dumps(spec, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        OUT.write_text(json.dumps({
+            "note": "generated by rust/tools/gen_golden_mcp.py from scripts/cortex_mcp.py over HTTP; "
+                    "steps with pending are not ported to Rust yet",
+            "token": TOKEN, "vault": VAULT, "normalize": NORMALIZE, "pending_text": PENDING, "steps": steps,
+        }, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"{len(steps)} steps -> {OUT}")
+    finally:
+        if proc is not None:
+            proc.terminate()
+            proc.wait(timeout=10)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main()
