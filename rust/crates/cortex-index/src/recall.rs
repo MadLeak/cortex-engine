@@ -378,14 +378,15 @@ pub fn run(root: &std::path::Path, query: &str, opts: &RecallOpts) -> Result<Vec
         .iter()
         .map(|k| crate::score::weight_key(&v.notes[k]))
         .collect();
-    // la consulta solo va al panel (`log_activity`, aún sin portar), no a usage.jsonl
-    state::record(
+    // la consulta solo va al panel (`log_activity`), no a usage.jsonl
+    state::record_q(
         root,
         "activated",
         &keys,
         Some(&sid),
         None,
         &Default::default(),
+        Some(query),
     )?;
     Ok(out)
 }

@@ -410,7 +410,7 @@ impl MVault {
             })?;
         let path = self.root.join(rel);
         if !path.is_dir() {
-            let abs = std::fs::canonicalize(&path).unwrap_or(path);
+            let abs = std::fs::canonicalize(&path).unwrap_or_else(|_| lexical(&path));
             return Err(be(format!(
                 "sibling vault \"{name}\" does not exist at {}",
                 abs.display()
@@ -418,6 +418,31 @@ impl MVault {
         }
         MVault::load(&path)
     }
+}
+
+/// `Vault.name`: `vault` de la configuración o el nombre de la carpeta.
+pub fn vault_name(root: &Path) -> String {
+    let name0 = dir_name(root);
+    match json_to_value(&load_cfg(root, &name0)).get("vault") {
+        Some(Value::String(s)) => s.clone(),
+        Some(other) => other.to_string(),
+        None => name0,
+    }
+}
+
+/// `Path.resolve()` de una ruta que no existe: quita `.` y resuelve `..` sin tocar el disco.
+fn lexical(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for c in path.components() {
+        match c {
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir => {
+                out.pop();
+            }
+            other => out.push(other),
+        }
+    }
+    out
 }
 
 /// `read_text`: UTF-8 con `\r\n` y `\r` convertidos a `\n`.
@@ -731,73 +756,15 @@ pub fn cmd_affinity(root: &Path, out: &mut Vec<String>) -> R<u8> {
 
 // --------------------------------------------------------------------------- activity
 
-const ACTIVITY_PREFIX: &str = "window.BRAIN_ACTIVITY = ";
-const ACTIVITY_MAX: usize = 400;
-const PHASE_TITLES: usize = 60;
-
 /// `log_activity` de una fase del ciclo de vida: añade el evento a `state/activity.js`.
 pub fn log_phase(v: &MVault, event: &str, keys: &[String], phase: &[(String, pyjson::J)]) -> R<()> {
-    use pyjson::{dumps, J};
-    let path = v.state_dir().join("activity.js");
-    let mut events: Vec<J> = Vec::new();
-    if let Ok(text) = std::fs::read_to_string(&path) {
-        let body = text
-            .strip_prefix(ACTIVITY_PREFIX)
-            .unwrap_or("")
-            .trim_end()
-            .trim_end_matches(';');
-        if let Some(J::Obj(o)) = pyjson::parse(body) {
-            if let Some((_, J::Arr(list))) = o.iter().find(|(k, _)| k == "events") {
-                events = list.clone();
-            }
-        }
-    }
-    let mut seq = events
-        .last()
-        .and_then(|e| match e.get("i") {
-            Some(J::Num(n)) => n.parse::<i64>().ok(),
-            _ => None,
-        })
-        .unwrap_or(0);
-    let t = state::now_iso();
-    let by_key = v.by_key();
-    let titles: Vec<String> = keys
-        .iter()
-        .filter_map(|k| by_key.get(k).map(|m| m.n.title.clone()))
+    let titles: crate::activity::Titles = v
+        .by_key()
+        .into_iter()
+        .map(|(k, m)| (k, (m.n.title.clone(), m.layer())))
         .collect();
-    let mut e: Vec<(String, J)> = vec![
-        ("t".into(), J::Str(t.clone())),
-        ("s".into(), J::Null),
-        ("e".into(), J::Str(event.into())),
-    ];
-    e.extend(phase.iter().cloned());
-    if !titles.is_empty() {
-        e.push((
-            "titles".into(),
-            J::Arr(
-                titles
-                    .iter()
-                    .take(PHASE_TITLES)
-                    .map(|t| J::Str(t.clone()))
-                    .collect(),
-            ),
-        ));
-        e.push(("n".into(), J::Num(titles.len().to_string())));
-    }
-    seq += 1;
-    e.push(("i".into(), J::Num(seq.to_string())));
-    events.push(J::Obj(e));
-    let skip = events.len().saturating_sub(ACTIVITY_MAX);
-    let data = J::Obj(vec![
-        ("vault".into(), J::Str(v.name.clone())),
-        ("updated".into(), J::Str(t)),
-        ("events".into(), J::Arr(events[skip..].to_vec())),
-    ]);
-    state::write_atomic(
-        &path,
-        &format!("{ACTIVITY_PREFIX}{};\n", dumps(&data, false, None, true)),
-    )
-    .map_err(|e| be(e.to_string()))
+    crate::activity::log_phase(&v.root, &v.name, event, keys, &titles, phase)
+        .map_err(|e| be(e.to_string()))
 }
 
 pub struct ActivityArgs {

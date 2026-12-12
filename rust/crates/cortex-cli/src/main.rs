@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::ExitCode;
 
-const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--mode quick|normal|deep] [--session S] [--by NOMBRE] [--no-body] [--host SISTEMA] [--no-snapshot]\n     cortex read <bóveda> <título> [--no-snapshot]\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]\n     cortex learn <bóveda> --title T --summary S --up U --content C --evidence E [--type T] [--by B] [--truth current|historical] [--contradicts T] [--verify-intent I] [--verify-keywords K...] [--verify L]... [--system S...]\n     cortex session <bóveda> new|status|close [--mode quick|normal|deep] [--session S] [--by NOMBRE]\n     cortex stats|affinity|doctor <bóveda>\n     cortex lint <bóveda> [--fix] [--quiet]\n     cortex activity <bóveda> dreamed|rested|measured [--nodes F] [--note T] [--alarm]\n     cortex questions <bóveda> status|todo|import [archivo] [--limit N]\n     cortex ideas <bóveda> [--min-count N] [--limit N] [--dry-run]\n     cortex externals <bóveda> [--clean]\n     cortex layers <bóveda> [--to N]\n     cortex new <bóveda> --layer N --title T --summary S [--type T] [--up U] [--aliases A...] [--source S] [--system S...] [--verify-intent I] [--verify-keywords K...] [--verify L]...\n     cortex link <bóveda> <origen> <destino> --type T --reason R\n     cortex unlink <bóveda> <origen> <destino>\n     cortex move <bóveda> <título> --up U\n     cortex promote <bóveda> <título>\n     cortex demote <bóveda> <título> --up U [--type T]\n     cortex rename <bóveda> <antiguo> <nuevo>\n     cortex status <bóveda> <título> provisional|seed|consolidated|obsolete\n     cortex edit <bóveda> <título> [--section S] [--text T | --append T] [--summary S]";
+const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--mode quick|normal|deep] [--session S] [--by NOMBRE] [--no-body] [--host SISTEMA] [--no-snapshot]\n     cortex read <bóveda> <título> [--no-snapshot]\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]\n     cortex learn <bóveda> --title T --summary S --up U --content C --evidence E [--type T] [--by B] [--truth current|historical] [--contradicts T] [--verify-intent I] [--verify-keywords K...] [--verify L]... [--system S...]\n     cortex session <bóveda> new|status|close [--mode quick|normal|deep] [--session S] [--by NOMBRE]\n     cortex stats|affinity|doctor <bóveda>\n     cortex lint <bóveda> [--fix] [--quiet]\n     cortex activity <bóveda> dreamed|rested|measured [--nodes F] [--note T] [--alarm]\n     cortex questions <bóveda> status|todo|import [archivo] [--limit N]\n     cortex ideas <bóveda> [--min-count N] [--limit N] [--dry-run]\n     cortex externals <bóveda> [--clean]\n     cortex layers <bóveda> [--to N]\n     cortex build <bóveda> [--quiet]\n     cortex precommit <bóveda>\n     cortex prepush <bóveda> <remoto> <url>\n     cortex consolidate <bóveda> [--apply]\n     cortex external <bóveda> add <título> --in BÓVEDA --note NOTA\n     cortex import-memory <bóveda> <carpeta...> [--label L] [--by B] [--commit]\n     cortex migrate <bóveda> [--dry-run] [--commit]\n     cortex new <bóveda> --layer N --title T --summary S [--type T] [--up U] [--aliases A...] [--source S] [--system S...] [--verify-intent I] [--verify-keywords K...] [--verify L]...\n     cortex link <bóveda> <origen> <destino> --type T --reason R\n     cortex unlink <bóveda> <origen> <destino>\n     cortex move <bóveda> <título> --up U\n     cortex promote <bóveda> <título>\n     cortex demote <bóveda> <título> --up U [--type T]\n     cortex rename <bóveda> <antiguo> <nuevo>\n     cortex status <bóveda> <título> provisional|seed|consolidated|obsolete\n     cortex edit <bóveda> <título> [--section S] [--text T | --append T] [--summary S]";
 
 /// Imprime una nota: ruta, capa, resumen y cuerpo.
 fn read(args: &[String]) -> Result<(), String> {
@@ -42,7 +42,7 @@ fn read(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-/// Acredita notas (como `brain.py credit`: confirma provisionales, sin reescribir la memoria caliente).
+/// Acredita notas (como `brain.py credit`: registra el uso, reescribe la memoria caliente y confirma provisionales).
 fn credit(args: &[String]) -> Result<(), String> {
     use cortex_index::state::{self, Sessions};
     let root = args.first().ok_or(USAGE)?;
@@ -92,6 +92,7 @@ fn credit(args: &[String]) -> Result<(), String> {
         Some(&group),
         &serde_json::Map::new(),
     )?;
+    cortex_index::hot::write_hot(Path::new(root)).map_err(|e| e.msg)?;
     let tail = if missing.is_empty() {
         String::new()
     } else {
@@ -745,6 +746,109 @@ fn maint(cmd: &str, args: &[String]) -> Result<u8, CliErr> {
                 };
                 m::layers::cmd_layers(root, &m::layers::LayersArgs { to }, &mut out)
             }
+            "build" => {
+                let p = parse_maint_args(rest, &[], &["--quiet"])?;
+                cortex_index::build::cmd_build(
+                    root,
+                    &cortex_index::build::BuildArgs {
+                        quiet: p.flags.contains("--quiet"),
+                    },
+                    &mut out,
+                )
+            }
+            "precommit" => {
+                parse_maint_args(rest, &[], &[])?;
+                cortex_index::build::cmd_precommit(root, &mut out)
+            }
+            "prepush" => {
+                let p = parse_maint_args(rest, &[], &[])?;
+                let missing: Vec<&str> = ["remote", "url"].into_iter().skip(p.pos.len()).collect();
+                if !missing.is_empty() {
+                    return Err(CliErr(
+                        format!(
+                            "the following arguments are required: {}",
+                            missing.join(", ")
+                        ),
+                        2,
+                    ));
+                }
+                cortex_index::build::cmd_prepush(
+                    &cortex_index::build::PrepushArgs {
+                        remote: p.pos[0].clone(),
+                        url: p.pos[1].clone(),
+                    },
+                    &mut out,
+                )
+            }
+            "consolidate" => {
+                let p = parse_maint_args(rest, &[], &["--apply"])?;
+                cortex_index::consolidate::cmd_consolidate(
+                    root,
+                    &cortex_index::consolidate::ConsolidateArgs {
+                        apply: p.flags.contains("--apply"),
+                    },
+                    &mut out,
+                )
+            }
+            "external" => {
+                let p = parse_maint_args(rest, &["--in", "--note"], &[])?;
+                let mut missing: Vec<&str> =
+                    ["action", "title"].into_iter().skip(p.pos.len()).collect();
+                missing.extend(
+                    ["--in", "--note"]
+                        .into_iter()
+                        .filter(|f| !p.opts.contains_key(*f)),
+                );
+                if !missing.is_empty() {
+                    return Err(CliErr(
+                        format!(
+                            "the following arguments are required: {}",
+                            missing.join(", ")
+                        ),
+                        2,
+                    ));
+                }
+                choice("action", &p.pos[0], &["add"])?;
+                cortex_index::consolidate::cmd_external_add(
+                    root,
+                    &cortex_index::consolidate::ExternalAddArgs {
+                        title: p.pos[1].clone(),
+                        in_vault: p.opts["--in"].clone(),
+                        note: p.opts["--note"].clone(),
+                    },
+                    &mut out,
+                )
+            }
+            "import-memory" => {
+                let p = parse_maint_args(rest, &["--label", "--by"], &["--commit"])?;
+                if p.pos.is_empty() {
+                    return Err(CliErr(
+                        "the following arguments are required: folders".into(),
+                        2,
+                    ));
+                }
+                cortex_index::memory::cmd_import_memory(
+                    root,
+                    &cortex_index::memory::ImportArgs {
+                        folders: p.pos.clone(),
+                        label: p.opts.get("--label").cloned(),
+                        by: p.opts.get("--by").cloned(),
+                        commit: p.flags.contains("--commit"),
+                    },
+                    &mut out,
+                )
+            }
+            "migrate" => {
+                let p = parse_maint_args(rest, &[], &["--dry-run", "--commit"])?;
+                cortex_index::migrate::cmd_migrate(
+                    root,
+                    &cortex_index::migrate::MigrateArgs {
+                        dry_run: p.flags.contains("--dry-run"),
+                        commit: p.flags.contains("--commit"),
+                    },
+                    &mut out,
+                )
+            }
             other => return Err(CliErr(format!("comando desconocido: {other}\n{USAGE}"), 1)),
         };
     for line in &out {
@@ -763,7 +867,8 @@ fn main() -> ExitCode {
         Some("learn") => learn(&args[1..]).map(|()| 0),
         Some(
             c @ ("session" | "stats" | "affinity" | "doctor" | "lint" | "activity" | "questions"
-            | "ideas" | "externals" | "layers"),
+            | "ideas" | "externals" | "layers" | "build" | "precommit" | "prepush"
+            | "consolidate" | "external" | "import-memory" | "migrate"),
         ) => maint(c, &args[1..]),
         Some(
             cmd @ ("new" | "link" | "unlink" | "move" | "promote" | "demote" | "rename" | "status"

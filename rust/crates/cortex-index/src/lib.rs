@@ -50,10 +50,16 @@ mod tests {
         }
     }
 }
+pub mod activity;
 pub mod bm25;
+pub mod build;
+pub mod consolidate;
 pub mod curate;
 pub mod glossary;
+pub mod hot;
 pub mod maint;
+pub mod memory;
+pub mod migrate;
 pub mod recall;
 pub mod score;
 pub mod snapshot;
