@@ -573,7 +573,15 @@ fn brief(st: &St, a: &Map<String, Value>, vault: &Path) -> Res {
     if !peers.is_empty() && a.get("all").is_none_or(|v| truthy(Some(v))) {
         parts.push(combined_section(st, &peers));
     }
+    let synced = crate::sync::pull_if_stale(vault); // a cortex coming back after a while pulls first (Settings > Sync)
+    if !synced.is_empty() {
+        parts.push(format!("## {synced}"));
+    }
     if own {
+        let updated = crate::update::on_brief(vault); // this vault on the latest engine and schema, and a newer Cortex said
+        if !updated.is_empty() {
+            parts.push(format!("## update\n{updated}"));
+        }
         if let Some(news) = forum_news(st) {
             parts.push(news);
         }

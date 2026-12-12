@@ -124,6 +124,9 @@ async fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     }
+    if let Some(e) = &engine {
+        std::env::set_var("CORTEX_ENGINE", e); // the engine repository: `brief` brings a vault up to its engine (cortex_mcp::update)
+    }
     let Some(vaults) = vaults else {
         eprintln!("cortex-mcp: --vaults is required\n{USAGE}");
         return ExitCode::from(2);
