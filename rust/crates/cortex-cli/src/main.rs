@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::ExitCode;
 
-const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--top N] [--host SISTEMA]\n     cortex read <bóveda> <título>";
+const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--top N] [--host SISTEMA]\n     cortex read <bóveda> <título>\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]";
 
 /// Imprime una nota: ruta, capa, resumen y cuerpo.
 fn read(args: &[String]) -> Result<(), String> {
@@ -27,6 +27,65 @@ fn read(args: &[String]) -> Result<(), String> {
         n.summary(),
         n.text.trim()
     );
+    Ok(())
+}
+
+/// Acredita notas (como `brain.py credit`, sin confirmar provisionales ni reescribir la memoria caliente).
+fn credit(args: &[String]) -> Result<(), String> {
+    use cortex_index::state::{self, Sessions};
+    let root = args.first().ok_or(USAGE)?;
+    let (mut titles, mut session, mut by) = (Vec::new(), None, None);
+    let mut it = args.iter().skip(1);
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "--session" => session = Some(it.next().ok_or(USAGE)?.clone()),
+            "--by" => by = Some(it.next().ok_or(USAGE)?.clone()),
+            _ => titles.push(a.clone()),
+        }
+    }
+    if titles.is_empty() {
+        return Err(USAGE.to_string());
+    }
+    let v = vault::load(Path::new(root)).map_err(|e| format!("no se pudo leer {root}: {e}"))?;
+    let (mut keys, mut missing) = (Vec::new(), Vec::new());
+    for t in &titles {
+        match v.notes.get(&cortex_core::norm(t)) {
+            Some(n) => {
+                let k = cortex_index::score::weight_key(n);
+                if !keys.contains(&k) {
+                    keys.push(k);
+                }
+            }
+            None => missing.push(t.as_str()),
+        }
+    }
+    let ses = Sessions::new(Path::new(root)).with_titles(state::titles_by_key(&v));
+    let sid = match session {
+        Some(s) => s,
+        None => {
+            let (sid, notes) = ses.auto(None, false, by.as_deref())?;
+            for n in notes {
+                println!("{n}");
+            }
+            sid
+        }
+    };
+    ses.mark_credited(&sid);
+    let group = state::random_hex(4);
+    state::record(
+        Path::new(root),
+        "used",
+        &keys,
+        Some(&sid),
+        Some(&group),
+        &serde_json::Map::new(),
+    )?;
+    let tail = if missing.is_empty() {
+        String::new()
+    } else {
+        format!(" · not found: {}", missing.join(", "))
+    };
+    println!("credited {} nodes{tail}", keys.len());
     Ok(())
 }
 
@@ -121,6 +180,7 @@ fn main() -> ExitCode {
         Some("recall") => recall(&args[1..]),
         Some("bench") => bench(&args[1..]),
         Some("read") => read(&args[1..]),
+        Some("credit") => credit(&args[1..]),
         Some("--version") | None => {
             println!("cortex {}", env!("CARGO_PKG_VERSION"));
             Ok(())
