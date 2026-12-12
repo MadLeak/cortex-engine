@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::ExitCode;
 
-const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--mode quick|normal|deep] [--session S] [--by NOMBRE] [--no-body] [--host SISTEMA]\n     cortex read <bóveda> <título>\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]\n     cortex learn <bóveda> --title T --summary S --up U --content C --evidence E [--type T] [--by B] [--truth current|historical] [--contradicts T] [--verify-intent I] [--verify-keywords K...] [--verify L]... [--system S...]";
+const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--mode quick|normal|deep] [--session S] [--by NOMBRE] [--no-body] [--host SISTEMA]\n     cortex read <bóveda> <título>\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]\n     cortex learn <bóveda> --title T --summary S --up U --content C --evidence E [--type T] [--by B] [--truth current|historical] [--contradicts T] [--verify-intent I] [--verify-keywords K...] [--verify L]... [--system S...]\n     cortex new <bóveda> --layer N --title T --summary S [--type T] [--up U] [--aliases A...] [--source S] [--system S...] [--verify-intent I] [--verify-keywords K...] [--verify L]...\n     cortex link <bóveda> <origen> <destino> --type T --reason R\n     cortex unlink <bóveda> <origen> <destino>\n     cortex move <bóveda> <título> --up U\n     cortex promote <bóveda> <título>\n     cortex demote <bóveda> <título> --up U [--type T]\n     cortex rename <bóveda> <antiguo> <nuevo>\n     cortex status <bóveda> <título> provisional|seed|consolidated|obsolete\n     cortex edit <bóveda> <título> [--section S] [--text T | --append T] [--summary S]";
 
 /// Imprime una nota: ruta, capa, resumen y cuerpo.
 fn read(args: &[String]) -> Result<(), String> {
@@ -201,6 +201,298 @@ fn learn(args: &[String]) -> Result<(), CliErr> {
     }
 }
 
+/// Opción de un subcomando de escritura: cómo recoge sus valores (como `argparse`).
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    /// `store`: un valor.
+    One,
+    /// `nargs="*"`: todos los valores hasta la siguiente opción.
+    Many,
+    /// `action="append"`: un valor por aparición.
+    Append,
+}
+
+/// Opciones y posicionales ya separados.
+#[derive(Default)]
+struct Parsed {
+    pos: Vec<String>,
+    vals: BTreeMap<String, Vec<String>>,
+}
+
+impl Parsed {
+    fn one(&self, flag: &str) -> Option<String> {
+        self.vals.get(flag).and_then(|v| v.first().cloned())
+    }
+
+    fn many(&self, flag: &str) -> Option<Vec<String>> {
+        self.vals.get(flag).cloned()
+    }
+}
+
+/// Error de uso como el de `argparse`: código 2.
+fn usage_err(cmd: &str, msg: String) -> CliErr {
+    CliErr(format!("cortex {cmd}: error: {msg}"), 2)
+}
+
+fn choices(list: &[&str]) -> String {
+    list.iter()
+        .map(|c| format!("'{c}'"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// Separa opciones y posicionales (las opciones pueden ir entre ellos, y `--opción=valor` vale).
+fn parse_args(
+    cmd: &str,
+    args: &[String],
+    spec: &[(&str, Kind)],
+    positionals: &[&str],
+    required: &[&str],
+) -> Result<Parsed, CliErr> {
+    let mut out = Parsed::default();
+    let mut extra: Vec<String> = Vec::new();
+    let mut it = args.iter().peekable();
+    while let Some(tok) = it.next() {
+        if !tok.starts_with("--") || tok == "--" {
+            out.pos.push(tok.clone());
+            continue;
+        }
+        let (flag, inline) = match tok.split_once('=') {
+            Some((f, v)) => (f, Some(v.to_string())),
+            None => (tok.as_str(), None),
+        };
+        let Some((_, kind)) = spec.iter().find(|(f, _)| *f == flag) else {
+            extra.push(tok.clone());
+            continue;
+        };
+        let mut values: Vec<String> = inline.into_iter().collect();
+        match kind {
+            Kind::Many => {
+                if values.is_empty() {
+                    values = opt_list(&mut it);
+                }
+                out.vals.insert(flag.to_string(), values);
+            }
+            Kind::One | Kind::Append => {
+                if values.is_empty() {
+                    match it.next() {
+                        Some(v) => values.push(v.clone()),
+                        None => {
+                            return Err(usage_err(
+                                cmd,
+                                format!("argument {flag}: expected one argument"),
+                            ))
+                        }
+                    }
+                }
+                let slot = out.vals.entry(flag.to_string()).or_default();
+                if *kind == Kind::One {
+                    slot.clear();
+                }
+                slot.extend(values);
+            }
+        }
+    }
+    let missing: Vec<&str> = positionals
+        .iter()
+        .skip(out.pos.len())
+        .copied()
+        .chain(
+            required
+                .iter()
+                .copied()
+                .filter(|f| !out.vals.contains_key(*f)),
+        )
+        .collect();
+    if !missing.is_empty() {
+        return Err(usage_err(
+            cmd,
+            format!(
+                "the following arguments are required: {}",
+                missing.join(", ")
+            ),
+        ));
+    }
+    extra.extend(out.pos.iter().skip(positionals.len()).cloned());
+    out.pos.truncate(positionals.len());
+    if !extra.is_empty() {
+        return Err(usage_err(
+            cmd,
+            format!("unrecognized arguments: {}", extra.join(" ")),
+        ));
+    }
+    Ok(out)
+}
+
+/// Valida una opción con `choices=`.
+fn check_choice(cmd: &str, flag: &str, value: &str, list: &[&str]) -> Result<(), CliErr> {
+    if list.contains(&value) {
+        return Ok(());
+    }
+    Err(usage_err(
+        cmd,
+        format!(
+            "argument {flag}: invalid choice: '{value}' (choose from {})",
+            choices(list)
+        ),
+    ))
+}
+
+/// Los subcomandos que escriben el grafo: `new`, `link`, `unlink`, `move`, `promote`, `demote`, `rename`,
+/// `status` y `edit` (todos como `brain.py`, sin `--vault`: la bóveda es el primer argumento).
+fn curate(cmd: &str, args: &[String]) -> Result<(), CliErr> {
+    use cortex_index::curate as c;
+    use cortex_index::write::VERIFY_INTENTS;
+    let root = args.first().ok_or(USAGE.to_string())?;
+    let rest = &args[1..];
+    let root = Path::new(root);
+    let msg = match cmd {
+        "new" => {
+            let p = parse_args(
+                cmd,
+                rest,
+                &[
+                    ("--layer", Kind::One),
+                    ("--type", Kind::One),
+                    ("--up", Kind::One),
+                    ("--title", Kind::One),
+                    ("--summary", Kind::One),
+                    ("--aliases", Kind::Many),
+                    ("--source", Kind::One),
+                    ("--system", Kind::Many),
+                    ("--verify-intent", Kind::One),
+                    ("--verify-keywords", Kind::Many),
+                    ("--verify", Kind::Append),
+                ],
+                &[],
+                &["--layer", "--title", "--summary"],
+            )?;
+            let layer_raw = p.one("--layer").unwrap_or_default();
+            let layer: i64 = layer_raw.trim().parse().map_err(|_| {
+                usage_err(
+                    cmd,
+                    format!("argument --layer: invalid int value: '{layer_raw}'"),
+                )
+            })?;
+            if !(1..=5).contains(&layer) {
+                return Err(usage_err(
+                    cmd,
+                    format!(
+                        "argument --layer: invalid choice: {layer} (choose from 1, 2, 3, 4, 5)"
+                    ),
+                ));
+            }
+            if let Some(i) = p.one("--verify-intent") {
+                check_choice(cmd, "--verify-intent", &i, &VERIFY_INTENTS)?;
+            }
+            c::new(
+                root,
+                &c::NewArgs {
+                    layer,
+                    typ: p.one("--type"),
+                    up: p.one("--up"),
+                    title: p.one("--title").unwrap_or_default(),
+                    summary: p.one("--summary").unwrap_or_default(),
+                    aliases: p.many("--aliases"),
+                    source: p.one("--source"),
+                    system: p.many("--system"),
+                    verify_intent: p.one("--verify-intent"),
+                    verify_keywords: p.many("--verify-keywords"),
+                    verify: p.many("--verify"),
+                },
+            )
+        }
+        "link" => {
+            let p = parse_args(
+                cmd,
+                rest,
+                &[("--type", Kind::One), ("--reason", Kind::One)],
+                &["source", "target"],
+                &["--type", "--reason"],
+            )?;
+            let typ = p.one("--type").unwrap_or_default();
+            check_choice(cmd, "--type", &typ, &c::SYNAPSES)?;
+            c::link(
+                root,
+                &c::LinkArgs {
+                    source: p.pos[0].clone(),
+                    target: p.pos[1].clone(),
+                    typ,
+                    reason: p.one("--reason").unwrap_or_default(),
+                },
+            )
+        }
+        "unlink" => {
+            let p = parse_args(cmd, rest, &[], &["source", "target"], &[])?;
+            c::unlink(root, &p.pos[0], &p.pos[1])
+        }
+        "move" => {
+            let p = parse_args(cmd, rest, &[("--up", Kind::One)], &["title"], &["--up"])?;
+            c::move_node(root, &p.pos[0], &p.one("--up").unwrap_or_default())
+        }
+        "promote" => {
+            let p = parse_args(cmd, rest, &[], &["title"], &[])?;
+            c::promote(root, &p.pos[0])
+        }
+        "demote" => {
+            let p = parse_args(
+                cmd,
+                rest,
+                &[("--up", Kind::One), ("--type", Kind::One)],
+                &["title"],
+                &["--up"],
+            )?;
+            c::demote(
+                root,
+                &p.pos[0],
+                &p.one("--up").unwrap_or_default(),
+                p.one("--type").as_deref(),
+            )
+        }
+        "rename" => {
+            let p = parse_args(cmd, rest, &[], &["old", "new"], &[])?;
+            c::rename(root, &p.pos[0], &p.pos[1])
+        }
+        "status" => {
+            let p = parse_args(cmd, rest, &[], &["title", "status"], &[])?;
+            check_choice(cmd, "status", &p.pos[1], &c::STATUSES)?;
+            c::status(root, &p.pos[0], &p.pos[1])
+        }
+        "edit" => {
+            let p = parse_args(
+                cmd,
+                rest,
+                &[
+                    ("--section", Kind::One),
+                    ("--text", Kind::One),
+                    ("--append", Kind::One),
+                    ("--summary", Kind::One),
+                ],
+                &["title"],
+                &[],
+            )?;
+            c::edit(
+                root,
+                &c::EditArgs {
+                    title: p.pos[0].clone(),
+                    section: p.one("--section"),
+                    text: p.one("--text"),
+                    append: p.one("--append"),
+                    summary: p.one("--summary"),
+                },
+            )
+        }
+        other => return Err(CliErr(format!("comando desconocido: {other}"), 1)),
+    };
+    match msg {
+        Ok(m) => {
+            println!("{m}");
+            Ok(())
+        }
+        Err(e) => Err(CliErr(format!("✖ {}", e.msg), e.code)),
+    }
+}
+
 fn default_host() -> &'static str {
     if cfg!(windows) {
         "windows"
@@ -275,6 +567,10 @@ fn main() -> ExitCode {
         Some("read") => read(&args[1..]).map_err(CliErr::from),
         Some("credit") => credit(&args[1..]).map_err(CliErr::from),
         Some("learn") => learn(&args[1..]),
+        Some(
+            cmd @ ("new" | "link" | "unlink" | "move" | "promote" | "demote" | "rename" | "status"
+            | "edit"),
+        ) => curate(cmd, &args[1..]),
         Some("--version") | None => {
             println!("cortex {}", env!("CARGO_PKG_VERSION"));
             Ok(())
