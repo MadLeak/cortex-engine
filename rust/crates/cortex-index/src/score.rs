@@ -15,6 +15,14 @@ pub const FAMILY_LIFT: f64 = 0.25;
 pub const USAGE_WEIGHT: f64 = 0.25;
 pub const OTHER_SYSTEM: f64 = 0.5;
 
+/// Parámetros ajustados de la puerta de respuesta (`GATE` de Python).
+pub const GATE_BIAS: f64 = 0.9537;
+pub const GATE_W: [f64; 5] = [-0.2875, 0.8957, -0.0917, 0.0454, 0.1065];
+pub const GATE_MU: [f64; 5] = [0.7825, 0.3733, 0.2288, 1.8907, 0.5];
+pub const GATE_SD: [f64; 5] = [0.1797, 0.2641, 0.2178, 0.2798, 0.5];
+/// Probabilidad mínima para entregar el cuerpo de la primera respuesta sin que el agente lo pida.
+pub const GATE_THRESHOLD: f64 = 0.8678;
+
 const SYNONYMS_TSV: &str =
     include_str!("../../../../template-vault/_brain/scripts/synonyms_en.tsv");
 
@@ -167,6 +175,67 @@ impl<'a> Scorer<'a> {
         n.layer().is_some_and(|l| (1..=self.max_layer).contains(&l))
     }
 
+    /// Parte del peso idf de la consulta que cae en título, alias y resumen de `n`; 0 con menos de dos palabras.
+    pub fn coverage(&self, query: &str, n: &VaultNote) -> f64 {
+        let ix = &self.ix;
+        let terms: BTreeSet<String> = term_list(&self.glossary.translate_query(query))
+            .into_iter()
+            .filter(|t| ix.df.contains_key(t))
+            .collect();
+        if terms.is_empty() {
+            return 0.0;
+        }
+        let n_docs = ix.n as f64;
+        let idf = |t: &String| {
+            let df = ix.df[t] as f64;
+            (1.0 + (n_docs - df + 0.5) / (df + 0.5)).ln()
+        };
+        let head: BTreeSet<String> = term_list(&format!(
+            "{} {} {}",
+            n.title,
+            n.summary(),
+            n.aliases().join(" ")
+        ))
+        .into_iter()
+        .collect();
+        let hits: Vec<&String> = terms.iter().filter(|t| head.contains(*t)).collect();
+        if hits.len() < 2 {
+            return 0.0;
+        }
+        hits.iter().map(|t| idf(t)).sum::<f64>() / terms.iter().map(idf).sum::<f64>()
+    }
+
+    /// Probabilidad de que la primera respuesta sea la correcta y su cobertura. `ranked` no puede estar vacío.
+    pub fn gate_probability(&self, query: &str, ranked: &[(f64, String)]) -> (f64, f64) {
+        let s1 = ranked[0].0;
+        let s2 = ranked.get(1).map_or(0.0, |r| r.0);
+        let known = term_list(&self.glossary.translate_query(query))
+            .into_iter()
+            .filter(|t| self.ix.df.contains_key(t))
+            .collect::<BTreeSet<_>>()
+            .len();
+        let cov = self.coverage(query, &self.vault.notes[&ranked[0].1]);
+        let cov2 = ranked
+            .get(1)
+            .map_or(0.0, |r| self.coverage(query, &self.vault.notes[&r.1]));
+        let x = [
+            if s1 != 0.0 { s2 / s1 } else { 1.0 },
+            cov,
+            cov2,
+            (known as f64).ln_1p(),
+            if looks_spanish(query, &[]).is_some() {
+                1.0
+            } else {
+                0.0
+            },
+        ];
+        let mut z = GATE_BIAS;
+        for i in 0..5 {
+            z += GATE_W[i] * (x[i] - GATE_MU[i]) / GATE_SD[i];
+        }
+        (1.0 / (1.0 + (-z.clamp(-50.0, 50.0)).exp()), cov)
+    }
+
     /// Notas ordenadas por puntuación descendente (luego capa y clave), como `score` de Python.
     pub fn score(&self, query: &str, weights: &BTreeMap<String, f64>) -> Vec<(f64, String)> {
         let ix = &self.ix;
@@ -314,6 +383,48 @@ mod tests {
     #[test]
     fn score_spanish_matches_python() {
         run_golden("es_cases");
+    }
+
+    #[test]
+    fn gate_matches_python() {
+        let g: Value = serde_json::from_str(
+            &std::fs::read_to_string(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../fixtures/golden/gate.json"
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        for (name, want) in g.as_object().unwrap() {
+            let base = if name.starts_with("synth") {
+                "../../fixtures/vaults"
+            } else {
+                "../../../examples"
+            };
+            let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(base).join(name);
+            let v = cortex_core::vault::load(&root).unwrap();
+            let weights: BTreeMap<String, f64> = want["weights"]
+                .as_object()
+                .unwrap()
+                .iter()
+                .map(|(k, w)| (k.clone(), w.as_f64().unwrap()))
+                .collect();
+            let sc = Scorer::new(&v, &root, "linux", 3);
+            for c in want["cases"].as_array().unwrap() {
+                let q = c["q"].as_str().unwrap();
+                let ranked = sc.score(q, &weights);
+                let (p, cov) = sc.gate_probability(q, &ranked);
+                assert!(
+                    (p - c["p"].as_f64().unwrap()).abs() < 1e-9,
+                    "{name} {q:?} p {p} vs {}",
+                    c["p"]
+                );
+                assert!(
+                    (cov - c["cov"].as_f64().unwrap()).abs() < 1e-9,
+                    "{name} {q:?} cov"
+                );
+            }
+        }
     }
 
     fn run_golden(key: &str) {
