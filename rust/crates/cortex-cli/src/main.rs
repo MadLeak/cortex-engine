@@ -5,41 +5,39 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::ExitCode;
 
-const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--mode quick|normal|deep] [--session S] [--by NOMBRE] [--no-body] [--host SISTEMA] [--no-snapshot]\n     cortex read <bóveda> <título> [--no-snapshot]\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]\n     cortex learn <bóveda> --title T --summary S --up U --content C --evidence E [--type T] [--by B] [--truth current|historical] [--contradicts T] [--verify-intent I] [--verify-keywords K...] [--verify L]... [--system S...]\n     cortex session <bóveda> new|status|close [--mode quick|normal|deep] [--session S] [--by NOMBRE]\n     cortex stats|affinity|doctor <bóveda>\n     cortex lint <bóveda> [--fix] [--quiet]\n     cortex activity <bóveda> dreamed|rested|measured [--nodes F] [--note T] [--alarm]\n     cortex questions <bóveda> status|todo|import [archivo] [--limit N]\n     cortex ideas <bóveda> [--min-count N] [--limit N] [--dry-run]\n     cortex externals <bóveda> [--clean]\n     cortex layers <bóveda> [--to N]\n     cortex build <bóveda> [--quiet]\n     cortex precommit <bóveda>\n     cortex prepush <bóveda> <remoto> <url>\n     cortex consolidate <bóveda> [--apply]\n     cortex external <bóveda> add <título> --in BÓVEDA --note NOTA\n     cortex import-memory <bóveda> <carpeta...> [--label L] [--by B] [--commit]\n     cortex migrate <bóveda> [--dry-run] [--commit]\n     cortex new <bóveda> --layer N --title T --summary S [--type T] [--up U] [--aliases A...] [--source S] [--system S...] [--verify-intent I] [--verify-keywords K...] [--verify L]...\n     cortex link <bóveda> <origen> <destino> --type T --reason R\n     cortex unlink <bóveda> <origen> <destino>\n     cortex move <bóveda> <título> --up U\n     cortex promote <bóveda> <título>\n     cortex demote <bóveda> <título> --up U [--type T]\n     cortex rename <bóveda> <antiguo> <nuevo>\n     cortex status <bóveda> <título> provisional|seed|consolidated|obsolete\n     cortex edit <bóveda> <título> [--section S] [--text T | --append T] [--summary S]";
+const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--mode quick|normal|deep] [--session S] [--by NOMBRE] [--no-body] [--host SISTEMA] [--no-snapshot]\n     cortex read <bóveda> <título> [--session S] [--by NOMBRE] [--cold RAZÓN] [--full]\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]\n     cortex learn <bóveda> --title T --summary S --up U --content C --evidence E [--type T] [--by B] [--truth current|historical] [--contradicts T] [--verify-intent I] [--verify-keywords K...] [--verify L]... [--system S...]\n     cortex session <bóveda> new|status|close [--mode quick|normal|deep] [--session S] [--by NOMBRE]\n     cortex stats|affinity|doctor <bóveda>\n     cortex lint <bóveda> [--fix] [--quiet]\n     cortex activity <bóveda> dreamed|rested|measured [--nodes F] [--note T] [--alarm]\n     cortex questions <bóveda> status|todo|import [archivo] [--limit N]\n     cortex ideas <bóveda> [--min-count N] [--limit N] [--dry-run]\n     cortex externals <bóveda> [--clean]\n     cortex layers <bóveda> [--to N]\n     cortex build <bóveda> [--quiet]\n     cortex precommit <bóveda>\n     cortex prepush <bóveda> <remoto> <url>\n     cortex consolidate <bóveda> [--apply]\n     cortex external <bóveda> add <título> --in BÓVEDA --note NOTA\n     cortex import-memory <bóveda> <carpeta...> [--label L] [--by B] [--commit]\n     cortex migrate <bóveda> [--dry-run] [--commit]\n     cortex new <bóveda> --layer N --title T --summary S [--type T] [--up U] [--aliases A...] [--source S] [--system S...] [--verify-intent I] [--verify-keywords K...] [--verify L]...\n     cortex link <bóveda> <origen> <destino> --type T --reason R\n     cortex unlink <bóveda> <origen> <destino>\n     cortex move <bóveda> <título> --up U\n     cortex promote <bóveda> <título>\n     cortex demote <bóveda> <título> --up U [--type T]\n     cortex rename <bóveda> <antiguo> <nuevo>\n     cortex status <bóveda> <título> provisional|seed|consolidated|obsolete\n     cortex edit <bóveda> <título> [--section S] [--text T | --append T] [--summary S]";
 
-/// Imprime una nota: ruta, capa, resumen y cuerpo.
-fn read(args: &[String]) -> Result<(), String> {
-    let no_snapshot = args.iter().skip(1).any(|a| a == "--no-snapshot");
-    let rest: Vec<String> = args
-        .iter()
-        .skip(1)
-        .filter(|a| *a != "--no-snapshot")
-        .cloned()
-        .collect();
-    let (root, title) = (
-        args.first().ok_or(USAGE)?,
-        Some(&rest[..]).filter(|t| !t.is_empty()).ok_or(USAGE)?,
-    );
-    let v = if no_snapshot {
-        vault::load(Path::new(root))
-    } else {
-        cortex_index::snapshot::load_vault(Path::new(root))
+/// `brain.py read`: el cuerpo de un nodo dentro del presupuesto de la sesión (mismo texto, códigos y efectos).
+fn read(args: &[String]) -> Result<u8, CliErr> {
+    let root = args.first().ok_or_else(|| CliErr(USAGE.to_string(), 1))?;
+    let p = parse_maint_args(&args[1..], &["--session", "--by", "--cold"], &["--full"])?;
+    if p.pos.is_empty() {
+        return Err(CliErr(
+            "the following arguments are required: title".into(),
+            2,
+        ));
     }
-    .map_err(|e| format!("no se pudo leer {root}: {e}"))?;
-    let key = cortex_core::norm(&title.join(" "));
-    let n = v
-        .notes
-        .get(&key)
-        .ok_or_else(|| format!("no hay ninguna nota llamada \"{}\"", title.join(" ")))?;
-    println!(
-        "# {} ({}, L{})\n{}\n\n{}",
-        n.title,
-        n.rel,
-        n.layer().unwrap_or(0),
-        n.summary(),
-        n.text.trim()
+    if p.pos.len() > 1 {
+        return Err(CliErr(
+            format!("unrecognized arguments: {}", p.pos[1..].join(" ")),
+            2,
+        ));
+    }
+    let r = cortex_index::read::run(
+        Path::new(root),
+        &p.pos[0],
+        p.flags.contains("--full"),
+        p.opts.get("--cold").map(String::as_str),
+        p.opts.get("--session").map(String::as_str),
+        p.opts.get("--by").map(String::as_str),
     );
-    Ok(())
+    for line in &r.out {
+        println!("{line}");
+    }
+    match r.err {
+        None => Ok(0),
+        Some((msg, code)) => Err(CliErr(format!("✖ {msg}"), code as u8)),
+    }
 }
 
 /// Acredita notas (como `brain.py credit`: registra el uso, reescribe la memoria caliente y confirma provisionales).
@@ -862,7 +860,7 @@ fn main() -> ExitCode {
     let res = match args.first().map(String::as_str) {
         Some("recall") => recall(&args[1..]).map(|()| 0).map_err(CliErr::from),
         Some("bench") => bench(&args[1..]).map(|()| 0).map_err(CliErr::from),
-        Some("read") => read(&args[1..]).map(|()| 0).map_err(CliErr::from),
+        Some("read") => read(&args[1..]),
         Some("credit") => credit(&args[1..]).map(|()| 0).map_err(CliErr::from),
         Some("learn") => learn(&args[1..]).map(|()| 0),
         Some(

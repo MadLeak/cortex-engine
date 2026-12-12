@@ -275,7 +275,7 @@ fn ratio(a: &[char], b: &[char]) -> f64 {
 }
 
 /// `difflib.get_close_matches(word, possibilities, n, cutoff)`.
-fn close_matches(word: &str, possibilities: &[String], n: usize, cutoff: f64) -> Vec<String> {
+pub fn close_matches(word: &str, possibilities: &[String], n: usize, cutoff: f64) -> Vec<String> {
     let w: Vec<char> = word.chars().collect();
     let mut hits: Vec<(f64, &String)> = possibilities
         .iter()
