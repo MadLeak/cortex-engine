@@ -65,6 +65,17 @@ pub fn ensure_token(vault: &Path) -> String {
     tok
 }
 
+/// A new MCP token for the vault: the old one stops working at once (`token_ok` rereads the file).
+pub fn rotate_token(vault: &Path) -> String {
+    let p = token_path(vault);
+    if let Some(dir) = p.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let tok = new_token();
+    let _ = std::fs::write(&p, format!("{tok}\n"));
+    tok
+}
+
 /// `Authorization: Bearer <the vault's token>`, compared in constant time. The file is read on every call, so a
 /// new token written to it takes over at once and the old one stops working; a missing file lets nobody in.
 pub fn token_ok(vault: &Path, header: Option<&str>) -> bool {

@@ -5,7 +5,7 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
 
-const USAGE: &str = "usage: cortex-mcp serve --vaults <folder with the vaults | config.json> [--port N] [--host 127.0.0.1] [--timeout SECONDS] [--forum forum.json]\n\nconfig.json: {\"vaults\": \"<folder>\" | [\"<vault folder>\", ...], \"timeout\": 60}";
+const USAGE: &str = "usage: cortex-mcp serve --vaults <folder with the vaults | config.json> [--port N] [--host 127.0.0.1] [--timeout SECONDS] [--data DIR] [--forum FILE] [--approvals FILE] [--oauth FILE] [--base-url URL]\n\nconfig.json: {\"vaults\": \"<folder>\" | [\"<vault folder>\", ...], \"timeout\": 60}";
 
 /// Where the vaults are: a folder of vaults, or a JSON config naming them.
 fn source(arg: &str) -> Result<(Source, Option<f64>), String> {
@@ -51,6 +51,7 @@ async fn main() -> ExitCode {
     }
     let (mut vaults, mut port, mut host, mut timeout, mut forum) =
         (None, 0u16, "127.0.0.1".to_string(), None, None::<String>);
+    let (mut data, mut approvals, mut oauth, mut base) = (None, None, None, None::<String>);
     let mut it = args.iter().skip(1);
     while let Some(a) = it.next() {
         let mut value = || {
@@ -67,6 +68,10 @@ async fn main() -> ExitCode {
             }),
             "--host" => value().map(|v| host = v),
             "--forum" => value().map(|v| forum = Some(v)),
+            "--data" => value().map(|v| data = Some(v)),
+            "--approvals" => value().map(|v| approvals = Some(v)),
+            "--oauth" => value().map(|v| oauth = Some(v)),
+            "--base-url" => value().map(|v| base = Some(v)),
             "--timeout" => value().and_then(|v| {
                 v.parse::<f64>()
                     .map(|t| timeout = Some(t))
@@ -95,11 +100,20 @@ async fn main() -> ExitCode {
         }
     };
     let timeout = Duration::from_secs_f64(timeout.or(cfg_timeout).unwrap_or(60.0));
+    // --data DIR keeps the hub's state where the Python hub does: forum.json, approvals.json, oauth.json, alerts.jsonl
+    let in_data = |name: &str| data.as_ref().map(|d| PathBuf::from(d).join(name));
+    let forum = forum.map(PathBuf::from).or_else(|| in_data("forum.json"));
+    let approvals = approvals
+        .map(PathBuf::from)
+        .or_else(|| in_data("approvals.json"));
+    let oauth = oauth.map(PathBuf::from).or_else(|| in_data("oauth.json"));
     let mut hub = Hub::new(source, timeout);
     if let Some(f) = forum {
         hub = hub.with_forum(Arc::new(cortex_hub::forum::Store::open(f)));
     }
-    let hub = Arc::new(hub);
+    if let Some(a) = approvals {
+        hub = hub.with_approvals(Arc::new(cortex_hub::approvals::Store::open(a)));
+    }
     hub.ensure_tokens();
     let listener = match tokio::net::TcpListener::bind((host.as_str(), port)).await {
         Ok(l) => l,
@@ -112,6 +126,20 @@ async fn main() -> ExitCode {
         .local_addr()
         .map(|a| a.to_string())
         .unwrap_or_default();
+    if let Some(o) = oauth {
+        let alerts = data.as_ref().map(PathBuf::from);
+        let base = base.unwrap_or_else(|| format!("http://{addr}"));
+        let store = cortex_hub::oauth::Store::open(o, {
+            let a = cortex_mcp::sessions::alert_to(alerts.clone());
+            Box::new(move |k, v, d| a(k, v, d))
+        });
+        hub = hub.with_sessions(Arc::new(cortex_mcp::sessions::Sessions::new(
+            Arc::new(store),
+            &base,
+            alerts,
+        )));
+    }
+    let hub = Arc::new(hub);
     eprintln!(
         "cortex-mcp: serving {} on http://{addr}/mcp/<vault>",
         hub.names().join(", ")
