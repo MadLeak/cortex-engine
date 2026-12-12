@@ -9,3 +9,19 @@ publish = false
 
 [workspace.lints.clippy]
 all = "deny"
+
+# the password hash (scrypt, 16 MiB a try) and the ciphers under it are too slow unoptimised for the hub's tests
+[profile.dev.package.scrypt]
+opt-level = 3
+
+[profile.dev.package.pbkdf2]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.hmac]
+opt-level = 3
+
+[profile.dev.package.salsa20]
+opt-level = 3
