@@ -5,7 +5,7 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
 
-const USAGE: &str = "usage: cortex-mcp serve --vaults <folder with the vaults | config.json> [--port N] [--host 127.0.0.1] [--timeout SECONDS]\n\nconfig.json: {\"vaults\": \"<folder>\" | [\"<vault folder>\", ...], \"timeout\": 60}";
+const USAGE: &str = "usage: cortex-mcp serve --vaults <folder with the vaults | config.json> [--port N] [--host 127.0.0.1] [--timeout SECONDS] [--forum forum.json]\n\nconfig.json: {\"vaults\": \"<folder>\" | [\"<vault folder>\", ...], \"timeout\": 60}";
 
 /// Where the vaults are: a folder of vaults, or a JSON config naming them.
 fn source(arg: &str) -> Result<(Source, Option<f64>), String> {
@@ -49,7 +49,8 @@ async fn main() -> ExitCode {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     }
-    let (mut vaults, mut port, mut host, mut timeout) = (None, 0u16, "127.0.0.1".to_string(), None);
+    let (mut vaults, mut port, mut host, mut timeout, mut forum) =
+        (None, 0u16, "127.0.0.1".to_string(), None, None::<String>);
     let mut it = args.iter().skip(1);
     while let Some(a) = it.next() {
         let mut value = || {
@@ -65,6 +66,7 @@ async fn main() -> ExitCode {
                     .map_err(|_| format!("bad port {v}"))
             }),
             "--host" => value().map(|v| host = v),
+            "--forum" => value().map(|v| forum = Some(v)),
             "--timeout" => value().and_then(|v| {
                 v.parse::<f64>()
                     .map(|t| timeout = Some(t))
@@ -93,7 +95,11 @@ async fn main() -> ExitCode {
         }
     };
     let timeout = Duration::from_secs_f64(timeout.or(cfg_timeout).unwrap_or(60.0));
-    let hub = Arc::new(Hub::new(source, timeout));
+    let mut hub = Hub::new(source, timeout);
+    if let Some(f) = forum {
+        hub = hub.with_forum(Arc::new(cortex_hub::forum::Store::open(f)));
+    }
+    let hub = Arc::new(hub);
     hub.ensure_tokens();
     let listener = match tokio::net::TcpListener::bind((host.as_str(), port)).await {
         Ok(l) => l,

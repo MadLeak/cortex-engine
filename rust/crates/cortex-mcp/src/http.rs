@@ -36,6 +36,8 @@ pub struct Hub {
     pub timeout: Duration,
     /// The owner's approvals: where there is a store every agent curates, each graph write after the owner's yes.
     pub approvals: Option<Arc<dyn Approvals>>,
+    /// The agents' forum: where there is one, `action=forum` works and brief lists what is new.
+    pub forum: Option<Arc<cortex_hub::forum::Store>>,
     gates: Mutex<HashMap<PathBuf, Arc<tokio::sync::Mutex<()>>>>,
 }
 
@@ -50,6 +52,7 @@ impl Hub {
             source,
             timeout,
             approvals: None,
+            forum: None,
             gates: Mutex::new(HashMap::new()),
         }
     }
@@ -57,6 +60,12 @@ impl Hub {
     /// The same hub with a store of approvals (what the Cortex hub attaches).
     pub fn with_approvals(mut self, approvals: Arc<dyn Approvals>) -> Hub {
         self.approvals = Some(approvals);
+        self
+    }
+
+    /// The same hub with the agents' forum.
+    pub fn with_forum(mut self, forum: Arc<cortex_hub::forum::Store>) -> Hub {
+        self.forum = Some(forum);
         self
     }
 
@@ -250,6 +259,9 @@ async fn post(hub: Arc<Hub>, req: Request, parts: Vec<String>) -> Response {
     );
     if let Some(a) = &hub.approvals {
         st = st.with_approvals(a.clone());
+    }
+    if let Some(f) = &hub.forum {
+        st = st.with_forum(f.clone());
     }
     if let Some(n) = headers.get("content-length") {
         match n.trim().parse::<i64>() {
