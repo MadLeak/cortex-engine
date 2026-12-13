@@ -35,16 +35,57 @@ impl std::fmt::Debug for Sessions {
     }
 }
 
+const MAX_HOOKS: usize = 4; // webhook posts in flight at once; more are dropped (the alert line is still written)
+static HOOKS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// `CORTEX_ALERT_WEBHOOK`: POST the alert as JSON in the background, as hub_oauth.alert does (the hub speaks no TLS
+/// client, so `curl` does it; a failure is one line, never the caller's problem).
+fn post_hook(line: &serde_json::Value) {
+    use std::sync::atomic::Ordering::SeqCst;
+    let hook = std::env::var("CORTEX_ALERT_WEBHOOK").unwrap_or_default();
+    let hook = hook.trim();
+    if hook.is_empty() {
+        return;
+    }
+    if HOOKS.fetch_add(1, SeqCst) >= MAX_HOOKS {
+        HOOKS.fetch_sub(1, SeqCst);
+        eprintln!("alert webhook skipped: too many in flight");
+        return;
+    }
+    let (url, body) = (hook.to_string(), line.to_string());
+    std::thread::spawn(move || {
+        let sent = std::process::Command::new("curl")
+            .args([
+                "-fsS",
+                "-m",
+                "5",
+                "-X",
+                "POST",
+                "-H",
+                "Content-Type: application/json",
+                "--data-binary",
+                &body,
+                &url,
+            ])
+            .output();
+        if !sent.is_ok_and(|o| o.status.success()) {
+            eprintln!("alert webhook failed");
+        }
+        HOOKS.fetch_sub(1, SeqCst);
+    });
+}
+
 /// An alert as scripts/hub_oauth.py raises it: a line on stderr, and a JSON line in `<data>/alerts.jsonl`.
 pub fn alert_to(data: Option<PathBuf>) -> Alert {
     Arc::new(move |kind, vault, detail| {
         eprintln!("alert {kind} {}: {detail}", vault.unwrap_or("-"));
-        let Some(dir) = &data else { return };
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0.0, |d| d.as_secs_f64());
         let line =
             json!({"t": oauth::stamp(Some(now)), "kind": kind, "vault": vault, "detail": detail});
+        post_hook(&line);
+        let Some(dir) = &data else { return };
         let _ = std::fs::create_dir_all(dir);
         if let Ok(mut f) = std::fs::OpenOptions::new()
             .create(true)
