@@ -62,10 +62,13 @@ code, kbd, pre, textarea[readonly] { font-family: var(--font-code); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 
 /* ---------- shell: a quiet menu on the left, the page on its right ---------- */
-.shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
-.wrap { padding: 28px 32px 24px; max-width: 1560px; width: 100%; min-width: 0; }
-.topnav { background: var(--nav); padding: 20px 12px 16px; display: flex; flex-direction: column; gap: 2px;
+.shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 100vh; }
+.wrap { padding: 24px 28px 24px; max-width: 1560px; width: 100%; min-width: 0; }
+body.panel-mode .wrap { padding: 10px 14px; max-width: none; }
+body.panel-mode .head { display: none; }
+.topnav { background: var(--nav); padding: 18px 12px 16px; display: flex; flex-direction: column; gap: 2px;
   position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.nav-grp { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); padding: 10px 12px 4px; }
 .topnav .home { text-decoration: none; padding: 0 12px 16px; display: grid; gap: 2px; }
 .topnav .home .name { font: 500 22px/1.2 var(--font-display); letter-spacing: -.015em; color: var(--ink); }
 .topnav .home .brand { font-size: 12px; color: var(--muted); }
@@ -135,10 +138,11 @@ button.danger:not(:disabled) { background: var(--bd-bg); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
 .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 16px; }
 .frame { overflow: hidden; display: flex; flex-direction: column; }
-.frame .bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600; }
-.frame .bar a { margin-left: auto; min-height: 30px; padding: 0 12px; font-size: 12.5px; }
+.frame .bar { display: flex; align-items: center; gap: 10px; padding: 6px 12px; font-size: 13.5px; font-weight: 600; }
+.frame .bar a { margin-left: auto; min-height: 28px; padding: 0 12px; font-size: 12px; }
+.frame .bar .crumb { color: var(--muted); font-weight: 500; font-size: 12.5px; }
 .frame iframe { border: 0; width: 100%; height: min(70vh, 640px); display: block; background: var(--page); }
-#panel iframe { height: max(480px, calc(100vh - 120px)); }
+#panel iframe { height: max(540px, calc(100vh - 68px)); }
 #panel .frame { position: relative; }
 .loading { position: absolute; inset: 52px 0 0; display: grid; place-content: center; color: var(--ink2); font-size: 13px; background: var(--page); pointer-events: none; }
 .thumb { display: block; aspect-ratio: 1; width: 100%; max-height: 260px; object-fit: contain; border-radius: var(--r-box); background: var(--well); }
@@ -188,7 +192,11 @@ button.danger:not(:disabled) { background: var(--bd-bg); }
 a.card:hover { background: var(--hover); }
 .stat3 .big { font: 600 30px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 10px; }
 .stat3 .dots { display: flex; gap: 8px; margin-top: 4px; }
-.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; }
+.card h2 .more-lk { margin-left: auto; font-size: 12.5px; font-weight: 500; color: var(--ink2); text-decoration: none; padding: 4px 10px; border-radius: var(--r-pill); }
+.card h2 .more-lk:hover { background: var(--hover); color: var(--ink); }
+.line .go-pill { font-size: 12px; color: var(--ink2); background: var(--well); padding: 4px 10px; border-radius: var(--r-pill); white-space: nowrap; }
+a.line:hover .go-pill { background: var(--selected); color: var(--ink); }
 .list { display: grid; gap: 2px; }
 .line { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-box); color: inherit; text-decoration: none; transition: background var(--ease); }
 a.line:hover, .line:hover { background: var(--hover); }
@@ -304,7 +312,12 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
 #people .who { font-weight: 600; }
 .acts button, td button { min-height: 30px; padding: 0 12px; font-size: 12.5px; }
 
+@media (max-width: 1120px) and (min-width: 861px) {
+  .shell { grid-template-columns: 188px minmax(0, 1fr); }
+  .wrap { padding: 20px 22px; }
+}
 @media (max-width: 860px) {
+  .nav-grp { display: none; }
   .shell { grid-template-columns: 1fr; }
   .wrap { padding: 16px 16px 20px; }
   .topnav { position: relative; height: auto; overflow: visible; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 10px;
@@ -332,47 +345,49 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
   <nav class="topnav" aria-label="Hub">
   <a class="home" href="/" data-link><span class="name">Cortex</span><span class="brand">By MadLeak</span></a>
   <div class="links">
+    <div class="nav-grp">Espacio</div>
     <a href="/" id="m-home" data-nav="overview" data-link>Resumen</a>
     <div class="menu" id="nav-menu">
-      <button type="button" class="navlink" id="nav-panels" data-nav="panel" aria-haspopup="true" aria-expanded="false" aria-controls="nav-vaults">Explorar</button>
-      <div class="drop" id="nav-vaults" role="menu" aria-label="Explorar" hidden></div>
+      <button type="button" class="navlink" id="nav-panels" data-nav="panel" aria-haspopup="true" aria-expanded="true" aria-controls="nav-vaults">Cortexes</button>
+      <div class="drop" id="nav-vaults" role="menu" aria-label="Cortexes"></div>
     </div>
     <a href="/activity" id="m-activity" data-nav="activity" data-link>Actividad</a>
     <a href="/review" data-nav="review" id="nav-review" data-link hidden>Revisión <span class="count" id="nav-review-n"></span></a>
-    <a href="/health" id="m-health" data-nav="health" data-link>Salud</a>
-    <a href="/agents" id="m-grid" data-nav="agents" data-link>Agentes y acceso</a>
-    <details class="menu" id="nav-more" hidden><summary id="nav-more-sum" data-nav="more">Más</summary><div class="drop">
+    <a href="/health" id="m-health" data-nav="health" data-link>Salud <span class="count" id="nav-health-n"></span></a>
+    <a href="/agents" id="m-grid" data-nav="agents" data-link>Agentes</a>
+    <div class="nav-grp" id="nav-com-grp" hidden>Comunidad</div>
+    <details class="menu" id="nav-more" hidden><summary id="nav-more-sum" data-nav="more">Comunidad</summary><div class="drop">
       <a href="/forum" data-nav="forum" id="nav-forum" data-link hidden>Foro</a>
       <a href="/whats-new" data-nav="whatsnew" id="nav-whatsnew" data-link hidden>Novedades</a>
       <button type="button" id="me-combos" hidden>Puentes</button>
       <div id="nav-settings" role="group" aria-label="Ajustes"></div></div></details>
   </div>
   <div class="tools">
-    <a class="btn primary" href="/connect" id="nav-connect" data-link hidden>Conectar un agente</a>
+    <a class="btn primary" href="/connect" id="nav-connect" data-link hidden>Conectar agente</a>
     <details class="menu" id="nav-me" hidden><summary id="nav-me-name">Admin</summary><div class="drop">
-      <a href="/people" id="nav-people" data-link hidden>People</a>
-      <a href="/ca.crt" id="nav-ca" hidden title="The hub's local CA, to trust it on another device">Download the hub's CA</a>
-      <button type="button" id="me-devices" hidden>Passkeys and devices</button>
-      <button type="button" id="me-password" hidden>Change password</button>
-      <button type="button" id="me-signout" hidden>Sign out</button></div></details>
+      <a href="/people" id="nav-people" data-link hidden>Personas</a>
+      <a href="/ca.crt" id="nav-ca" hidden title="Autoridad local del hub para confiar en otro dispositivo">Descargar CA del hub</a>
+      <button type="button" id="me-devices" hidden>Llaves y dispositivos</button>
+      <button type="button" id="me-password" hidden>Cambiar contraseña</button>
+      <button type="button" id="me-signout" hidden>Cerrar sesión</button></div></details>
     <button type="button" class="quiet" id="theme" aria-label="Cambiar tema"></button>
   </div>
 </nav>
   <div class="wrap">
-  <header class="head"><div><h1 id="title">Resumen</h1><div class="sub" id="sub">Loading…</div></div></header>
+  <header class="head"><div><h1 id="title">Resumen</h1><div class="sub" id="sub">Cargando…</div></div></header>
   <main>
     <section id="overview" aria-label="Resumen" hidden>
       <div class="stat3">
-        <a class="card" href="/review" id="ov-review" data-link hidden><span class="sub">Waiting for your review</span>
+        <a class="card" href="/review" id="ov-review" data-link hidden><span class="sub">Pendientes de revisión</span>
           <span class="big" id="ov-review-n">0</span><span class="mu" id="ov-review-sub"></span></a>
-        <a class="card" href="/health" id="ov-health" data-link><span class="sub">Health</span>
+        <a class="card" href="/health" id="ov-health" data-link><span class="sub">Salud</span>
           <span class="big"><span id="ov-health-n">0</span><span class="chip" id="ov-health-chip"></span></span><span class="mu" id="ov-health-sub"></span></a>
-        <a class="card" href="/agents" id="ov-agents" data-link><span class="sub">Agents</span>
+        <a class="card" href="/agents" id="ov-agents" data-link><span class="sub">Agentes</span>
           <span class="big" id="ov-agents-n">0</span><span class="dots" id="ov-dots"></span></a>
       </div>
       <div class="two">
-        <div class="card"><h2>Latest activity</h2><div class="list" id="ov-recent"></div></div>
-        <div class="card"><h2>Your cortexes</h2><div class="list" id="ov-cortex"></div></div>
+        <div class="card"><h2>Tus Cortexes</h2><div class="list" id="ov-cortex"></div></div>
+        <div class="card"><h2>Actividad reciente <a class="more-lk" href="/activity" data-link>Ver toda →</a></h2><div class="list" id="ov-recent"></div></div>
       </div>
     </section>
     <section id="activity" aria-label="Actividad" hidden>
@@ -665,9 +680,9 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
   });
   const hhmm = t => String(t || '').slice(11, 16);
   const ago = t => {
-    if (!t) return 'no activity yet';
+    if (!t) return 'sin actividad';
     const m = Math.round((Date.now() - Date.parse(t)) / 60000);
-    return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+    return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`;
   };
   const panelUrl = (v, extra = '') => `/v/${v.slug}/Panel.html${extra}`;   // same origin: the wall embeds these
   const byIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(location.hostname);   // a sign-in by address is host-only: stay on it
@@ -691,19 +706,19 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
     el('span', { class: 'v' }, null, h);
     el('a', { class: 'thumb-link', href: openUrl(v), target: '_blank', rel: 'noopener', 'aria-label': `Open the ${v.name} panel` }, null, c);
     el('div', { class: 'stats' }, null, c);
-    el('ul', { class: 'feed', 'aria-label': 'Latest activity' }, null, c);
+    el('ul', { class: 'feed', 'aria-label': 'Actividad reciente' }, null, c);
     const act = el('div', { class: 'actions' }, null, c);
-    el('a', { class: 'btn primary', href: openUrl(v), target: '_blank', rel: 'noopener' }, 'Open panel', act);
-    el('a', { class: 'btn quiet', href: openUrl(v, '#3d'), target: '_blank', rel: 'noopener' }, '3D', act);
+    el('a', { class: 'btn primary', href: `/panel/${v.slug}`, 'data-link': '' }, 'Explorar', act);
+    el('a', { class: 'btn quiet', href: openUrl(v, '?view=nebula'), target: '_blank', rel: 'noopener' }, 'Nebula ↗', act);
     if ((v.can || []).includes('settings'))
-      el('button', { class: 'btn quiet', type: 'button', title: `Settings of ${v.name}` }, 'Settings', act)
+      el('button', { class: 'btn quiet', type: 'button', title: `Ajustes de ${v.name}` }, 'Ajustes', act)
         .addEventListener('click', () => openSettings(v.name));
 
     return c;
   }
   function fill(c, v) {
     c.classList.toggle('live', !!v.live);
-    const st = c.querySelector('.st'); st.className = v.live ? 'chip st ok dotted' : 'chip st'; st.textContent = v.live ? 'active' : 'quiet';
+    const st = c.querySelector('.st'); st.className = v.live ? 'chip st ok dotted' : 'chip st'; st.textContent = v.live ? 'activo' : 'inactivo';
     const hs = c.querySelector('.host') || el('span', { class: 'host' }, null, c.querySelector('.actions'));
     hs.textContent = byIp && v.ip_url ? `LAN · ${new URL(v.ip_url).host}`
       : v.lan_url ? `LAN · ${new URL(v.lan_url).host}` : v.url ? new URL(v.url).host : '';
@@ -755,17 +770,18 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
   function renderOverview() {
     const rv = $('#ov-review'); rv.hidden = !hubInfo.review;
     $('#ov-review-n').textContent = String(reviewN);
-    $('#ov-review-sub').textContent = reviewN ? 'proposals and requests' : 'all clear';
+    $('#ov-review-sub').textContent = reviewN ? 'propuestas y solicitudes' : 'al día';
     const issues = vaults.reduce((n, v) => n + healthOf(v).filter(i => i.k === 'wn').length, 0);
+    $('#nav-health-n').textContent = issues ? String(issues) : '';
     $('#ov-health-n').textContent = String(issues);
-    const hc = $('#ov-health-chip'); hc.className = issues ? 'chip wn' : 'chip ok'; hc.textContent = issues ? 'to look at' : 'in order';
-    $('#ov-health-sub').textContent = issues ? 'notes waiting in an inbox' : 'nothing needs attention';
+    const hc = $('#ov-health-chip'); hc.className = issues ? 'chip wn' : 'chip ok'; hc.textContent = issues ? 'revisar' : 'en orden';
+    $('#ov-health-sub').textContent = issues ? 'notas esperando en bandeja' : 'sin incidencias';
     $('#ov-agents-n').textContent = String(vaults.length);
     const dots = $('#ov-dots'); dots.replaceChildren();
     for (const v of vaults) el('span', { class: 'dot', 'data-agent': agentKey(v.name), title: v.name, role: 'img', 'aria-label': v.name }, null, dots);
     const recent = $('#ov-recent'); recent.replaceChildren();
     const evs = vaults.flatMap(v => (v.recent || []).map(e => ({ v, e }))).sort((a, b) => String(b.e.t).localeCompare(String(a.e.t))).slice(0, 6);
-    if (!evs.length) el('p', { class: 'empty' }, 'No agent activity yet', recent);
+    if (!evs.length) el('p', { class: 'empty' }, 'Sin actividad reciente: aparecerá aquí cuando los agentes consulten su Cortex.', recent);
     for (const { v, e } of evs) {
       const r = listLine(recent, 'div');
       agentPill(r, v.name, short(v));
@@ -774,13 +790,14 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
       el('span', { class: 'when' }, hhmm(e.t), r);
     }
     const cx = $('#ov-cortex'); cx.replaceChildren();
-    if (!vaults.length) el('p', { class: 'empty' }, 'No vaults found under the hub root.', cx);
+    if (!vaults.length) el('p', { class: 'empty' }, 'No hay Cortexes disponibles aún.', cx);
     for (const v of vaults) {
       const r = el('a', { class: 'line', href: `/panel/${v.slug}`, 'data-link': '' }, null, cx);
       agentPill(r, v.name, short(v));
       const g = el('div', { class: 'grow' }, null, r);
-      el('div', { class: 'mu' }, `${v.nodes} notes · ${ago(v.last)}`, g);
-      if (v.live) el('span', { class: 'chip ok dotted' }, 'active', r);
+      el('div', { class: 'mu' }, `${v.nodes} nodos · ${ago(v.last)}`, g);
+      if (v.live) el('span', { class: 'chip ok dotted' }, 'activo', r);
+      el('span', { class: 'go-pill' }, 'Explorar →', r);
     }
   }
   function renderActivity() {
@@ -845,15 +862,17 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
   function renderPanel(force) {
     if (!loaded) return;
     const p = $('#panel'), v = findVault(slug);
-    if (!v) { panelSlug = null; p.replaceChildren(); el('p', { class: 'empty' }, 'No such cortex', p); return; }
+    if (!v) { panelSlug = null; p.replaceChildren(); el('p', { class: 'empty' }, 'No existe ese Cortex', p); return; }
     const src = panelUrl(v, `?embed&theme=${theme()}`), cur = p.querySelector('iframe');
     if (cur && panelSlug === slug) { if (force) syncThemeFrames(theme()); return; }
     panelSlug = slug; p.replaceChildren();
     const f = el('section', { class: 'frame' }, null, p);
     const bar = el('div', { class: 'bar' }, null, f);
+    el('span', { class: 'crumb' }, 'Cortexes /', bar);
     agentPill(bar, v.name, short(v));
-    el('a', { class: 'btn quiet', href: openUrl(v), target: '_blank', rel: 'noopener' }, 'Open in a new tab', bar);
-    const wait = el('div', { class: 'loading', role: 'status' }, `Loading ${short(v)}…`, f);
+    el('span', { class: 'mu' }, `${v.nodes} nodos · ${ago(v.last)}`, bar);
+    el('a', { class: 'btn quiet', href: openUrl(v), target: '_blank', rel: 'noopener' }, 'Abrir aparte ↗', bar);
+    const wait = el('div', { class: 'loading', role: 'status' }, `Cargando ${short(v)}…`, f);
     const fr = el('iframe', { title: `${v.name} panel`, src }, null, f);
     fr.addEventListener('load', () => { wait.remove(); try { fr.contentWindow.postMessage({ type: 'cortex-theme', theme: theme() }, '*'); } catch (e) {} });
   }
@@ -862,15 +881,15 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
     if (f) f.src = 'about:blank';   // a hidden panel would keep animating
     panelSlug = null;
   }
-  const TITLES = { overview: 'Resumen', agents: 'Agentes y acceso', wall: 'Todos a la vez', activity: 'Actividad', health: 'Salud', review: 'Revisión', forum: 'Foro' };
+  const TITLES = { overview: 'Resumen', agents: 'Agentes', wall: 'Todos a la vez', activity: 'Actividad', health: 'Salud', review: 'Revisión', forum: 'Foro' };
   // the line under the title: the cortex count on the pages that list cortexes, a calm sentence on the overview, nothing elsewhere
   function paintSub(force) {
     const s = $('#sub');
     if (force) { s.hidden = false; s.textContent = subText; return; }
     s.hidden = !['overview', 'agents', 'wall'].includes(view);
     s.textContent = view === 'overview' && loaded
-      ? (reviewN ? `${reviewN} ${reviewN === 1 ? 'item waits' : 'items wait'} for your review.` : 'Nothing is waiting for your review.')
-      : subText || 'Loading…';
+      ? (reviewN ? `${reviewN} ${reviewN === 1 ? 'elemento espera' : 'elementos esperan'} revisión.` : 'Todo al día: nada pendiente de revisión.')
+      : subText || 'Cargando…';
   }
   function go(path, push = true) {
     if (path === '/review' && loaded && !hubInfo.review) path = '/agents';
@@ -882,6 +901,7 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
     const navCur = path === '/whats-new' ? 'whatsnew' : next;
     if (view === 'panel' && next !== 'panel') leavePanel();
     view = next; slug = m ? m[1] : '';
+    document.body.classList.toggle('panel-mode', next === 'panel');
     for (const id of ['overview', 'activity', 'health', 'review', 'panel', 'forum']) $('#' + id).hidden = next !== id;
     $('#grid').hidden = next !== 'agents'; $('#wall').hidden = next !== 'wall';
     const title = $('#title'); title.hidden = next === 'panel';
@@ -978,6 +998,9 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
     // Más holds the forum, the bridges between cortexes and each cortex's settings: it shows only when one of them is there
     const more = $('#nav-more');
     more.hidden = ![...more.querySelectorAll('.drop a, .drop button')].some(x => !x.hidden);
+    const cg = $('#nav-com-grp'); if (cg) cg.hidden = more.hidden;
+    const issues = vaults.reduce((n, v) => n + healthOf(v).filter(i => i.k === 'wn').length, 0);
+    const hn = $('#nav-health-n'); if (hn) hn.textContent = issues ? String(issues) : '';
   }
   async function reviewCount() {
     if (!hubInfo.review) return;
