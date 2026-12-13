@@ -304,6 +304,7 @@ dependencies = [
  "axum",
  "chrono",
  "cortex-core",
+ "cortex-growth",
  "cortex-hub",
  "cortex-mcp",
  "cortex-viz",
