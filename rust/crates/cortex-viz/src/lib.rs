@@ -4,6 +4,7 @@
 //! part of the organic shapes. The output is JSON with a stable, versioned
 //! schema (see the README). The client only draws.
 pub mod analysis;
+pub mod colors;
 pub mod layout;
 pub mod model;
 pub mod organic;
