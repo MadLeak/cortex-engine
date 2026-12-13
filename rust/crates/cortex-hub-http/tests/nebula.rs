@@ -234,6 +234,9 @@ fn layered_nebula_cache_invalidation_and_multi_layer_contract() {
         "cortex-theme",
         "body.emb #th{display:none}",
         "combined-activity.json",
+        "nsearch",
+        "insp",
+        "legPop",
     ] {
         assert!(first.body.contains(marker), "missing {marker}");
     }
@@ -261,7 +264,9 @@ fn layered_nebula_cache_invalidation_and_multi_layer_contract() {
         "searchParams.set('view'",
         "cortex-replay",
         "cortex-theme",
-        "cortex-unav",
+        "cortex-uside",
+        "nebula-full",
+        "kpi-toggle",
     ] {
         assert!(panel.body.contains(marker), "missing {marker} in panel");
     }
