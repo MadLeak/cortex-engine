@@ -8,9 +8,11 @@ use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 
 /// The views one shell serves; the client picks which to draw.
-const VIEWS: [&str; 8] = [
+const VIEWS: [&str; 10] = [
     "/",
     "/agents",
+    "/activity",
+    "/health",
     "/wall",
     "/review",
     "/forum",
@@ -22,7 +24,7 @@ const PAGE: &str = include_str!("../assets/page.html");
 const CREDIT: &str = include_str!("../assets/credit.html");
 const ORGANIC: &str = include_str!("../assets/organic.html");
 /// Two quiet links the vault panel gets from the hub: the nebula and the growth playback.
-const VIEW_LINKS: &str = "<div style=\"position:fixed;right:14px;bottom:14px;z-index:50;display:flex;gap:6px;font:12px system-ui,sans-serif\"><a href=\"organic.html\" target=\"_blank\" rel=\"noopener\" style=\"padding:5px 11px;border-radius:14px;background:rgba(39,45,38,.85);color:#C1C7B9;border:1px solid #4A5348;text-decoration:none\">Nebulosa 3D \u{2197}</a><a href=\"growth.html\" target=\"_blank\" rel=\"noopener\" style=\"padding:5px 11px;border-radius:14px;background:rgba(39,45,38,.85);color:#C1C7B9;border:1px solid #4A5348;text-decoration:none\">Crecimiento \u{2197}</a></div>";
+const VIEW_LINKS: &str = "<div style=\"position:fixed;right:14px;bottom:14px;z-index:50;display:flex;gap:6px;font:12px system-ui,sans-serif\"><a href=\"organic.html\" target=\"_blank\" rel=\"noopener\" style=\"padding:5px 11px;border-radius:999px;background:var(--btn2,#434B40);color:var(--ink,#E9E8DE);box-shadow:var(--shadow,0 16px 40px rgb(0 0 0 / .36),0 4px 12px rgb(0 0 0 / .2));text-decoration:none\">Nebulosa 3D \u{2197}</a><a href=\"growth.html\" target=\"_blank\" rel=\"noopener\" style=\"padding:5px 11px;border-radius:999px;background:var(--btn2,#434B40);color:var(--ink,#E9E8DE);box-shadow:var(--shadow,0 16px 40px rgb(0 0 0 / .36),0 4px 12px rgb(0 0 0 / .2));text-decoration:none\">Crecimiento \u{2197}</a></div>";
 /// Most steps the growth playback simulates, and the wall time it may take.
 const GROWTH_STEPS: usize = 80;
 const GROWTH_BUDGET: std::time::Duration = std::time::Duration::from_secs(6);

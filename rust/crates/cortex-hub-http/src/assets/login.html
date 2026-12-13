@@ -5,77 +5,77 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cortex hub</title>
 <style>
-/* cortex tokens: start
-   The one source of Cortex's colours, radii and type: the hub (cortex_hub.py, hub_oauth.py) inlines this block from
-   template-vault/_brain/scripts/panel.html into every page it serves, and the panel carries it as is, so a panel opened
-   from disk still needs nothing from the network. Warm tonal surfaces and no outlines: parts are told apart by the tone
-   of their surface; a border is kept only for focus and selection. Every text pair clears 4.5:1 and every orbit mark
-   3:1 against --plot, in both themes (decision 19). */
+/* Cozy tokens: start
+   Calm sage, cream and copper. Dark is the default; data-theme="light" is the cream theme, and the choice is kept in
+   localStorage (cortex-hub:theme). No outlines and no solid dividers: parts are told apart only by the tone of their
+   surface (page < menu < card < inset well < field). One soft shadow, for what floats. Fonts are Figtree, Fraunces
+   (titles) and IBM Plex Mono when installed, and fall back to the system's own, so nothing is fetched from a network.
+   Every text pair clears 4.5:1 in both themes. */
 :root {
-  color-scheme: light;
-  --page: #F3F1E9; --surface: #FAF9F4; --raised: #FFFFFF; --plot: #FAF9F4; --well: #ECE9DF;
-  --hover: #ECE9DF; --pressed: #E2DFD3; --selected: #DCE5D8;
-  --ink: #20251F; --ink2: #53594F; --muted: #585E53;
-  --primary: #2F3A2C; --primary-hover: #465442; --on-primary: #FFFFFF; --btn2: #E6E3D8; --btn2-hover: #DCD8CC;
-  --focus: #4E6B4A; --grid: #E6E3D9; --axis: #C5C1B3;
-  --l0: #20251F; --l1: #2468B4; --l2: #B94B23; --l3: #087A5B; --l4: #8A5F00; --l5: #A43D68; --tool: #5B53A6;
-  --good: #087A5B; --warning: #8A5A00; --serious: #B94B23; --critical: #B32636; --dream: #7044A5;
-  --border: transparent; --wash: var(--hover); --overlay: rgb(32 37 31 / 0.36);
-  --shadow: 0 16px 40px rgb(47 58 44 / 0.12), 0 4px 12px rgb(47 58 44 / 0.06);
-  --r-btn: 12px; --r-input: 12px; --r-box: 14px; --r-card: 20px; --r-dialog: 22px; --r-menu: 14px; --r-pill: 999px;
-  --ring: 0 0 0 2px var(--focus);
-  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-  --font-code: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --page: #20251F; --surface: #2A3029; --raised: #343B33; --plot: #2A3029; --well: #1C211B;
-    --hover: #363E35; --pressed: #414A40; --selected: #3C4A3A;
-    --ink: #F1F0E8; --ink2: #C4C8BC; --muted: #BAC0B3;
-    --primary: #A9BBA3; --primary-hover: #BACAB4; --on-primary: #1B2019; --btn2: #394137; --btn2-hover: #444D42;
-    --focus: #A9BBA3; --grid: #343B33; --axis: #4D564A;
-    --l0: #F1F0E8; --l1: #79B7FF; --l2: #FF9A70; --l3: #56D6A9; --l4: #F1C65B; --l5: #F28AB3; --tool: #ABA4F5;
-    --good: #56D6A9; --warning: #F1C65B; --serious: #FF9A70; --critical: #FF7D83; --dream: #C6A0F6;
-    --overlay: rgb(0 0 0 / 0.55); --shadow: 0 16px 40px rgb(0 0 0 / 0.36), 0 4px 12px rgb(0 0 0 / 0.2);
-  }
-}
-:root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #20251F; --surface: #2A3029; --raised: #343B33; --plot: #2A3029; --well: #1C211B;
-  --hover: #363E35; --pressed: #414A40; --selected: #3C4A3A;
-  --ink: #F1F0E8; --ink2: #C4C8BC; --muted: #BAC0B3;
-  --primary: #A9BBA3; --primary-hover: #BACAB4; --on-primary: #1B2019; --btn2: #394137; --btn2-hover: #444D42;
-  --focus: #A9BBA3; --grid: #343B33; --axis: #4D564A;
-  --l0: #F1F0E8; --l1: #79B7FF; --l2: #FF9A70; --l3: #56D6A9; --l4: #F1C65B; --l5: #F28AB3; --tool: #ABA4F5;
-  --good: #56D6A9; --warning: #F1C65B; --serious: #FF9A70; --critical: #FF7D83; --dream: #C6A0F6;
-  --overlay: rgb(0 0 0 / 0.55); --shadow: 0 16px 40px rgb(0 0 0 / 0.36), 0 4px 12px rgb(0 0 0 / 0.2);
+  --page: #20251F; --nav: #272D26; --surface: #30372E; --well: #394137; --field: #394137; --field-well: #434B40;
+  --hover: #434B40; --pressed: #50594C; --selected: #3C493A;
+  --ink: #E9E8DE; --ink2: #C1C7B9; --muted: #B3BAAC;
+  --primary: #A9BBA3; --primary-hover: #B8C8B2; --on-primary: #20251F; --btn2: #434B40; --btn2-hover: #50594C;
+  --accent: #C98A4B; --accent-soft: #493728; --accent-text: #F0D3B0;
+  --ok-bg: #344638; --ok: #BBD9B9; --wn-bg: #4B4230; --wn: #E7CC91; --bd-bg: #4B302E; --bd: #F0B7AE; --in-bg: #344453; --in: #B8D1E6;
+  --focus: #A9BBA3; --overlay: rgb(0 0 0 / 0.55);
+  --shadow: 0 16px 40px rgb(0 0 0 / 0.36), 0 4px 12px rgb(0 0 0 / 0.2);
+  --l0: #E9E8DE; --l1: #A9BBA3; --l2: #D7A16E; --l3: #9DB6CC; --l4: #CDBB8C; --l5: #C7A3B4;
+  --ag-claude: #B99DA7; --ag-codex: #A4A0C1; --ag-gemini: #BAA78C; --ag-hermes: #9AB1A6; --ag-custom: #ACB0A8;
+  --good: var(--ok); --warning: var(--wn); --critical: var(--bd);
+  --r-btn: 14px; --r-input: 14px; --r-box: 14px; --r-card: 20px; --r-dialog: 22px; --r-menu: 14px; --r-pill: 999px;
+  --ring: 0 0 0 2px var(--focus);
+  --ease: 220ms ease;
+  --font-ui: "Figtree Variable", Figtree, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-display: "Fraunces Variable", Fraunces, Georgia, "Times New Roman", serif;
+  --font-code: "IBM Plex Mono", ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
 }
-/* cortex tokens: end */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --page: #F3F0E7; --nav: #EAE6DA; --surface: #FBFAF7; --well: #E3DFD2; --field: #E3DFD2; --field-well: #FBFAF7;
+  --hover: #E9E5D9; --pressed: #D9D5C8; --selected: #D5DFD1;
+  --ink: #2F342D; --ink2: #596054; --muted: #5C6257;
+  --primary: #2F3A2C; --primary-hover: #465442; --on-primary: #FFFFFF; --btn2: #D8D4C5; --btn2-hover: #CCC8B8;
+  --accent: #B87333; --accent-soft: #F0DECB; --accent-text: #653A18;
+  --ok-bg: #DCE9D9; --ok: #315B38; --wn-bg: #F1E4C8; --wn: #765319; --bd-bg: #F1DCD8; --bd: #8A3028; --in-bg: #DDE6EF; --in: #36556F;
+  --focus: #6C8767; --overlay: rgb(35 39 33 / 0.36);
+  --shadow: 0 16px 40px rgb(47 58 44 / 0.12), 0 4px 12px rgb(47 58 44 / 0.06);
+  --l0: #2F342D; --l1: #5F7A58; --l2: #A5622A; --l3: #4D7396; --l4: #8A7330; --l5: #94607A;
+  --ag-claude: #856876; --ag-codex: #6B6688; --ag-gemini: #846D4B; --ag-hermes: #55786B; --ag-custom: #626B62;
+}
+/* Cozy tokens: end */
 * { box-sizing: border-box; }
+html, body { margin: 0; }
 body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--page); color: var(--ink);
-  font: 14px/1.5 var(--font-ui); padding: 16px; }
+  font: 14px/1.55 var(--font-ui); padding: 16px; }
 form { display: grid; gap: 12px; width: min(380px, calc(100vw - 32px)); background: var(--surface); border-radius: var(--r-dialog);
-  padding: 24px; }
-h1 { font-size: 22px; margin: 0; }
-p { margin: 0; color: var(--ink2); font-size: 12px; }
-input, button { font: inherit; padding: 8px 12px; border-radius: var(--r-input); border: 0; min-height: 38px; }
-input { background: var(--well); color: var(--ink); }
-input:focus { background: var(--raised); outline: none; box-shadow: var(--ring); }
-button { cursor: pointer; background: var(--btn2); color: var(--ink); border-radius: var(--r-pill); }
+  padding: 28px; box-shadow: var(--shadow); }
+h1 { font: 500 24px/1.25 var(--font-display); letter-spacing: -.015em; margin: 0; }
+p { margin: 0; }
+a { color: var(--ink2); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+p { color: var(--ink2); font-size: 13px; }
+input, button { font: inherit; padding: 8px 14px; border-radius: var(--r-input); border: 0; min-height: 40px; }
+input { background: var(--field); color: var(--ink); transition: background 220ms ease; }
+input:focus { outline: none; box-shadow: var(--ring); }
+button { cursor: pointer; background: var(--btn2); color: var(--ink); border-radius: var(--r-btn); font-weight: 500; transition: background 220ms ease; }
 button:hover { background: var(--btn2-hover); }
 button[type=submit], #pk-btn { background: var(--primary); color: var(--on-primary); font-weight: 600; }
 button[type=submit]:hover, #pk-btn:hover { background: var(--primary-hover); }
+button:disabled { opacity: .5; cursor: default; }
 :is(button, input, summary, a):focus-visible { outline: none; box-shadow: var(--ring); }
-.err { color: var(--critical); }
-.credit { position: fixed; bottom: 12px; left: 0; right: 0; text-align: center; color: var(--muted); }
+.err { color: var(--bd); background: var(--bd-bg); border-radius: var(--r-box); padding: 8px 12px; font-size: 13px; }
+.err:empty { display: none; }
+.credit { position: fixed; bottom: 12px; left: 0; right: 0; text-align: center; color: var(--muted); font-size: 12px; }
 .credit a { color: var(--ink2); }
-.by { font-weight: 650; }
+.by { font-weight: 600; }
 label { display: grid; gap: 4px; font-size: 13px; color: var(--ink2); }
-details { font-size: 12px; color: var(--ink2); }
+details { font-size: 12.5px; color: var(--ink2); }
 details summary { cursor: pointer; }
-.or { text-align: center; }
+.or { text-align: center; color: var(--muted); font-size: 12.5px; }
 </style>
+<script data-boot>try{var t=JSON.parse(localStorage.getItem('cortex-hub:theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <form method="post" action="/login">
