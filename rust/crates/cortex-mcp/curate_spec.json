@@ -1,0 +1,629 @@
+{
+ "activity": {
+  "args": [
+   {
+    "append": false,
+    "choices": [
+     "dreamed",
+     "rested",
+     "measured"
+    ],
+    "flag": null,
+    "help": "",
+    "kind": "str",
+    "name": "event",
+    "required": true
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--nodes",
+    "help": "a file (or - for stdin) with one node id, title or alias per line",
+    "kind": "str",
+    "name": "nodes",
+    "required": false
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--note",
+    "help": "a short line for the panel's ticker",
+    "kind": "str",
+    "name": "note",
+    "required": false
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--alarm",
+    "help": "measured: the bench fell",
+    "kind": "bool",
+    "name": "alarm",
+    "required": false
+   }
+  ],
+  "help": "a life-cycle phase for the panel's live feed (dreamed, rested, measured)"
+ },
+ "affinity": {
+  "args": [],
+  "help": "read-only: each node's own weight and co-activation, as JSON (Smart Split)"
+ },
+ "build": {
+  "args": [
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--quiet",
+    "help": "",
+    "kind": "bool",
+    "name": "quiet",
+    "required": false
+   }
+  ],
+  "help": "regenerates index, graph, MAP, Panel.md and Panel.html"
+ },
+ "consolidate": {
+  "args": [
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--apply",
+    "help": "",
+    "kind": "bool",
+    "name": "apply",
+    "required": false
+   }
+  ],
+  "help": "sleep-cycle proposals / applies the marked mechanical ones"
+ },
+ "demote": {
+  "args": [
+   {
+    "append": false,
+    "choices": null,
+    "flag": null,
+    "help": "",
+    "kind": "str",
+    "name": "title",
+    "required": true
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--up",
+    "help": "",
+    "kind": "str",
+    "name": "up",
+    "required": true
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--type",
+    "help": "",
+    "kind": "str",
+    "name": "type",
+    "required": false
+   }
+  ],
+  "help": "moves an L2 without details down to L3 under another concept"
+ },
+ "doctor": {
+  "args": [],
+  "help": "checks environment, Git, hooks and engine"
+ },
+ "edit": {
+  "args": [
+   {
+    "append": false,
+    "choices": null,
+    "flag": null,
+    "help": "",
+    "kind": "str",
+    "name": "title",
+    "required": true
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--section",
+    "help": "the heading whose text changes, such as Content or Evidence",
+    "kind": "str",
+    "name": "section",
+    "required": false
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--text",
+    "help": "the section's new text (replaces what it held)",
+    "kind": "str",
+    "name": "text",
+    "required": false
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--append",
+    "help": "text added at the end of the section",
+    "kind": "str",
+    "name": "append",
+    "required": false
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--summary",
+    "help": "the node's new one-line summary",
+    "kind": "str",
+    "name": "summary",
+    "required": false
+   }
+  ],
+  "help": "works a node's text: replaces or extends one section, and/or its summary"
+ },
+ "external": {
+  "args": [
+   {
+    "append": false,
+    "choices": [
+     "add"
+    ],
+    "flag": null,
+    "help": "",
+    "kind": "str",
+    "name": "action",
+    "required": true
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": null,
+    "help": "",
+    "kind": "str",
+    "name": "title",
+    "required": true
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--in",
+    "help": "name of the sibling vault",
+    "kind": "str",
+    "name": "in_vault",
+    "required": true
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--note",
+    "help": "",
+    "kind": "str",
+    "name": "note",
+    "required": true
+   }
+  ],
+  "help": "adds a reference to a note in a sibling vault"
+ },
+ "externals": {
+  "args": [
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--clean",
+    "help": "",
+    "kind": "bool",
+    "name": "clean",
+    "required": false
+   }
+  ],
+  "help": "lists or cleans references to sibling vaults"
+ },
+ "ideas": {
+  "args": [
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--min-count",
+    "help": "nodes a word must recur in to propose a concept (default 4)",
+    "kind": "int",
+    "name": "min_count",
+    "required": false
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--limit",
+    "help": "most notes written per kind in one run (default 5)",
+    "kind": "int",
+    "name": "limit",
+    "required": false
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--dry-run",
+    "help": "list what would be written, write nothing",
+    "kind": "bool",
+    "name": "dry_run",
+    "required": false
+   }
+  ],
+  "help": "the ideas miner: candidate concepts and links, written to _inbox for the curator"
+ },
+ "layers": {
+  "args": [
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--to",
+    "help": "the number of layers wanted: more than the vault has now, at most 5",
+    "kind": "int",
+    "name": "to",
+    "required": false
+   }
+  ],
+  "help": "shows the vault's layers, or adds levels (3 to 5): layers --to N, upward only"
+ },
+ "link": {
+  "args": [
+   {
+    "append": false,
+    "choices": null,
+    "flag": null,
+    "help": "",
+    "kind": "str",
+    "name": "source",
+    "required": true
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": null,
+    "help": "",
+    "kind": "str",
+    "name": "target",
+    "required": true
+   },
+   {
+    "append": false,
+    "choices": [
+     "depends_on",
+     "contradicts",
+     "supersedes",
+     "causes",
+     "example_of",
+     "related"
+    ],
+    "flag": "--type",
+    "help": "",
+    "kind": "str",
+    "name": "type",
+    "required": true
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--reason",
+    "help": "",
+    "kind": "str",
+    "name": "reason",
+    "required": true
+   }
+  ],
+  "help": "adds a typed synapse with a reason"
+ },
+ "lint": {
+  "args": [
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--fix",
+    "help": "fills in id, dates and empty fields",
+    "kind": "bool",
+    "name": "fix",
+    "required": false
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--quiet",
+    "help": "errors only",
+    "kind": "bool",
+    "name": "quiet",
+    "required": false
+   }
+  ],
+  "help": "validates the vault (blocks commits with errors)"
+ },
+ "move": {
+  "args": [
+   {
+    "append": false,
+    "choices": null,
+    "flag": null,
+    "help": "",
+    "kind": "str",
+    "name": "title",
+    "required": true
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--up",
+    "help": "",
+    "kind": "str",
+    "name": "up",
+    "required": true
+   }
+  ],
+  "help": "moves a node under another parent (folder and up)"
+ },
+ "new": {
+  "args": [
+   {
+    "append": false,
+    "choices": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5"
+    ],
+    "flag": "--layer",
+    "help": "",
+    "kind": "int",
+    "name": "layer",
+    "required": true
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--type",
+    "help": "",
+    "kind": "str",
+    "name": "type",
+    "required": false
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--up",
+    "help": "",
+    "kind": "str",
+    "name": "up",
+    "required": false
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--title",
+    "help": "",
+    "kind": "str",
+    "name": "title",
+    "required": true
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--summary",
+    "help": "",
+    "kind": "str",
+    "name": "summary",
+    "required": true
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--aliases",
+    "help": "",
+    "kind": "list",
+    "name": "aliases",
+    "required": false
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--source",
+    "help": "",
+    "kind": "str",
+    "name": "source",
+    "required": false
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--system",
+    "help": "the systems the note holds on, such as ubuntu or windows (default: all)",
+    "kind": "list",
+    "name": "system",
+    "required": false
+   },
+   {
+    "append": false,
+    "choices": [
+     "config",
+     "file",
+     "service",
+     "endpoint",
+     "version",
+     "code",
+     "rule",
+     "behavior",
+     "history"
+    ],
+    "flag": "--verify-intent",
+    "help": "what kind of claim renewal will check",
+    "kind": "str",
+    "name": "verify_intent",
+    "required": false
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--verify-keywords",
+    "help": "3 to 6 words a search for this note would use",
+    "kind": "list",
+    "name": "verify_keywords",
+    "required": false
+   },
+   {
+    "append": true,
+    "choices": null,
+    "flag": "--verify",
+    "help": "one read-only check (repeatable): key|nokey <a.b> in <file> [= value] · path|nopath <path> · grep <regex> in <file> · url <http://localhost..> <field> = value · version <prog> contains <text> · service <unit> active",
+    "kind": "list",
+    "name": "verify",
+    "required": false
+   }
+  ],
+  "help": "creates a node from its template in its right place"
+ },
+ "prepush": {
+  "args": [
+   {
+    "append": false,
+    "choices": null,
+    "flag": null,
+    "help": "",
+    "kind": "str",
+    "name": "remote",
+    "required": true
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": null,
+    "help": "",
+    "kind": "str",
+    "name": "url",
+    "required": true
+   }
+  ],
+  "help": "refuses a push to a public repository (used by the Git hook)"
+ },
+ "promote": {
+  "args": [
+   {
+    "append": false,
+    "choices": null,
+    "flag": null,
+    "help": "",
+    "kind": "str",
+    "name": "title",
+    "required": true
+   }
+  ],
+  "help": "moves a node up a layer (L3→L2, L2→L1 subdomain)"
+ },
+ "questions": {
+  "args": [
+   {
+    "append": false,
+    "choices": [
+     "status",
+     "todo",
+     "import"
+    ],
+    "flag": null,
+    "help": "",
+    "kind": "str",
+    "name": "action",
+    "required": true
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": null,
+    "help": "import: a JSON Lines file of {id, en, es}",
+    "kind": "str",
+    "name": "file",
+    "required": false
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": "--limit",
+    "help": "todo: nodes per batch",
+    "kind": "int",
+    "name": "limit",
+    "required": false
+   }
+  ],
+  "help": "generated questions per node (doc2query): status, todo batch, import"
+ },
+ "rename": {
+  "args": [
+   {
+    "append": false,
+    "choices": null,
+    "flag": null,
+    "help": "",
+    "kind": "str",
+    "name": "old",
+    "required": true
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": null,
+    "help": "",
+    "kind": "str",
+    "name": "new",
+    "required": true
+   }
+  ],
+  "help": "renames a node and updates every link"
+ },
+ "status": {
+  "args": [
+   {
+    "append": false,
+    "choices": null,
+    "flag": null,
+    "help": "",
+    "kind": "str",
+    "name": "title",
+    "required": true
+   },
+   {
+    "append": false,
+    "choices": [
+     "provisional",
+     "seed",
+     "consolidated",
+     "obsolete"
+    ],
+    "flag": null,
+    "help": "",
+    "kind": "str",
+    "name": "status",
+    "required": true
+   }
+  ],
+  "help": "changes the status (consolidated records your validation)"
+ },
+ "unlink": {
+  "args": [
+   {
+    "append": false,
+    "choices": null,
+    "flag": null,
+    "help": "",
+    "kind": "str",
+    "name": "source",
+    "required": true
+   },
+   {
+    "append": false,
+    "choices": null,
+    "flag": null,
+    "help": "",
+    "kind": "str",
+    "name": "target",
+    "required": true
+   }
+  ],
+  "help": "removes a synapse"
+ }
+}

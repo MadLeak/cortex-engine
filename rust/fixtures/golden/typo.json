@@ -1,0 +1,465 @@
+{
+ "correct_typos": [
+  {
+   "out": [
+    "vualt"
+   ],
+   "terms": [
+    "vualt"
+   ]
+  },
+  {
+   "out": [
+    "recall"
+   ],
+   "terms": [
+    "recal"
+   ]
+  },
+  {
+   "out": [
+    "memroy"
+   ],
+   "terms": [
+    "memroy"
+   ]
+  },
+  {
+   "out": [
+    "grahp"
+   ],
+   "terms": [
+    "grahp"
+   ]
+  },
+  {
+   "out": [
+    "cortx"
+   ],
+   "terms": [
+    "cortx"
+   ]
+  },
+  {
+   "out": [
+    "vault"
+   ],
+   "terms": [
+    "vault"
+   ]
+  },
+  {
+   "out": [
+    "zzzz"
+   ],
+   "terms": [
+    "zzzz"
+   ]
+  },
+  {
+   "out": [
+    "abc"
+   ],
+   "terms": [
+    "abc"
+   ]
+  },
+  {
+   "out": [
+    "sinapse"
+   ],
+   "terms": [
+    "sinapse"
+   ]
+  },
+  {
+   "out": [
+    "gardn",
+    "watr"
+   ],
+   "terms": [
+    "gardn",
+    "watr"
+   ]
+  },
+  {
+   "out": [
+    "netwrk",
+    "wieght"
+   ],
+   "terms": [
+    "netwrk",
+    "wieght"
+   ]
+  },
+  {
+   "out": [
+    "hebbian",
+    "recall"
+   ],
+   "terms": [
+    "recall",
+    "hebian"
+   ]
+  }
+ ],
+ "df": {
+  "consolidate": 1,
+  "cortex": 12,
+  "garden": 8,
+  "graph": 4,
+  "hebbian": 2,
+  "index": 6,
+  "memory": 7,
+  "network": 4,
+  "recall": 9,
+  "recalls": 2,
+  "slug": 2,
+  "synapse": 3,
+  "vault": 5,
+  "water": 5,
+  "weight": 3
+ },
+ "tri": {
+  "^co": [
+   "cortex",
+   "consolidate"
+  ],
+  "^ga": [
+   "garden"
+  ],
+  "^gr": [
+   "graph"
+  ],
+  "^he": [
+   "hebbian"
+  ],
+  "^in": [
+   "index"
+  ],
+  "^me": [
+   "memory"
+  ],
+  "^ne": [
+   "network"
+  ],
+  "^re": [
+   "recall",
+   "recalls"
+  ],
+  "^sl": [
+   "slug"
+  ],
+  "^sy": [
+   "synapse"
+  ],
+  "^va": [
+   "vault"
+  ],
+  "^wa": [
+   "water"
+  ],
+  "^we": [
+   "weight"
+  ],
+  "all": [
+   "recall",
+   "recalls"
+  ],
+  "an$": [
+   "hebbian"
+  ],
+  "aph": [
+   "graph"
+  ],
+  "aps": [
+   "synapse"
+  ],
+  "ard": [
+   "garden"
+  ],
+  "ate": [
+   "water",
+   "consolidate"
+  ],
+  "aul": [
+   "vault"
+  ],
+  "bbi": [
+   "hebbian"
+  ],
+  "bia": [
+   "hebbian"
+  ],
+  "cal": [
+   "recall",
+   "recalls"
+  ],
+  "con": [
+   "consolidate"
+  ],
+  "cor": [
+   "cortex"
+  ],
+  "dat": [
+   "consolidate"
+  ],
+  "den": [
+   "garden"
+  ],
+  "dex": [
+   "index"
+  ],
+  "ebb": [
+   "hebbian"
+  ],
+  "eca": [
+   "recall",
+   "recalls"
+  ],
+  "eig": [
+   "weight"
+  ],
+  "emo": [
+   "memory"
+  ],
+  "en$": [
+   "garden"
+  ],
+  "er$": [
+   "water"
+  ],
+  "etw": [
+   "network"
+  ],
+  "ex$": [
+   "index",
+   "cortex"
+  ],
+  "gar": [
+   "garden"
+  ],
+  "ght": [
+   "weight"
+  ],
+  "gra": [
+   "graph"
+  ],
+  "heb": [
+   "hebbian"
+  ],
+  "ht$": [
+   "weight"
+  ],
+  "ian": [
+   "hebbian"
+  ],
+  "ida": [
+   "consolidate"
+  ],
+  "igh": [
+   "weight"
+  ],
+  "ind": [
+   "index"
+  ],
+  "lid": [
+   "consolidate"
+  ],
+  "ll$": [
+   "recall"
+  ],
+  "lls": [
+   "recalls"
+  ],
+  "ls$": [
+   "recalls"
+  ],
+  "lt$": [
+   "vault"
+  ],
+  "lug": [
+   "slug"
+  ],
+  "mem": [
+   "memory"
+  ],
+  "mor": [
+   "memory"
+  ],
+  "nap": [
+   "synapse"
+  ],
+  "nde": [
+   "index"
+  ],
+  "net": [
+   "network"
+  ],
+  "nso": [
+   "consolidate"
+  ],
+  "oli": [
+   "consolidate"
+  ],
+  "ons": [
+   "consolidate"
+  ],
+  "ork": [
+   "network"
+  ],
+  "ort": [
+   "cortex"
+  ],
+  "ory": [
+   "memory"
+  ],
+  "ph$": [
+   "graph"
+  ],
+  "pse": [
+   "synapse"
+  ],
+  "rap": [
+   "graph"
+  ],
+  "rde": [
+   "garden"
+  ],
+  "rec": [
+   "recall",
+   "recalls"
+  ],
+  "rk$": [
+   "network"
+  ],
+  "rte": [
+   "cortex"
+  ],
+  "ry$": [
+   "memory"
+  ],
+  "se$": [
+   "synapse"
+  ],
+  "slu": [
+   "slug"
+  ],
+  "sol": [
+   "consolidate"
+  ],
+  "syn": [
+   "synapse"
+  ],
+  "te$": [
+   "consolidate"
+  ],
+  "ter": [
+   "water"
+  ],
+  "tex": [
+   "cortex"
+  ],
+  "two": [
+   "network"
+  ],
+  "ug$": [
+   "slug"
+  ],
+  "ult": [
+   "vault"
+  ],
+  "vau": [
+   "vault"
+  ],
+  "wat": [
+   "water"
+  ],
+  "wei": [
+   "weight"
+  ],
+  "wor": [
+   "network"
+  ],
+  "yna": [
+   "synapse"
+  ]
+ },
+ "trigrams": [
+  {
+   "input": "vault",
+   "trigrams": [
+    "^va",
+    "aul",
+    "lt$",
+    "ult",
+    "vau"
+   ]
+  },
+  {
+   "input": "a",
+   "trigrams": [
+    "^a$"
+   ]
+  },
+  {
+   "input": "ab",
+   "trigrams": [
+    "^ab",
+    "ab$"
+   ]
+  },
+  {
+   "input": "abc",
+   "trigrams": [
+    "^ab",
+    "abc",
+    "bc$"
+   ]
+  },
+  {
+   "input": "recall",
+   "trigrams": [
+    "^re",
+    "all",
+    "cal",
+    "eca",
+    "ll$",
+    "rec"
+   ]
+  },
+  {
+   "input": "naïve",
+   "trigrams": [
+    "^na",
+    "aïv",
+    "naï",
+    "ve$",
+    "ïve"
+   ]
+  },
+  {
+   "input": "x1y2",
+   "trigrams": [
+    "1y2",
+    "^x1",
+    "x1y",
+    "y2$"
+   ]
+  },
+  {
+   "input": "mississippi",
+   "trigrams": [
+    "^mi",
+    "ipp",
+    "iss",
+    "mis",
+    "pi$",
+    "ppi",
+    "sip",
+    "sis",
+    "ssi"
+   ]
+  }
+ ]
+}

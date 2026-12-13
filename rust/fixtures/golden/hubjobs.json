@@ -1,0 +1,3632 @@
+{
+ "steps": [
+  {
+   "scenario": {
+    "name": "read a git cortex",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     "bare"
+    ],
+    "actions": [
+     {
+      "read": "local"
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     {
+      "folder": "Fern",
+      "config": {
+       "vault": "x",
+       "learner": "",
+       "auto_idle_minutes": 30,
+       "half_life_days": 30,
+       "confirm_sessions": 3,
+       "confirm_min_days": 2,
+       "max_provisional": 50,
+       "ideas_min_count": 4,
+       "rem_enabled": false,
+       "rem_interval_minutes": 1440,
+       "rem_budget_minutes": 30,
+       "sync_enabled": false,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      },
+      "help": {
+       "vault": "the cortex's name, as panels and the agent see it (its folder stays)",
+       "learner": "the agent that learns here: its learnings and commits carry this name",
+       "auto_idle_minutes": "minutes without a call before a fallback session closes",
+       "half_life_days": "days for an unused node's weight to halve",
+       "confirm_sessions": "sessions in which a provisional learning must help before it becomes a seed",
+       "confirm_min_days": "days those sessions must span at least",
+       "max_provisional": "provisional learnings allowed to wait; past it, learnings go to _inbox",
+       "ideas_min_count": "nodes a word must recur in before the ideas miner proposes a concept for it",
+       "rem_enabled": "dream the questions each note answers on a schedule (needs the local model server)",
+       "rem_interval_minutes": "minutes between two dreaming runs",
+       "rem_budget_minutes": "most minutes one dreaming run may take",
+       "sync_enabled": "keep this cortex in step with its remote: commit what changed here, pull, push",
+       "sync_interval_minutes": "minutes between two syncs",
+       "sync_idle_minutes": "minutes without a sync after which a task starting here pulls first"
+      },
+      "scope": "local",
+      "schema": 3,
+      "layers": 3,
+      "ideas_waiting": 0,
+      "git": true,
+      "remote": "<tmp>/remote.git",
+      "push_token": false,
+      "branch": "main",
+      "uncommitted": 0,
+      "last_commit": "<H> Base · baseline · <ago>",
+      "unpushed": 0,
+      "commits": 1
+     }
+    ],
+    "after": {
+     "log": [
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "0",
+     "files": [
+      "_brain/config.json",
+      "a.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "read a folder that is no repository",
+    "setup": [
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"layers\": 4, \"schema\": 2, \"learner\": \"bo\"}\n"
+      ]
+     }
+    ],
+    "actions": [
+     {
+      "read": "lan"
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     {
+      "folder": "Fern",
+      "config": {
+       "vault": "Fern",
+       "learner": "bo",
+       "auto_idle_minutes": 30,
+       "half_life_days": 30,
+       "confirm_sessions": 3,
+       "confirm_min_days": 2,
+       "max_provisional": 50,
+       "ideas_min_count": 4,
+       "rem_enabled": false,
+       "rem_interval_minutes": 1440,
+       "rem_budget_minutes": 30,
+       "sync_enabled": false,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      },
+      "help": {
+       "vault": "the cortex's name, as panels and the agent see it (its folder stays)",
+       "learner": "the agent that learns here: its learnings and commits carry this name",
+       "auto_idle_minutes": "minutes without a call before a fallback session closes",
+       "half_life_days": "days for an unused node's weight to halve",
+       "confirm_sessions": "sessions in which a provisional learning must help before it becomes a seed",
+       "confirm_min_days": "days those sessions must span at least",
+       "max_provisional": "provisional learnings allowed to wait; past it, learnings go to _inbox",
+       "ideas_min_count": "nodes a word must recur in before the ideas miner proposes a concept for it",
+       "rem_enabled": "dream the questions each note answers on a schedule (needs the local model server)",
+       "rem_interval_minutes": "minutes between two dreaming runs",
+       "rem_budget_minutes": "most minutes one dreaming run may take",
+       "sync_enabled": "keep this cortex in step with its remote: commit what changed here, pull, push",
+       "sync_interval_minutes": "minutes between two syncs",
+       "sync_idle_minutes": "minutes without a sync after which a task starting here pulls first"
+      },
+      "scope": "lan",
+      "schema": 2,
+      "layers": 4,
+      "ideas_waiting": 0,
+      "git": false,
+      "remote": "",
+      "push_token": false
+     }
+    ],
+    "after": {},
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "read without config",
+    "setup": [
+     {
+      "write": [
+       "note.md",
+       "n\n"
+      ]
+     }
+    ],
+    "actions": [
+     {
+      "read": "local"
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     {
+      "folder": "Fern",
+      "config": {
+       "vault": "Fern",
+       "learner": "",
+       "auto_idle_minutes": 30,
+       "half_life_days": 30,
+       "confirm_sessions": 3,
+       "confirm_min_days": 2,
+       "max_provisional": 50,
+       "ideas_min_count": 4,
+       "rem_enabled": false,
+       "rem_interval_minutes": 1440,
+       "rem_budget_minutes": 30,
+       "sync_enabled": false,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      },
+      "help": {
+       "vault": "the cortex's name, as panels and the agent see it (its folder stays)",
+       "learner": "the agent that learns here: its learnings and commits carry this name",
+       "auto_idle_minutes": "minutes without a call before a fallback session closes",
+       "half_life_days": "days for an unused node's weight to halve",
+       "confirm_sessions": "sessions in which a provisional learning must help before it becomes a seed",
+       "confirm_min_days": "days those sessions must span at least",
+       "max_provisional": "provisional learnings allowed to wait; past it, learnings go to _inbox",
+       "ideas_min_count": "nodes a word must recur in before the ideas miner proposes a concept for it",
+       "rem_enabled": "dream the questions each note answers on a schedule (needs the local model server)",
+       "rem_interval_minutes": "minutes between two dreaming runs",
+       "rem_budget_minutes": "most minutes one dreaming run may take",
+       "sync_enabled": "keep this cortex in step with its remote: commit what changed here, pull, push",
+       "sync_interval_minutes": "minutes between two syncs",
+       "sync_idle_minutes": "minutes without a sync after which a task starting here pulls first"
+      },
+      "scope": "local",
+      "schema": 0,
+      "layers": 3,
+      "ideas_waiting": 0,
+      "git": false,
+      "remote": "",
+      "push_token": false
+     }
+    ],
+    "after": {},
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "idea notes waiting",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     {
+      "write": [
+       "_inbox/i1.md",
+       "---\nidea: \"x\"\n---\n"
+      ]
+     },
+     {
+      "write": [
+       "_inbox/i2.md",
+       "plain\n"
+      ]
+     },
+     {
+      "write": [
+       "_inbox/i3.txt",
+       "\nidea: \"n\"\n"
+      ]
+     }
+    ],
+    "actions": [
+     {
+      "read": "local"
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     {
+      "folder": "Fern",
+      "config": {
+       "vault": "x",
+       "learner": "",
+       "auto_idle_minutes": 30,
+       "half_life_days": 30,
+       "confirm_sessions": 3,
+       "confirm_min_days": 2,
+       "max_provisional": 50,
+       "ideas_min_count": 4,
+       "rem_enabled": false,
+       "rem_interval_minutes": 1440,
+       "rem_budget_minutes": 30,
+       "sync_enabled": false,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      },
+      "help": {
+       "vault": "the cortex's name, as panels and the agent see it (its folder stays)",
+       "learner": "the agent that learns here: its learnings and commits carry this name",
+       "auto_idle_minutes": "minutes without a call before a fallback session closes",
+       "half_life_days": "days for an unused node's weight to halve",
+       "confirm_sessions": "sessions in which a provisional learning must help before it becomes a seed",
+       "confirm_min_days": "days those sessions must span at least",
+       "max_provisional": "provisional learnings allowed to wait; past it, learnings go to _inbox",
+       "ideas_min_count": "nodes a word must recur in before the ideas miner proposes a concept for it",
+       "rem_enabled": "dream the questions each note answers on a schedule (needs the local model server)",
+       "rem_interval_minutes": "minutes between two dreaming runs",
+       "rem_budget_minutes": "most minutes one dreaming run may take",
+       "sync_enabled": "keep this cortex in step with its remote: commit what changed here, pull, push",
+       "sync_interval_minutes": "minutes between two syncs",
+       "sync_idle_minutes": "minutes without a sync after which a task starting here pulls first"
+      },
+      "scope": "local",
+      "schema": 3,
+      "layers": 3,
+      "ideas_waiting": 1,
+      "git": true,
+      "remote": "",
+      "push_token": false,
+      "branch": "main",
+      "uncommitted": 1,
+      "last_commit": "<H> Base · baseline · <ago>",
+      "unpushed": null,
+      "commits": 1
+     }
+    ],
+    "after": {
+     "log": [
+      "Base|baseline"
+     ],
+     "status": [
+      "?? _inbox/"
+     ],
+     "ahead": "",
+     "files": [
+      "_brain/config.json",
+      "_inbox/i1.md",
+      "_inbox/i2.md",
+      "a.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "save: values, owner commit",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all"
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "save": {
+       "half_life_days": 45,
+       "rem_enabled": "on",
+       "learner": "bo-1",
+       "vault": "Fern 2"
+      }
+     },
+     {
+      "save": {
+       "half_life_days": "45"
+      }
+     },
+     {
+      "save": {
+       "sync_enabled": 1,
+       "confirm_min_days": 0
+      }
+     },
+     {
+      "read": "local"
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     "saved half_life_days = 45, rem_enabled = True, learner = bo-1, vault = Fern 2",
+     "nothing changed",
+     "saved sync_enabled = True, confirm_min_days = 0",
+     {
+      "folder": "Fern",
+      "config": {
+       "vault": "Fern 2",
+       "learner": "bo-1",
+       "auto_idle_minutes": 30,
+       "half_life_days": 45,
+       "confirm_sessions": 3,
+       "confirm_min_days": 0,
+       "max_provisional": 50,
+       "ideas_min_count": 4,
+       "rem_enabled": true,
+       "rem_interval_minutes": 1440,
+       "rem_budget_minutes": 30,
+       "sync_enabled": true,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      },
+      "help": {
+       "vault": "the cortex's name, as panels and the agent see it (its folder stays)",
+       "learner": "the agent that learns here: its learnings and commits carry this name",
+       "auto_idle_minutes": "minutes without a call before a fallback session closes",
+       "half_life_days": "days for an unused node's weight to halve",
+       "confirm_sessions": "sessions in which a provisional learning must help before it becomes a seed",
+       "confirm_min_days": "days those sessions must span at least",
+       "max_provisional": "provisional learnings allowed to wait; past it, learnings go to _inbox",
+       "ideas_min_count": "nodes a word must recur in before the ideas miner proposes a concept for it",
+       "rem_enabled": "dream the questions each note answers on a schedule (needs the local model server)",
+       "rem_interval_minutes": "minutes between two dreaming runs",
+       "rem_budget_minutes": "most minutes one dreaming run may take",
+       "sync_enabled": "keep this cortex in step with its remote: commit what changed here, pull, push",
+       "sync_interval_minutes": "minutes between two syncs",
+       "sync_idle_minutes": "minutes without a sync after which a task starting here pulls first"
+      },
+      "scope": "local",
+      "schema": 3,
+      "layers": 3,
+      "ideas_waiting": 0,
+      "git": true,
+      "remote": "",
+      "push_token": false,
+      "branch": "main",
+      "uncommitted": 0,
+      "last_commit": "<H> Ada Owner · config: sync_enabled = True, confirm_min_days = 0 · <ago>",
+      "unpushed": null,
+      "commits": 3
+     }
+    ],
+    "after": {
+     "log": [
+      "Ada Owner|config: sync_enabled = True, confirm_min_days = 0",
+      "Ada Owner|config: half_life_days = 45, rem_enabled = True, learner = bo-1, vault = Fern 2",
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "",
+     "files": [
+      "_brain/config.json",
+      "a.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "save: nothing changed",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all"
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "save": {
+       "half_life_days": 30,
+       "sync_enabled": false
+      }
+     },
+     {
+      "save": {}
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     "nothing changed",
+     "nothing changed"
+    ],
+    "after": {
+     "log": [
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "",
+     "files": [
+      "_brain/config.json",
+      "a.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "save: bad values",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all"
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "save": {
+       "nope": 1
+      }
+     },
+     {
+      "save": {
+       "half_life_days": 0
+      }
+     },
+     {
+      "save": {
+       "half_life_days": "abc"
+      }
+     },
+     {
+      "save": {
+       "half_life_days": null
+      }
+     },
+     {
+      "save": {
+       "rem_enabled": "maybe"
+      }
+     },
+     {
+      "save": {
+       "learner": ""
+      }
+     },
+     {
+      "save": {
+       "learner": "a b"
+      }
+     },
+     {
+      "save": {
+       "vault": "-x"
+      }
+     },
+     {
+      "save": {
+       "vault": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     },
+     {
+      "save": {
+       "auto_idle_minutes": 4.9
+      }
+     },
+     {
+      "save": {
+       "auto_idle_minutes": 5.9
+      }
+     },
+     {
+      "save": {
+       "sync_interval_minutes": true
+      }
+     },
+     {
+      "save": {
+       "learner": 5
+      }
+     },
+     {
+      "read": "local"
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     "ValueError: unknown setting nope",
+     "ValueError: half_life_days: between 1 and 3650",
+     "ValueError: half_life_days: a whole number",
+     "ValueError: half_life_days: a whole number",
+     "ValueError: rem_enabled: on or off",
+     "ValueError: learner: 1 to 32 characters",
+     "ValueError: learner: letters, digits, dashes or underscores",
+     "ValueError: vault: letters, digits, spaces, dots, dashes or underscores",
+     "ValueError: vault: 1 to 48 characters",
+     "ValueError: auto_idle_minutes: between 5 and 1440",
+     "saved auto_idle_minutes = 5",
+     "saved sync_interval_minutes = 1",
+     "saved learner = 5",
+     {
+      "folder": "Fern",
+      "config": {
+       "vault": "x",
+       "learner": "5",
+       "auto_idle_minutes": 5,
+       "half_life_days": 30,
+       "confirm_sessions": 3,
+       "confirm_min_days": 2,
+       "max_provisional": 50,
+       "ideas_min_count": 4,
+       "rem_enabled": false,
+       "rem_interval_minutes": 1440,
+       "rem_budget_minutes": 30,
+       "sync_enabled": false,
+       "sync_interval_minutes": 1,
+       "sync_idle_minutes": 30
+      },
+      "help": {
+       "vault": "the cortex's name, as panels and the agent see it (its folder stays)",
+       "learner": "the agent that learns here: its learnings and commits carry this name",
+       "auto_idle_minutes": "minutes without a call before a fallback session closes",
+       "half_life_days": "days for an unused node's weight to halve",
+       "confirm_sessions": "sessions in which a provisional learning must help before it becomes a seed",
+       "confirm_min_days": "days those sessions must span at least",
+       "max_provisional": "provisional learnings allowed to wait; past it, learnings go to _inbox",
+       "ideas_min_count": "nodes a word must recur in before the ideas miner proposes a concept for it",
+       "rem_enabled": "dream the questions each note answers on a schedule (needs the local model server)",
+       "rem_interval_minutes": "minutes between two dreaming runs",
+       "rem_budget_minutes": "most minutes one dreaming run may take",
+       "sync_enabled": "keep this cortex in step with its remote: commit what changed here, pull, push",
+       "sync_interval_minutes": "minutes between two syncs",
+       "sync_idle_minutes": "minutes without a sync after which a task starting here pulls first"
+      },
+      "scope": "local",
+      "schema": 3,
+      "layers": 3,
+      "ideas_waiting": 0,
+      "git": true,
+      "remote": "",
+      "push_token": false,
+      "branch": "main",
+      "uncommitted": 0,
+      "last_commit": "<H> Ada Owner · config: learner = 5 · <ago>",
+      "unpushed": null,
+      "commits": 4
+     }
+    ],
+    "after": {
+     "log": [
+      "Ada Owner|config: learner = 5",
+      "Ada Owner|config: sync_interval_minutes = 1",
+      "Ada Owner|config: auto_idle_minutes = 5",
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "",
+     "files": [
+      "_brain/config.json",
+      "a.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "save without the owner's identity",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all"
+    ],
+    "env": {},
+    "actions": [
+     {
+      "save": {
+       "half_life_days": 12
+      }
+     },
+     {
+      "read": "local"
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     "saved half_life_days = 12 (not committed: set CORTEX_GIT_NAME and CORTEX_GIT_EMAIL)",
+     {
+      "folder": "Fern",
+      "config": {
+       "vault": "x",
+       "learner": "",
+       "auto_idle_minutes": 30,
+       "half_life_days": 12,
+       "confirm_sessions": 3,
+       "confirm_min_days": 2,
+       "max_provisional": 50,
+       "ideas_min_count": 4,
+       "rem_enabled": false,
+       "rem_interval_minutes": 1440,
+       "rem_budget_minutes": 30,
+       "sync_enabled": false,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      },
+      "help": {
+       "vault": "the cortex's name, as panels and the agent see it (its folder stays)",
+       "learner": "the agent that learns here: its learnings and commits carry this name",
+       "auto_idle_minutes": "minutes without a call before a fallback session closes",
+       "half_life_days": "days for an unused node's weight to halve",
+       "confirm_sessions": "sessions in which a provisional learning must help before it becomes a seed",
+       "confirm_min_days": "days those sessions must span at least",
+       "max_provisional": "provisional learnings allowed to wait; past it, learnings go to _inbox",
+       "ideas_min_count": "nodes a word must recur in before the ideas miner proposes a concept for it",
+       "rem_enabled": "dream the questions each note answers on a schedule (needs the local model server)",
+       "rem_interval_minutes": "minutes between two dreaming runs",
+       "rem_budget_minutes": "most minutes one dreaming run may take",
+       "sync_enabled": "keep this cortex in step with its remote: commit what changed here, pull, push",
+       "sync_interval_minutes": "minutes between two syncs",
+       "sync_idle_minutes": "minutes without a sync after which a task starting here pulls first"
+      },
+      "scope": "local",
+      "schema": 3,
+      "layers": 3,
+      "ideas_waiting": 0,
+      "git": true,
+      "remote": "",
+      "push_token": false,
+      "branch": "main",
+      "uncommitted": 1,
+      "last_commit": "<H> Base · baseline · <ago>",
+      "unpushed": null,
+      "commits": 1
+     }
+    ],
+    "after": {
+     "log": [
+      "Base|baseline"
+     ],
+     "status": [
+      "M _brain/config.json"
+     ],
+     "ahead": "",
+     "files": [
+      "_brain/config.json",
+      "a.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "save while config.json has edits",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3, \"edit\": 1}\n"
+      ]
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "save": {
+       "half_life_days": 12
+      }
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     "saved half_life_days = 12 (not committed: config.json already had edits of its own)"
+    ],
+    "after": {
+     "log": [
+      "Base|baseline"
+     ],
+     "status": [
+      "M _brain/config.json"
+     ],
+     "ahead": "",
+     "files": [
+      "_brain/config.json",
+      "a.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "save while something is staged",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     {
+      "write": [
+       "s.md",
+       "s\n"
+      ]
+     },
+     {
+      "stage": "s.md"
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "save": {
+       "half_life_days": 12
+      }
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     "saved half_life_days = 12 (not committed: something else is staged)"
+    ],
+    "after": {
+     "log": [
+      "Base|baseline"
+     ],
+     "status": [
+      "M _brain/config.json",
+      "A  s.md"
+     ],
+     "ahead": "",
+     "files": [
+      "_brain/config.json",
+      "a.md",
+      "s.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "save refused by the hook",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     {
+      "hook": "echo 'lint says no' >&2\nexit 1\n"
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "save": {
+       "half_life_days": 12
+      }
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     "saved half_life_days = 12 (not committed: lint says no)"
+    ],
+    "after": {
+     "log": [
+      "Base|baseline"
+     ],
+     "status": [
+      "M  _brain/config.json"
+     ],
+     "ahead": "",
+     "files": [
+      "_brain/config.json",
+      "a.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "remote: set, change, remove",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all"
+    ],
+    "actions": [
+     {
+      "remote": "https://git.example.test/ana/fern.git"
+     },
+     {
+      "remote": "git@git.example.test:ana/fern"
+     },
+     {
+      "remote": "https://tok@git.example.test/a/b"
+     },
+     {
+      "remote": "http://git.example.test/a/b"
+     },
+     {
+      "remote": "https://git.example.test:8443/a/b.git"
+     },
+     {
+      "remote": "ssh://x/y"
+     },
+     {
+      "remote": "  "
+     },
+     {
+      "remote": ""
+     },
+     {
+      "read": "local"
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     "remote set to https://git.example.test/ana/fern.git",
+     "remote set to git@git.example.test:ana/fern",
+     "ValueError: remote: https://host/owner/repo.git or git@host:owner/repo.git, with no credentials in it",
+     "ValueError: remote: https://host/owner/repo.git or git@host:owner/repo.git, with no credentials in it",
+     "remote set to https://git.example.test:8443/a/b.git",
+     "ValueError: remote: https://host/owner/repo.git or git@host:owner/repo.git, with no credentials in it",
+     "remote removed (only from this vault's git config)",
+     "remote removed (only from this vault's git config)",
+     {
+      "folder": "Fern",
+      "config": {
+       "vault": "x",
+       "learner": "",
+       "auto_idle_minutes": 30,
+       "half_life_days": 30,
+       "confirm_sessions": 3,
+       "confirm_min_days": 2,
+       "max_provisional": 50,
+       "ideas_min_count": 4,
+       "rem_enabled": false,
+       "rem_interval_minutes": 1440,
+       "rem_budget_minutes": 30,
+       "sync_enabled": false,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      },
+      "help": {
+       "vault": "the cortex's name, as panels and the agent see it (its folder stays)",
+       "learner": "the agent that learns here: its learnings and commits carry this name",
+       "auto_idle_minutes": "minutes without a call before a fallback session closes",
+       "half_life_days": "days for an unused node's weight to halve",
+       "confirm_sessions": "sessions in which a provisional learning must help before it becomes a seed",
+       "confirm_min_days": "days those sessions must span at least",
+       "max_provisional": "provisional learnings allowed to wait; past it, learnings go to _inbox",
+       "ideas_min_count": "nodes a word must recur in before the ideas miner proposes a concept for it",
+       "rem_enabled": "dream the questions each note answers on a schedule (needs the local model server)",
+       "rem_interval_minutes": "minutes between two dreaming runs",
+       "rem_budget_minutes": "most minutes one dreaming run may take",
+       "sync_enabled": "keep this cortex in step with its remote: commit what changed here, pull, push",
+       "sync_interval_minutes": "minutes between two syncs",
+       "sync_idle_minutes": "minutes without a sync after which a task starting here pulls first"
+      },
+      "scope": "local",
+      "schema": 3,
+      "layers": 3,
+      "ideas_waiting": 0,
+      "git": true,
+      "remote": "",
+      "push_token": false,
+      "branch": "main",
+      "uncommitted": 0,
+      "last_commit": "<H> Base · baseline · <ago>",
+      "unpushed": null,
+      "commits": 1
+     }
+    ],
+    "after": {
+     "log": [
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "",
+     "files": [
+      "_brain/config.json",
+      "a.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "remote in a folder that is no repository",
+    "setup": [
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     }
+    ],
+    "actions": [
+     {
+      "remote": "https://git.example.test/a/b.git"
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     "ValueError: this cortex is not a git repository"
+    ],
+    "after": {},
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "push token: set, bad, removed",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all"
+    ],
+    "actions": [
+     {
+      "token": "gen-xxxxxxxxxxxx"
+     },
+     {
+      "read": "local"
+     },
+     {
+      "token": "has space"
+     },
+     {
+      "token": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     {
+      "token": "ñandú"
+     },
+     {
+      "token": ""
+     },
+     {
+      "read": "local"
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     "push token saved (in this vault's _brain/state/remote.token, never committed)",
+     {
+      "folder": "Fern",
+      "config": {
+       "vault": "x",
+       "learner": "",
+       "auto_idle_minutes": 30,
+       "half_life_days": 30,
+       "confirm_sessions": 3,
+       "confirm_min_days": 2,
+       "max_provisional": 50,
+       "ideas_min_count": 4,
+       "rem_enabled": false,
+       "rem_interval_minutes": 1440,
+       "rem_budget_minutes": 30,
+       "sync_enabled": false,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      },
+      "help": {
+       "vault": "the cortex's name, as panels and the agent see it (its folder stays)",
+       "learner": "the agent that learns here: its learnings and commits carry this name",
+       "auto_idle_minutes": "minutes without a call before a fallback session closes",
+       "half_life_days": "days for an unused node's weight to halve",
+       "confirm_sessions": "sessions in which a provisional learning must help before it becomes a seed",
+       "confirm_min_days": "days those sessions must span at least",
+       "max_provisional": "provisional learnings allowed to wait; past it, learnings go to _inbox",
+       "ideas_min_count": "nodes a word must recur in before the ideas miner proposes a concept for it",
+       "rem_enabled": "dream the questions each note answers on a schedule (needs the local model server)",
+       "rem_interval_minutes": "minutes between two dreaming runs",
+       "rem_budget_minutes": "most minutes one dreaming run may take",
+       "sync_enabled": "keep this cortex in step with its remote: commit what changed here, pull, push",
+       "sync_interval_minutes": "minutes between two syncs",
+       "sync_idle_minutes": "minutes without a sync after which a task starting here pulls first"
+      },
+      "scope": "local",
+      "schema": 3,
+      "layers": 3,
+      "ideas_waiting": 0,
+      "git": true,
+      "remote": "",
+      "push_token": true,
+      "branch": "main",
+      "uncommitted": 1,
+      "last_commit": "<H> Base · baseline · <ago>",
+      "unpushed": null,
+      "commits": 1
+     },
+     "ValueError: push token: one line of printable characters",
+     "ValueError: push token: one line of printable characters",
+     "ValueError: push token: one line of printable characters",
+     "push token removed",
+     {
+      "folder": "Fern",
+      "config": {
+       "vault": "x",
+       "learner": "",
+       "auto_idle_minutes": 30,
+       "half_life_days": 30,
+       "confirm_sessions": 3,
+       "confirm_min_days": 2,
+       "max_provisional": 50,
+       "ideas_min_count": 4,
+       "rem_enabled": false,
+       "rem_interval_minutes": 1440,
+       "rem_budget_minutes": 30,
+       "sync_enabled": false,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      },
+      "help": {
+       "vault": "the cortex's name, as panels and the agent see it (its folder stays)",
+       "learner": "the agent that learns here: its learnings and commits carry this name",
+       "auto_idle_minutes": "minutes without a call before a fallback session closes",
+       "half_life_days": "days for an unused node's weight to halve",
+       "confirm_sessions": "sessions in which a provisional learning must help before it becomes a seed",
+       "confirm_min_days": "days those sessions must span at least",
+       "max_provisional": "provisional learnings allowed to wait; past it, learnings go to _inbox",
+       "ideas_min_count": "nodes a word must recur in before the ideas miner proposes a concept for it",
+       "rem_enabled": "dream the questions each note answers on a schedule (needs the local model server)",
+       "rem_interval_minutes": "minutes between two dreaming runs",
+       "rem_budget_minutes": "most minutes one dreaming run may take",
+       "sync_enabled": "keep this cortex in step with its remote: commit what changed here, pull, push",
+       "sync_interval_minutes": "minutes between two syncs",
+       "sync_idle_minutes": "minutes without a sync after which a task starting here pulls first"
+      },
+      "scope": "local",
+      "schema": 3,
+      "layers": 3,
+      "ideas_waiting": 0,
+      "git": true,
+      "remote": "",
+      "push_token": false,
+      "branch": "main",
+      "uncommitted": 0,
+      "last_commit": "<H> Base · baseline · <ago>",
+      "unpushed": null,
+      "commits": 1
+     }
+    ],
+    "after": {
+     "log": [
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "",
+     "files": [
+      "_brain/config.json",
+      "a.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "push refusals",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all"
+    ],
+    "actions": [
+     {
+      "push": 1
+     },
+     {
+      "remote": "git@git.example.test:a/b.git"
+     },
+     {
+      "push": 1
+     },
+     {
+      "remote": "https://git.example.test/a/b.git"
+     },
+     {
+      "push": 1
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     "ValueError: set a remote first",
+     "remote set to git@git.example.test:a/b.git",
+     "ValueError: the hub pushes over https only (ssh keys stay on your machine): use an https remote",
+     "remote set to https://git.example.test/a/b.git",
+     "ValueError: set a push token first"
+    ],
+    "after": {
+     "log": [
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "",
+     "files": [
+      "_brain/config.json",
+      "a.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "delete needs the exact name",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all"
+    ],
+    "actions": [
+     {
+      "delete": "nope"
+     },
+     {
+      "delete": ""
+     },
+     {
+      "delete": "<NAME>"
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     "ValueError: type the cortex's exact name, \"Fern\", to delete it",
+     "ValueError: type the cortex's exact name, \"Fern\", to delete it",
+     "Fern deleted"
+    ],
+    "after": {},
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "sync: not enabled",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     "bare"
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "stale": 1
+     },
+     {
+      "pull": 1
+     },
+     {
+      "due": null
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     false,
+     "",
+     false
+    ],
+    "after": {
+     "log": [
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "0",
+     "files": [
+      "_brain/config.json",
+      "a.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "sync: no remote",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     {
+      "config": {
+       "sync_enabled": true,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      }
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "stale": 1
+     },
+     {
+      "pull": 1
+     },
+     {
+      "stale": 1
+     },
+     {
+      "cycle": true
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     true,
+     "sync: not synced: no remote set",
+     false,
+     {
+      "t": "<T>",
+      "committed": false,
+      "pulled": 0,
+      "pushed": 0,
+      "result": "not synced: no remote set"
+     }
+    ],
+    "after": {
+     "log": [
+      "Base|config",
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "",
+     "files": [
+      "_brain/config.json",
+      "a.md"
+     ]
+    },
+    "state": {
+     "sync": {
+      "Fern": {
+       "t": "<T>",
+       "committed": false,
+       "pulled": 0,
+       "pushed": 0,
+       "result": "not synced: no remote set"
+      }
+     }
+    }
+   }
+  },
+  {
+   "scenario": {
+    "name": "sync: enabled and fresh",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     "bare",
+     {
+      "config": {
+       "sync_enabled": true,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      }
+     },
+     {
+      "sync_state": [
+       5,
+       "ok"
+      ]
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "stale": 1
+     },
+     {
+      "pull": 1
+     },
+     {
+      "due": {
+       "min": 5,
+       "result": "ok"
+      }
+     },
+     {
+      "due": {
+       "min": 11,
+       "result": "ok"
+      }
+     },
+     {
+      "due": {
+       "min": 1,
+       "result": "fetch failed"
+      }
+     },
+     {
+      "due": {
+       "min": 3,
+       "result": "fetch failed"
+      }
+     },
+     {
+      "due": {
+       "min": 3,
+       "result": null
+      }
+     },
+     {
+      "due": null
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     false,
+     "",
+     false,
+     true,
+     false,
+     true,
+     true,
+     true
+    ],
+    "after": {
+     "log": [
+      "Base|config",
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "1",
+     "files": [
+      "_brain/config.json",
+      "a.md"
+     ]
+    },
+    "state": {
+     "sync": {
+      "Fern": {
+       "t": "<T>",
+       "committed": false,
+       "pulled": 0,
+       "pushed": 0,
+       "result": "ok"
+      }
+     }
+    }
+   }
+  },
+  {
+   "scenario": {
+    "name": "sync: stale pulls what the remote has",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     "bare",
+     {
+      "config": {
+       "sync_enabled": true,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      }
+     },
+     {
+      "sync_state": [
+       40,
+       "ok"
+      ]
+     },
+     {
+      "peer": [
+       "p.md",
+       "from the peer\n"
+      ]
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "stale": 1
+     },
+     {
+      "pull": 1
+     },
+     {
+      "stale": 1
+     },
+     {
+      "pull": 1
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     true,
+     "sync: pulled 1",
+     false,
+     ""
+    ],
+    "after": {
+     "log": [
+      "Base|config",
+      "Base|peer: p.md",
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "1",
+     "files": [
+      "_brain/config.json",
+      "a.md",
+      "p.md"
+     ]
+    },
+    "state": {
+     "sync": {
+      "Fern": {
+       "t": "<T>",
+       "committed": false,
+       "pulled": 1,
+       "pushed": 0,
+       "result": "ok"
+      }
+     }
+    }
+   }
+  },
+  {
+   "scenario": {
+    "name": "sync: no state yet pulls",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     "bare",
+     {
+      "config": {
+       "sync_enabled": true,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      }
+     },
+     {
+      "peer": [
+       "p.md",
+       "x\n"
+      ]
+     },
+     {
+      "peer": [
+       "q.md",
+       "y\n"
+      ]
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "pull": 1
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     "sync: pulled 2"
+    ],
+    "after": {
+     "log": [
+      "Base|config",
+      "Base|peer: q.md",
+      "Base|peer: p.md",
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "1",
+     "files": [
+      "_brain/config.json",
+      "a.md",
+      "p.md",
+      "q.md"
+     ]
+    },
+    "state": {
+     "sync": {
+      "Fern": {
+       "t": "<T>",
+       "committed": false,
+       "pulled": 2,
+       "pushed": 0,
+       "result": "ok"
+      }
+     }
+    }
+   }
+  },
+  {
+   "scenario": {
+    "name": "sync: a cycle commits, pushes",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     "bare",
+     {
+      "config": {
+       "sync_enabled": true,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      }
+     },
+     {
+      "write": [
+       "n1.md",
+       "1\n"
+      ]
+     },
+     {
+      "write": [
+       "n2.md",
+       "2\n"
+      ]
+     },
+     {
+      "write": [
+       ".claude/x.md",
+       "agent\n"
+      ]
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "cycle": true
+     },
+     {
+      "cycle": true
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     {
+      "t": "<T>",
+      "committed": true,
+      "pulled": 0,
+      "pushed": 2,
+      "result": "ok"
+     },
+     {
+      "t": "<T>",
+      "committed": false,
+      "pulled": 0,
+      "pushed": 0,
+      "result": "ok"
+     }
+    ],
+    "after": {
+     "log": [
+      "Ada Owner|sync: 2 changes saved by the hub",
+      "Base|config",
+      "Base|baseline"
+     ],
+     "status": [
+      "?? .claude/"
+     ],
+     "ahead": "0",
+     "files": [
+      ".claude/x.md",
+      "_brain/config.json",
+      "a.md",
+      "n1.md",
+      "n2.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "sync: one change is singular",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     "bare",
+     {
+      "config": {
+       "sync_enabled": true,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      }
+     },
+     {
+      "write": [
+       "n1.md",
+       "1\n"
+      ]
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "cycle": true
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     {
+      "t": "<T>",
+      "committed": true,
+      "pulled": 0,
+      "pushed": 2,
+      "result": "ok"
+     }
+    ],
+    "after": {
+     "log": [
+      "Ada Owner|sync: 1 change saved by the hub",
+      "Base|config",
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "0",
+     "files": [
+      "_brain/config.json",
+      "a.md",
+      "n1.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "sync: rebase local commits on a moved remote",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     "bare",
+     {
+      "config": {
+       "sync_enabled": true,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      }
+     },
+     {
+      "write": [
+       "mine.md",
+       "m\n"
+      ]
+     },
+     "commit_all",
+     {
+      "peer": [
+       "p.md",
+       "peer\n"
+      ]
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "cycle": true
+     },
+     {
+      "cycle": true
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     {
+      "t": "<T>",
+      "committed": false,
+      "pulled": 1,
+      "pushed": 2,
+      "result": "ok"
+     },
+     {
+      "t": "<T>",
+      "committed": false,
+      "pulled": 0,
+      "pushed": 0,
+      "result": "ok"
+     }
+    ],
+    "after": {
+     "log": [
+      "Base|baseline",
+      "Base|config",
+      "Base|peer: p.md",
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "0",
+     "files": [
+      "_brain/config.json",
+      "a.md",
+      "mine.md",
+      "p.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "sync: diverged and conflicting is left alone",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     "bare",
+     {
+      "config": {
+       "sync_enabled": true,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      }
+     },
+     {
+      "write": [
+       "a.md",
+       "mine\n"
+      ]
+     },
+     "commit_all",
+     {
+      "peer": [
+       "a.md",
+       "theirs\n"
+      ]
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "cycle": true
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     {
+      "t": "<T>",
+      "committed": false,
+      "pulled": 0,
+      "pushed": 0,
+      "result": "diverged: this cortex and the remote both changed, left for you (before \"git rebase\", run \"git rebase --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"\nCould not apply <H>... # baseline)"
+     }
+    ],
+    "after": {
+     "log": [
+      "Base|baseline",
+      "Base|config",
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "2",
+     "files": [
+      "_brain/config.json",
+      "a.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "sync: pull only",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     "bare",
+     {
+      "config": {
+       "sync_enabled": true,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      }
+     },
+     {
+      "write": [
+       "n1.md",
+       "1\n"
+      ]
+     },
+     {
+      "peer": [
+       "p.md",
+       "peer\n"
+      ]
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "cycle": false
+     },
+     {
+      "cycle": true
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     {
+      "t": "<T>",
+      "committed": true,
+      "pulled": 1,
+      "pushed": 0,
+      "result": "ok"
+     },
+     {
+      "t": "<T>",
+      "committed": false,
+      "pulled": 0,
+      "pushed": 2,
+      "result": "ok"
+     }
+    ],
+    "after": {
+     "log": [
+      "Ada Owner|sync: 1 change saved by the hub",
+      "Base|config",
+      "Base|peer: p.md",
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "0",
+     "files": [
+      "_brain/config.json",
+      "a.md",
+      "n1.md",
+      "p.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "sync: no owner identity",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     "bare",
+     {
+      "config": {
+       "sync_enabled": true,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      }
+     },
+     {
+      "write": [
+       "n1.md",
+       "1\n"
+      ]
+     }
+    ],
+    "env": {},
+    "actions": [
+     {
+      "cycle": true
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     {
+      "t": "<T>",
+      "committed": false,
+      "pulled": 0,
+      "pushed": 0,
+      "result": "not synced: set CORTEX_GIT_NAME and CORTEX_GIT_EMAIL"
+     }
+    ],
+    "after": {
+     "log": [
+      "Base|config",
+      "Base|baseline"
+     ],
+     "status": [
+      "?? n1.md"
+     ],
+     "ahead": "1",
+     "files": [
+      "_brain/config.json",
+      "a.md",
+      "n1.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "sync: something is staged",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     "bare",
+     {
+      "config": {
+       "sync_enabled": true,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      }
+     },
+     {
+      "write": [
+       "n1.md",
+       "1\n"
+      ]
+     },
+     {
+      "stage": "n1.md"
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "cycle": true
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     {
+      "t": "<T>",
+      "committed": false,
+      "pulled": 0,
+      "pushed": 0,
+      "result": "not synced: something else is staged"
+     }
+    ],
+    "after": {
+     "log": [
+      "Base|config",
+      "Base|baseline"
+     ],
+     "status": [
+      "A  n1.md"
+     ],
+     "ahead": "1",
+     "files": [
+      "_brain/config.json",
+      "a.md",
+      "n1.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "sync: the hook refuses",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     "bare",
+     {
+      "config": {
+       "sync_enabled": true,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      }
+     },
+     {
+      "hook": "echo 'lint says no' >&2\nexit 1\n"
+     },
+     {
+      "write": [
+       "n1.md",
+       "1\n"
+      ]
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "cycle": true
+     },
+     {
+      "read": "local"
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     {
+      "t": "<T>",
+      "committed": false,
+      "pulled": 0,
+      "pushed": 0,
+      "result": "commit refused: lint says no"
+     },
+     {
+      "folder": "Fern",
+      "config": {
+       "vault": "x",
+       "learner": "",
+       "auto_idle_minutes": 30,
+       "half_life_days": 30,
+       "confirm_sessions": 3,
+       "confirm_min_days": 2,
+       "max_provisional": 50,
+       "ideas_min_count": 4,
+       "rem_enabled": false,
+       "rem_interval_minutes": 1440,
+       "rem_budget_minutes": 30,
+       "sync_enabled": true,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      },
+      "help": {
+       "vault": "the cortex's name, as panels and the agent see it (its folder stays)",
+       "learner": "the agent that learns here: its learnings and commits carry this name",
+       "auto_idle_minutes": "minutes without a call before a fallback session closes",
+       "half_life_days": "days for an unused node's weight to halve",
+       "confirm_sessions": "sessions in which a provisional learning must help before it becomes a seed",
+       "confirm_min_days": "days those sessions must span at least",
+       "max_provisional": "provisional learnings allowed to wait; past it, learnings go to _inbox",
+       "ideas_min_count": "nodes a word must recur in before the ideas miner proposes a concept for it",
+       "rem_enabled": "dream the questions each note answers on a schedule (needs the local model server)",
+       "rem_interval_minutes": "minutes between two dreaming runs",
+       "rem_budget_minutes": "most minutes one dreaming run may take",
+       "sync_enabled": "keep this cortex in step with its remote: commit what changed here, pull, push",
+       "sync_interval_minutes": "minutes between two syncs",
+       "sync_idle_minutes": "minutes without a sync after which a task starting here pulls first"
+      },
+      "scope": "local",
+      "schema": 3,
+      "layers": 3,
+      "ideas_waiting": 0,
+      "git": true,
+      "remote": "<tmp>/remote.git",
+      "push_token": false,
+      "branch": "main",
+      "uncommitted": 1,
+      "last_commit": "<H> Base · config · <ago>",
+      "unpushed": 1,
+      "commits": 2
+     }
+    ],
+    "after": {
+     "log": [
+      "Base|config",
+      "Base|baseline"
+     ],
+     "status": [
+      "?? n1.md"
+     ],
+     "ahead": "1",
+     "files": [
+      "_brain/config.json",
+      "a.md",
+      "n1.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "sync: a git operation is in flight",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     "bare",
+     {
+      "config": {
+       "sync_enabled": true,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      }
+     },
+     "lock"
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "cycle": true
+     },
+     {
+      "pull": 1
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     {
+      "t": "<T>",
+      "committed": false,
+      "pulled": 0,
+      "pushed": 0,
+      "result": "skipped: a git operation is in flight"
+     },
+     "sync: skipped: a git operation is in flight"
+    ],
+    "after": {
+     "log": [
+      "Base|config",
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "1",
+     "files": [
+      "_brain/config.json",
+      "a.md"
+     ]
+    },
+    "state": {
+     "sync": {
+      "Fern": {
+       "t": "<T>",
+       "committed": false,
+       "pulled": 0,
+       "pushed": 0,
+       "result": "skipped: a git operation is in flight"
+      }
+     }
+    }
+   }
+  },
+  {
+   "scenario": {
+    "name": "sync: detached head",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     "bare",
+     {
+      "config": {
+       "sync_enabled": true,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      }
+     },
+     "detach"
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "cycle": true
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     {
+      "t": "<T>",
+      "committed": false,
+      "pulled": 0,
+      "pushed": 0,
+      "result": "not synced: detached HEAD"
+     }
+    ],
+    "after": {
+     "log": [
+      "Base|config",
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "1",
+     "files": [
+      "_brain/config.json",
+      "a.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "sync: first push of a new branch",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     "bare",
+     {
+      "config": {
+       "sync_enabled": true,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      }
+     },
+     "branch_new",
+     {
+      "write": [
+       "n1.md",
+       "1\n"
+      ]
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "cycle": true
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     {
+      "t": "<T>",
+      "committed": true,
+      "pulled": 0,
+      "pushed": 1,
+      "result": "ok"
+     }
+    ],
+    "after": {
+     "log": [
+      "Ada Owner|sync: 1 change saved by the hub",
+      "Base|config",
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "2",
+     "files": [
+      "_brain/config.json",
+      "a.md",
+      "n1.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "sync: https only and a token",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     "bare",
+     {
+      "config": {
+       "sync_enabled": true,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      }
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "https": true,
+    "actions": [
+     {
+      "cycle": true
+     },
+     {
+      "remote": "https://git.example.test/a/b.git"
+     },
+     {
+      "cycle": true
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     {
+      "t": "<T>",
+      "committed": false,
+      "pulled": 0,
+      "pushed": 0,
+      "result": "not synced: the hub syncs over https only"
+     },
+     "remote set to https://git.example.test/a/b.git",
+     {
+      "t": "<T>",
+      "committed": false,
+      "pulled": 0,
+      "pushed": 0,
+      "result": "not synced: needs a push token (Settings, or <vaults>/.cortex-hub/push.token)"
+     }
+    ],
+    "after": {
+     "log": [
+      "Base|config",
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "1",
+     "files": [
+      "_brain/config.json",
+      "a.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "sync: status",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     "bare",
+     {
+      "config": {
+       "sync_enabled": true,
+       "sync_interval_minutes": 10,
+       "sync_idle_minutes": 30
+      }
+     },
+     {
+      "sync_state": [
+       3,
+       "ok"
+      ]
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "status": "sync"
+     },
+     {
+      "token": "gen-xxxxxxxxxxxx"
+     },
+     {
+      "status": "sync"
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     {
+      "enabled": true,
+      "interval": 10,
+      "idle": 30,
+      "running": false,
+      "last": "<T>",
+      "result": "ok",
+      "committed": false,
+      "pulled": 0,
+      "pushed": 0,
+      "token": false
+     },
+     "push token saved (in this vault's _brain/state/remote.token, never committed)",
+     {
+      "enabled": true,
+      "interval": 10,
+      "idle": 30,
+      "running": false,
+      "last": "<T>",
+      "result": "ok",
+      "committed": false,
+      "pulled": 0,
+      "pushed": 0,
+      "token": true
+     }
+    ],
+    "after": {
+     "log": [
+      "Base|config",
+      "Base|baseline"
+     ],
+     "status": [
+      "?? _brain/state/"
+     ],
+     "ahead": "1",
+     "files": [
+      "_brain/config.json",
+      "a.md"
+     ]
+    },
+    "state": {
+     "sync": {
+      "Fern": {
+       "t": "<T>",
+       "committed": false,
+       "pulled": 0,
+       "pushed": 0,
+       "result": "ok"
+      }
+     }
+    }
+   }
+  },
+  {
+   "scenario": {
+    "name": "rem: status and due",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     {
+      "config": {
+       "rem_enabled": true,
+       "rem_interval_minutes": 60
+      }
+     },
+     {
+      "rem_state": 30
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "status": "rem"
+     },
+     {
+      "rem_due": 30
+     },
+     {
+      "rem_due": 61
+     },
+     {
+      "rem_due": null
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     {
+      "enabled": true,
+      "interval": 60,
+      "running": false,
+      "last": "<T>",
+      "result": "dreamed 3 notes, 1 left",
+      "model": "<model>"
+     },
+     false,
+     true,
+     true
+    ],
+    "after": {
+     "log": [
+      "Base|config",
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "",
+     "files": [
+      "_brain/config.json",
+      "a.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "rem: not enabled",
+    "setup": [
+     {
+      "init": 1
+     },
+     {
+      "write": [
+       "_brain/config.json",
+       "{\"vault\": \"x\", \"schema\": 3}\n"
+      ]
+     },
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     {
+      "rem_state": 5000
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "status": "rem"
+     },
+     {
+      "rem_due": 5000
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     {
+      "enabled": false,
+      "interval": 1440,
+      "running": false,
+      "last": "<T>",
+      "result": "dreamed 3 notes, 1 left",
+      "model": "<model>"
+     },
+     false
+    ],
+    "after": {
+     "log": [
+      "Base|baseline"
+     ],
+     "status": [],
+     "ahead": "",
+     "files": [
+      "_brain/config.json",
+      "a.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "update: a vault on the hub's engine says nothing",
+    "setup": [
+     {
+      "newvault": 1
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "brief": 1
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     ""
+    ],
+    "after": {
+     "log": [
+      "Base|config: new vault from the Cortex template"
+     ],
+     "status": [],
+     "ahead": "",
+     "files": [
+      ".claude/skills/atomize/SKILL.md",
+      ".claude/skills/capture/SKILL.md",
+      ".claude/skills/consolidate/SKILL.md",
+      ".claude/skills/link/SKILL.md",
+      ".claude/skills/review/SKILL.md",
+      ".obsidian/app.json",
+      ".obsidian/appearance.json",
+      ".obsidian/core-plugins.json",
+      ".obsidian/graph.json",
+      ".obsidian/templates.json",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "MAP.md",
+      "_brain/Panel.md",
+      "_brain/config.json",
+      "_brain/glossary.json",
+      "_brain/scripts/tests/golden_layers.json",
+      "_templates/L1 Domain.md",
+      "_templates/L2 Concept.md",
+      "_templates/L3 Detail.md",
+      "_templates/Session log.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "update: an older engine is brought current",
+    "setup": [
+     {
+      "newvault": 1
+     },
+     {
+      "engine_version": "2.0.0"
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "brief": 1
+     },
+     {
+      "brief": 1
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     "Fern: engine v2.0.0 -> v2.38.2",
+     ""
+    ],
+    "after": {
+     "log": [
+      "Cortex hub|engine: v2.38.2",
+      "Base|older engine",
+      "Base|config: new vault from the Cortex template"
+     ],
+     "status": [
+      "M _brain/Panel.html",
+      " M _brain/Panel.md"
+     ],
+     "ahead": "",
+     "files": [
+      ".claude/skills/atomize/SKILL.md",
+      ".claude/skills/capture/SKILL.md",
+      ".claude/skills/consolidate/SKILL.md",
+      ".claude/skills/link/SKILL.md",
+      ".claude/skills/review/SKILL.md",
+      ".obsidian/app.json",
+      ".obsidian/appearance.json",
+      ".obsidian/core-plugins.json",
+      ".obsidian/graph.json",
+      ".obsidian/templates.json",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "MAP.md",
+      "_brain/Panel.md",
+      "_brain/config.json",
+      "_brain/glossary.json",
+      "_brain/scripts/tests/golden_layers.json",
+      "_templates/L1 Domain.md",
+      "_templates/L2 Concept.md",
+      "_templates/L3 Detail.md",
+      "_templates/Session log.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "update: a newer engine is left alone",
+    "setup": [
+     {
+      "newvault": 1
+     },
+     {
+      "engine_version": "99.1.0"
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "brief": 1
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     ""
+    ],
+    "after": {
+     "log": [
+      "Base|older engine",
+      "Base|config: new vault from the Cortex template"
+     ],
+     "status": [],
+     "ahead": "",
+     "files": [
+      ".claude/skills/atomize/SKILL.md",
+      ".claude/skills/capture/SKILL.md",
+      ".claude/skills/consolidate/SKILL.md",
+      ".claude/skills/link/SKILL.md",
+      ".claude/skills/review/SKILL.md",
+      ".obsidian/app.json",
+      ".obsidian/appearance.json",
+      ".obsidian/core-plugins.json",
+      ".obsidian/graph.json",
+      ".obsidian/templates.json",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "MAP.md",
+      "_brain/Panel.md",
+      "_brain/config.json",
+      "_brain/glossary.json",
+      "_brain/scripts/tests/golden_layers.json",
+      "_templates/L1 Domain.md",
+      "_templates/L2 Concept.md",
+      "_templates/L3 Detail.md",
+      "_templates/Session log.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "update: no engine in the vault",
+    "setup": [
+     {
+      "newvault": 1
+     },
+     "no_engine"
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "brief": 1
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     ""
+    ],
+    "after": {
+     "log": [
+      "Base|config: new vault from the Cortex template"
+     ],
+     "status": [
+      "D _brain/scripts/brain.py",
+      " D _brain/scripts/brain_core.py",
+      " D _brain/scripts/lexicon_es.tsv",
+      " D _brain/scripts/migrations/m0001_baseline.py",
+      " D _brain/scripts/migrations/m0002_push_token.py",
+      " D _brain/scripts/migrations/m0003_layers.py",
+      " D _brain/scripts/panel.html",
+      " D _brain/scripts/snowball.py",
+      " D _brain/scripts/synonyms_en.tsv",
+      " D _brain/scripts/tests/golden_layers.json",
+      " D _brain/scripts/tests/golden_layers.py",
+      " D _brain/scripts/tests/test_brain.py",
+      " D _brain/scripts/tests/test_golden.py"
+     ],
+     "ahead": "",
+     "files": [
+      ".claude/skills/atomize/SKILL.md",
+      ".claude/skills/capture/SKILL.md",
+      ".claude/skills/consolidate/SKILL.md",
+      ".claude/skills/link/SKILL.md",
+      ".claude/skills/review/SKILL.md",
+      ".obsidian/app.json",
+      ".obsidian/appearance.json",
+      ".obsidian/core-plugins.json",
+      ".obsidian/graph.json",
+      ".obsidian/templates.json",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "MAP.md",
+      "_brain/Panel.md",
+      "_brain/config.json",
+      "_brain/glossary.json",
+      "_templates/L1 Domain.md",
+      "_templates/L2 Concept.md",
+      "_templates/L3 Detail.md",
+      "_templates/Session log.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "update: a newer Cortex is published",
+    "setup": [
+     {
+      "newvault": 1
+     },
+     {
+      "update_state": [
+       "99.1.0",
+       0
+      ]
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "brief": 1
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     "update available: Cortex v99.1.0 is published; this hub runs v2.38.2. Tell the owner to apply it: in the Cortex engine folder run `git pull` and then `docker compose up -d --build`. Every cortex is brought up to it on its next brief; nothing in it is lost."
+    ],
+    "after": {
+     "log": [
+      "Base|config: new vault from the Cortex template"
+     ],
+     "status": [],
+     "ahead": "",
+     "files": [
+      ".claude/skills/atomize/SKILL.md",
+      ".claude/skills/capture/SKILL.md",
+      ".claude/skills/consolidate/SKILL.md",
+      ".claude/skills/link/SKILL.md",
+      ".claude/skills/review/SKILL.md",
+      ".obsidian/app.json",
+      ".obsidian/appearance.json",
+      ".obsidian/core-plugins.json",
+      ".obsidian/graph.json",
+      ".obsidian/templates.json",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "MAP.md",
+      "_brain/Panel.md",
+      "_brain/config.json",
+      "_brain/glossary.json",
+      "_brain/scripts/tests/golden_layers.json",
+      "_templates/L1 Domain.md",
+      "_templates/L2 Concept.md",
+      "_templates/L3 Detail.md",
+      "_templates/Session log.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "update: the same Cortex is published",
+    "setup": [
+     {
+      "newvault": 1
+     },
+     {
+      "update_state": [
+       "HUB",
+       0
+      ]
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "brief": 1
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     ""
+    ],
+    "after": {
+     "log": [
+      "Base|config: new vault from the Cortex template"
+     ],
+     "status": [],
+     "ahead": "",
+     "files": [
+      ".claude/skills/atomize/SKILL.md",
+      ".claude/skills/capture/SKILL.md",
+      ".claude/skills/consolidate/SKILL.md",
+      ".claude/skills/link/SKILL.md",
+      ".claude/skills/review/SKILL.md",
+      ".obsidian/app.json",
+      ".obsidian/appearance.json",
+      ".obsidian/core-plugins.json",
+      ".obsidian/graph.json",
+      ".obsidian/templates.json",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "MAP.md",
+      "_brain/Panel.md",
+      "_brain/config.json",
+      "_brain/glossary.json",
+      "_brain/scripts/tests/golden_layers.json",
+      "_templates/L1 Domain.md",
+      "_templates/L2 Concept.md",
+      "_templates/L3 Detail.md",
+      "_templates/Session log.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "update: an older Cortex is published",
+    "setup": [
+     {
+      "newvault": 1
+     },
+     {
+      "update_state": [
+       "1.0.0",
+       0
+      ]
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "brief": 1
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     ""
+    ],
+    "after": {
+     "log": [
+      "Base|config: new vault from the Cortex template"
+     ],
+     "status": [],
+     "ahead": "",
+     "files": [
+      ".claude/skills/atomize/SKILL.md",
+      ".claude/skills/capture/SKILL.md",
+      ".claude/skills/consolidate/SKILL.md",
+      ".claude/skills/link/SKILL.md",
+      ".claude/skills/review/SKILL.md",
+      ".obsidian/app.json",
+      ".obsidian/appearance.json",
+      ".obsidian/core-plugins.json",
+      ".obsidian/graph.json",
+      ".obsidian/templates.json",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "MAP.md",
+      "_brain/Panel.md",
+      "_brain/config.json",
+      "_brain/glossary.json",
+      "_brain/scripts/tests/golden_layers.json",
+      "_templates/L1 Domain.md",
+      "_templates/L2 Concept.md",
+      "_templates/L3 Detail.md",
+      "_templates/Session log.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "update: an older engine and a newer Cortex",
+    "setup": [
+     {
+      "newvault": 1
+     },
+     {
+      "engine_version": "2.30.0"
+     },
+     {
+      "update_state": [
+       "99.1.0",
+       0
+      ]
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "brief": 1
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     "Fern: engine v2.30.0 -> v2.38.2\nupdate available: Cortex v99.1.0 is published; this hub runs v2.38.2. Tell the owner to apply it: in the Cortex engine folder run `git pull` and then `docker compose up -d --build`. Every cortex is brought up to it on its next brief; nothing in it is lost."
+    ],
+    "after": {
+     "log": [
+      "Cortex hub|engine: v2.38.2",
+      "Base|older engine",
+      "Base|config: new vault from the Cortex template"
+     ],
+     "status": [
+      "M _brain/Panel.html",
+      " M _brain/Panel.md"
+     ],
+     "ahead": "",
+     "files": [
+      ".claude/skills/atomize/SKILL.md",
+      ".claude/skills/capture/SKILL.md",
+      ".claude/skills/consolidate/SKILL.md",
+      ".claude/skills/link/SKILL.md",
+      ".claude/skills/review/SKILL.md",
+      ".obsidian/app.json",
+      ".obsidian/appearance.json",
+      ".obsidian/core-plugins.json",
+      ".obsidian/graph.json",
+      ".obsidian/templates.json",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "MAP.md",
+      "_brain/Panel.md",
+      "_brain/config.json",
+      "_brain/glossary.json",
+      "_brain/scripts/tests/golden_layers.json",
+      "_templates/L1 Domain.md",
+      "_templates/L2 Concept.md",
+      "_templates/L3 Detail.md",
+      "_templates/Session log.md"
+     ]
+    },
+    "state": {}
+   }
+  },
+  {
+   "scenario": {
+    "name": "update: the vault's data is behind",
+    "setup": [
+     {
+      "newvault": 1
+     },
+     {
+      "config": {
+       "schema": 0
+      }
+     }
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "actions": [
+     {
+      "brief": 1
+     }
+    ]
+   },
+   "want": {
+    "results": [
+     "Fern: applied 0001 baseline: engine state and the MCP token stay out of git\nFern: committed\nFern: applied 0002 the push token stays out of git\nFern: committed\nFern: applied 0003 the vault states its number of layers\nFern: committed"
+    ],
+    "after": {
+     "log": [
+      "Cortex hub|migration: 0003 the vault states its number of layers",
+      "Cortex hub|migration: 0002 the push token stays out of git",
+      "Cortex hub|migration: 0001 baseline: engine state and the MCP token stay out of git",
+      "Base|config",
+      "Base|config: new vault from the Cortex template"
+     ],
+     "status": [],
+     "ahead": "",
+     "files": [
+      ".claude/skills/atomize/SKILL.md",
+      ".claude/skills/capture/SKILL.md",
+      ".claude/skills/consolidate/SKILL.md",
+      ".claude/skills/link/SKILL.md",
+      ".claude/skills/review/SKILL.md",
+      ".obsidian/app.json",
+      ".obsidian/appearance.json",
+      ".obsidian/core-plugins.json",
+      ".obsidian/graph.json",
+      ".obsidian/templates.json",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "MAP.md",
+      "_brain/Panel.md",
+      "_brain/config.json",
+      "_brain/glossary.json",
+      "_brain/scripts/tests/golden_layers.json",
+      "_templates/L1 Domain.md",
+      "_templates/L2 Concept.md",
+      "_templates/L3 Detail.md",
+      "_templates/Session log.md"
+     ]
+    },
+    "state": {}
+   }
+  }
+ ]
+}

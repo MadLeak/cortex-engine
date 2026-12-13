@@ -1,0 +1,13 @@
+[package]
+name = "cortex-growth"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+cortex-core = { path = "../cortex-core" }
+cortex-graph = { path = "../cortex-graph" }
+cortex-stats = { path = "../cortex-stats" }
+
+[lints]
+workspace = true

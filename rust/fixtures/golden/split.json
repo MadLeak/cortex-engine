@@ -1,0 +1,603 @@
+{
+ "domain": "cortex.localhost",
+ "env": {
+  "CORTEX_GIT_NAME": "Ada Owner",
+  "CORTEX_GIT_EMAIL": "ada@owner.test",
+  "CORTEX_OWNER": "Ada",
+  "PYTHONUTF8": "1",
+  "PYTHONIOENCODING": "utf-8",
+  "CORTEX_UPDATE_CHECK": "0"
+ },
+ "vaults": [
+  {
+   "name": "Fern Cortex",
+   "from": "examples/fern-cortex"
+  },
+  {
+   "name": "Kitchen Cortex",
+   "from": "examples/kitchen-cortex"
+  },
+  {
+   "name": "Mint Cortex"
+  }
+ ],
+ "half_life": 100000,
+ "telemetry": [
+  [
+   3600,
+   "Fern Cortex::Surplus harvest goes to the kitchen",
+   "Kitchen Cortex::Green tomato chutney recipe",
+   2.0,
+   "used",
+   "ana"
+  ],
+  [
+   86400,
+   "Fern Cortex::Surplus harvest goes to the kitchen",
+   "Kitchen Cortex::Green tomato chutney recipe",
+   1.25,
+   "co",
+   "bo"
+  ],
+  [
+   7200,
+   "Fern Cortex::Water before 9 am",
+   "Kitchen Cortex::Preserving",
+   3.5,
+   "used",
+   "ana"
+  ],
+  [
+   100,
+   "Fern Cortex::Soil pH is 6.4",
+   "Kitchen Cortex::The household avoids cilantro",
+   1.0,
+   "used",
+   "ana"
+  ],
+  [
+   4000,
+   "Fern Cortex::Pests",
+   "Kitchen Cortex::The household avoids cilantro",
+   3.0,
+   "used",
+   "ana"
+  ],
+  [
+   5000,
+   "Fern Cortex::Bed B gets afternoon shade",
+   "Kitchen Cortex::Green tomatoes become chutney",
+   2.0,
+   "used",
+   "bo"
+  ],
+  [
+   6000,
+   "Fern Cortex::Soil pH is 6.4",
+   "Kitchen Cortex::Green tomatoes become chutney",
+   1.5,
+   "co",
+   "bo"
+  ],
+  [
+   6500,
+   "Fern Cortex::Soil pH is 6.4",
+   "Mint Cortex::Elsewhere",
+   4.0,
+   "used",
+   "bo"
+  ],
+  [
+   6600,
+   "Fern Cortex::Gone node",
+   "Kitchen Cortex::Preserving",
+   5.0,
+   "used",
+   "bo"
+  ]
+ ],
+ "feeds": {
+  "Fern Cortex": [
+   {
+    "i": 1,
+    "t": "2020-05-01T10:00:00",
+    "e": "peer-read",
+    "by": "agent-a",
+    "from": "Kitchen Cortex",
+    "title": "Preserving"
+   },
+   {
+    "i": 2,
+    "t": "2020-05-01T10:05:00",
+    "e": "learn",
+    "by": "ana",
+    "title": "Soil pH is 6.4"
+   },
+   {
+    "i": 3,
+    "t": "2020-05-01T10:06:00",
+    "e": "peer-write",
+    "by": "agent-a",
+    "from": "Kitchen Cortex",
+    "title": "Green tomato chutney recipe"
+   }
+  ],
+  "Kitchen Cortex": [
+   {
+    "i": 1,
+    "t": "2020-05-01T10:02:00",
+    "e": "peer-credit",
+    "by": "agent-b",
+    "from": "Fern Cortex",
+    "title": "Soil pH is 6.4"
+   },
+   {
+    "i": 2,
+    "t": "2020-05-01T10:05:00",
+    "e": "read",
+    "by": "bo",
+    "title": "Preserving"
+   },
+   {
+    "i": 3,
+    "t": "2020-05-01T10:06:00",
+    "e": "peer-read",
+    "by": "agent-b",
+    "from": "Fern Cortex",
+    "title": "Pests"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "name": "combined: no combination yet",
+   "method": "GET",
+   "path": "/v/Fern%20Cortex/combined.json",
+   "body": null,
+   "extra": {},
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "text": "not found"
+  },
+  {
+   "name": "combined-activity: no combination yet",
+   "method": "GET",
+   "path": "/v/Fern%20Cortex/combined-activity.json",
+   "body": null,
+   "extra": {},
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "text": "not found"
+  },
+  {
+   "name": "create",
+   "method": "POST",
+   "path": "/api/bridges/create",
+   "body": {
+    "vaults": [
+     "Fern Cortex",
+     "Kitchen Cortex"
+    ],
+    "mode": "read",
+    "name": "Garden and kitchen"
+   },
+   "extra": {
+    "capture": "G"
+   },
+   "status": 200,
+   "type": "application/json",
+   "text": "{\"id\": \"<G>\", \"name\": \"Garden and kitchen\", \"vaults\": [\"Fern Cortex\", \"Kitchen Cortex\"], \"mode\": \"read\", \"enabled\": false, \"created\": \"<T>\", \"updated\": \"<T>\"}"
+  },
+  {
+   "name": "combined: group off",
+   "method": "GET",
+   "path": "/v/Fern%20Cortex/combined.json",
+   "body": null,
+   "extra": {},
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "text": "not found"
+  },
+  {
+   "name": "split-preview: group off",
+   "method": "POST",
+   "path": "/api/bridges/split-preview",
+   "body": {
+    "id": "$G"
+   },
+   "extra": {},
+   "status": 200,
+   "type": "application/json",
+   "text": "{\"group\": \"<G>\", \"vaults\": [\"Fern Cortex\", \"Kitchen Cortex\"], \"enabled\": false, \"threshold\": 2.9, \"items\": [{\"id\": \"Kitchen Cortex::Preserving->Fern Cortex\", \"vault\": \"Kitchen Cortex\", \"node\": \"Preserving\", \"peer\": \"Fern Cortex\", \"w_local\": 0.0, \"w_ext\": 8.5, \"share\": 1.0, \"action\": \"copy\", \"leaf\": false, \"up\": null, \"top\": [{\"node\": \"Gone node\", \"w\": 5.0}, {\"node\": \"Water before 9 am\", \"w\": 3.5}]}, {\"id\": \"Kitchen Cortex::The household avoids cilantro->Fern Cortex\", \"vault\": \"Kitchen Cortex\", \"node\": \"The household avoids cilantro\", \"peer\": \"Fern Cortex\", \"w_local\": 0.0, \"w_ext\": 4.0, \"share\": 1.0, \"action\": \"migrate\", \"leaf\": true, \"up\": \"MAP\", \"top\": [{\"node\": \"Pests\", \"w\": 3.0}, {\"node\": \"Soil pH is 6.4\", \"w\": 1.0}]}, {\"id\": \"Fern Cortex::Water before 9 am->Kitchen Cortex\", \"vault\": \"Fern Cortex\", \"node\": \"Water before 9 am\", \"peer\": \"Kitchen Cortex\", \"w_local\": 0.5, \"w_ext\": 3.5, \"share\": 0.875, \"action\": \"copy\", \"leaf\": false, \"up\": \"MAP\", \"top\": [{\"node\": \"Preserving\", \"w\": 3.5}]}, {\"id\": \"Kitchen Cortex::Green tomatoes become chutney->Fern Cortex\", \"vault\": \"Kitchen Cortex\", \"node\": \"Green tomatoes become chutney\", \"peer\": \"Fern Cortex\", \"w_local\": 0.0, \"w_ext\": 3.5, \"share\": 1.0, \"action\": \"copy\", \"leaf\": false, \"up\": \"Bed B gets afternoon shade\", \"top\": [{\"node\": \"Bed B gets afternoon shade\", \"w\": 2.0}, {\"node\": \"Soil pH is 6.4\", \"w\": 1.5}]}, {\"id\": \"Fern Cortex::Surplus harvest goes to the kitchen->Kitchen Cortex\", \"vault\": \"Fern Cortex\", \"node\": \"Surplus harvest goes to the kitchen\", \"peer\": \"Kitchen Cortex\", \"w_local\": 0.0, \"w_ext\": 3.25, \"share\": 1.0, \"action\": \"migrate\", \"leaf\": true, \"up\": \"Green tomatoes become chutney\", \"top\": [{\"node\": \"Green tomato chutney recipe\", \"w\": 3.25}]}, {\"id\": \"Kitchen Cortex::Green tomato chutney recipe->Fern Cortex\", \"vault\": \"Kitchen Cortex\", \"node\": \"Green tomato chutney recipe\", \"peer\": \"Fern Cortex\", \"w_local\": 0.0, \"w_ext\": 3.25, \"share\": 1.0, \"action\": \"migrate\", \"leaf\": true, \"up\": \"Surplus harvest goes to the kitchen\", \"top\": [{\"node\": \"Surplus harvest goes to the kitchen\", \"w\": 3.25}]}, {\"id\": \"Fern Cortex::Pests->Kitchen Cortex\", \"vault\": \"Fern Cortex\", \"node\": \"Pests\", \"peer\": \"Kitchen Cortex\", \"w_local\": 0.0, \"w_ext\": 3.0, \"share\": 1.0, \"action\": \"copy\", \"leaf\": false, \"up\": \"The household avoids cilantro\", \"top\": [{\"node\": \"The household avoids cilantro\", \"w\": 3.0}]}, {\"id\": \"Fern Cortex::Soil pH is 6.4->Kitchen Cortex\", \"vault\": \"Fern Cortex\", \"node\": \"Soil pH is 6.4\", \"peer\": \"Kitchen Cortex\", \"w_local\": 0.5, \"w_ext\": 2.5, \"share\": 0.8333, \"action\": \"keep\", \"leaf\": false, \"up\": \"Green tomatoes become chutney\", \"top\": [{\"node\": \"Green tomatoes become chutney\", \"w\": 1.5}, {\"node\": \"The household avoids cilantro\", \"w\": 1.0}]}, {\"id\": \"Fern Cortex::Bed B gets afternoon shade->Kitchen Cortex\", \"vault\": \"Fern Cortex\", \"node\": \"Bed B gets afternoon shade\", \"peer\": \"Kitchen Cortex\", \"w_local\": 0.0, \"w_ext\": 2.0, \"share\": 1.0, \"action\": \"keep\", \"leaf\": false, \"up\": \"Green tomatoes become chutney\", \"top\": [{\"node\": \"Green tomatoes become chutney\", \"w\": 2.0}]}]}"
+  },
+  {
+   "name": "enable",
+   "method": "POST",
+   "path": "/api/bridges/enabled",
+   "body": {
+    "id": "$G",
+    "enabled": true
+   },
+   "extra": {},
+   "status": 200,
+   "type": "application/json",
+   "text": "{\"id\": \"<G>\", \"name\": \"Garden and kitchen\", \"vaults\": [\"Fern Cortex\", \"Kitchen Cortex\"], \"mode\": \"read\", \"enabled\": true, \"created\": \"<T>\", \"updated\": \"<T>\"}"
+  },
+  {
+   "name": "combined: fern",
+   "method": "GET",
+   "path": "/v/Fern%20Cortex/combined.json",
+   "body": null,
+   "extra": {},
+   "status": 200,
+   "type": "application/json",
+   "text": "{\"vault\": \"Fern Cortex\", \"half_life_days\": 100000.0, \"groups\": [{\"id\": \"<G>\", \"name\": \"Garden and kitchen\", \"mode\": \"read\", \"vaults\": [\"Fern Cortex\", \"Kitchen Cortex\"]}], \"members\": [{\"name\": \"Fern Cortex\", \"nodes\": [{\"id\": \"<H>-120950-<H>\", \"title\": \"Ask Sam before buying supplies\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Fern Procedures\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Bed B gets afternoon shade\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Garden Plot\", \"weight\": 0.0}, {\"id\": \"<H>-120950-<H>\", \"title\": \"Copper tape kept slugs off bed B\", \"layer\": 3, \"type\": \"fact\", \"status\": \"provisional\", \"up\": \"Slugs are the main pest\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Fern Procedures\", \"layer\": 1, \"type\": \"domain\", \"status\": \"seed\", \"up\": \"MAP\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Garden Plot\", \"layer\": 1, \"type\": \"domain\", \"status\": \"seed\", \"up\": \"MAP\", \"weight\": 0.0}, {\"id\": \"<H>-120950-<H>\", \"title\": \"Last frost date is April 20\", \"layer\": 3, \"type\": \"fact\", \"status\": \"seed\", \"up\": \"Planting dates count from the last frost\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Lettuce bolted in bed A in July\", \"layer\": 3, \"type\": \"error\", \"status\": \"seed\", \"up\": \"Bed B gets afternoon shade\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Pests\", \"layer\": 1, \"type\": \"domain\", \"status\": \"seed\", \"up\": \"MAP\", \"weight\": 0.0}, {\"id\": \"<H>-120950-<H>\", \"title\": \"Planting dates count from the last frost\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Fern Procedures\", \"weight\": 1.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Shade was measured on 2026-07-14\", \"layer\": 3, \"type\": \"example\", \"status\": \"seed\", \"up\": \"Bed B gets afternoon shade\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Slugs are the main pest\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Pests\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Soil pH is 6.4\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Garden Plot\", \"weight\": 1.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Surplus harvest goes to the kitchen\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Garden Plot\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"The 2025 soil test read pH 5.8\", \"layer\": 3, \"type\": \"example\", \"status\": \"seed\", \"up\": \"Soil pH is 6.4\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"The drip timer runs 20 minutes at 7 am\", \"layer\": 3, \"type\": \"procedure\", \"status\": \"seed\", \"up\": \"Water before 9 am\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Water before 9 am\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Garden Plot\", \"weight\": 1.0}]}, {\"name\": \"Kitchen Cortex\", \"nodes\": [{\"id\": \"<H>-120949-<H>\", \"title\": \"Green tomato chutney recipe\", \"layer\": 3, \"type\": \"procedure\", \"status\": \"seed\", \"up\": \"Green tomatoes become chutney\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Green tomatoes become chutney\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Preserving\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Preserving\", \"layer\": 1, \"type\": \"domain\", \"status\": \"seed\", \"up\": \"MAP\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"The household avoids cilantro\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Preserving\", \"weight\": 0.0}]}], \"pairs\": [{\"a\": \"Fern Cortex\", \"an\": \"Gone node\", \"b\": \"Kitchen Cortex\", \"bn\": \"Preserving\", \"w\": 5.0}, {\"a\": \"Fern Cortex\", \"an\": \"Water before 9 am\", \"b\": \"Kitchen Cortex\", \"bn\": \"Preserving\", \"w\": 3.5}, {\"a\": \"Fern Cortex\", \"an\": \"Surplus harvest goes to the kitchen\", \"b\": \"Kitchen Cortex\", \"bn\": \"Green tomato chutney recipe\", \"w\": 3.25}, {\"a\": \"Fern Cortex\", \"an\": \"Pests\", \"b\": \"Kitchen Cortex\", \"bn\": \"The household avoids cilantro\", \"w\": 3.0}, {\"a\": \"Fern Cortex\", \"an\": \"Bed B gets afternoon shade\", \"b\": \"Kitchen Cortex\", \"bn\": \"Green tomatoes become chutney\", \"w\": 2.0}, {\"a\": \"Fern Cortex\", \"an\": \"Soil pH is 6.4\", \"b\": \"Kitchen Cortex\", \"bn\": \"Green tomatoes become chutney\", \"w\": 1.5}, {\"a\": \"Fern Cortex\", \"an\": \"Soil pH is 6.4\", \"b\": \"Kitchen Cortex\", \"bn\": \"The household avoids cilantro\", \"w\": 1.0}], \"events\": [{\"v\": \"Fern Cortex\", \"e\": \"peer-read\", \"by\": \"agent-a\", \"from\": \"Kitchen Cortex\", \"title\": \"Preserving\", \"t\": \"2020-05-01T10:00:00\", \"i\": 1}, {\"v\": \"Kitchen Cortex\", \"e\": \"peer-credit\", \"by\": \"agent-b\", \"from\": \"Fern Cortex\", \"title\": \"Soil pH is 6.4\", \"t\": \"2020-05-01T10:02:00\", \"i\": 1}, {\"v\": \"Fern Cortex\", \"e\": \"peer-write\", \"by\": \"agent-a\", \"from\": \"Kitchen Cortex\", \"title\": \"Green tomato chutney recipe\", \"t\": \"2020-05-01T10:06:00\", \"i\": 3}, {\"v\": \"Kitchen Cortex\", \"e\": \"peer-read\", \"by\": \"agent-b\", \"from\": \"Fern Cortex\", \"title\": \"Pests\", \"t\": \"2020-05-01T10:06:00\", \"i\": 3}]}"
+  },
+  {
+   "name": "combined: kitchen",
+   "method": "GET",
+   "path": "/v/Kitchen%20Cortex/combined.json",
+   "body": null,
+   "extra": {},
+   "status": 200,
+   "type": "application/json",
+   "text": "{\"vault\": \"Kitchen Cortex\", \"half_life_days\": 100000.0, \"groups\": [{\"id\": \"<G>\", \"name\": \"Garden and kitchen\", \"mode\": \"read\", \"vaults\": [\"Fern Cortex\", \"Kitchen Cortex\"]}], \"members\": [{\"name\": \"Kitchen Cortex\", \"nodes\": [{\"id\": \"<H>-120949-<H>\", \"title\": \"Green tomato chutney recipe\", \"layer\": 3, \"type\": \"procedure\", \"status\": \"seed\", \"up\": \"Green tomatoes become chutney\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Green tomatoes become chutney\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Preserving\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Preserving\", \"layer\": 1, \"type\": \"domain\", \"status\": \"seed\", \"up\": \"MAP\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"The household avoids cilantro\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Preserving\", \"weight\": 0.0}]}, {\"name\": \"Fern Cortex\", \"nodes\": [{\"id\": \"<H>-120950-<H>\", \"title\": \"Ask Sam before buying supplies\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Fern Procedures\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Bed B gets afternoon shade\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Garden Plot\", \"weight\": 0.0}, {\"id\": \"<H>-120950-<H>\", \"title\": \"Copper tape kept slugs off bed B\", \"layer\": 3, \"type\": \"fact\", \"status\": \"provisional\", \"up\": \"Slugs are the main pest\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Fern Procedures\", \"layer\": 1, \"type\": \"domain\", \"status\": \"seed\", \"up\": \"MAP\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Garden Plot\", \"layer\": 1, \"type\": \"domain\", \"status\": \"seed\", \"up\": \"MAP\", \"weight\": 0.0}, {\"id\": \"<H>-120950-<H>\", \"title\": \"Last frost date is April 20\", \"layer\": 3, \"type\": \"fact\", \"status\": \"seed\", \"up\": \"Planting dates count from the last frost\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Lettuce bolted in bed A in July\", \"layer\": 3, \"type\": \"error\", \"status\": \"seed\", \"up\": \"Bed B gets afternoon shade\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Pests\", \"layer\": 1, \"type\": \"domain\", \"status\": \"seed\", \"up\": \"MAP\", \"weight\": 0.0}, {\"id\": \"<H>-120950-<H>\", \"title\": \"Planting dates count from the last frost\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Fern Procedures\", \"weight\": 1.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Shade was measured on 2026-07-14\", \"layer\": 3, \"type\": \"example\", \"status\": \"seed\", \"up\": \"Bed B gets afternoon shade\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Slugs are the main pest\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Pests\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Soil pH is 6.4\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Garden Plot\", \"weight\": 1.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Surplus harvest goes to the kitchen\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Garden Plot\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"The 2025 soil test read pH 5.8\", \"layer\": 3, \"type\": \"example\", \"status\": \"seed\", \"up\": \"Soil pH is 6.4\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"The drip timer runs 20 minutes at 7 am\", \"layer\": 3, \"type\": \"procedure\", \"status\": \"seed\", \"up\": \"Water before 9 am\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Water before 9 am\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Garden Plot\", \"weight\": 1.0}]}], \"pairs\": [{\"a\": \"Fern Cortex\", \"an\": \"Gone node\", \"b\": \"Kitchen Cortex\", \"bn\": \"Preserving\", \"w\": 5.0}, {\"a\": \"Fern Cortex\", \"an\": \"Water before 9 am\", \"b\": \"Kitchen Cortex\", \"bn\": \"Preserving\", \"w\": 3.5}, {\"a\": \"Fern Cortex\", \"an\": \"Surplus harvest goes to the kitchen\", \"b\": \"Kitchen Cortex\", \"bn\": \"Green tomato chutney recipe\", \"w\": 3.25}, {\"a\": \"Fern Cortex\", \"an\": \"Pests\", \"b\": \"Kitchen Cortex\", \"bn\": \"The household avoids cilantro\", \"w\": 3.0}, {\"a\": \"Fern Cortex\", \"an\": \"Bed B gets afternoon shade\", \"b\": \"Kitchen Cortex\", \"bn\": \"Green tomatoes become chutney\", \"w\": 2.0}, {\"a\": \"Fern Cortex\", \"an\": \"Soil pH is 6.4\", \"b\": \"Kitchen Cortex\", \"bn\": \"Green tomatoes become chutney\", \"w\": 1.5}, {\"a\": \"Fern Cortex\", \"an\": \"Soil pH is 6.4\", \"b\": \"Kitchen Cortex\", \"bn\": \"The household avoids cilantro\", \"w\": 1.0}], \"events\": [{\"v\": \"Fern Cortex\", \"e\": \"peer-read\", \"by\": \"agent-a\", \"from\": \"Kitchen Cortex\", \"title\": \"Preserving\", \"t\": \"2020-05-01T10:00:00\", \"i\": 1}, {\"v\": \"Kitchen Cortex\", \"e\": \"peer-credit\", \"by\": \"agent-b\", \"from\": \"Fern Cortex\", \"title\": \"Soil pH is 6.4\", \"t\": \"2020-05-01T10:02:00\", \"i\": 1}, {\"v\": \"Fern Cortex\", \"e\": \"peer-write\", \"by\": \"agent-a\", \"from\": \"Kitchen Cortex\", \"title\": \"Green tomato chutney recipe\", \"t\": \"2020-05-01T10:06:00\", \"i\": 3}, {\"v\": \"Kitchen Cortex\", \"e\": \"peer-read\", \"by\": \"agent-b\", \"from\": \"Fern Cortex\", \"title\": \"Pests\", \"t\": \"2020-05-01T10:06:00\", \"i\": 3}]}"
+  },
+  {
+   "name": "combined: mint is in no group",
+   "method": "GET",
+   "path": "/v/Mint%20Cortex/combined.json",
+   "body": null,
+   "extra": {},
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "text": "not found"
+  },
+  {
+   "name": "combined: a cortex that is not there",
+   "method": "GET",
+   "path": "/v/Ghost/combined.json",
+   "body": null,
+   "extra": {},
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "text": "not found"
+  },
+  {
+   "name": "combined: on the agent's own host",
+   "method": "GET",
+   "path": "/combined.json",
+   "body": null,
+   "extra": {
+    "host": "fern.cortex.localhost"
+   },
+   "status": 200,
+   "type": "application/json",
+   "text": "{\"vault\": \"Fern Cortex\", \"half_life_days\": 100000.0, \"groups\": [{\"id\": \"<G>\", \"name\": \"Garden and kitchen\", \"mode\": \"read\", \"vaults\": [\"Fern Cortex\", \"Kitchen Cortex\"]}], \"members\": [{\"name\": \"Fern Cortex\", \"nodes\": [{\"id\": \"<H>-120950-<H>\", \"title\": \"Ask Sam before buying supplies\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Fern Procedures\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Bed B gets afternoon shade\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Garden Plot\", \"weight\": 0.0}, {\"id\": \"<H>-120950-<H>\", \"title\": \"Copper tape kept slugs off bed B\", \"layer\": 3, \"type\": \"fact\", \"status\": \"provisional\", \"up\": \"Slugs are the main pest\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Fern Procedures\", \"layer\": 1, \"type\": \"domain\", \"status\": \"seed\", \"up\": \"MAP\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Garden Plot\", \"layer\": 1, \"type\": \"domain\", \"status\": \"seed\", \"up\": \"MAP\", \"weight\": 0.0}, {\"id\": \"<H>-120950-<H>\", \"title\": \"Last frost date is April 20\", \"layer\": 3, \"type\": \"fact\", \"status\": \"seed\", \"up\": \"Planting dates count from the last frost\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Lettuce bolted in bed A in July\", \"layer\": 3, \"type\": \"error\", \"status\": \"seed\", \"up\": \"Bed B gets afternoon shade\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Pests\", \"layer\": 1, \"type\": \"domain\", \"status\": \"seed\", \"up\": \"MAP\", \"weight\": 0.0}, {\"id\": \"<H>-120950-<H>\", \"title\": \"Planting dates count from the last frost\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Fern Procedures\", \"weight\": 1.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Shade was measured on 2026-07-14\", \"layer\": 3, \"type\": \"example\", \"status\": \"seed\", \"up\": \"Bed B gets afternoon shade\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Slugs are the main pest\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Pests\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Soil pH is 6.4\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Garden Plot\", \"weight\": 1.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Surplus harvest goes to the kitchen\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Garden Plot\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"The 2025 soil test read pH 5.8\", \"layer\": 3, \"type\": \"example\", \"status\": \"seed\", \"up\": \"Soil pH is 6.4\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"The drip timer runs 20 minutes at 7 am\", \"layer\": 3, \"type\": \"procedure\", \"status\": \"seed\", \"up\": \"Water before 9 am\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Water before 9 am\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Garden Plot\", \"weight\": 1.0}]}, {\"name\": \"Kitchen Cortex\", \"nodes\": [{\"id\": \"<H>-120949-<H>\", \"title\": \"Green tomato chutney recipe\", \"layer\": 3, \"type\": \"procedure\", \"status\": \"seed\", \"up\": \"Green tomatoes become chutney\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Green tomatoes become chutney\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Preserving\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"Preserving\", \"layer\": 1, \"type\": \"domain\", \"status\": \"seed\", \"up\": \"MAP\", \"weight\": 0.0}, {\"id\": \"<H>-120949-<H>\", \"title\": \"The household avoids cilantro\", \"layer\": 2, \"type\": \"concept\", \"status\": \"seed\", \"up\": \"Preserving\", \"weight\": 0.0}]}], \"pairs\": [{\"a\": \"Fern Cortex\", \"an\": \"Gone node\", \"b\": \"Kitchen Cortex\", \"bn\": \"Preserving\", \"w\": 5.0}, {\"a\": \"Fern Cortex\", \"an\": \"Water before 9 am\", \"b\": \"Kitchen Cortex\", \"bn\": \"Preserving\", \"w\": 3.5}, {\"a\": \"Fern Cortex\", \"an\": \"Surplus harvest goes to the kitchen\", \"b\": \"Kitchen Cortex\", \"bn\": \"Green tomato chutney recipe\", \"w\": 3.25}, {\"a\": \"Fern Cortex\", \"an\": \"Pests\", \"b\": \"Kitchen Cortex\", \"bn\": \"The household avoids cilantro\", \"w\": 3.0}, {\"a\": \"Fern Cortex\", \"an\": \"Bed B gets afternoon shade\", \"b\": \"Kitchen Cortex\", \"bn\": \"Green tomatoes become chutney\", \"w\": 2.0}, {\"a\": \"Fern Cortex\", \"an\": \"Soil pH is 6.4\", \"b\": \"Kitchen Cortex\", \"bn\": \"Green tomatoes become chutney\", \"w\": 1.5}, {\"a\": \"Fern Cortex\", \"an\": \"Soil pH is 6.4\", \"b\": \"Kitchen Cortex\", \"bn\": \"The household avoids cilantro\", \"w\": 1.0}], \"events\": [{\"v\": \"Fern Cortex\", \"e\": \"peer-read\", \"by\": \"agent-a\", \"from\": \"Kitchen Cortex\", \"title\": \"Preserving\", \"t\": \"2020-05-01T10:00:00\", \"i\": 1}, {\"v\": \"Kitchen Cortex\", \"e\": \"peer-credit\", \"by\": \"agent-b\", \"from\": \"Fern Cortex\", \"title\": \"Soil pH is 6.4\", \"t\": \"2020-05-01T10:02:00\", \"i\": 1}, {\"v\": \"Fern Cortex\", \"e\": \"peer-write\", \"by\": \"agent-a\", \"from\": \"Kitchen Cortex\", \"title\": \"Green tomato chutney recipe\", \"t\": \"2020-05-01T10:06:00\", \"i\": 3}, {\"v\": \"Kitchen Cortex\", \"e\": \"peer-read\", \"by\": \"agent-b\", \"from\": \"Fern Cortex\", \"title\": \"Pests\", \"t\": \"2020-05-01T10:06:00\", \"i\": 3}]}"
+  },
+  {
+   "name": "combined-activity: on the agent's own host",
+   "method": "GET",
+   "path": "/combined-activity.json",
+   "body": null,
+   "extra": {
+    "host": "fern.cortex.localhost"
+   },
+   "status": 200,
+   "type": "application/json",
+   "text": "{\"vault\": \"Fern Cortex\", \"members\": [\"Fern Cortex\", \"Kitchen Cortex\"], \"events\": [{\"i\": 1, \"t\": \"2020-05-01T10:00:00\", \"e\": \"peer-read\", \"by\": \"agent-a\", \"from\": \"Kitchen Cortex\", \"title\": \"Preserving\", \"v\": \"Fern Cortex\"}, {\"i\": 1, \"t\": \"2020-05-01T10:02:00\", \"e\": \"peer-credit\", \"by\": \"agent-b\", \"from\": \"Fern Cortex\", \"title\": \"Soil pH is 6.4\", \"v\": \"Kitchen Cortex\"}, {\"i\": 2, \"t\": \"2020-05-01T10:05:00\", \"e\": \"learn\", \"by\": \"ana\", \"title\": \"Soil pH is 6.4\", \"v\": \"Fern Cortex\"}, {\"i\": 2, \"t\": \"2020-05-01T10:05:00\", \"e\": \"read\", \"by\": \"bo\", \"title\": \"Preserving\", \"v\": \"Kitchen Cortex\"}, {\"i\": 3, \"t\": \"2020-05-01T10:06:00\", \"e\": \"peer-write\", \"by\": \"agent-a\", \"from\": \"Kitchen Cortex\", \"title\": \"Green tomato chutney recipe\", \"v\": \"Fern Cortex\"}, {\"i\": 3, \"t\": \"2020-05-01T10:06:00\", \"e\": \"peer-read\", \"by\": \"agent-b\", \"from\": \"Fern Cortex\", \"title\": \"Pests\", \"v\": \"Kitchen Cortex\"}]}"
+  },
+  {
+   "name": "combined-activity: fern",
+   "method": "GET",
+   "path": "/v/Fern%20Cortex/combined-activity.json",
+   "body": null,
+   "extra": {},
+   "status": 200,
+   "type": "application/json",
+   "text": "{\"vault\": \"Fern Cortex\", \"members\": [\"Fern Cortex\", \"Kitchen Cortex\"], \"events\": [{\"i\": 1, \"t\": \"2020-05-01T10:00:00\", \"e\": \"peer-read\", \"by\": \"agent-a\", \"from\": \"Kitchen Cortex\", \"title\": \"Preserving\", \"v\": \"Fern Cortex\"}, {\"i\": 1, \"t\": \"2020-05-01T10:02:00\", \"e\": \"peer-credit\", \"by\": \"agent-b\", \"from\": \"Fern Cortex\", \"title\": \"Soil pH is 6.4\", \"v\": \"Kitchen Cortex\"}, {\"i\": 2, \"t\": \"2020-05-01T10:05:00\", \"e\": \"learn\", \"by\": \"ana\", \"title\": \"Soil pH is 6.4\", \"v\": \"Fern Cortex\"}, {\"i\": 2, \"t\": \"2020-05-01T10:05:00\", \"e\": \"read\", \"by\": \"bo\", \"title\": \"Preserving\", \"v\": \"Kitchen Cortex\"}, {\"i\": 3, \"t\": \"2020-05-01T10:06:00\", \"e\": \"peer-write\", \"by\": \"agent-a\", \"from\": \"Kitchen Cortex\", \"title\": \"Green tomato chutney recipe\", \"v\": \"Fern Cortex\"}, {\"i\": 3, \"t\": \"2020-05-01T10:06:00\", \"e\": \"peer-read\", \"by\": \"agent-b\", \"from\": \"Fern Cortex\", \"title\": \"Pests\", \"v\": \"Kitchen Cortex\"}]}"
+  },
+  {
+   "name": "combined-activity: kitchen",
+   "method": "GET",
+   "path": "/v/Kitchen%20Cortex/combined-activity.json",
+   "body": null,
+   "extra": {},
+   "status": 200,
+   "type": "application/json",
+   "text": "{\"vault\": \"Kitchen Cortex\", \"members\": [\"Kitchen Cortex\", \"Fern Cortex\"], \"events\": [{\"i\": 1, \"t\": \"2020-05-01T10:00:00\", \"e\": \"peer-read\", \"by\": \"agent-a\", \"from\": \"Kitchen Cortex\", \"title\": \"Preserving\", \"v\": \"Fern Cortex\"}, {\"i\": 1, \"t\": \"2020-05-01T10:02:00\", \"e\": \"peer-credit\", \"by\": \"agent-b\", \"from\": \"Fern Cortex\", \"title\": \"Soil pH is 6.4\", \"v\": \"Kitchen Cortex\"}, {\"i\": 2, \"t\": \"2020-05-01T10:05:00\", \"e\": \"learn\", \"by\": \"ana\", \"title\": \"Soil pH is 6.4\", \"v\": \"Fern Cortex\"}, {\"i\": 2, \"t\": \"2020-05-01T10:05:00\", \"e\": \"read\", \"by\": \"bo\", \"title\": \"Preserving\", \"v\": \"Kitchen Cortex\"}, {\"i\": 3, \"t\": \"2020-05-01T10:06:00\", \"e\": \"peer-write\", \"by\": \"agent-a\", \"from\": \"Kitchen Cortex\", \"title\": \"Green tomato chutney recipe\", \"v\": \"Fern Cortex\"}, {\"i\": 3, \"t\": \"2020-05-01T10:06:00\", \"e\": \"peer-read\", \"by\": \"agent-b\", \"from\": \"Fern Cortex\", \"title\": \"Pests\", \"v\": \"Kitchen Cortex\"}]}"
+  },
+  {
+   "name": "combined-activity: since",
+   "method": "GET",
+   "path": "/v/Fern%20Cortex/combined-activity.json?since=2020-05-01T10:03:00",
+   "body": null,
+   "extra": {},
+   "status": 200,
+   "type": "application/json",
+   "text": "{\"vault\": \"Fern Cortex\", \"members\": [\"Fern Cortex\", \"Kitchen Cortex\"], \"events\": [{\"i\": 2, \"t\": \"2020-05-01T10:05:00\", \"e\": \"learn\", \"by\": \"ana\", \"title\": \"Soil pH is 6.4\", \"v\": \"Fern Cortex\"}, {\"i\": 2, \"t\": \"2020-05-01T10:05:00\", \"e\": \"read\", \"by\": \"bo\", \"title\": \"Preserving\", \"v\": \"Kitchen Cortex\"}, {\"i\": 3, \"t\": \"2020-05-01T10:06:00\", \"e\": \"peer-write\", \"by\": \"agent-a\", \"from\": \"Kitchen Cortex\", \"title\": \"Green tomato chutney recipe\", \"v\": \"Fern Cortex\"}, {\"i\": 3, \"t\": \"2020-05-01T10:06:00\", \"e\": \"peer-read\", \"by\": \"agent-b\", \"from\": \"Fern Cortex\", \"title\": \"Pests\", \"v\": \"Kitchen Cortex\"}]}"
+  },
+  {
+   "name": "combined-activity: since blank",
+   "method": "GET",
+   "path": "/v/Fern%20Cortex/combined-activity.json?since=",
+   "body": null,
+   "extra": {},
+   "status": 200,
+   "type": "application/json",
+   "text": "{\"vault\": \"Fern Cortex\", \"members\": [\"Fern Cortex\", \"Kitchen Cortex\"], \"events\": [{\"i\": 1, \"t\": \"2020-05-01T10:00:00\", \"e\": \"peer-read\", \"by\": \"agent-a\", \"from\": \"Kitchen Cortex\", \"title\": \"Preserving\", \"v\": \"Fern Cortex\"}, {\"i\": 1, \"t\": \"2020-05-01T10:02:00\", \"e\": \"peer-credit\", \"by\": \"agent-b\", \"from\": \"Fern Cortex\", \"title\": \"Soil pH is 6.4\", \"v\": \"Kitchen Cortex\"}, {\"i\": 2, \"t\": \"2020-05-01T10:05:00\", \"e\": \"learn\", \"by\": \"ana\", \"title\": \"Soil pH is 6.4\", \"v\": \"Fern Cortex\"}, {\"i\": 2, \"t\": \"2020-05-01T10:05:00\", \"e\": \"read\", \"by\": \"bo\", \"title\": \"Preserving\", \"v\": \"Kitchen Cortex\"}, {\"i\": 3, \"t\": \"2020-05-01T10:06:00\", \"e\": \"peer-write\", \"by\": \"agent-a\", \"from\": \"Kitchen Cortex\", \"title\": \"Green tomato chutney recipe\", \"v\": \"Fern Cortex\"}, {\"i\": 3, \"t\": \"2020-05-01T10:06:00\", \"e\": \"peer-read\", \"by\": \"agent-b\", \"from\": \"Fern Cortex\", \"title\": \"Pests\", \"v\": \"Kitchen Cortex\"}]}"
+  },
+  {
+   "name": "combined-activity: since too long",
+   "method": "GET",
+   "path": "/v/Fern%20Cortex/combined-activity.json?since=9999999999999999999999999999999999999999",
+   "body": null,
+   "extra": {},
+   "status": 200,
+   "type": "application/json",
+   "text": "{\"vault\": \"Fern Cortex\", \"members\": [\"Fern Cortex\", \"Kitchen Cortex\"], \"events\": []}"
+  },
+  {
+   "name": "combined-activity: since far ahead",
+   "method": "GET",
+   "path": "/v/Fern%20Cortex/combined-activity.json?since=2999",
+   "body": null,
+   "extra": {},
+   "status": 200,
+   "type": "application/json",
+   "text": "{\"vault\": \"Fern Cortex\", \"members\": [\"Fern Cortex\", \"Kitchen Cortex\"], \"events\": []}"
+  },
+  {
+   "name": "combined-activity: mint",
+   "method": "GET",
+   "path": "/v/Mint%20Cortex/combined-activity.json",
+   "body": null,
+   "extra": {},
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "text": "not found"
+  },
+  {
+   "name": "split-preview",
+   "method": "POST",
+   "path": "/api/bridges/split-preview",
+   "body": {
+    "id": "$G"
+   },
+   "extra": {},
+   "status": 200,
+   "type": "application/json",
+   "text": "{\"group\": \"<G>\", \"vaults\": [\"Fern Cortex\", \"Kitchen Cortex\"], \"enabled\": true, \"threshold\": 2.9, \"items\": [{\"id\": \"Kitchen Cortex::Preserving->Fern Cortex\", \"vault\": \"Kitchen Cortex\", \"node\": \"Preserving\", \"peer\": \"Fern Cortex\", \"w_local\": 0.0, \"w_ext\": 8.5, \"share\": 1.0, \"action\": \"copy\", \"leaf\": false, \"up\": null, \"top\": [{\"node\": \"Gone node\", \"w\": 5.0}, {\"node\": \"Water before 9 am\", \"w\": 3.5}]}, {\"id\": \"Kitchen Cortex::The household avoids cilantro->Fern Cortex\", \"vault\": \"Kitchen Cortex\", \"node\": \"The household avoids cilantro\", \"peer\": \"Fern Cortex\", \"w_local\": 0.0, \"w_ext\": 4.0, \"share\": 1.0, \"action\": \"migrate\", \"leaf\": true, \"up\": \"MAP\", \"top\": [{\"node\": \"Pests\", \"w\": 3.0}, {\"node\": \"Soil pH is 6.4\", \"w\": 1.0}]}, {\"id\": \"Fern Cortex::Water before 9 am->Kitchen Cortex\", \"vault\": \"Fern Cortex\", \"node\": \"Water before 9 am\", \"peer\": \"Kitchen Cortex\", \"w_local\": 0.5, \"w_ext\": 3.5, \"share\": 0.875, \"action\": \"copy\", \"leaf\": false, \"up\": \"MAP\", \"top\": [{\"node\": \"Preserving\", \"w\": 3.5}]}, {\"id\": \"Kitchen Cortex::Green tomatoes become chutney->Fern Cortex\", \"vault\": \"Kitchen Cortex\", \"node\": \"Green tomatoes become chutney\", \"peer\": \"Fern Cortex\", \"w_local\": 0.0, \"w_ext\": 3.5, \"share\": 1.0, \"action\": \"copy\", \"leaf\": false, \"up\": \"Bed B gets afternoon shade\", \"top\": [{\"node\": \"Bed B gets afternoon shade\", \"w\": 2.0}, {\"node\": \"Soil pH is 6.4\", \"w\": 1.5}]}, {\"id\": \"Fern Cortex::Surplus harvest goes to the kitchen->Kitchen Cortex\", \"vault\": \"Fern Cortex\", \"node\": \"Surplus harvest goes to the kitchen\", \"peer\": \"Kitchen Cortex\", \"w_local\": 0.0, \"w_ext\": 3.25, \"share\": 1.0, \"action\": \"migrate\", \"leaf\": true, \"up\": \"Green tomatoes become chutney\", \"top\": [{\"node\": \"Green tomato chutney recipe\", \"w\": 3.25}]}, {\"id\": \"Kitchen Cortex::Green tomato chutney recipe->Fern Cortex\", \"vault\": \"Kitchen Cortex\", \"node\": \"Green tomato chutney recipe\", \"peer\": \"Fern Cortex\", \"w_local\": 0.0, \"w_ext\": 3.25, \"share\": 1.0, \"action\": \"migrate\", \"leaf\": true, \"up\": \"Surplus harvest goes to the kitchen\", \"top\": [{\"node\": \"Surplus harvest goes to the kitchen\", \"w\": 3.25}]}, {\"id\": \"Fern Cortex::Pests->Kitchen Cortex\", \"vault\": \"Fern Cortex\", \"node\": \"Pests\", \"peer\": \"Kitchen Cortex\", \"w_local\": 0.0, \"w_ext\": 3.0, \"share\": 1.0, \"action\": \"copy\", \"leaf\": false, \"up\": \"The household avoids cilantro\", \"top\": [{\"node\": \"The household avoids cilantro\", \"w\": 3.0}]}, {\"id\": \"Fern Cortex::Soil pH is 6.4->Kitchen Cortex\", \"vault\": \"Fern Cortex\", \"node\": \"Soil pH is 6.4\", \"peer\": \"Kitchen Cortex\", \"w_local\": 0.5, \"w_ext\": 2.5, \"share\": 0.8333, \"action\": \"keep\", \"leaf\": false, \"up\": \"Green tomatoes become chutney\", \"top\": [{\"node\": \"Green tomatoes become chutney\", \"w\": 1.5}, {\"node\": \"The household avoids cilantro\", \"w\": 1.0}]}, {\"id\": \"Fern Cortex::Bed B gets afternoon shade->Kitchen Cortex\", \"vault\": \"Fern Cortex\", \"node\": \"Bed B gets afternoon shade\", \"peer\": \"Kitchen Cortex\", \"w_local\": 0.0, \"w_ext\": 2.0, \"share\": 1.0, \"action\": \"keep\", \"leaf\": false, \"up\": \"Green tomatoes become chutney\", \"top\": [{\"node\": \"Green tomatoes become chutney\", \"w\": 2.0}]}]}"
+  },
+  {
+   "name": "split-preview: an unknown combination",
+   "method": "POST",
+   "path": "/api/bridges/split-preview",
+   "body": {
+    "id": "br-nope"
+   },
+   "extra": {},
+   "status": 404,
+   "type": "application/json",
+   "text": "{\"error\": \"no such combination\"}"
+  },
+  {
+   "name": "split-preview: no id",
+   "method": "POST",
+   "path": "/api/bridges/split-preview",
+   "body": {},
+   "extra": {},
+   "status": 400,
+   "type": "application/json",
+   "text": "{\"error\": \"create, enabled, mode, delete, split-preview or split, with the combination's id\"}"
+  },
+  {
+   "name": "split-preview: no csrf",
+   "method": "POST",
+   "path": "/api/bridges/split-preview",
+   "body": {
+    "id": "$G"
+   },
+   "extra": {
+    "csrf": false
+   },
+   "status": 403,
+   "type": "text/plain; charset=utf-8",
+   "text": "stale page: reload it"
+  },
+  {
+   "name": "split: no items",
+   "method": "POST",
+   "path": "/api/bridges/split",
+   "body": {
+    "id": "$G"
+   },
+   "extra": {},
+   "status": 400,
+   "type": "application/json",
+   "text": "{\"error\": \"items is a list of item ids\"}"
+  },
+  {
+   "name": "split: items that are not text",
+   "method": "POST",
+   "path": "/api/bridges/split",
+   "body": {
+    "id": "$G",
+    "items": [
+     1
+    ]
+   },
+   "extra": {},
+   "status": 400,
+   "type": "application/json",
+   "text": "{\"error\": \"items is a list of item ids\"}"
+  },
+  {
+   "name": "split: items that are not a list",
+   "method": "POST",
+   "path": "/api/bridges/split",
+   "body": {
+    "id": "$G",
+    "items": "x"
+   },
+   "extra": {},
+   "status": 400,
+   "type": "application/json",
+   "text": "{\"error\": \"items is a list of item ids\"}"
+  },
+  {
+   "name": "split: an item the preview does not know",
+   "method": "POST",
+   "path": "/api/bridges/split",
+   "body": {
+    "id": "$G",
+    "items": [
+     "Fern Cortex::Surplus harvest goes to the kitchen->Kitchen Cortex",
+     "x",
+     "y",
+     "z",
+     "w"
+    ]
+   },
+   "extra": {},
+   "status": 400,
+   "type": "application/json",
+   "text": "{\"error\": \"no such item in the preview: x, y, z\"}"
+  },
+  {
+   "name": "split: an unknown combination",
+   "method": "POST",
+   "path": "/api/bridges/split",
+   "body": {
+    "id": "br-nope",
+    "items": []
+   },
+   "extra": {},
+   "status": 404,
+   "type": "application/json",
+   "text": "{\"error\": \"no such combination\"}"
+  },
+  {
+   "name": "split: no csrf",
+   "method": "POST",
+   "path": "/api/bridges/split",
+   "body": {
+    "id": "$G",
+    "items": []
+   },
+   "extra": {
+    "csrf": false
+   },
+   "status": 403,
+   "type": "text/plain; charset=utf-8",
+   "text": "stale page: reload it"
+  },
+  {
+   "name": "still enabled after the refusals",
+   "method": "GET",
+   "path": "/api/bridges",
+   "body": null,
+   "extra": {},
+   "status": 200,
+   "type": "application/json",
+   "text": "{\"groups\": [{\"id\": \"<G>\", \"name\": \"Garden and kitchen\", \"vaults\": [\"Fern Cortex\", \"Kitchen Cortex\"], \"mode\": \"read\", \"enabled\": true, \"created\": \"<T>\", \"updated\": \"<T>\"}], \"vaults\": [\"Fern Cortex\", \"Kitchen Cortex\", \"Mint Cortex\"], \"available\": true}"
+  },
+  {
+   "name": "split: a migration, a copy, a keep and a repeat",
+   "method": "POST",
+   "path": "/api/bridges/split",
+   "body": {
+    "id": "$G",
+    "items": [
+     "Fern Cortex::Surplus harvest goes to the kitchen->Kitchen Cortex",
+     "Kitchen Cortex::Green tomatoes become chutney->Fern Cortex",
+     "Fern Cortex::Soil pH is 6.4->Kitchen Cortex",
+     "Fern Cortex::Surplus harvest goes to the kitchen->Kitchen Cortex",
+     "Fern Cortex::Water before 9 am->Kitchen Cortex",
+     "Kitchen Cortex::The household avoids cilantro->Fern Cortex"
+    ]
+   },
+   "extra": {},
+   "status": 200,
+   "type": "application/json",
+   "text": "{\"group\": \"<G>\", \"written\": [{\"id\": \"Fern Cortex::Surplus harvest goes to the kitchen->Kitchen Cortex\", \"vault\": \"Kitchen Cortex\", \"path\": \"_inbox/<D> Surplus harvest goes to the kitchen.md\", \"action\": \"migrate\"}, {\"id\": \"Kitchen Cortex::Green tomatoes become chutney->Fern Cortex\", \"vault\": \"Fern Cortex\", \"path\": \"_inbox/<D> Green tomatoes become chutney.md\", \"action\": \"copy\"}, {\"id\": \"Fern Cortex::Water before 9 am->Kitchen Cortex\", \"vault\": \"Kitchen Cortex\", \"path\": \"_inbox/<D> Water before 9 am.md\", \"action\": \"copy\"}, {\"id\": \"Kitchen Cortex::The household avoids cilantro->Fern Cortex\", \"vault\": \"Fern Cortex\", \"path\": \"_inbox/<D> The household avoids cilantro.md\", \"action\": \"migrate\"}], \"proposals\": [{\"id\": \"Fern Cortex::Surplus harvest goes to the kitchen->Kitchen Cortex\", \"vault\": \"Fern Cortex\", \"node\": \"Surplus harvest goes to the kitchen\"}, {\"id\": \"Kitchen Cortex::The household avoids cilantro->Fern Cortex\", \"vault\": \"Kitchen Cortex\", \"node\": \"The household avoids cilantro\"}], \"skipped\": [\"Fern Cortex::Soil pH is 6.4->Kitchen Cortex\"], \"commits\": {\"Fern Cortex\": \"committed as the owner\", \"Kitchen Cortex\": \"committed as the owner\"}, \"enabled\": false}"
+  },
+  {
+   "name": "bridges after the split",
+   "method": "GET",
+   "path": "/api/bridges",
+   "body": null,
+   "extra": {},
+   "status": 200,
+   "type": "application/json",
+   "text": "{\"groups\": [{\"id\": \"<G>\", \"name\": \"Garden and kitchen\", \"vaults\": [\"Fern Cortex\", \"Kitchen Cortex\"], \"mode\": \"read\", \"enabled\": false, \"created\": \"<T>\", \"updated\": \"<T>\"}], \"vaults\": [\"Fern Cortex\", \"Kitchen Cortex\", \"Mint Cortex\"], \"available\": true}"
+  },
+  {
+   "name": "combined: after the split",
+   "method": "GET",
+   "path": "/v/Fern%20Cortex/combined.json",
+   "body": null,
+   "extra": {},
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "text": "not found"
+  },
+  {
+   "name": "split-preview: after the split",
+   "method": "POST",
+   "path": "/api/bridges/split-preview",
+   "body": {
+    "id": "$G"
+   },
+   "extra": {},
+   "status": 200,
+   "type": "application/json",
+   "text": "{\"group\": \"<G>\", \"vaults\": [\"Fern Cortex\", \"Kitchen Cortex\"], \"enabled\": false, \"threshold\": 2.9, \"items\": [{\"id\": \"Kitchen Cortex::Preserving->Fern Cortex\", \"vault\": \"Kitchen Cortex\", \"node\": \"Preserving\", \"peer\": \"Fern Cortex\", \"w_local\": 0.0, \"w_ext\": 8.5, \"share\": 1.0, \"action\": \"copy\", \"leaf\": false, \"up\": null, \"top\": [{\"node\": \"Gone node\", \"w\": 5.0}, {\"node\": \"Water before 9 am\", \"w\": 3.5}]}, {\"id\": \"Kitchen Cortex::The household avoids cilantro->Fern Cortex\", \"vault\": \"Kitchen Cortex\", \"node\": \"The household avoids cilantro\", \"peer\": \"Fern Cortex\", \"w_local\": 0.0, \"w_ext\": 4.0, \"share\": 1.0, \"action\": \"migrate\", \"leaf\": true, \"up\": \"MAP\", \"top\": [{\"node\": \"Pests\", \"w\": 3.0}, {\"node\": \"Soil pH is 6.4\", \"w\": 1.0}]}, {\"id\": \"Fern Cortex::Water before 9 am->Kitchen Cortex\", \"vault\": \"Fern Cortex\", \"node\": \"Water before 9 am\", \"peer\": \"Kitchen Cortex\", \"w_local\": 0.5, \"w_ext\": 3.5, \"share\": 0.875, \"action\": \"copy\", \"leaf\": false, \"up\": \"MAP\", \"top\": [{\"node\": \"Preserving\", \"w\": 3.5}]}, {\"id\": \"Kitchen Cortex::Green tomatoes become chutney->Fern Cortex\", \"vault\": \"Kitchen Cortex\", \"node\": \"Green tomatoes become chutney\", \"peer\": \"Fern Cortex\", \"w_local\": 0.0, \"w_ext\": 3.5, \"share\": 1.0, \"action\": \"copy\", \"leaf\": false, \"up\": \"Bed B gets afternoon shade\", \"top\": [{\"node\": \"Bed B gets afternoon shade\", \"w\": 2.0}, {\"node\": \"Soil pH is 6.4\", \"w\": 1.5}]}, {\"id\": \"Fern Cortex::Surplus harvest goes to the kitchen->Kitchen Cortex\", \"vault\": \"Fern Cortex\", \"node\": \"Surplus harvest goes to the kitchen\", \"peer\": \"Kitchen Cortex\", \"w_local\": 0.0, \"w_ext\": 3.25, \"share\": 1.0, \"action\": \"migrate\", \"leaf\": true, \"up\": \"Green tomatoes become chutney\", \"top\": [{\"node\": \"Green tomato chutney recipe\", \"w\": 3.25}]}, {\"id\": \"Kitchen Cortex::Green tomato chutney recipe->Fern Cortex\", \"vault\": \"Kitchen Cortex\", \"node\": \"Green tomato chutney recipe\", \"peer\": \"Fern Cortex\", \"w_local\": 0.0, \"w_ext\": 3.25, \"share\": 1.0, \"action\": \"migrate\", \"leaf\": true, \"up\": \"Surplus harvest goes to the kitchen\", \"top\": [{\"node\": \"Surplus harvest goes to the kitchen\", \"w\": 3.25}]}, {\"id\": \"Fern Cortex::Pests->Kitchen Cortex\", \"vault\": \"Fern Cortex\", \"node\": \"Pests\", \"peer\": \"Kitchen Cortex\", \"w_local\": 0.0, \"w_ext\": 3.0, \"share\": 1.0, \"action\": \"copy\", \"leaf\": false, \"up\": \"The household avoids cilantro\", \"top\": [{\"node\": \"The household avoids cilantro\", \"w\": 3.0}]}, {\"id\": \"Fern Cortex::Soil pH is 6.4->Kitchen Cortex\", \"vault\": \"Fern Cortex\", \"node\": \"Soil pH is 6.4\", \"peer\": \"Kitchen Cortex\", \"w_local\": 0.5, \"w_ext\": 2.5, \"share\": 0.8333, \"action\": \"keep\", \"leaf\": false, \"up\": \"Green tomatoes become chutney\", \"top\": [{\"node\": \"Green tomatoes become chutney\", \"w\": 1.5}, {\"node\": \"The household avoids cilantro\", \"w\": 1.0}]}, {\"id\": \"Fern Cortex::Bed B gets afternoon shade->Kitchen Cortex\", \"vault\": \"Fern Cortex\", \"node\": \"Bed B gets afternoon shade\", \"peer\": \"Kitchen Cortex\", \"w_local\": 0.0, \"w_ext\": 2.0, \"share\": 1.0, \"action\": \"keep\", \"leaf\": false, \"up\": \"Green tomatoes become chutney\", \"top\": [{\"node\": \"Green tomatoes become chutney\", \"w\": 2.0}]}]}"
+  },
+  {
+   "name": "split: again",
+   "method": "POST",
+   "path": "/api/bridges/split",
+   "body": {
+    "id": "$G",
+    "items": [
+     "Fern Cortex::Surplus harvest goes to the kitchen->Kitchen Cortex",
+     "Kitchen Cortex::Green tomatoes become chutney->Fern Cortex"
+    ]
+   },
+   "extra": {},
+   "status": 200,
+   "type": "application/json",
+   "text": "{\"group\": \"<G>\", \"written\": [{\"id\": \"Fern Cortex::Surplus harvest goes to the kitchen->Kitchen Cortex\", \"vault\": \"Kitchen Cortex\", \"path\": \"_inbox/<D> Surplus harvest goes to the kitchen (2).md\", \"action\": \"migrate\"}, {\"id\": \"Kitchen Cortex::Green tomatoes become chutney->Fern Cortex\", \"vault\": \"Fern Cortex\", \"path\": \"_inbox/<D> Green tomatoes become chutney (2).md\", \"action\": \"copy\"}], \"proposals\": [{\"id\": \"Fern Cortex::Surplus harvest goes to the kitchen->Kitchen Cortex\", \"vault\": \"Fern Cortex\", \"node\": \"Surplus harvest goes to the kitchen\"}], \"skipped\": [], \"commits\": {\"Fern Cortex\": \"committed as the owner\", \"Kitchen Cortex\": \"committed as the owner\"}, \"enabled\": false}"
+  },
+  {
+   "name": "split: nothing",
+   "method": "POST",
+   "path": "/api/bridges/split",
+   "body": {
+    "id": "$G",
+    "items": []
+   },
+   "extra": {},
+   "status": 200,
+   "type": "application/json",
+   "text": "{\"group\": \"<G>\", \"written\": [], \"proposals\": [], \"skipped\": [], \"commits\": {}, \"enabled\": false}"
+  }
+ ],
+ "after": {
+  "Fern Cortex/_inbox/.gitkeep": "",
+  "Fern Cortex/_inbox/<D> Green tomatoes become chutney (2).md": "---\ncaptured: <D>\nsource: \"smart split from Kitchen Cortex\"\norigin: \"Kitchen Cortex::Green tomatoes become chutney\"\nwanted_up: \"Bed B gets afternoon shade\"\ntype: concept\nsummary: \"Unripe tomatoes left at the first frost are cooked into chutney, not discarded.\"\n---\n\n# Green tomatoes become chutney\n\n## Content\n## Idea\nWhen the first frost is forecast, every tomato still green is picked. Ripe ones are eaten fresh; green ones are cooked into chutney within three days.\n\n## Why it matters\nBasil plans one chutney session per autumn and asks Fern for the expected green-tomato weight a week ahead.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[Green tomato chutney recipe]] — 1 kg green tomatoes, 2 onions, 250 g brown sugar, 250 ml cider vinegar; simmer 90 minutes.\n\n## Synapses\nStrongest pulls toward Fern Cortex (plain text; the curator links them):\n- Bed B gets afternoon shade (weight 2.0)\n- Soil pH is 6.4 (weight 1.5)\n",
+  "Fern Cortex/_inbox/<D> Green tomatoes become chutney.md": "---\ncaptured: <D>\nsource: \"smart split from Kitchen Cortex\"\norigin: \"Kitchen Cortex::Green tomatoes become chutney\"\nwanted_up: \"Bed B gets afternoon shade\"\ntype: concept\nsummary: \"Unripe tomatoes left at the first frost are cooked into chutney, not discarded.\"\n---\n\n# Green tomatoes become chutney\n\n## Content\n## Idea\nWhen the first frost is forecast, every tomato still green is picked. Ripe ones are eaten fresh; green ones are cooked into chutney within three days.\n\n## Why it matters\nBasil plans one chutney session per autumn and asks Fern for the expected green-tomato weight a week ahead.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[Green tomato chutney recipe]] — 1 kg green tomatoes, 2 onions, 250 g brown sugar, 250 ml cider vinegar; simmer 90 minutes.\n\n## Synapses\nStrongest pulls toward Fern Cortex (plain text; the curator links them):\n- Bed B gets afternoon shade (weight 2.0)\n- Soil pH is 6.4 (weight 1.5)\n",
+  "Fern Cortex/_inbox/<D> The household avoids cilantro.md": "---\ncaptured: <D>\nsource: \"smart split from Kitchen Cortex\"\norigin: \"Kitchen Cortex::The household avoids cilantro\"\nwanted_up: \"MAP\"\ntype: concept\nsummary: \"Sam dislikes cilantro: substitute flat-leaf parsley in every recipe.\"\n---\n\n# The household avoids cilantro\n\n## Content\n## Idea\nSam finds cilantro soapy. Recipes that call for it get flat-leaf parsley plus a squeeze of lime instead.\n\n## Why it matters\nBasil rewrites any imported recipe before proposing it.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n\n## Synapses\nStrongest pulls toward Fern Cortex (plain text; the curator links them):\n- Pests (weight 3.0)\n- Soil pH is 6.4 (weight 1.0)\n",
+  "Fern Cortex/_brain/proposals.md": "# Proposals\n\n- [ ] archive :: [[Surplus harvest goes to the kitchen]] — smart split <D>: moved to Kitchen Cortex/_inbox (archive it here once the curator has placed it there)\n",
+  "Fern Cortex/_brain/config.json": "{\n  \"vault\": \"Fern Cortex\",\n  \"siblings\": {\n    \"Kitchen Cortex\": \"../kitchen-cortex\"\n  },\n  \"warn_dependency_on\": [],\n  \"half_life_days\": 100000,\n  \"allowed_addresses\": {},\n  \"learner\": \"tester\"\n}\n",
+  "Fern Cortex/git log": "Ada Owner <ada@owner.test> | smart split: 1 transfer notes into _inbox and 1 archive proposals\nAda Owner <ada@owner.test> | smart split: 2 transfer notes into _inbox and 1 archive proposals\nBase <base@x.test> | config: new vault from the Cortex template\n",
+  "Kitchen Cortex/_inbox/.gitkeep": "",
+  "Kitchen Cortex/_inbox/<D> Surplus harvest goes to the kitchen (2).md": "---\ncaptured: <D>\nsource: \"smart split from Fern Cortex\"\norigin: \"Fern Cortex::Surplus harvest goes to the kitchen\"\nwanted_up: \"Green tomatoes become chutney\"\ntype: concept\nsummary: \"Gluts and end-of-season green tomatoes are handed to Basil, the kitchen agent.\"\n---\n\n# Surplus harvest goes to the kitchen\n\n## Content\n## Idea\nWhen a crop gluts, or at the first frost, Fern tells Basil the expected weight a week ahead so the kitchen can plan preserving.\n\n## Why it matters\nNothing is composted that the kitchen could use; green tomatoes in particular go to chutney.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n\n## Synapses\nStrongest pulls toward Kitchen Cortex (plain text; the curator links them):\n- Green tomato chutney recipe (weight 3.25)\n",
+  "Kitchen Cortex/_inbox/<D> Surplus harvest goes to the kitchen.md": "---\ncaptured: <D>\nsource: \"smart split from Fern Cortex\"\norigin: \"Fern Cortex::Surplus harvest goes to the kitchen\"\nwanted_up: \"Green tomatoes become chutney\"\ntype: concept\nsummary: \"Gluts and end-of-season green tomatoes are handed to Basil, the kitchen agent.\"\n---\n\n# Surplus harvest goes to the kitchen\n\n## Content\n## Idea\nWhen a crop gluts, or at the first frost, Fern tells Basil the expected weight a week ahead so the kitchen can plan preserving.\n\n## Why it matters\nNothing is composted that the kitchen could use; green tomatoes in particular go to chutney.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n\n## Synapses\nStrongest pulls toward Kitchen Cortex (plain text; the curator links them):\n- Green tomato chutney recipe (weight 3.25)\n",
+  "Kitchen Cortex/_inbox/<D> Water before 9 am.md": "---\ncaptured: <D>\nsource: \"smart split from Fern Cortex\"\norigin: \"Fern Cortex::Water before 9 am\"\nwanted_up: \"MAP\"\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\n---\n\n# Water before 9 am\n\n## Content\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n\n## Synapses\nStrongest pulls toward Kitchen Cortex (plain text; the curator links them):\n- Preserving (weight 3.5)\n",
+  "Kitchen Cortex/_brain/proposals.md": "# Proposals\n\n- [ ] archive :: [[The household avoids cilantro]] — smart split <D>: moved to Fern Cortex/_inbox (archive it here once the curator has placed it there)\n",
+  "Kitchen Cortex/_brain/config.json": "{\n  \"vault\": \"Kitchen Cortex\",\n  \"siblings\": {\n    \"Fern Cortex\": \"../fern-cortex\"\n  },\n  \"warn_dependency_on\": [],\n  \"half_life_days\": 100000,\n  \"allowed_addresses\": {},\n  \"learner\": \"tester\"\n}\n",
+  "Kitchen Cortex/git log": "Ada Owner <ada@owner.test> | smart split: 1 transfer notes into _inbox\nAda Owner <ada@owner.test> | smart split: 2 transfer notes into _inbox and 1 archive proposals\nBase <base@x.test> | config: new vault from the Cortex template\n"
+ }
+}

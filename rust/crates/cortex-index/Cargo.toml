@@ -1,0 +1,26 @@
+[package]
+name = "cortex-index"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+cortex-core = { path = "../cortex-core" }
+serde_json = "1"
+regex = "1"
+rkyv = "0.8"
+memmap2 = "0.9"
+blake3 = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+indexmap = "2"
+
+[features]
+# Honours CORTEX_FAKE_NOW (a fixed clock for the golden tests and generators). Off in every normal build.
+test-clock = []
+
+[dev-dependencies]
+# the crate's own tests (and the workspace's, through feature unification) turn the fixed clock on
+cortex-index = { path = ".", features = ["test-clock"] }
+
+[lints]
+workspace = true

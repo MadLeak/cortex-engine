@@ -1,0 +1,538 @@
+{
+ "steps": [
+  {
+   "scenario": {
+    "name": "a learning is committed under the agent's name",
+    "by": "claude-code",
+    "titles": [
+     "Fern care"
+    ],
+    "prepare": [
+     {
+      "write": [
+       "notes/a.md",
+       "a\n"
+      ]
+     },
+     {
+      "write": [
+       ".gitignore",
+       "x\n"
+      ]
+     },
+     "commit_all"
+    ],
+    "task": [
+     {
+      "write": [
+       "notes/b.md",
+       "b\n"
+      ]
+     },
+     {
+      "write": [
+       "_brain/state/activity.js",
+       "e\n"
+      ]
+     }
+    ]
+   },
+   "want": {
+    "result": "committed <H> as claude-code <claude-code@cortex.local> (learned by claude-code): 2 files",
+    "log": "claude-code|claude-code@cortex.local|claude-code|claude-code@cortex.local|learning: Fern care|by claude-code through the Cortex MCP",
+    "files": [
+     "_brain/state/activity.js",
+     "notes/b.md"
+    ],
+    "after": [],
+    "staged": ""
+   }
+  },
+  {
+   "scenario": {
+    "name": "the owner's identity signs it",
+    "by": "Hermes Agent",
+    "titles": [
+     "One",
+     "Two"
+    ],
+    "env": {
+     "CORTEX_GIT_NAME": "Ada Owner",
+     "CORTEX_GIT_EMAIL": "ada@owner.test"
+    },
+    "prepare": [
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all"
+    ],
+    "task": [
+     {
+      "write": [
+       "b.md",
+       "b\n"
+      ]
+     }
+    ]
+   },
+   "want": {
+    "result": "committed <H> as Ada Owner <ada@owner.test> (learned by Hermes Agent): 1 files",
+    "log": "Ada Owner|ada@owner.test|Ada Owner|ada@owner.test|learning: One; Two|by Hermes Agent through the Cortex MCP",
+    "files": [
+     "b.md"
+    ],
+    "after": [],
+    "staged": ""
+   }
+  },
+  {
+   "scenario": {
+    "name": "no agent name: cortex-agent",
+    "by": null,
+    "titles": [
+     "T"
+    ],
+    "prepare": [
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all"
+    ],
+    "task": [
+     {
+      "write": [
+       "b.md",
+       "b\n"
+      ]
+     }
+    ]
+   },
+   "want": {
+    "result": "committed <H> as cortex-agent <cortex-agent@cortex.local> (learned by cortex-agent): 1 files",
+    "log": "cortex-agent|cortex-agent@cortex.local|cortex-agent|cortex-agent@cortex.local|learning: T|by cortex-agent through the Cortex MCP",
+    "files": [
+     "b.md"
+    ],
+    "after": [],
+    "staged": ""
+   }
+  },
+  {
+   "scenario": {
+    "name": "what was changed before the task is left alone",
+    "by": "claude-code",
+    "titles": [
+     "Fern"
+    ],
+    "prepare": [
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     {
+      "write": [
+       "_brain/state/s.json",
+       "1\n"
+      ]
+     },
+     "commit_all"
+    ],
+    "dirty": [
+     {
+      "write": [
+       "a.md",
+       "a edited by the owner\n"
+      ]
+     },
+     {
+      "write": [
+       "_brain/state/s.json",
+       "2\n"
+      ]
+     },
+     {
+      "write": [
+       "mine.md",
+       "m\n"
+      ]
+     }
+    ],
+    "task": [
+     {
+      "write": [
+       "c.md",
+       "c\n"
+      ]
+     },
+     {
+      "write": [
+       "_brain/state/s.json",
+       "3\n"
+      ]
+     }
+    ]
+   },
+   "want": {
+    "result": "committed <H> as claude-code <claude-code@cortex.local> (learned by claude-code): 2 files · left alone, already changed before this task: a.md, mine.md",
+    "log": "claude-code|claude-code@cortex.local|claude-code|claude-code@cortex.local|learning: Fern|by claude-code through the Cortex MCP",
+    "files": [
+     "_brain/state/s.json",
+     "c.md"
+    ],
+    "after": [
+     "a.md",
+     "mine.md"
+    ],
+    "staged": ""
+   }
+  },
+  {
+   "scenario": {
+    "name": "nothing changed",
+    "by": "claude-code",
+    "titles": [
+     "T"
+    ],
+    "prepare": [
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all"
+    ],
+    "task": []
+   },
+   "want": {
+    "result": "nothing changed on disk: nothing committed",
+    "log": "Base|base@x.test|Base|base@x.test|baseline|",
+    "files": [
+     "a.md"
+    ],
+    "after": [],
+    "staged": ""
+   }
+  },
+  {
+   "scenario": {
+    "name": "not a repository",
+    "by": "claude-code",
+    "titles": [
+     "T"
+    ],
+    "git_init": false,
+    "prepare": [],
+    "task": [
+     {
+      "write": [
+       "b.md",
+       "b\n"
+      ]
+     }
+    ]
+   },
+   "want": {
+    "result": "not a git repository: nothing committed"
+   }
+  },
+  {
+   "scenario": {
+    "name": "something else is staged",
+    "by": "claude-code",
+    "titles": [
+     "T"
+    ],
+    "prepare": [
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all"
+    ],
+    "dirty": [
+     {
+      "write": [
+       "staged.md",
+       "s\n"
+      ]
+     },
+     {
+      "stage": "staged.md"
+     }
+    ],
+    "task": [
+     {
+      "write": [
+       "b.md",
+       "b\n"
+      ]
+     }
+    ]
+   },
+   "want": {
+    "result": "something else is already staged in this vault: left uncommitted for its owner",
+    "log": "Base|base@x.test|Base|base@x.test|baseline|",
+    "files": [
+     "a.md"
+    ],
+    "after": [
+     "b.md",
+     "staged.md"
+    ],
+    "staged": "staged.md"
+   }
+  },
+  {
+   "scenario": {
+    "name": "a long subject is cut",
+    "by": "claude-code",
+    "titles": [
+     "A very long learning title that goes on and on, then some more words to pass the limit",
+     "Second"
+    ],
+    "prepare": [
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all"
+    ],
+    "task": [
+     {
+      "write": [
+       "b.md",
+       "b\n"
+      ]
+     }
+    ]
+   },
+   "want": {
+    "result": "committed <H> as claude-code <claude-code@cortex.local> (learned by claude-code): 1 files",
+    "log": "claude-code|claude-code@cortex.local|claude-code|claude-code@cortex.local|learning: A very long learning title that goes on and on, then some m...|by claude-code through the Cortex MCP",
+    "files": [
+     "b.md"
+    ],
+    "after": [],
+    "staged": ""
+   }
+  },
+  {
+   "scenario": {
+    "name": "a hook that refuses",
+    "by": "claude-code",
+    "titles": [
+     "T"
+    ],
+    "prepare": [
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all",
+     {
+      "hook": "echo 'lint says no' >&2\nexit 1\n"
+     }
+    ],
+    "task": [
+     {
+      "write": [
+       "b.md",
+       "b\n"
+      ]
+     }
+    ]
+   },
+   "want": {
+    "result": "the commit was refused, the changes stay on disk: lint says no",
+    "log": "Base|base@x.test|Base|base@x.test|baseline|",
+    "files": [
+     "a.md"
+    ],
+    "after": [
+     "b.md"
+    ],
+    "staged": ""
+   }
+  },
+  {
+   "scenario": {
+    "name": "files with spaces and accents",
+    "by": "claude-code",
+    "titles": [
+     "Ñandú"
+    ],
+    "prepare": [
+     {
+      "write": [
+       "a.md",
+       "a\n"
+      ]
+     },
+     "commit_all"
+    ],
+    "task": [
+     {
+      "write": [
+       "L2/Ñandú nota.md",
+       "n\n"
+      ]
+     },
+     {
+      "write": [
+       "L1/dir with space/x.md",
+       "x\n"
+      ]
+     }
+    ]
+   },
+   "want": {
+    "result": "committed <H> as claude-code <claude-code@cortex.local> (learned by claude-code): 2 files",
+    "log": "claude-code|claude-code@cortex.local|claude-code|claude-code@cortex.local|learning: Ñandú|by claude-code through the Cortex MCP",
+    "files": [
+     "L1/dir with space/x.md",
+     "L2/Ñandú nota.md"
+    ],
+    "after": [],
+    "staged": ""
+   }
+  },
+  {
+   "scenario": {
+    "name": "more than five left alone",
+    "by": "claude-code",
+    "titles": [
+     "T"
+    ],
+    "prepare": [
+     {
+      "write": [
+       "f0.md",
+       "a\n"
+      ]
+     },
+     {
+      "write": [
+       "f1.md",
+       "a\n"
+      ]
+     },
+     {
+      "write": [
+       "f2.md",
+       "a\n"
+      ]
+     },
+     {
+      "write": [
+       "f3.md",
+       "a\n"
+      ]
+     },
+     {
+      "write": [
+       "f4.md",
+       "a\n"
+      ]
+     },
+     {
+      "write": [
+       "f5.md",
+       "a\n"
+      ]
+     },
+     {
+      "write": [
+       "f6.md",
+       "a\n"
+      ]
+     },
+     "commit_all"
+    ],
+    "dirty": [
+     {
+      "write": [
+       "f0.md",
+       "edited\n"
+      ]
+     },
+     {
+      "write": [
+       "f1.md",
+       "edited\n"
+      ]
+     },
+     {
+      "write": [
+       "f2.md",
+       "edited\n"
+      ]
+     },
+     {
+      "write": [
+       "f3.md",
+       "edited\n"
+      ]
+     },
+     {
+      "write": [
+       "f4.md",
+       "edited\n"
+      ]
+     },
+     {
+      "write": [
+       "f5.md",
+       "edited\n"
+      ]
+     },
+     {
+      "write": [
+       "f6.md",
+       "edited\n"
+      ]
+     }
+    ],
+    "task": [
+     {
+      "write": [
+       "new.md",
+       "n\n"
+      ]
+     }
+    ]
+   },
+   "want": {
+    "result": "committed <H> as claude-code <claude-code@cortex.local> (learned by claude-code): 1 files · left alone, already changed before this task: f0.md, f1.md, f2.md, f3.md, f4.md",
+    "log": "claude-code|claude-code@cortex.local|claude-code|claude-code@cortex.local|learning: T|by claude-code through the Cortex MCP",
+    "files": [
+     "new.md"
+    ],
+    "after": [
+     "f0.md",
+     "f1.md",
+     "f2.md",
+     "f3.md",
+     "f4.md",
+     "f5.md",
+     "f6.md"
+    ],
+    "staged": ""
+   }
+  }
+ ]
+}

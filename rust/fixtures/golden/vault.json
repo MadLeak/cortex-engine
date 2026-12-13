@@ -1,0 +1,376 @@
+{
+ "fern-cortex": {
+  "count": 16,
+  "notes": [
+   {
+    "aliases": [],
+    "k": "ask sam before buying supplies",
+    "layer": 2,
+    "links": [],
+    "malformed": [],
+    "rel": "Fern Procedures/Ask Sam before buying supplies.md",
+    "status": "seed",
+    "summary": "Fern proposes purchases with item and price and waits for Sam's yes; it never orders.",
+    "synapses": [],
+    "title": "Ask Sam before buying supplies",
+    "type": "concept",
+    "up": "Fern Procedures",
+    "words": 30
+   },
+   {
+    "aliases": [],
+    "k": "fern procedures",
+    "layer": 1,
+    "links": [
+     "Ask Sam before buying supplies",
+     "Planting dates count from the last frost"
+    ],
+    "malformed": [],
+    "rel": "Fern Procedures/Fern Procedures.md",
+    "status": "seed",
+    "summary": "How Fern plans the season and when it must ask Sam first.",
+    "synapses": [],
+    "title": "Fern Procedures",
+    "type": "domain",
+    "up": "MAP",
+    "words": 18
+   },
+   {
+    "aliases": [
+     "planting calendar",
+     "sowing calendar"
+    ],
+    "k": "planting dates count from the last frost",
+    "layer": 2,
+    "links": [
+     "Last frost date is April 20"
+    ],
+    "malformed": [],
+    "rel": "Fern Procedures/Planting dates count from the last frost.md",
+    "status": "seed",
+    "summary": "Sowing and planting dates are set as weeks before or after the last frost date.",
+    "synapses": [],
+    "title": "Planting dates count from the last frost",
+    "type": "concept",
+    "up": "Fern Procedures",
+    "words": 35
+   },
+   {
+    "aliases": [],
+    "k": "last frost date is april 20",
+    "layer": 3,
+    "links": [],
+    "malformed": [],
+    "rel": "Fern Procedures/Planting dates count from the last frost/Last frost date is April 20.md",
+    "status": "seed",
+    "summary": "The plot's average last frost is April 20; tender plants go out from May 1.",
+    "synapses": [],
+    "title": "Last frost date is April 20",
+    "type": "fact",
+    "up": "Planting dates count from the last frost",
+    "words": 29
+   },
+   {
+    "aliases": [
+     "shade",
+     "bed b"
+    ],
+    "k": "bed b gets afternoon shade",
+    "layer": 2,
+    "links": [
+     "Lettuce bolted in bed A in July",
+     "Shade was measured on 2026-07-14"
+    ],
+    "malformed": [],
+    "rel": "Garden Plot/Bed B gets afternoon shade.md",
+    "status": "seed",
+    "summary": "Bed B is shaded from about 2 pm by the neighbour's fence; bed A gets full sun.",
+    "synapses": [],
+    "title": "Bed B gets afternoon shade",
+    "type": "concept",
+    "up": "Garden Plot",
+    "words": 41
+   },
+   {
+    "aliases": [],
+    "k": "lettuce bolted in bed a in july",
+    "layer": 3,
+    "links": [
+     "Planting dates count from the last frost"
+    ],
+    "malformed": [],
+    "rel": "Garden Plot/Bed B gets afternoon shade/Lettuce bolted in bed A in July.md",
+    "status": "seed",
+    "summary": "Fixed error: summer lettuce in full-sun bed A bolted; it now goes in shaded bed B.",
+    "synapses": [
+     [
+      "related",
+      "Planting dates count from the last frost",
+      "the calendar now places summer lettuce in bed B",
+      11
+     ]
+    ],
+    "title": "Lettuce bolted in bed A in July",
+    "type": "error",
+    "up": "Bed B gets afternoon shade",
+    "words": 42
+   },
+   {
+    "aliases": [],
+    "k": "shade was measured on 2026-07-14",
+    "layer": 3,
+    "links": [],
+    "malformed": [],
+    "rel": "Garden Plot/Bed B gets afternoon shade/Shade was measured on 2026-07-14.md",
+    "status": "seed",
+    "summary": "Episode: bed B lost direct sun at 14:05 and bed A at 19:30 on a clear July day.",
+    "synapses": [],
+    "title": "Shade was measured on 2026-07-14",
+    "type": "example",
+    "up": "Bed B gets afternoon shade",
+    "words": 33
+   },
+   {
+    "aliases": [],
+    "k": "garden plot",
+    "layer": 1,
+    "links": [
+     "Bed B gets afternoon shade",
+     "Soil pH is 6.4",
+     "Surplus harvest goes to the kitchen",
+     "Water before 9 am"
+    ],
+    "malformed": [],
+    "rel": "Garden Plot/Garden Plot.md",
+    "status": "seed",
+    "summary": "Sam's community-garden plot: two raised beds, their light, soil and watering.",
+    "synapses": [],
+    "title": "Garden Plot",
+    "type": "domain",
+    "up": "MAP",
+    "words": 51
+   },
+   {
+    "aliases": [
+     "acidity"
+    ],
+    "k": "soil ph is 6.4",
+    "layer": 2,
+    "links": [
+     "The 2025 soil test read pH 5.8"
+    ],
+    "malformed": [],
+    "rel": "Garden Plot/Soil pH is 6.4.md",
+    "status": "seed",
+    "summary": "Both beds test at pH 6.4 since the spring lime: right for most vegetables, no more lime needed.",
+    "synapses": [],
+    "title": "Soil pH is 6.4",
+    "type": "concept",
+    "up": "Garden Plot",
+    "words": 32
+   },
+   {
+    "aliases": [],
+    "k": "the 2025 soil test read ph 5.8",
+    "layer": 3,
+    "links": [
+     "Soil pH is 6.4"
+    ],
+    "malformed": [],
+    "rel": "Garden Plot/Soil pH is 6.4/The 2025 soil test read pH 5.8.md",
+    "status": "seed",
+    "summary": "Superseded: before liming the beds read pH 5.8, too acid for brassicas.",
+    "synapses": [
+     [
+      "contradicts",
+      "Soil pH is 6.4",
+      "the old reading is superseded by the April 2026 test after liming",
+      10
+     ]
+    ],
+    "title": "The 2025 soil test read pH 5.8",
+    "type": "example",
+    "up": "Soil pH is 6.4",
+    "words": 31
+   },
+   {
+    "aliases": [],
+    "k": "surplus harvest goes to the kitchen",
+    "layer": 2,
+    "links": [],
+    "malformed": [],
+    "rel": "Garden Plot/Surplus harvest goes to the kitchen.md",
+    "status": "seed",
+    "summary": "Gluts and end-of-season green tomatoes are handed to Basil, the kitchen agent.",
+    "synapses": [],
+    "title": "Surplus harvest goes to the kitchen",
+    "type": "concept",
+    "up": "Garden Plot",
+    "words": 39
+   },
+   {
+    "aliases": [
+     "watering time"
+    ],
+    "k": "water before 9 am",
+    "layer": 2,
+    "links": [
+     "The drip timer runs 20 minutes at 7 am"
+    ],
+    "malformed": [],
+    "rel": "Garden Plot/Water before 9 am.md",
+    "status": "seed",
+    "summary": "Beds are watered in the morning only, so leaves and soil surface dry before night.",
+    "synapses": [],
+    "title": "Water before 9 am",
+    "type": "concept",
+    "up": "Garden Plot",
+    "words": 31
+   },
+   {
+    "aliases": [],
+    "k": "the drip timer runs 20 minutes at 7 am",
+    "layer": 3,
+    "links": [],
+    "malformed": [],
+    "rel": "Garden Plot/Water before 9 am/The drip timer runs 20 minutes at 7 am.md",
+    "status": "seed",
+    "summary": "Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.",
+    "synapses": [],
+    "title": "The drip timer runs 20 minutes at 7 am",
+    "type": "procedure",
+    "up": "Water before 9 am",
+    "words": 38
+   },
+   {
+    "aliases": [],
+    "k": "pests",
+    "layer": 1,
+    "links": [
+     "Slugs are the main pest"
+    ],
+    "malformed": [],
+    "rel": "Pests/Pests.md",
+    "status": "seed",
+    "summary": "What attacks the plot, when, and what has worked against it.",
+    "synapses": [],
+    "title": "Pests",
+    "type": "domain",
+    "up": "MAP",
+    "words": 28
+   },
+   {
+    "aliases": [],
+    "k": "slugs are the main pest",
+    "layer": 2,
+    "links": [
+     "Copper tape kept slugs off bed B",
+     "Water before 9 am"
+    ],
+    "malformed": [],
+    "rel": "Pests/Slugs are the main pest.md",
+    "status": "seed",
+    "summary": "Slugs cause most losses, on lettuce and seedlings, on damp nights from April to June.",
+    "synapses": [
+     [
+      "causes",
+      "Water before 9 am",
+      "slugs feed on damp soil at night, which is why watering happens in the morning",
+      14
+     ]
+    ],
+    "title": "Slugs are the main pest",
+    "type": "concept",
+    "up": "Pests",
+    "words": 31
+   },
+   {
+    "aliases": [],
+    "k": "copper tape kept slugs off bed b",
+    "layer": 3,
+    "links": [],
+    "malformed": [],
+    "rel": "Pests/Slugs are the main pest/Copper tape kept slugs off bed B.md",
+    "status": "provisional",
+    "summary": "A 5 cm copper tape round bed B in May 2026 stopped slug damage there for four weeks.",
+    "synapses": [],
+    "title": "Copper tape kept slugs off bed B",
+    "type": "fact",
+    "up": "Slugs are the main pest",
+    "words": 43
+   }
+  ]
+ },
+ "kitchen-cortex": {
+  "count": 4,
+  "notes": [
+   {
+    "aliases": [],
+    "k": "green tomatoes become chutney",
+    "layer": 2,
+    "links": [
+     "Green tomato chutney recipe"
+    ],
+    "malformed": [],
+    "rel": "Preserving/Green tomatoes become chutney.md",
+    "status": "seed",
+    "summary": "Unripe tomatoes left at the first frost are cooked into chutney, not discarded.",
+    "synapses": [],
+    "title": "Green tomatoes become chutney",
+    "type": "concept",
+    "up": "Preserving",
+    "words": 45
+   },
+   {
+    "aliases": [],
+    "k": "green tomato chutney recipe",
+    "layer": 3,
+    "links": [],
+    "malformed": [],
+    "rel": "Preserving/Green tomatoes become chutney/Green tomato chutney recipe.md",
+    "status": "seed",
+    "summary": "1 kg green tomatoes, 2 onions, 250 g brown sugar, 250 ml cider vinegar; simmer 90 minutes.",
+    "synapses": [],
+    "title": "Green tomato chutney recipe",
+    "type": "procedure",
+    "up": "Green tomatoes become chutney",
+    "words": 48
+   },
+   {
+    "aliases": [],
+    "k": "preserving",
+    "layer": 1,
+    "links": [
+     "Green tomatoes become chutney",
+     "The household avoids cilantro"
+    ],
+    "malformed": [],
+    "rel": "Preserving/Preserving.md",
+    "status": "seed",
+    "summary": "How surplus produce from the household garden is preserved: chutneys, pickles, freezing.",
+    "synapses": [],
+    "title": "Preserving",
+    "type": "domain",
+    "up": "MAP",
+    "words": 28
+   },
+   {
+    "aliases": [
+     "coriander"
+    ],
+    "k": "the household avoids cilantro",
+    "layer": 2,
+    "links": [],
+    "malformed": [],
+    "rel": "Preserving/The household avoids cilantro.md",
+    "status": "seed",
+    "summary": "Sam dislikes cilantro: substitute flat-leaf parsley in every recipe.",
+    "synapses": [],
+    "title": "The household avoids cilantro",
+    "type": "concept",
+    "up": "Preserving",
+    "words": 27
+   }
+  ]
+ }
+}

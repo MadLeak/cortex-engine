@@ -1,0 +1,17 @@
+[package]
+name = "spike-bm25"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+cortex-core = { path = "../../crates/cortex-core" }
+cortex-index = { path = "../../crates/cortex-index" }
+tantivy = "0.27"
+memory-stats = "1"
+serde_json = "1"
+
+[profile.release]
+debug = false

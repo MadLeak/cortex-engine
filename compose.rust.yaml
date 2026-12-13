@@ -1,0 +1,21 @@
+# Copyright (c) 2026 Adhonys Diaz · By MadLeak · PolyForm Noncommercial 1.0.0 (see LICENSE.md)
+# The Rust hub in place of the Python one: same compose.yaml (ports, volumes, env, user, read-only, tmpfs), another image.
+#   docker compose -f compose.yaml -f compose.rust.yaml up -d --build
+# or in .env: COMPOSE_FILE=compose.yaml:compose.rust.yaml (Windows: COMPOSE_PATH_SEPARATOR=; and compose.yaml;compose.rust.yaml).
+# Back to Python: drop the second file and `docker compose up -d --build`; the data is the same files (rust/docs/deploy-rehearsal.md).
+# The hub's `command` (--address, --domain, --mcp, --local-http, --public-port, --lan-*) is read by the image's entrypoint
+# and turned into `cortex-mcp serve` arguments; see Dockerfile.rust and rust/docker/entrypoint.sh.
+# Not in the Rust hub: the HTTPS and CA of the LAN listener (compose.lan.yaml / compose.trusted.yaml need the Python hub),
+# and the DNS answers. Put a reverse proxy in front for HTTPS.
+x-rust: &rust
+  image: cortex-hub-rust:dev
+  build:
+    context: .
+    dockerfile: Dockerfile.rust
+
+services:
+  hub: *rust
+  vaults: *rust      # its entrypoint is overridden in compose.yaml: scripts/vaults_init.sh, shipped in this image as well
+  cli: *rust         # ./cortex.sh: python3 scripts/cortex_cli.py, shipped in this image as well
+  test: *rust        # python test suites, unchanged: they test the Python engine, which the image still carries
+  bench: *rust
