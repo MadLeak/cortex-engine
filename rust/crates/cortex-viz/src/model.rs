@@ -54,6 +54,9 @@ pub struct VizInput {
     pub status: Vec<Status>,
     /// Undirected edges `(u, v, w)` with `u < v`, unique, `w > 0`.
     pub edges: Vec<(usize, usize, f64)>,
+    /// Directed resolved links (from, to), one per [[link]] in a note body;
+    /// self links and unresolved links are left out.
+    pub links: Vec<(usize, usize)>,
     pub usage: Vec<NodeUsage>,
     /// Declared parent of each note (`up`), if it resolves.
     pub parents: Vec<Option<usize>>,
@@ -83,6 +86,7 @@ impl VizInput {
             layers: vec![3; n],
             status: vec![Status::Seed; n],
             edges: w.into_iter().map(|((a, b), w)| (a, b, w)).collect(),
+            links: Vec::new(),
             usage: vec![NodeUsage::default(); n],
             parents: vec![None; n],
             external: Vec::new(),
@@ -109,6 +113,7 @@ impl VizInput {
             ..VizInput::default()
         };
         let mut w: BTreeMap<(usize, usize), f64> = BTreeMap::new();
+        let mut links: Vec<(usize, usize)> = Vec::new();
         for (i, note) in v.notes.values().enumerate() {
             if let Some(l) = note.layer() {
                 inp.layers[i] = l.clamp(0, 9) as u8;
@@ -120,10 +125,13 @@ impl VizInput {
                 let t = s.trim().trim_start_matches("[[").trim_end_matches("]]");
                 inp.parents[i] = index.get(norm(t).as_str()).copied().filter(|&j| j != i);
             }
-            let mut add = |t: &str, extra: f64| {
+            let mut add = |t: &str, extra: f64, directed: bool| {
                 if let Some(&j) = index.get(norm(t).as_str()) {
                     if j != i {
                         *w.entry((i.min(j), i.max(j))).or_insert(0.0) += extra;
+                        if directed {
+                            links.push((i, j));
+                        }
                     }
                 }
             };
@@ -132,16 +140,17 @@ impl VizInput {
                     inp.external
                         .push((i, vault.trim().to_string(), title.trim().to_string()));
                 } else {
-                    add(t, 1.0);
+                    add(t, 1.0, true);
                 }
             }
             for s in &note.body.synapses {
                 if !s.target.contains("::") {
-                    add(&s.target, 1.0);
+                    add(&s.target, 1.0, false);
                 }
             }
         }
         inp.edges = w.into_iter().map(|((a, b), w)| (a, b, w)).collect();
+        inp.links = links;
         let text = std::fs::read_to_string(root.join("_brain").join("state").join("usage.jsonl"))
             .unwrap_or_default();
         let mut sessions: Vec<BTreeSet<String>> = vec![BTreeSet::new(); n];

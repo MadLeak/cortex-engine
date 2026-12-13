@@ -23,8 +23,9 @@ const VIEWS: [&str; 10] = [
 const PAGE: &str = include_str!("../assets/page.html");
 const CREDIT: &str = include_str!("../assets/credit.html");
 const ORGANIC: &str = include_str!("../assets/organic.html");
-/// Two quiet links the vault panel gets from the hub: the nebula and the growth playback.
-const VIEW_LINKS: &str = "<div style=\"position:fixed;right:14px;bottom:14px;z-index:50;display:flex;gap:6px;font:12px system-ui,sans-serif\"><a href=\"organic.html\" target=\"_blank\" rel=\"noopener\" style=\"padding:5px 11px;border-radius:999px;background:var(--btn2,#434B40);color:var(--ink,#E9E8DE);box-shadow:var(--shadow,0 16px 40px rgb(0 0 0 / .36),0 4px 12px rgb(0 0 0 / .2));text-decoration:none\">Nebulosa 3D \u{2197}</a><a href=\"growth.html\" target=\"_blank\" rel=\"noopener\" style=\"padding:5px 11px;border-radius:999px;background:var(--btn2,#434B40);color:var(--ink,#E9E8DE);box-shadow:var(--shadow,0 16px 40px rgb(0 0 0 / .36),0 4px 12px rgb(0 0 0 / .2));text-decoration:none\">Crecimiento \u{2197}</a></div>";
+/// Two more views for the panel's view selector, next to 2D orbit and 3D sphere: Nebula and Tend, drawn by the hub's
+/// own pages inside the panel's stage. The panel itself is the vault's file, untouched.
+const VIEW_TABS: &str = "<script>(function(){var r=document.documentElement;var isEmb=window.top!==window||new URLSearchParams(location.search).has('embed');var TH='<span class=\"ti ti-sun\" aria-hidden=\"true\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41\"/></svg></span><span class=\"ti ti-moon\" aria-hidden=\"true\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z\"/></svg></span>';function curTheme(){return r.dataset.theme==='light'?'light':(r.dataset.theme==='dark'?'dark':(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'))}try{var qt=new URLSearchParams(location.search).get('theme');var st0=qt||(function(){var a=localStorage.getItem('cortex-theme');if(a==='light'||a==='dark')return a;var b=JSON.parse(localStorage.getItem('cortex-hub:theme'));return(b==='light'||b==='dark')?b:null})();if(st0==='light'||st0==='dark')r.dataset.theme=st0}catch(e){}var s=document.getElementById('v-sphere'),o=document.getElementById('v-orbit'),c=document.getElementById('sphere');var frMap={},btn={},act=null,ld=null;function paintThBtn(el){if(!el)return;var t=curTheme();el.dataset.mode=t;if(!el.querySelector('.ti-sun'))el.innerHTML=TH;var tip=t==='light'?'Modo claro · clic para cambiar a modo oscuro':'Modo oscuro · clic para cambiar a modo claro';el.title=tip;el.setAttribute('aria-label',tip)}function syncThemeAll(t){try{localStorage.setItem('cortex-theme',t);localStorage.setItem('cortex-hub:theme',JSON.stringify(t))}catch(e){}paintThBtn(document.getElementById('cortex-uth'));paintThBtn(document.getElementById('theme'));for(var k in frMap){try{if(frMap[k].contentWindow)frMap[k].contentWindow.postMessage({type:'cortex-theme',theme:t},'*')}catch(e){}}}function setAppTheme(t){if(t!=='light'&&t!=='dark')return;if(r.dataset.theme!==t)r.dataset.theme=t;syncThemeAll(t)}var css=document.createElement('style');css.textContent='html.embed #theme,html.embed .hubbar{display:none!important}.cortex-unav{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 18px;background:var(--surface);border-bottom:1px solid var(--edge,rgba(128,128,128,.2));font:500 13.5px/1.2 var(--font-ui,system-ui,sans-serif)}.cortex-unav .u-home{font-weight:700;font-size:15px;color:var(--ink);text-decoration:none;margin-right:8px;display:inline-flex;align-items:baseline;gap:6px}.cortex-unav .u-home small{font-size:11px;font-weight:500;color:var(--muted)}.cortex-unav a.u-lk,.cortex-unav .u-sum{color:var(--ink2);text-decoration:none;padding:6px 10px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;list-style:none}.cortex-unav a.u-lk:hover,.cortex-unav .u-sum:hover{background:var(--hover,var(--well));color:var(--ink)}.cortex-unav .u-menu{position:relative}.cortex-unav .u-drop{position:absolute;top:100%;left:0;min-width:210px;margin-top:4px;padding:6px;border-radius:12px;background:var(--surface);box-shadow:var(--shadow);border:1px solid var(--edge,rgba(128,128,128,.2));display:none;flex-direction:column;gap:2px;z-index:40}.cortex-unav .u-menu[open] .u-drop{display:flex}.cortex-unav .u-drop a{padding:6px 10px;border-radius:8px;text-decoration:none;color:var(--ink2);display:flex;align-items:center;gap:6px;white-space:nowrap}.cortex-unav .u-drop a:hover{background:var(--hover,var(--well));color:var(--ink)}.cortex-unav .u-drop a[aria-current]{background:var(--selected,var(--well));color:var(--ink)}.cortex-unav .u-dot{width:7px;height:7px;border-radius:50%;background:var(--primary,#8B9D83);display:inline-block}.cortex-unav .u-tools{margin-left:auto;display:inline-flex;align-items:center;gap:8px}.cortex-unav .u-cta{background:var(--primary);color:var(--on-primary);text-decoration:none;padding:6px 12px;border-radius:999px;font-size:12.5px}.cortex-unav .u-th{background:var(--well);color:var(--ink2);border:0;border-radius:999px;padding:3px 6px;display:inline-flex;align-items:center;gap:2px;cursor:pointer}.cortex-unav .u-th:hover{color:var(--ink)}.cortex-unav .u-th .ti{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;opacity:.45}.cortex-unav .u-th[data-mode=\"light\"] .ti-sun,.cortex-unav .u-th[data-mode=\"dark\"] .ti-moon{opacity:1;background:var(--selected,var(--surface));color:var(--ink)}';document.head.appendChild(css);if(!isEmb&&/^https?:$/.test(location.protocol)){var m=location.pathname.match(/^\\/v\\/([^\\/]+)\\//),lb=location.hostname.split('.'),hub='',key='';if(m){hub=location.origin;key=decodeURIComponent(m[1])}else if(lb.length>=3&&isNaN(Number(lb[lb.length-1]))){hub=location.protocol+'//'+lb.slice(1).join('.')+(location.port?':'+location.port:'');key=lb[0]}if(hub){var hb=document.querySelector('.hubbar');if(hb)hb.style.display='none';var thOld=document.getElementById('theme');if(thOld)thOld.style.display='none';var nav=document.createElement('nav');nav.className='cortex-unav';nav.setAttribute('aria-label','Cortex hub');var hm=document.createElement('a');hm.className='u-home';hm.href=hub+'/';hm.innerHTML='Cortex <small>By MadLeak</small>';nav.appendChild(hm);function addLk(tx,href){var a=document.createElement('a');a.className='u-lk';a.textContent=tx;a.href=href;nav.appendChild(a)}addLk('Resumen',hub+'/');var ex=document.createElement('details');ex.className='u-menu';var exs=document.createElement('summary');exs.className='u-sum';exs.textContent='Explorar \u{25BE}';var exd=document.createElement('div');exd.className='u-drop';var al=document.createElement('a');al.href=hub+'/wall';al.textContent='Todos a la vez';exd.appendChild(al);ex.append(exs,exd);nav.appendChild(ex);addLk('Actividad',hub+'/activity');addLk('Revisión',hub+'/review');addLk('Salud',hub+'/health');addLk('Agentes',hub+'/agents');addLk('Foro',hub+'/forum');addLk('Novedades',hub+'/whats-new');var tl=document.createElement('div');tl.className='u-tools';var ct=document.createElement('a');ct.className='u-cta';ct.href=hub+'/connect';ct.textContent='Conectar un agente';var uth=document.createElement('button');uth.type='button';uth.className='u-th';uth.id='cortex-uth';paintThBtn(uth);uth.onclick=function(){setAppTheme(curTheme()==='dark'?'light':'dark')};tl.append(ct,uth);nav.appendChild(tl);document.body.prepend(nav);document.addEventListener('click',function(ev){if(ex.open&&!ex.contains(ev.target))ex.open=false});fetch('/api/vaults',{cache:'no-store'}).then(function(rs){return rs.ok?rs.json():null}).then(function(j){for(var i=0;i<((j&&j.vaults)||[]).length;i++){var v=j.vaults[i],va=document.createElement('a');va.href=hub+'/v/'+v.slug+'/';if(v.slug===key||v.name===key)va.setAttribute('aria-current','page');if(v.live){var dt=document.createElement('span');dt.className='u-dot';va.appendChild(dt)}va.appendChild(document.createTextNode(v.name.replace(/ Cortex$/,'')));exd.appendChild(va)}}).catch(function(){})}}paintThBtn(document.getElementById('theme'));new MutationObserver(function(){syncThemeAll(curTheme())}).observe(r,{attributes:true,attributeFilter:['data-theme']});window.addEventListener('message',function(ev){if(ev.data&&ev.data.type==='cortex-theme')setAppTheme(ev.data.theme)});if(!s||!o||!c)return;var seg=s.parentNode,st=c.parentNode;var VK='cortex-ext-view:'+location.pathname;function syncUrl(v){try{var u=new URL(location.href);if(v)u.searchParams.set('view',v);else u.searchParams.delete('view');history.replaceState(null,'',u.toString())}catch(e){}}function setLayerChips(vis){var els=document.querySelectorAll('.orbit-tools .chip[data-layer]');for(var i=0;i<els.length;i++)els[i].style.display=vis?'':'none'}function ensureLoader(){if(ld)return ld;ld=document.createElement('div');ld.textContent='Cargando\u{2026}';ld.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:6px 14px;border-radius:999px;background:rgba(32,37,31,.88);color:#E9E8DE;font-size:12px;pointer-events:none;z-index:4';ld.hidden=true;st.appendChild(ld);return ld}function mk(id,label,url){var b=document.createElement('button');b.type='button';b.className='chip';b.id=id;b.setAttribute('aria-pressed','false');b.textContent=label;b.onclick=function(){show(id,url)};seg.appendChild(b);btn[id]=b}function show(id,url){if(getComputedStyle(st).position==='static')st.style.position='relative';var fr=frMap[id];if(!fr){fr=document.createElement('iframe');fr.title='Nebula y Tend';fr.style.cssText='position:absolute;left:0;right:0;bottom:0;top:46px;width:100%;height:calc(100% - 46px);border:0;border-radius:14px;background:#20251F;z-index:2';fr.onload=function(){fr.dataset.ready='1';if(ld&&act===id)ld.hidden=true;try{if(fr.contentWindow)fr.contentWindow.postMessage({type:'cortex-theme',theme:curTheme()},'*')}catch(e){}};st.appendChild(fr);fr.src=url+(url.indexOf('?')>=0?'&':'?')+'theme='+curTheme();frMap[id]=fr}for(var k in frMap)frMap[k].hidden=(k!==id);ensureLoader().hidden=(fr.dataset.ready==='1');act=id;setLayerChips(false);var key=id==='v-nebula'?'nebula':'tend';try{localStorage.setItem(VK,key)}catch(e){}syncUrl(key);for(var b in btn)btn[b].setAttribute('aria-pressed',String(b===id));o.setAttribute('aria-pressed','false');s.setAttribute('aria-pressed','false');syncThemeAll(curTheme())}function hide(){act=null;setLayerChips(true);for(var k in frMap)frMap[k].hidden=true;if(ld)ld.hidden=true;try{localStorage.removeItem(VK)}catch(e){}syncUrl(null);for(var k in btn)btn[k].setAttribute('aria-pressed','false')}document.addEventListener('click',function(e){if(act!=='v-nebula')return;var b=e.target&&e.target.closest&&e.target.closest('#queries button.replay');if(!b)return;var fr=frMap['v-nebula'];var ba=window.BRAIN_ACTIVITY;if(!fr||!fr.contentWindow||!ba||!Array.isArray(ba.events))return;var li=b.closest('li.q-row'),ul=li&&li.parentNode;var rIdx=ul?Array.prototype.indexOf.call(ul.children,li):-1;var evs=ba.events,recs=evs.map(function(x,i){return x.e==='recall'?i:-1}).filter(function(i){return i>=0}).slice(-8).reverse();if(rIdx<0||rIdx>=recs.length)return;var idx=recs[rIdx],end=evs.length,rq=evs[idx];for(var j=idx+1;j<evs.length;j++){if(evs[j].e==='recall'&&evs[j].s===rq.s){end=j;break}}var part=evs.slice(idx,end).filter(function(x){return x.s===rq.s});fr.contentWindow.postMessage({type:'cortex-replay',events:part},'*')});o.addEventListener('click',hide,true);s.addEventListener('click',hide,true);setInterval(function(){if(act)window.dispatchEvent(new Event('pointermove'))},15000);mk('v-nebula','Nebula','organic.html?embed=1');mk('v-tend','Tend','growth.html?embed=1');var init=null;try{init=new URLSearchParams(location.search).get('view')||localStorage.getItem(VK)}catch(e){}if(init==='nebula')show('v-nebula','organic.html?embed=1');else if(init==='tend')show('v-tend','growth.html?embed=1')})();</script>";
 /// Most steps the growth playback simulates, and the wall time it may take.
 const GROWTH_STEPS: usize = 80;
 const GROWTH_BUDGET: std::time::Duration = std::time::Duration::from_secs(6);
@@ -384,19 +385,89 @@ impl Owner {
         })
     }
 
-    /// The nebula's data: the 3D force layout of the vault, laid out by cortex-viz, its name and the input it came from.
+    /// Fast FNV-1a fingerprint of a vault's `.md` notes and `usage.json` for in-memory render caching.
+    fn vault_fingerprint(v: &Path) -> u64 {
+        fn hash_bytes(h: &mut u64, bytes: &[u8]) {
+            for &b in bytes {
+                *h ^= b as u64;
+                *h = h.wrapping_mul(0x0100_0000_01b3);
+            }
+        }
+        fn hash_meta(h: &mut u64, path: &Path, meta: &std::fs::Metadata) {
+            hash_bytes(h, path.to_string_lossy().as_bytes());
+            hash_bytes(h, &meta.len().to_le_bytes());
+            if let Ok(m) = meta.modified() {
+                if let Ok(d) = m.duration_since(std::time::UNIX_EPOCH) {
+                    hash_bytes(h, &d.as_secs().to_le_bytes());
+                    hash_bytes(h, &d.subsec_nanos().to_le_bytes());
+                }
+            }
+        }
+        fn walk(dir: &Path, h: &mut u64) {
+            let Ok(rd) = std::fs::read_dir(dir) else {
+                return;
+            };
+            let mut entries: Vec<_> = rd.flatten().collect();
+            entries.sort_by_key(|e| e.file_name());
+            for e in entries {
+                let name = e.file_name();
+                let name_s = name.to_string_lossy();
+                if name_s == "_brain" || name_s == ".git" {
+                    continue;
+                }
+                let p = e.path();
+                let Ok(ft) = e.file_type() else {
+                    continue;
+                };
+                if ft.is_dir() {
+                    walk(&p, h);
+                } else if ft.is_file() && name_s.ends_with(".md") {
+                    if let Ok(meta) = e.metadata() {
+                        hash_meta(h, &p, &meta);
+                    }
+                }
+            }
+        }
+        let mut h = 0xcbf2_9ce4_8422_2325u64;
+        walk(v, &mut h);
+        let usage = v.join("_brain/state/usage.json");
+        if let Ok(meta) = std::fs::metadata(&usage) {
+            hash_meta(&mut h, &usage, &meta);
+        }
+        h
+    }
+
+    /// The nebula's data: the layered-region 3D force layout of the vault, laid out once by cortex-viz.
     fn nebula(v: &Path) -> Result<(String, Value, cortex_viz::VizInput), Resp> {
         let vault = cortex_core::vault::load(v).map_err(|e| Resp::text(500, &e.to_string()))?;
         let inp = cortex_viz::VizInput::from_vault(v, &vault);
         let opts = cortex_viz::Options {
             seed: 7,
-            iterations: 150,
+            iterations: 90,
             ..cortex_viz::Options::default()
         };
-        let data = cortex_viz::render(&inp, cortex_viz::View::Force, &opts)
-            .map_err(|e| Resp::text(500, &e))?;
-        let data: Value =
-            serde_json::from_str(&data).map_err(|e| Resp::text(500, &e.to_string()))?;
+        let an = cortex_viz::analysis::analyze(&inp, 7);
+        let mut data = cortex_viz::views::force::view3_layered(&inp, &an, &opts);
+        // Which way each pair is linked: 1 = lower index links to higher, 2 = the reverse, 3 = both.
+        let mut dir: std::collections::BTreeMap<(u64, u64), u64> =
+            std::collections::BTreeMap::new();
+        for &(from, to) in &inp.links {
+            let key = (from.min(to) as u64, from.max(to) as u64);
+            *dir.entry(key).or_insert(0) |= if from < to { 1 } else { 2 };
+        }
+        if let Some(list) = data.get_mut("edges").and_then(Value::as_array_mut) {
+            for e in list.iter_mut() {
+                let (s, t) = (e["s"].as_u64().unwrap_or(0), e["t"].as_u64().unwrap_or(0));
+                if let Some(&d) = dir.get(&(s.min(t), s.max(t))) {
+                    // An edge stored as (s, t) with s > t would flip the meaning, so normalise to its own order.
+                    e["dir"] = Value::from(if s <= t {
+                        d
+                    } else {
+                        ((d & 1) << 1) | ((d >> 1) & 1)
+                    });
+                }
+            }
+        }
         let name = v
             .file_name()
             .map_or(String::new(), |n| n.to_string_lossy().into_owned());
@@ -404,27 +475,49 @@ impl Owner {
     }
 
     /// The page template filled in: `growth` is `null` for the static nebula.
-    fn nebula_page(name: &str, data: &Value, growth: &Value) -> Resp {
+    fn nebula_html(name: &str, data: &Value, growth: &Value) -> String {
         let safe = |v: &Value| v.to_string().replace("</", "<\\/");
-        let page = ORGANIC
+        ORGANIC
             .replace("'__NAME__'", &safe(&Value::from(name)))
             .replace("__DATA__", &safe(data))
-            .replace("__GROWTH__", &safe(growth));
-        Resp::html(200, page)
+            .replace("__GROWTH__", &safe(growth))
     }
 
-    /// The organic 3D force view of a vault: laid out by cortex-viz at request time, one self-contained page.
-    fn organic(v: &Path) -> Resp {
-        match Self::nebula(v) {
-            Ok((name, data, _)) => Self::nebula_page(&name, &data, &Value::Null),
-            Err(r) => r,
+    /// The organic 3D force view of a vault: cached by vault fingerprint, laid out by cortex-viz when stale.
+    fn organic(&self, v: &Path) -> Resp {
+        let key = (v.to_path_buf(), false);
+        let fp = Self::vault_fingerprint(v);
+        if let Ok(cache) = self.nebula_cache.lock() {
+            if let Some((cached_fp, html)) = cache.get(&key) {
+                if *cached_fp == fp {
+                    return Resp::html(200, html.clone());
+                }
+            }
         }
+        let (name, data, _) = match Self::nebula(v) {
+            Ok(x) => x,
+            Err(r) => return r,
+        };
+        let page = Self::nebula_html(&name, &data, &Value::Null);
+        if let Ok(mut cache) = self.nebula_cache.lock() {
+            cache.insert(key, (fp, page.clone()));
+        }
+        Resp::html(200, page)
     }
 
     /// The growth playback of a vault: cortex-growth's simulator run on an in-memory copy of its link graph (fixed seed,
     /// bounded steps and time), every step's additions, reinforcements and prunings replayed over the nebula. Reads the
     /// vault, never writes it.
-    fn growth(v: &Path) -> Resp {
+    fn growth(&self, v: &Path) -> Resp {
+        let key = (v.to_path_buf(), true);
+        let fp = Self::vault_fingerprint(v);
+        if let Ok(cache) = self.nebula_cache.lock() {
+            if let Some((cached_fp, html)) = cache.get(&key) {
+                if *cached_fp == fp {
+                    return Resp::html(200, html.clone());
+                }
+            }
+        }
         let (name, data, inp) = match Self::nebula(v) {
             Ok(x) => x,
             Err(r) => return r,
@@ -492,22 +585,26 @@ impl Owner {
             },
             "frames": frames,
         });
-        Self::nebula_page(&name, &data, &growth)
+        let page = Self::nebula_html(&name, &data, &growth);
+        if let Ok(mut cache) = self.nebula_cache.lock() {
+            cache.insert(key, (fp, page.clone()));
+        }
+        Resp::html(200, page)
     }
 
     fn served(&self, v: &Path, rel: &str) -> Option<Resp> {
         if rel == "organic.html" {
-            return Some(Self::organic(v));
+            return Some(self.organic(v));
         }
         if rel == "growth.html" {
-            return Some(Self::growth(v));
+            return Some(self.growth(v));
         }
         let (_, ctype) = SERVED.iter().find(|(k, _)| *k == rel)?;
         match std::fs::read(v.join("_brain").join(rel)) {
             Ok(b) if rel == "Panel.html" => {
                 let page = String::from_utf8_lossy(&b).replacen(
                     "</body>",
-                    &format!("{VIEW_LINKS}</body>"),
+                    &format!("{VIEW_TABS}</body>"),
                     1,
                 );
                 Some(Resp::new(200, page.into_bytes(), ctype))
