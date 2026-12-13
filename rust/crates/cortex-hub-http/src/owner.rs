@@ -199,6 +199,8 @@ pub struct Owner {
     pub rem: Arc<cortex_mcp::rem::Scheduler>,
     /// Sync with the remote for the cortexes that turned it on, at start and every few minutes.
     pub sync: Arc<cortex_mcp::sync::Scheduler>,
+    /// Cached rendered HTML for Nebula (`false`) and Tend (`true`), keyed by `(vault_dir, is_growth)` and fingerprint.
+    nebula_cache: Mutex<HashMap<(PathBuf, bool), (u64, String)>>,
 }
 
 /// One response before the hub's standard headers.
@@ -451,6 +453,7 @@ impl Owner {
             creating: Mutex::new(()),
             rem,
             sync,
+            nebula_cache: Mutex::new(HashMap::new()),
         }
     }
 

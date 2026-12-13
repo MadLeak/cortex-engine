@@ -122,8 +122,10 @@ button[aria-pressed="true"] { background: var(--selected); color: var(--ink); }
 button:disabled { opacity: .5; cursor: default; }
 button.danger { color: var(--bd); }
 button.danger:not(:disabled) { background: var(--bd-bg); }
-.topnav .tools #theme { background: transparent; color: var(--ink2); }
+.topnav .tools #theme { background: var(--well); color: var(--ink2); width: auto; min-height: 34px; padding: 3px 6px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 2px; justify-self: start; }
 .topnav .tools #theme:hover { background: var(--hover); color: var(--ink); }
+.topnav .tools #theme .ti { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; opacity: .45; transition: opacity var(--ease), background var(--ease), color var(--ease); }
+.topnav .tools #theme[data-mode="light"] .ti-sun, .topnav .tools #theme[data-mode="dark"] .ti-moon { opacity: 1; background: var(--selected); color: var(--ink); }
 
 /* ---------- surfaces ---------- */
 .card, .frame, .dom, .fbox { background: var(--surface); border: 0; border-radius: var(--r-card); min-width: 0; }
@@ -353,7 +355,7 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
       <button type="button" id="me-devices" hidden>Passkeys and devices</button>
       <button type="button" id="me-password" hidden>Change password</button>
       <button type="button" id="me-signout" hidden>Sign out</button></div></details>
-    <button type="button" class="quiet" id="theme">Tema</button>
+    <button type="button" class="quiet" id="theme" aria-label="Cambiar tema"></button>
   </div>
 </nav>
   <div class="wrap">
@@ -637,11 +639,28 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
   };
   const root = document.documentElement;
   const theme = () => root.dataset.theme === 'light' ? 'light' : 'dark';   // dark is the default; the choice is kept
-  const themeLabel = () => { $('#theme').textContent = theme() === 'light' ? 'Tema: claro' : 'Tema: oscuro'; };
+  const THEME_ICONS = '<span class="ti ti-sun" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span><span class="ti ti-moon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>';
+  const themeLabel = () => {
+    const b = $('#theme'), cur = theme();
+    b.dataset.mode = cur;
+    if (!b.querySelector('.ti-sun')) b.innerHTML = THEME_ICONS;
+    const tip = cur === 'light' ? 'Modo claro · clic para cambiar a modo oscuro' : 'Modo oscuro · clic para cambiar a modo claro';
+    b.title = tip;
+    b.setAttribute('aria-label', tip);
+  };
+  const syncThemeFrames = t => {
+    for (const f of document.querySelectorAll('iframe')) {
+      try { if (f.contentWindow) f.contentWindow.postMessage({ type: 'cortex-theme', theme: t }, '*'); } catch (e) {}
+    }
+  };
   if (store.get('theme', null)) root.dataset.theme = store.get('theme');
   themeLabel();
   $('#theme').addEventListener('click', () => {
-    root.dataset.theme = theme() === 'dark' ? 'light' : 'dark'; store.set('theme', root.dataset.theme); themeLabel();
+    const t = theme() === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = t; store.set('theme', t);
+    try { localStorage.setItem('cortex-theme', t); } catch (e) {}
+    themeLabel();
+    syncThemeFrames(t);
     if (view === 'wall') renderWall(true); else if (view === 'panel') renderPanel(true);
   });
   const hhmm = t => String(t || '').slice(11, 16);
@@ -805,14 +824,18 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
   let wallTheme = null;
   function renderWall(force) {
     const w = $('#wall');
-    if (!force && wallTheme === theme() && w.children.length === vaults.length) return;
+    if (w.children.length === vaults.length && wallTheme) {
+      if (force && wallTheme !== theme()) { wallTheme = theme(); syncThemeFrames(wallTheme); }
+      return;
+    }
     wallTheme = theme(); w.replaceChildren();
     for (const v of vaults) {
       const f = el('section', { class: 'frame' }, null, w);
       const bar = el('div', { class: 'bar' }, null, f);
       agentPill(bar, v.name, v.name.replace(/ Cortex$/, ''));
       el('a', { class: 'btn quiet', href: openUrl(v), target: '_blank', rel: 'noopener' }, 'Open', bar);
-      el('iframe', { title: `${v.name} panel`, loading: 'lazy', src: panelUrl(v, `?embed&theme=${wallTheme}`) }, null, f);
+      const fr = el('iframe', { title: `${v.name} panel`, loading: 'lazy', src: panelUrl(v, `?embed&theme=${wallTheme}`) }, null, f);
+      fr.addEventListener('load', () => { try { fr.contentWindow.postMessage({ type: 'cortex-theme', theme: theme() }, '*'); } catch (e) {} });
     }
   }
   const short = v => v.name.replace(/ Cortex$/, '');
@@ -824,7 +847,7 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
     const p = $('#panel'), v = findVault(slug);
     if (!v) { panelSlug = null; p.replaceChildren(); el('p', { class: 'empty' }, 'No such cortex', p); return; }
     const src = panelUrl(v, `?embed&theme=${theme()}`), cur = p.querySelector('iframe');
-    if (cur && panelSlug === slug) { if (force) cur.src = src; return; }
+    if (cur && panelSlug === slug) { if (force) syncThemeFrames(theme()); return; }
     panelSlug = slug; p.replaceChildren();
     const f = el('section', { class: 'frame' }, null, p);
     const bar = el('div', { class: 'bar' }, null, f);
@@ -832,7 +855,7 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
     el('a', { class: 'btn quiet', href: openUrl(v), target: '_blank', rel: 'noopener' }, 'Open in a new tab', bar);
     const wait = el('div', { class: 'loading', role: 'status' }, `Loading ${short(v)}…`, f);
     const fr = el('iframe', { title: `${v.name} panel`, src }, null, f);
-    fr.addEventListener('load', () => wait.remove());
+    fr.addEventListener('load', () => { wait.remove(); try { fr.contentWindow.postMessage({ type: 'cortex-theme', theme: theme() }, '*'); } catch (e) {} });
   }
   function leavePanel() {
     const f = $('#panel iframe');
