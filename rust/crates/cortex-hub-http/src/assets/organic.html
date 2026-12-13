@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cortex · vista orgánica</title>
+<title>Cortex · Nebula y Tend</title>
 <style>
 :root{color-scheme:dark}
 [data-theme="dark"]{--page:#20251F;--nav:#272D26;--card:#30372E;--raised:#394137;--pri:#A9BBA3;--acc:#C98A4B;--tx:#E9E8DE;--tx2:#C1C7B9;--mut:#8F9688;--edge:#4A5348;--bad:#F0B7AE;--shadow:0 10px 28px rgba(0,0,0,.34)}
@@ -105,7 +105,7 @@ readouts(m);legendCounts()}
 // ---------- header, readouts ----------
 const fmt=(x,d)=>x==null||!isFinite(x)?'–':x.toFixed(d);
 function readouts(m){const live=nodes.filter(n=>n.ta).length;
-$('sub').textContent=(G?'crecimiento orgánico · simulación en memoria, la bóveda no se toca':'vista 3D orgánica')+' · '+live+' notas · '+m+' enlaces · '+csize.size+' comunidades'+(G?'':' · Q='+D.stats.modularity);
+$('sub').textContent=(G?'Tend · crecimiento orgánico · simulación en memoria, la bóveda no se toca':'Nebula · vista 3D orgánica')+' · '+live+' notas · '+m+' enlaces · '+csize.size+' comunidades'+(G?'':' · Q='+D.stats.modularity);
 if(!G)return;
 $('sc').value=step;$('stp').textContent='paso '+step+' / '+F;
 let d,gi,q,o;const b=G.bands;
@@ -189,7 +189,8 @@ function paintTheme(){$('th').textContent=light()?'Tema oscuro':'Tema claro';rea
 $('th').onclick=()=>{const n=light()?'dark':'light';root.dataset.theme=n;saveTheme(n);paintTheme()};
 const here=G?'growth':'organic';
 $('ttl').textContent=NAME;
-$('nv').innerHTML='<a href="organic.html"'+(here=='organic'?' class="on"':'')+'>Nebulosa</a><a href="growth.html"'+(here=='growth'?' class="on"':'')+'>Crecimiento</a><a href="./">Panel</a>';
+const EMB=/[?&]embed=1/.test(location.search),Q=EMB?'?embed=1':'';
+$('nv').innerHTML=EMB?'':'<a href="organic.html'+Q+'"'+(here=='organic'?' class="on"':'')+'>Nebula</a><a href="growth.html'+Q+'"'+(here=='growth'?' class="on"':'')+'>Tend</a>'+(EMB?'':'<a href="./">Panel</a>');
 $('hint').textContent=G?'Arrastra para girar · rueda para acercar · pasa el cursor sobre una nota · nota nueva = aparece con halo cobre · enlace reforzado = más grueso · podado = se desvanece':'Arrastra para girar · rueda para acercar · pasa el cursor sobre una nota: se ilumina su vecindario · nube = comunidad · trazo discontinuo = lazo entre comunidades';
 if(G){$('gb').style.display='block';$('sc').max=F;
 if(G.truncated)$('gn').textContent='la simulación se cortó por tiempo: '+F+' pasos';

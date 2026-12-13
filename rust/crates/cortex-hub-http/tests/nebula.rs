@@ -111,7 +111,7 @@ fn the_nebula_and_the_growth_views_answer_with_their_data() {
 }
 
 #[test]
-fn an_unknown_vault_is_a_404_and_the_panel_carries_both_links() {
+fn an_unknown_vault_is_a_404_and_the_panel_carries_both_view_buttons() {
     let s = site("nebula404", |_| {});
     fill(&s.root);
     for p in ["organic.html", "growth.html"] {
@@ -119,8 +119,13 @@ fn an_unknown_vault_is_a_404_and_the_panel_carries_both_links() {
     }
     let panel = s.get(&format!("/v/{}/", VAULT.replace(' ', "%20")), "");
     assert_eq!(panel.status, 200);
-    assert!(panel.body.contains("href=\"organic.html\""));
-    assert!(panel.body.contains("href=\"growth.html\""));
+    // Two more buttons in the panel's own view selector, next to 2D orbit and 3D sphere, which stay as they are.
+    assert!(panel
+        .body
+        .contains("mk('v-nebula','Nebula','organic.html?embed=1')"));
+    assert!(panel
+        .body
+        .contains("mk('v-tend','Tend','growth.html?embed=1')"));
 }
 
 #[test]

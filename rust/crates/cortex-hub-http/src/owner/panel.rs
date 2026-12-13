@@ -23,8 +23,9 @@ const VIEWS: [&str; 10] = [
 const PAGE: &str = include_str!("../assets/page.html");
 const CREDIT: &str = include_str!("../assets/credit.html");
 const ORGANIC: &str = include_str!("../assets/organic.html");
-/// Two quiet links the vault panel gets from the hub: the nebula and the growth playback.
-const VIEW_LINKS: &str = "<div style=\"position:fixed;right:14px;bottom:14px;z-index:50;display:flex;gap:6px;font:12px system-ui,sans-serif\"><a href=\"organic.html\" target=\"_blank\" rel=\"noopener\" style=\"padding:5px 11px;border-radius:999px;background:var(--btn2,#434B40);color:var(--ink,#E9E8DE);box-shadow:var(--shadow,0 16px 40px rgb(0 0 0 / .36),0 4px 12px rgb(0 0 0 / .2));text-decoration:none\">Nebulosa 3D \u{2197}</a><a href=\"growth.html\" target=\"_blank\" rel=\"noopener\" style=\"padding:5px 11px;border-radius:999px;background:var(--btn2,#434B40);color:var(--ink,#E9E8DE);box-shadow:var(--shadow,0 16px 40px rgb(0 0 0 / .36),0 4px 12px rgb(0 0 0 / .2));text-decoration:none\">Crecimiento \u{2197}</a></div>";
+/// Two more views for the panel's view selector, next to 2D orbit and 3D sphere: Nebula and Tend, drawn by the hub's
+/// own pages inside the panel's stage. The panel itself is the vault's file, untouched.
+const VIEW_TABS: &str = "<script>(function(){var s=document.getElementById('v-sphere'),o=document.getElementById('v-orbit'),c=document.getElementById('sphere');if(!s||!o||!c)return;var seg=s.parentNode,st=c.parentNode,fr=null,btn={};function mk(id,label,url){var b=document.createElement('button');b.type='button';b.className='chip';b.id=id;b.setAttribute('aria-pressed','false');b.textContent=label;b.onclick=function(){show(id,url)};seg.appendChild(b);btn[id]=b}function show(id,url){if(!fr){fr=document.createElement('iframe');fr.title='Nebula y Tend';fr.style.cssText='position:absolute;left:0;right:0;bottom:0;top:46px;width:100%;height:calc(100% - 46px);border:0;border-radius:14px;background:#20251F';if(getComputedStyle(st).position==='static')st.style.position='relative';st.appendChild(fr)}fr.hidden=false;if(fr.dataset.u!==url){fr.src=url;fr.dataset.u=url}for(var k in btn)btn[k].setAttribute('aria-pressed',String(k===id));o.setAttribute('aria-pressed','false');s.setAttribute('aria-pressed','false')}function hide(){if(fr)fr.hidden=true;for(var k in btn)btn[k].setAttribute('aria-pressed','false')}o.addEventListener('click',hide,true);s.addEventListener('click',hide,true);mk('v-nebula','Nebula','organic.html?embed=1');mk('v-tend','Tend','growth.html?embed=1')})();</script>";
 /// Most steps the growth playback simulates, and the wall time it may take.
 const GROWTH_STEPS: usize = 80;
 const GROWTH_BUDGET: std::time::Duration = std::time::Duration::from_secs(6);
@@ -507,7 +508,7 @@ impl Owner {
             Ok(b) if rel == "Panel.html" => {
                 let page = String::from_utf8_lossy(&b).replacen(
                     "</body>",
-                    &format!("{VIEW_LINKS}</body>"),
+                    &format!("{VIEW_TABS}</body>"),
                     1,
                 );
                 Some(Resp::new(200, page.into_bytes(), ctype))
