@@ -21,8 +21,11 @@ const VIEWS: [&str; 8] = [
 const PAGE: &str = include_str!("../assets/page.html");
 const CREDIT: &str = include_str!("../assets/credit.html");
 const ORGANIC: &str = include_str!("../assets/organic.html");
-/// A link the vault panel gets from the hub, to the organic 3D view.
-const ORGANIC_LINK: &str = "<a href=\"organic.html\" target=\"_blank\" rel=\"noopener\" style=\"position:fixed;right:14px;bottom:14px;z-index:50;padding:6px 12px;border-radius:16px;background:#1d2622;color:#cfe;border:1px solid #3a4a42;font:13px sans-serif;text-decoration:none\">Vista 3D orgánica ↗</a>";
+/// Two quiet links the vault panel gets from the hub: the nebula and the growth playback.
+const VIEW_LINKS: &str = "<div style=\"position:fixed;right:14px;bottom:14px;z-index:50;display:flex;gap:6px;font:12px system-ui,sans-serif\"><a href=\"organic.html\" target=\"_blank\" rel=\"noopener\" style=\"padding:5px 11px;border-radius:14px;background:rgba(39,45,38,.85);color:#C1C7B9;border:1px solid #4A5348;text-decoration:none\">Nebulosa 3D \u{2197}</a><a href=\"growth.html\" target=\"_blank\" rel=\"noopener\" style=\"padding:5px 11px;border-radius:14px;background:rgba(39,45,38,.85);color:#C1C7B9;border:1px solid #4A5348;text-decoration:none\">Crecimiento \u{2197}</a></div>";
+/// Most steps the growth playback simulates, and the wall time it may take.
+const GROWTH_STEPS: usize = 80;
+const GROWTH_BUDGET: std::time::Duration = std::time::Duration::from_secs(6);
 const ACTIVITY_PREFIX: &str = "window.BRAIN_ACTIVITY = ";
 /// A vault with activity this recent shows as live.
 const LIVE_MINUTES: f64 = 10.0;
@@ -379,43 +382,130 @@ impl Owner {
         })
     }
 
-    /// The organic 3D force view of a vault: laid out by cortex-viz at request time, one self-contained page.
-    fn organic(v: &Path) -> Resp {
-        let vault = match cortex_core::vault::load(v) {
-            Ok(x) => x,
-            Err(e) => return Resp::text(500, &e.to_string()),
-        };
+    /// The nebula's data: the 3D force layout of the vault, laid out by cortex-viz, its name and the input it came from.
+    fn nebula(v: &Path) -> Result<(String, Value, cortex_viz::VizInput), Resp> {
+        let vault = cortex_core::vault::load(v).map_err(|e| Resp::text(500, &e.to_string()))?;
         let inp = cortex_viz::VizInput::from_vault(v, &vault);
         let opts = cortex_viz::Options {
             seed: 7,
             iterations: 150,
             ..cortex_viz::Options::default()
         };
-        match cortex_viz::render(&inp, cortex_viz::View::Force, &opts) {
-            Ok(data) => {
-                let name = v
-                    .file_name()
-                    .map_or(String::new(), |n| n.to_string_lossy().into_owned());
-                let name = serde_json::to_string(&name).unwrap_or_else(|_| "\"\"".into());
-                let page = ORGANIC
-                    .replace("'__NAME__'", &name.replace("</", "<\\/"))
-                    .replace("__DATA__", &data.replace("</", "<\\/"));
-                Resp::html(200, page)
-            }
-            Err(e) => Resp::text(500, &e),
+        let data = cortex_viz::render(&inp, cortex_viz::View::Force, &opts)
+            .map_err(|e| Resp::text(500, &e))?;
+        let data: Value =
+            serde_json::from_str(&data).map_err(|e| Resp::text(500, &e.to_string()))?;
+        let name = v
+            .file_name()
+            .map_or(String::new(), |n| n.to_string_lossy().into_owned());
+        Ok((name, data, inp))
+    }
+
+    /// The page template filled in: `growth` is `null` for the static nebula.
+    fn nebula_page(name: &str, data: &Value, growth: &Value) -> Resp {
+        let safe = |v: &Value| v.to_string().replace("</", "<\\/");
+        let page = ORGANIC
+            .replace("'__NAME__'", &safe(&Value::from(name)))
+            .replace("__DATA__", &safe(data))
+            .replace("__GROWTH__", &safe(growth));
+        Resp::html(200, page)
+    }
+
+    /// The organic 3D force view of a vault: laid out by cortex-viz at request time, one self-contained page.
+    fn organic(v: &Path) -> Resp {
+        match Self::nebula(v) {
+            Ok((name, data, _)) => Self::nebula_page(&name, &data, &Value::Null),
+            Err(r) => r,
         }
+    }
+
+    /// The growth playback of a vault: cortex-growth's simulator run on an in-memory copy of its link graph (fixed seed,
+    /// bounded steps and time), every step's additions, reinforcements and prunings replayed over the nebula. Reads the
+    /// vault, never writes it.
+    fn growth(v: &Path) -> Resp {
+        let (name, data, inp) = match Self::nebula(v) {
+            Ok(x) => x,
+            Err(r) => return r,
+        };
+        let labels: Vec<usize> = data["nodes"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .map(|n| n["community"].as_u64().unwrap_or(0) as usize)
+                    .collect()
+            })
+            .unwrap_or_default();
+        let mut p = cortex_growth::sim::SimParams::new(7, GROWTH_STEPS);
+        let n = inp.len();
+        let runnable = n >= 2 && labels.len() == n;
+        if runnable {
+            p.initial = Some((n, inp.edges.iter().map(|&(a, b, _)| (a, b)).collect()));
+            p.initial_labels = Some(labels);
+        }
+        let r3 = |x: f64| (x * 1000.0).round() / 1000.0;
+        let (res, trace) = if runnable {
+            cortex_growth::sim::run_traced(&p, Some(GROWTH_BUDGET))
+        } else {
+            (
+                cortex_growth::sim::SimResult {
+                    params: p.clone(),
+                    bands: cortex_growth::GrowthConfig::all_on(p.seed)
+                        .homeostasis
+                        .bands,
+                    steps: Vec::new(),
+                },
+                cortex_growth::sim::Trace::default(),
+            )
+        };
+        let b = &res.bands;
+        let frames: Vec<Value> = res
+            .steps
+            .iter()
+            .zip(&trace.deltas)
+            .map(|(s, d)| {
+                json!({
+                    "step": s.step,
+                    "n": s.n,
+                    "edges": s.edges,
+                    "density": r3(s.density),
+                    "gini": r3(s.gini),
+                    "q": r3(s.q),
+                    "orphans": r3(s.orphans),
+                    "new": d.new_nodes.iter().map(|&(i, c)| json!([i, c])).collect::<Vec<_>>(),
+                    "add": d.added.iter().map(|&(u, v, w)| json!([u, v, r3(w)])).collect::<Vec<_>>(),
+                    "re": d.reinforced.iter().map(|&(u, v, w)| json!([u, v, r3(w)])).collect::<Vec<_>>(),
+                    "pr": d.pruned.iter().map(|&(u, v)| json!([u, v])).collect::<Vec<_>>(),
+                })
+            })
+            .collect();
+        let growth = json!({
+            "seed": p.seed,
+            "steps": GROWTH_STEPS,
+            "truncated": trace.truncated,
+            "bands": {
+                "density_max": b.density_max,
+                "gini_max": b.gini_max,
+                "q_min": b.q_min,
+                "orphan_max": b.orphan_max,
+            },
+            "frames": frames,
+        });
+        Self::nebula_page(&name, &data, &growth)
     }
 
     fn served(&self, v: &Path, rel: &str) -> Option<Resp> {
         if rel == "organic.html" {
             return Some(Self::organic(v));
         }
+        if rel == "growth.html" {
+            return Some(Self::growth(v));
+        }
         let (_, ctype) = SERVED.iter().find(|(k, _)| *k == rel)?;
         match std::fs::read(v.join("_brain").join(rel)) {
             Ok(b) if rel == "Panel.html" => {
                 let page = String::from_utf8_lossy(&b).replacen(
                     "</body>",
-                    &format!("{ORGANIC_LINK}</body>"),
+                    &format!("{VIEW_LINKS}</body>"),
                     1,
                 );
                 Some(Resp::new(200, page.into_bytes(), ctype))

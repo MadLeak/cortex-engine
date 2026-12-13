@@ -13,6 +13,7 @@ use crate::engine::{Engine, NewNote};
 use crate::homeostasis::Bands;
 use crate::wgraph::WeightedGraph;
 use cortex_stats::rng::Rng;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone)]
 pub struct SimParams {
@@ -31,6 +32,8 @@ pub struct SimParams {
     /// Initial graph taken from a vault instead of the generator:
     /// `(node count, undirected edges)`.
     pub initial: Option<(usize, Vec<(usize, usize)>)>,
+    /// Community label of each node of `initial`; when absent they are detected.
+    pub initial_labels: Option<Vec<usize>>,
 }
 
 impl SimParams {
@@ -46,6 +49,7 @@ impl SimParams {
             reads_per_session: 8,
             new_notes_per_step: 2,
             initial: None,
+            initial_labels: None,
         }
     }
 }
@@ -154,6 +158,9 @@ fn initial_graph(p: &SimParams, rng: &mut Rng) -> (WeightedGraph, Vec<usize>) {
         for &(u, v) in edges {
             g.set_weight(u, v, 1.0);
         }
+        if let Some(l) = p.initial_labels.as_ref().filter(|l| l.len() == *n) {
+            return (g, l.clone());
+        }
         let csr = cortex_stats::csr_of(&g.adj(0.5));
         let comm = cortex_stats::community::communities(
             &csr,
@@ -184,7 +191,39 @@ fn initial_graph(p: &SimParams, rng: &mut Rng) -> (WeightedGraph, Vec<usize>) {
     (g, comm)
 }
 
+/// What one step changed in the weighted graph (recorded by `run_traced`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct StepDelta {
+    /// New notes: `(id, community)`.
+    pub new_nodes: Vec<(usize, usize)>,
+    /// Edges that did not exist before the step: `(u, v, weight)`, `u < v`.
+    pub added: Vec<(usize, usize, f64)>,
+    /// Existing edges a session co-read this step, or whose weight grew: `(u, v, new weight)`.
+    pub reinforced: Vec<(usize, usize, f64)>,
+    /// Edges that disappeared during the step.
+    pub pruned: Vec<(usize, usize)>,
+}
+
+/// Per-step deltas of a traced run; `truncated` when the time limit stopped it early.
+#[derive(Debug, Clone, Default)]
+pub struct Trace {
+    pub deltas: Vec<StepDelta>,
+    pub truncated: bool,
+}
+
 pub fn run(p: &SimParams) -> SimResult {
+    run_impl(p, false, None).0
+}
+
+/// Like `run`, also recording what each step added, reinforced and pruned.
+/// `limit` stops the run early (between steps) once that much wall time passed.
+pub fn run_traced(p: &SimParams, limit: Option<std::time::Duration>) -> (SimResult, Trace) {
+    run_impl(p, true, limit)
+}
+
+fn run_impl(p: &SimParams, trace: bool, limit: Option<std::time::Duration>) -> (SimResult, Trace) {
+    let started = std::time::Instant::now();
+    let mut tr = Trace::default();
     let mut rng = Rng::new(p.seed ^ 0x005e_ed0f_9a0b);
     let (g, mut comm) = initial_graph(p, &mut rng);
     let n0 = g.n();
@@ -212,6 +251,19 @@ pub fn run(p: &SimParams) -> SimResult {
     let mut out = Vec::new();
     let k = comm.iter().copied().max().map_or(1, |m| m + 1);
     for step in 1..=p.steps {
+        if limit.is_some_and(|l| started.elapsed() > l) {
+            tr.truncated = true;
+            break;
+        }
+        let before: BTreeMap<(usize, usize), f64> = if trace {
+            e.g.edges()
+                .into_iter()
+                .map(|(u, v, w)| ((u, v), w))
+                .collect()
+        } else {
+            BTreeMap::new()
+        };
+        let n_before = e.g.n();
         let n = e.g.n();
         let degw = |g: &WeightedGraph| {
             let pa = p.pa;
@@ -258,6 +310,17 @@ pub fn run(p: &SimParams) -> SimResult {
             comm.push(c);
             notes.push(NewNote { links });
         }
+        let co_read: BTreeSet<(usize, usize)> = if trace {
+            sessions
+                .iter()
+                .flat_map(|s| {
+                    s.iter()
+                        .flat_map(|&a| s.iter().filter(move |&&b| a < b).map(move |&b| (a, b)))
+                })
+                .collect()
+        } else {
+            BTreeSet::new()
+        };
         let r = e.cycle(&sessions, &notes, step as f64);
         // simulated owner
         let mut orng = Rng::new(p.seed ^ (step as u64).wrapping_mul(0x9E37_79B9));
@@ -277,6 +340,29 @@ pub fn run(p: &SimParams) -> SimResult {
                 e.consolidate(m.node);
             }
         }
+        if trace {
+            let mut d = StepDelta {
+                new_nodes: (n_before..e.g.n()).map(|i| (i, comm[i])).collect(),
+                ..StepDelta::default()
+            };
+            let mut seen = BTreeSet::new();
+            for (u, v, w) in e.g.edges() {
+                seen.insert((u, v));
+                match before.get(&(u, v)) {
+                    None => d.added.push((u, v, w)),
+                    Some(&b) if w > b + 1e-9 || co_read.contains(&(u, v)) => {
+                        d.reinforced.push((u, v, w))
+                    }
+                    _ => {}
+                }
+            }
+            d.pruned = before
+                .keys()
+                .filter(|k| !seen.contains(k))
+                .copied()
+                .collect();
+            tr.deltas.push(d);
+        }
         let nn = r.metrics.n as f64;
         out.push(StepRecord {
             step,
@@ -293,11 +379,14 @@ pub fn run(p: &SimParams) -> SimResult {
             held: r.edges_held_back,
         });
     }
-    SimResult {
-        params: p.clone(),
-        bands,
-        steps: out,
-    }
+    (
+        SimResult {
+            params: p.clone(),
+            bands,
+            steps: out,
+        },
+        tr,
+    )
 }
 
 #[cfg(test)]
@@ -384,6 +473,36 @@ mod tests {
         assert_ne!(a, run_with(4, 60, true, 1.0, 120).render());
         let c = run_with(3, 40, false, 1.0, 120).render();
         assert_eq!(c, run_with(3, 40, false, 1.0, 120).render());
+    }
+
+    #[test]
+    fn traced_run_matches_plain_run_and_records_every_change() {
+        let mut p = SimParams::new(3, 25);
+        p.n0 = 60;
+        let plain = run(&p);
+        let (r, tr) = run_traced(&p, None);
+        assert_eq!(plain.render(), r.render());
+        assert_eq!(tr.deltas.len(), 25);
+        assert!(!tr.truncated);
+        // replaying the deltas on the initial graph reproduces the final edge count
+        let mut rng = Rng::new(p.seed ^ 0x005e_ed0f_9a0b);
+        let (g, _) = initial_graph(&p, &mut rng);
+        let mut edges: BTreeSet<(usize, usize)> =
+            g.edges().into_iter().map(|(u, v, _)| (u, v)).collect();
+        let mut nodes = g.n();
+        for d in &tr.deltas {
+            nodes += d.new_nodes.len();
+            for a in &d.added {
+                assert!(edges.insert((a.0, a.1)));
+            }
+            for x in &d.pruned {
+                assert!(edges.remove(x));
+            }
+        }
+        assert_eq!(nodes, r.steps.last().unwrap().n);
+        assert!(tr.deltas.iter().any(|d| !d.reinforced.is_empty()));
+        let (_, cut) = run_traced(&p, Some(std::time::Duration::ZERO));
+        assert!(cut.truncated && cut.deltas.len() < 25);
     }
 
     #[test]
