@@ -5,7 +5,6 @@ use cortex_hub::users;
 use cortex_hub_http::owner::{Config, Owner};
 use regex::Regex;
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::path::Path;
@@ -205,16 +204,19 @@ fn the_panel_answers_what_the_python_hub_answers() {
                 if b64(&a.body) != want {
                     diffs.push("png bytes".to_string());
                 }
-            } else if let Some(sha) = s["sha"].as_str() {
-                let text = String::from_utf8(a.body.clone())
-                    .unwrap()
-                    .replace(&csrf, "<CSRF>");
-                let got: String = Sha256::digest(text.as_bytes())
-                    .iter()
-                    .map(|b| format!("{b:02x}"))
-                    .collect();
-                if got != sha || text.len() as u64 != s["len"].as_u64().unwrap() {
-                    diffs.push(format!("page {} bytes, sha {got}", text.len()));
+            } else if s["sha"].as_str().is_some() {
+                // The page shell was restyled (the Cozy design), so the Python hub's sha no longer applies: the shell
+                // must still be one whole page that carries this hub's CSRF token and has no placeholder left.
+                let text = String::from_utf8(a.body.clone()).unwrap();
+                let carries =
+                    text.contains(&format!(r#"<meta name="cortex-csrf" content="{csrf}">"#));
+                if !(text.starts_with("<!doctype html>")
+                    && text.trim_end().ends_with("</html>")
+                    && carries
+                    && !text.contains("__CSRF__")
+                    && !text.contains("__CREDIT__"))
+                {
+                    diffs.push(format!("page shell malformed ({} bytes)", text.len()));
                 }
             }
         }

@@ -8,9 +8,11 @@ use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 
 /// The views one shell serves; the client picks which to draw.
-const VIEWS: [&str; 8] = [
+const VIEWS: [&str; 10] = [
     "/",
     "/agents",
+    "/activity",
+    "/health",
     "/wall",
     "/review",
     "/forum",
@@ -22,7 +24,7 @@ const PAGE: &str = include_str!("../assets/page.html");
 const CREDIT: &str = include_str!("../assets/credit.html");
 const ORGANIC: &str = include_str!("../assets/organic.html");
 /// A link the vault panel gets from the hub, to the organic 3D view.
-const ORGANIC_LINK: &str = "<a href=\"organic.html\" target=\"_blank\" rel=\"noopener\" style=\"position:fixed;right:14px;bottom:14px;z-index:50;padding:6px 12px;border-radius:16px;background:#1d2622;color:#cfe;border:1px solid #3a4a42;font:13px sans-serif;text-decoration:none\">Vista 3D orgánica ↗</a>";
+const ORGANIC_LINK: &str = "<a href=\"organic.html\" target=\"_blank\" rel=\"noopener\" style=\"position:fixed;right:14px;bottom:14px;z-index:50;padding:8px 16px;border-radius:999px;background:var(--btn2,#434B40);color:var(--ink,#E9E8DE);box-shadow:var(--shadow,0 16px 40px rgb(0 0 0 / .36),0 4px 12px rgb(0 0 0 / .2));font:500 13px/1.2 var(--font-ui,system-ui,sans-serif);text-decoration:none;transition:background 220ms ease\">Vista 3D orgánica ↗</a>";
 const ACTIVITY_PREFIX: &str = "window.BRAIN_ACTIVITY = ";
 /// A vault with activity this recent shows as live.
 const LIVE_MINUTES: f64 = 10.0;
