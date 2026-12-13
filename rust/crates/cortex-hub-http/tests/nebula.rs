@@ -73,6 +73,13 @@ fn the_nebula_and_the_growth_views_answer_with_their_data() {
     let d = literal(&neb.body, "const D=");
     assert_eq!(d["nodes"].as_array().unwrap().len(), NOTES);
     assert_eq!(d["stats"]["nodes"], NOTES);
+    // What the Diana layout needs from the server: each note's k-core number and PageRank percentile.
+    for n in d["nodes"].as_array().unwrap() {
+        assert!(n["coreness"].is_u64(), "{n}");
+        let pct = n["pct"].as_f64().unwrap();
+        assert!((0.0..=1.0).contains(&pct), "{n}");
+    }
+    assert!(neb.body.contains("data-m=\"diana\""));
     assert!(neb.body.contains("G=null"));
     assert!(neb.body.contains(&format!("NAME=\"{VAULT}\"")));
     assert!(!neb.body.contains("__DATA__") && !neb.body.contains("__GROWTH__"));

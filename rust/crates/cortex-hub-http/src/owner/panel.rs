@@ -396,8 +396,18 @@ impl Owner {
         };
         let data = cortex_viz::render(&inp, cortex_viz::View::Force, &opts)
             .map_err(|e| Resp::text(500, &e))?;
-        let data: Value =
+        let mut data: Value =
             serde_json::from_str(&data).map_err(|e| Resp::text(500, &e.to_string()))?;
+        // Per note, for the Diana layout: k-core number and PageRank percentile (same seed, same order as the input).
+        let an = cortex_viz::analysis::analyze(&inp, 7);
+        if let Some(list) = data.get_mut("nodes").and_then(Value::as_array_mut) {
+            if list.len() == inp.len() {
+                for (i, n) in list.iter_mut().enumerate() {
+                    n["coreness"] = Value::from(an.coreness[i]);
+                    n["pct"] = Value::from(an.pct[i]);
+                }
+            }
+        }
         let name = v
             .file_name()
             .map_or(String::new(), |n| n.to_string_lossy().into_owned());

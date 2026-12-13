@@ -21,6 +21,8 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 nav a{color:var(--mut);text-decoration:none;margin-right:12px}
 nav a:hover{color:var(--tx)}
 nav a.on{color:var(--acc);font-weight:600}
+#md{margin-top:6px}#md button{background:var(--raised);color:var(--tx2);border:0;border-radius:999px;padding:3px 12px;margin-right:6px;font:inherit;cursor:pointer}#md button.on{background:var(--pri);color:var(--page)}
+#key{color:var(--mut);font-size:12px;margin-top:4px}#key i{display:inline-block;width:16px;height:0;border-top:2px solid var(--mut);vertical-align:middle;margin:0 4px}#key i.w{border-top:2px dashed var(--bad)}
 #th{right:14px;top:12px;cursor:pointer;padding:6px 12px;border-radius:16px;color:var(--tx2);font:inherit}
 #th:hover{color:var(--tx)}
 #tip{right:14px;top:56px;max-width:320px;text-align:right;display:none}
@@ -48,7 +50,7 @@ nav a.on{color:var(--acc);font-weight:600}
 </style>
 </head>
 <body>
-<div class="box" id="hd"><b id="ttl"></b><div class="sub" id="sub"></div><nav id="nv"></nav><div class="hint" id="hint"></div></div>
+<div class="box" id="hd"><b id="ttl"></b><div class="sub" id="sub"></div><nav id="nv"></nav><div class="hint" id="hint"></div><div id="key">tamaño = importancia · color = comunidad · grosor = peso · <i></i>dentro de la comunidad · <i class="w"></i>lazo débil entre comunidades · Diana: cerca del centro = más central, anillos = k-core</div></div>
 <button class="box" id="th" type="button" title="Cambiar tema claro/oscuro"></button>
 <div class="box" id="tip"></div>
 <div class="box" id="lg"></div>
@@ -74,7 +76,7 @@ const rgba=(c,a)=>'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';
 const hexA=(hex,a)=>{const n=parseInt(hex.slice(1),16);return'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')'};
 const id3=id=>fnv(id+':').toString(36).toUpperCase().slice(-3).padStart(3,'0');
 // ---------- data ----------
-const nodes=D.nodes.map(v=>({title:v.title,comm:v.community,x:v.x,y:v.y,z:v.z,r:v.r,imp:v.importance,solid:v.fill=='solid',layer:v.layer,status:v.status,label:v.label,born:0,a:1,ta:1,fl:0,deg:0}));
+const nodes=D.nodes.map(v=>({title:v.title,comm:v.community,x:v.x,y:v.y,z:v.z,r:v.r,imp:v.importance,solid:v.fill=='solid',layer:v.layer,status:v.status,label:v.label,k:v.coreness||0,pct:v.pct==null?0.5:v.pct,born:0,a:1,ta:1,fl:0,deg:0}));
 const edges=[],emap=new Map(),ek=(s,t)=>s*1048576+t;
 function mkEdge(s,t,bend,a){const e={s,t,bend,tw:0,w:0,a,fl:0};edges.push(e);emap.set(ek(s,t),e);return e}
 const bendOf=(s,t,b)=>(b||0.12)*((s*31+t*17)%2?-1:1);
@@ -89,6 +91,13 @@ let x=0,y=0,z=0;if(nb.length){for(const q of nb){x+=q.x;y+=q.y;z+=q.z}x/=nb.leng
 nodes[id]={title:'nota nueva #'+id,comm:c,x:x+0.07*jit(id,1),y:y+0.07*jit(id,2),z:z+0.07*jit(id,3),r:0.012,imp:0,solid:true,layer:3,status:'provisional',label:false,born:f+1,a:0,ta:0,fl:0,deg:0}}
 for(const [u,v,w] of fr.add)if(!emap.has(ek(u,v)))mkEdge(u,v,0.12,0)}}
 const N=nodes.length;
+// ---------- layouts: organic (force) and Diana (distance to the centre = centrality, shells = k-core) ----------
+let mode='organic',mix=0,shells=[];
+for(const n of nodes){n.ox=n.x;n.oy=n.y;n.oz=n.z}
+if(!G){const ord=nodes.map((n,i)=>i).sort((a,b)=>nodes[b].k-nodes[a].k||nodes[b].pct-nodes[a].pct||a-b);
+ord.forEach((i,r)=>{const n=nodes[i],R=0.08+0.72*Math.cbrt(r/Math.max(1,N-1));const L=Math.hypot(n.ox,n.oy,n.oz)||1;n.dx=n.ox/L*R;n.dy=n.oy/L*R;n.dz=n.oz/L*R;n.R=R});
+const last=new Map();for(const n of nodes)last.set(n.k,Math.max(last.get(n.k)||0,n.R));shells=[...last].sort((a,b)=>a[1]-b[1]).map(([k,R])=>({k,R}))}
+let zoomOrg=null;function setMode(m){if(m==='diana'&&mode!=='diana'){zoomOrg=zoom;zoom=0.78}else if(m!=='diana'&&mode==='diana'&&zoomOrg!==null){zoom=zoomOrg}mode=m;for(const b of document.querySelectorAll('#md button'))b.classList.toggle('on',b.dataset.m===m)}
 // ---------- state at a step ----------
 let step=0,t=0,playing=!!G&&F>0,speed=1,iso=null;
 let adj=[],csize=new Map(),commIds=[],rank=new Map(),cname=new Map();
@@ -138,6 +147,7 @@ function P(v,i){const w=0.018;const x=v.x+w*Math.sin(T*0.7+ph[i][0]),y=v.y+w*Mat
 const cy=Math.cos(ay),sy=Math.sin(ay);const x1=x*cy+z*sy,z1=-x*sy+z*cy;const cx=Math.cos(ax),sx=Math.sin(ax);const y1=y*cx-z1*sx,z2=y*sx+z1*cx;
 const f=3/(3+z2*0.9),s=Math.min(W,H)*0.42*zoom;return[W/2+x1*s*f,H/2+y1*s*f,z2,f]}
 const TOP=new Set(D.nodes.map((v,i)=>[v.importance,i]).sort((a,b)=>b[0]-a[0]).slice(0,12).map(x=>x[1]));
+function hull2(p){const s=p.map(q=>[q[0],q[1]]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[];for(const q of s){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}const up=[];for(let i=s.length-1;i>=0;i--){const q=s[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}lo.pop();up.pop();return lo.concat(up)}
 // ---------- draw ----------
 let last=performance.now();
 function draw(now){const dt=Math.min(0.1,(now-last)/1000);last=now;T+=dt;if(auto)ay+=0.0035*dt*60;
@@ -146,6 +156,8 @@ const k=1-Math.pow(0.001,dt);// easing toward the target state
 for(const n of nodes){n.a+=(n.ta-n.a)*k;if(Math.abs(n.ta-n.a)<0.004)n.a=n.ta;n.fl*=Math.pow(0.35,dt)}
 for(const e of edges){const ta=e.tw>0?1:0;e.a+=(ta-e.a)*k;if(Math.abs(ta-e.a)<0.004)e.a=ta;if(e.tw>0)e.w+=(e.tw-e.w)*k;e.fl*=Math.pow(0.35,dt)}
 g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle=C.page;g.fillRect(0,0,W,H);
+const mt=mode==='diana'?1:0;mix+=(mt-mix)*(1-Math.pow(0.002,dt));if(Math.abs(mt-mix)<0.002)mix=mt;
+if(!G)for(const n of nodes){n.x=n.ox+(n.dx-n.ox)*mix;n.y=n.oy+(n.dy-n.oy)*mix;n.z=n.oz+(n.dz-n.oz)*mix}
 const pr=nodes.map(P),D1=dpr(),isLight=light();
 hov=-1;let best=(18*D1)**2;for(let i=0;i<N;i++){if(nodes[i].a<0.5)continue;if(iso!==null&&nodes[i].comm!==iso)continue;const dx=pr[i][0]-mx,dy=pr[i][1]-my,d=dx*dx+dy*dy;if(d<best){best=d;hov=i}}
 const nb=new Set();if(hov>=0){nb.add(hov);for(const j of adj[hov])nb.add(j)}
@@ -158,13 +170,21 @@ g.globalCompositeOperation=isLight?'source-over':'lighter';
 for(const [id,q] of cl){const r=Math.sqrt(q.s/q.n)*1.9+10*D1;const col=commRGB(id);const f=iso!==null?(iso===id?1:0.15):(hov<0||hc==id?1:0.4);const a0=(isLight?0.13:0.085)*f;
 const gr=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r);gr.addColorStop(0,rgba(col,a0));gr.addColorStop(0.6,rgba(col,a0*0.55));gr.addColorStop(1,rgba(col,0));g.fillStyle=gr;g.beginPath();g.arc(q.x,q.y,r,0,6.283);g.fill()}
 g.globalCompositeOperation='source-over';
-// links: same community = thin solid, across communities = neutral and dashed
+// translucent hull per community: the convex outline of its notes as seen from here, padded and rounded
+{const by=new Map();for(let i=0;i<N;i++){const n=nodes[i];if(n.a<0.5)continue;let l=by.get(n.comm);if(!l){l=[];by.set(n.comm,l)}l.push(pr[i])}
+for(const [id,pts] of by){if(pts.length<3)continue;const f=(iso!==null?(iso===id?1:0.2):(hov<0||hc==id?1:0.5))*(1-0.92*mix);const h=hull2(pts);if(h.length<3)continue;const col=commRGB(id),pad=7*D1;
+g.beginPath();h.forEach((q,j)=>j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.lineJoin='round';
+g.fillStyle=rgba(col,(isLight?0.07:0.05)*f);g.fill();g.setLineDash([]);g.lineWidth=pad*2;g.strokeStyle=rgba(col,(isLight?0.05:0.035)*f);g.stroke();
+g.lineWidth=1*D1;g.setLineDash([3*D1,5*D1]);g.strokeStyle=rgba(col,0.3*f);g.stroke();g.setLineDash([])}}
+// Diana: one ring per k-core shell, labelled
+if(!G&&mix>0.02){g.save();g.globalAlpha=mix*0.9;g.lineWidth=1.2*D1;g.font=(10*D1)+'px ui-monospace,Consolas,monospace';const U=Math.min(W,H)*0.42*zoom;for(const sh of shells){g.strokeStyle=C.mut;g.setLineDash([2*D1,4*D1]);g.beginPath();g.arc(W/2,H/2,U*sh.R,0,6.283);g.stroke();g.setLineDash([]);g.fillStyle=C.mut;g.fillText('k='+sh.k,W/2+U*sh.R+4*D1,H/2-3*D1)}g.restore()}
+// links: same community = thin solid grey; across communities = red dashed (weak ties); width = weight
 for(const e of edges){if(e.a<0.01)continue;const A=nodes[e.s],B=nodes[e.t];const va=Math.min(A.a,B.a,e.a);if(va<0.01)continue;const a=pr[e.s],b=pr[e.t];
 const intra=A.comm===B.comm;const on=hov>=0&&(e.s==hov||e.t==hov);
-let al=on?0.85:(hov>=0?0.04:(0.1+0.2*(1-(a[2]+b[2]+2)/4))*(intra?1:1.35));
+let al=on?0.85:(hov>=0?0.04:(0.1+0.2*(1-(a[2]+b[2]+2)/4))*(intra?1:2.3));
 if(iso!==null&&!(A.comm===iso&&B.comm===iso))al*=0.12;
 const bend=bendOf(e.s,e.t,e.bend);const mxp=(a[0]+b[0])/2,myp=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1];
-g.globalAlpha=Math.min(1,al*va);g.strokeStyle=e.fl>0.05?C.acc:(on?C.tx:(intra?C.mut:C.edge));
+g.globalAlpha=Math.min(1,al*va);g.strokeStyle=e.fl>0.05?C.acc:(on?C.tx:(intra?C.mut:C.bad));
 const wv=Math.min(e.w||1,4);g.lineWidth=((on?1.4:0.55+0.28*wv)+e.fl*1.6)*D1;g.setLineDash(intra?[]:[4*D1,5*D1]);
 if(e.fl>0.05)g.globalAlpha=Math.min(1,g.globalAlpha+e.fl*0.5);
 g.beginPath();g.moveTo(a[0],a[1]);g.quadraticCurveTo(mxp-dy*bend*1.6,myp+dx*bend*1.6,b[0],b[1]);g.stroke()}
@@ -190,8 +210,9 @@ $('th').onclick=()=>{const n=light()?'dark':'light';root.dataset.theme=n;saveThe
 const here=G?'growth':'organic';
 $('ttl').textContent=NAME;
 const EMB=/[?&]embed=1/.test(location.search),Q=EMB?'?embed=1':'';
+if(!G){$('nv').insertAdjacentHTML('afterend','<div id="md"><button type="button" data-m="organic" class="on">Orgánico</button><button type="button" data-m="diana" title="Distancia al centro = centralidad (PageRank); anillos = k-core">Diana</button></div>');for(const b of document.querySelectorAll('#md button'))b.onclick=()=>setMode(b.dataset.m)}
 $('nv').innerHTML=EMB?'':'<a href="organic.html'+Q+'"'+(here=='organic'?' class="on"':'')+'>Nebula</a><a href="growth.html'+Q+'"'+(here=='growth'?' class="on"':'')+'>Tend</a>'+(EMB?'':'<a href="./">Panel</a>');
-$('hint').textContent=G?'Arrastra para girar · rueda para acercar · pasa el cursor sobre una nota · nota nueva = aparece con halo cobre · enlace reforzado = más grueso · podado = se desvanece':'Arrastra para girar · rueda para acercar · pasa el cursor sobre una nota: se ilumina su vecindario · nube = comunidad · trazo discontinuo = lazo entre comunidades';
+$('hint').textContent=G?'Arrastra para girar · rueda para acercar · pasa el cursor sobre una nota · nota nueva = aparece con halo cobre · enlace reforzado = más grueso · podado = se desvanece':'Arrastra para girar · rueda para acercar · pasa el cursor sobre una nota: se ilumina su vecindario';
 if(G){$('gb').style.display='block';$('sc').max=F;
 if(G.truncated)$('gn').textContent='la simulación se cortó por tiempo: '+F+' pasos';
 $('sc').oninput=e=>{playing=false;$('pp').textContent='Reproducir';t=+e.target.value;setStep(t,false)};
