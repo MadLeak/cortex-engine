@@ -142,13 +142,21 @@ pub fn host_system(root: &std::path::Path) -> String {
         }
     }
     if cfg!(windows) {
-        "windows"
-    } else if cfg!(target_os = "macos") {
-        "macos"
-    } else {
-        "linux"
+        return "windows".into();
     }
-    .to_string()
+    if cfg!(target_os = "macos") {
+        return "macos".into();
+    }
+    // brain_core.host_system: the ID= line of /etc/os-release (debian, ubuntu, alpine...), else "linux"
+    std::fs::read_to_string("/etc/os-release")
+        .ok()
+        .and_then(|t| {
+            t.lines().find_map(|l| {
+                l.strip_prefix("ID=")
+                    .map(|v| v.trim().trim_matches('"').to_lowercase())
+            })
+        })
+        .unwrap_or_else(|| "linux".into())
 }
 
 /// Suma `amount` tokens leídos de la nota `key` en `state/tokens_read.json`.

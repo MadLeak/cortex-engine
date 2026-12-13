@@ -282,7 +282,7 @@ pub fn find_node<'a>(v: &'a Vault, title: &str) -> Result<&'a VaultNote, String>
     Err(format!("no node named \"{title}\"{hint}"))
 }
 
-/// `cmd_credit`: counts the nodes that helped (the vault's hot memory file is not rewritten here yet).
+/// `cmd_credit`: counts the nodes that helped and rewrites the vault's hot memory (generated/hot.md, state/hot.jsonl).
 fn credit(
     root: &Path,
     used: &[String],
@@ -312,6 +312,7 @@ fn credit(
     ses.mark_credited(&sid);
     let group = state::random_hex(4);
     state::record(root, "used", &keys, Some(&sid), Some(&group), &Map::new()).map_err(one)?;
+    cortex_index::hot::write_hot(root).map_err(|e| one(e.msg))?;
     let tail = if missing.is_empty() {
         String::new()
     } else {

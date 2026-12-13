@@ -366,6 +366,24 @@ fn encode(fp: &[(String, u64, i64)], root: &Path, v: &Vault, pre: &Prebuilt) -> 
     Some(out)
 }
 
+/// The vault's `.gitignore` (the Python engine's) does not know this cache: left alone, the hub's `git add` would commit
+/// a megabyte of binary on every change. `.git/info/exclude` is local to the clone, so both engines read the vault as before.
+fn keep_out_of_git(root: &Path) {
+    const LINE: &str = "_brain/state/rust-snapshot.rkyv";
+    let ex = root.join(".git").join("info").join("exclude");
+    let have = std::fs::read_to_string(&ex).unwrap_or_default();
+    if !root.join(".git").is_dir() || have.lines().any(|l| l.trim() == LINE) {
+        return;
+    }
+    let _ = std::fs::create_dir_all(root.join(".git").join("info"));
+    let sep = if have.is_empty() || have.ends_with('\n') {
+        ""
+    } else {
+        "\n"
+    };
+    let _ = std::fs::write(&ex, format!("{have}{sep}{LINE}\n"));
+}
+
 /// Escribe la instantánea (temporal + rename bajo el cerrojo de la bóveda). Los fallos se ignoran: es caché.
 fn write(root: &Path, fp: &[(String, u64, i64)], v: &Vault, pre: &Prebuilt) {
     let Some(bytes) = encode(fp, root, v, pre) else {
@@ -375,6 +393,7 @@ fn write(root: &Path, fp: &[(String, u64, i64)], v: &Vault, pre: &Prebuilt) {
         return;
     };
     let target = path(root);
+    keep_out_of_git(root);
     let tmp = target.with_extension(format!("tmp{}", std::process::id()));
     let ok = std::fs::write(&tmp, &bytes).is_ok() && std::fs::rename(&tmp, &target).is_ok();
     if !ok {

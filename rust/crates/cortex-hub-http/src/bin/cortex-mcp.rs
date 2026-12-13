@@ -11,7 +11,7 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
 
-const USAGE: &str = "usage: cortex-mcp serve --vaults <folder with the vaults | config.json> [--port N] [--host 127.0.0.1] [--timeout SECONDS] [--data DIR] [--forum FILE] [--bridges FILE] [--approvals FILE] [--oauth FILE] [--base-url URL] [--domain NAME] [--lan] [--lan-name NAME]... [--trusted-proxy NET]... [--mcp-only] [--no-commit] [--engine DIR] [--tls-dir DIR] [--lan-domain NAME] [--lan-address IP] [--lan-public-port N] [--public-https]\n\nconfig.json: {\"vaults\": \"<folder>\" | [\"<vault folder>\", ...], \"timeout\": 60}";
+const USAGE: &str = "usage: cortex-mcp serve --vaults <folder with the vaults | config.json> [--port N] [--host 127.0.0.1] [--timeout SECONDS] [--data DIR] [--forum FILE] [--bridges FILE] [--approvals FILE] [--oauth FILE] [--base-url URL] [--domain NAME] [--lan] [--lan-name NAME]... [--trusted-proxy NET]... [--mcp-only] [--no-commit] [--engine DIR] [--tls-dir DIR] [--lan-domain NAME] [--lan-address IP] [--lan-public-port N] [--public-https] [--public-port N] [--container]\n\nconfig.json: {\"vaults\": \"<folder>\" | [\"<vault folder>\", ...], \"timeout\": 60}";
 
 /// Where the vaults are: a folder of vaults, or a JSON config naming them.
 fn source(arg: &str) -> Result<(Source, Option<f64>), String> {
@@ -66,6 +66,8 @@ async fn main() -> ExitCode {
     let (mut data, mut approvals, mut oauth, mut base) = (None, None, None, None::<String>);
     let (mut domain, mut lan, mut mcp_only, mut no_commit) = (None::<String>, false, false, false);
     let (mut lan_public_port, mut public_https) = (443u16, false);
+    // --container: bind --host as given in a container (its own loopback is unreachable); --public-port: the port browsers use
+    let (mut container, mut public_port_flag) = (false, None::<u16>);
     let mut engine = std::env::var("CORTEX_ENGINE").ok().map(PathBuf::from);
     let (mut tls_dir, mut lan_domain, mut lan_ip) =
         (None::<PathBuf>, None::<String>, None::<String>);
@@ -124,6 +126,15 @@ async fn main() -> ExitCode {
                 public_https = true;
                 Ok(())
             }
+            "--container" => {
+                container = true;
+                Ok(())
+            }
+            "--public-port" => value().and_then(|v| {
+                v.parse()
+                    .map(|p| public_port_flag = Some(p))
+                    .map_err(|_| format!("bad port {v}"))
+            }),
             "--lan-name" => value().map(|v| lan_names.push(v.trim().to_lowercase())),
             "--trusted-proxy" => value().map(|v| proxies.push(v)),
             "--timeout" => value().and_then(|v| {
@@ -145,9 +156,9 @@ async fn main() -> ExitCode {
         eprintln!("cortex-mcp: --vaults is required\n{USAGE}");
         return ExitCode::from(2);
     };
-    if !lan && !["127.0.0.1", "localhost", "::1"].contains(&host.as_str()) {
+    if !lan && !container && !["127.0.0.1", "localhost", "::1"].contains(&host.as_str()) {
         eprintln!(
-            "cortex-mcp: the service listens on localhost only (--lan: behind the access key)"
+            "cortex-mcp: the service listens on localhost only (--lan: behind the access key; --container: inside Docker)"
         );
         return ExitCode::from(2);
     }
@@ -190,6 +201,17 @@ async fn main() -> ExitCode {
         hub = hub.with_approvals(a.clone());
     }
     hub.ensure_tokens();
+    if let (Some(f), Some(e)) = (&forum, &engine) {
+        // the whats-new threads up to this engine, once each (the Python hub's hub_whatsnew.publish on start)
+        let want = cortex_mcp::update::hub_version(e);
+        let (opened, refused) = cortex_hub::whatsnew::publish(f, &e.join("whats-new"), Some(&want));
+        for line in refused {
+            eprintln!("{line}");
+        }
+        if let (Some(a), Some(z)) = (opened.first(), opened.last()) {
+            eprintln!("whats-new: opened {} threads ({a} to {z})", opened.len());
+        }
+    }
     let listener = match tokio::net::TcpListener::bind((host.as_str(), port)).await {
         Ok(l) => l,
         Err(e) => {
@@ -201,7 +223,8 @@ async fn main() -> ExitCode {
         .local_addr()
         .map(|a| a.to_string())
         .unwrap_or_default();
-    let public_port = listener.local_addr().map_or(0, |a| a.port());
+    let public_port =
+        public_port_flag.unwrap_or_else(|| listener.local_addr().map_or(0, |a| a.port()));
     let cfg = match root.as_ref().filter(|_| !mcp_only) {
         Some(root) => match owner_config(
             root,
