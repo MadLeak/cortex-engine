@@ -117,6 +117,7 @@ def free_port():
 def normalise(text: str, ports: list) -> str:
     text = re.sub(r"(?:[A-Za-z]:)?[^\s\"']*?vaults[\\/]+", "<root>/", text)
     text = re.sub(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:[+-]\d\d:\d\d)?", "<T>", text)
+    text = re.sub(r"\d{4}-\d\d-\d\d", "<D>", text)
     text = re.sub(r"\b[0-9a-f]{7,40}\b", "<H>", text)
     text = re.sub(r"\d+ (?:second|minute|hour|day)s? ago", "<ago>", text)
     text = re.sub(r"[A-Za-z0-9_-]+", lambda m: "<TOKEN>" if len(m.group(0)) == 43 else m.group(0), text)
