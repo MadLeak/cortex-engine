@@ -87,6 +87,18 @@ class BringCurrentTests(unittest.TestCase):
         self.assertIn("(the build failed: boom)", lines[0])
         self.assertIn(f'VERSION = "{self.want}"', self.core.read_text(encoding="utf-8"))
 
+    def test_an_engine_copy_that_stops_halfway_is_a_failure_and_commits_nothing(self):
+        self.age()
+        tests = self.v / "_brain/scripts/tests"
+        shutil.rmtree(tests)
+        tests.write_text("a file where the engine's tests folder goes: the copy raises after brain_core.py is in place\n", encoding="utf-8")
+        git(self.v, "add", "-A")
+        git(self.v, "commit", "-q", "-m", "obstacle")
+        lines = hub_update.bring_current(self.v)
+        self.assertIn("failed", lines[0], lines)
+        self.assertIn("only partly copied", lines[0])
+        self.assertNotIn("engine: v", git(self.v, "log", "--format=%s"))
+
     def test_a_newer_engine_is_left_alone_and_not_reported(self):
         self.age("99.0.0", schema=hub_update.current_schema())
         self.assertEqual(hub_update.bring_current(self.v), [])
