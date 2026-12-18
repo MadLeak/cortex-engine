@@ -148,6 +148,8 @@ class PublishTest(tf.McpBase):
         self.assertIn("whats-new", text)
 
 
+@unittest.skipUnless((ROOT / "Dockerfile").is_file() and (ROOT / ".dockerignore").is_file(),
+                     "the image holds the engine, not its Dockerfile: this checks the repository")
 class WiringTest(unittest.TestCase):
     def test_the_nav_the_route_and_the_image(self):
         self.assertIn("/whats-new", cortex_hub.VIEWS)

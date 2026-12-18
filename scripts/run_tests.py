@@ -6,6 +6,7 @@ The engine's suite runs from its own folder (it imports brain.py beside it); the
 repository root. Exit code 1 when any suite fails."""
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -19,7 +20,9 @@ def main() -> int:
     failed = []
     for name, cwd, args in SUITES:
         print(f"== {name}", flush=True)
-        if subprocess.run([sys.executable, "-m", "unittest", *args], cwd=cwd).returncode:
+        # the hub suites import each other by bare name (test_cortex_mcp), as they do when run from scripts/
+        env = {**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, [str(ROOT / "scripts"), os.environ.get("PYTHONPATH", "")]))}
+        if subprocess.run([sys.executable, "-m", "unittest", *args], cwd=cwd, env=env).returncode:
             failed.append(name)
     print(f"\n{len(SUITES) - len(failed)} of {len(SUITES)} suites passed" + (f" · failed: {', '.join(failed)}" if failed else ""))
     return 1 if failed else 0
