@@ -183,6 +183,44 @@ class StructureTests(Base):
         self.assertIn("provisional 1", stats)
         self.assertIn("learned by agent: 1 · provisional 1", stats)
 
+    def test_concurrent_new_notes_all_stay_linked_from_their_parent(self):
+        import subprocess
+        self.seed()
+        script = Path(__file__).resolve().parents[1] / "brain.py"
+        procs = [subprocess.Popen([sys.executable, "-I", str(script), "--vault", str(self.v), "new", "--layer", "2",
+                                   "--up", "Orders", "--title", f"Parallel concept {i}", "--summary", f"Parallel summary number {i}."],
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE) for i in range(6)]
+        for p in procs:
+            p.communicate()
+            self.assertEqual(p.returncode, 0)
+        parent = (self.v / "Orders" / "Orders.md").read_text(encoding="utf-8")
+        for i in range(6):
+            self.assertIn(f"[[Parallel concept {i}]]", parent)
+
+    def test_a_lock_is_only_released_by_its_owner(self):
+        path = self.v / "_brain" / "state" / ".lock"
+        a, b = brain_core.Lock(path), brain_core.Lock(path)
+        a.__enter__()
+        old = time.time() - brain_core.LOCK_STALE_SECONDS - 5
+        os.utime(path, (old, old))   # A is slow: its lock is taken as abandoned
+        b.__enter__()                 # B breaks it and takes over
+        a.__exit__(None, None, None)  # A finishing must not delete B's lock
+        self.assertTrue(path.exists())
+        b.__exit__(None, None, None)
+        self.assertFalse(path.exists())
+
+    def test_a_tracked_token_blocks_the_commit(self):
+        import subprocess
+        self.seed()
+        tok = self.v / "_brain" / "state" / "mcp.token"
+        tok.parent.mkdir(parents=True, exist_ok=True)
+        tok.write_text("secret\n", encoding="utf-8")
+        for args in (["init", "-q"], ["add", "-f", "_brain/state/mcp.token"]):
+            subprocess.run(["git", "-C", str(self.v), *args], check=True, capture_output=True)
+        c, o, e = run(self.v, "precommit")
+        self.assertEqual(c, 1)
+        self.assertIn("a token is tracked by git", o + e)
+
     def test_learn_reports_every_problem_in_one_pass(self):
         self.seed()
         c, o, e = run(self.v, "learn", "--up", "Order cutoff is at 2pm EST", "--title", "Multi fault case",
