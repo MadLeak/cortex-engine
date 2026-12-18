@@ -221,6 +221,41 @@ class StructureTests(Base):
         self.assertEqual(c, 1)
         self.assertIn("a token is tracked by git", o + e)
 
+    def test_one_badly_encoded_note_is_a_lint_error_not_a_crash(self):
+        self.seed()
+        bad = self.v / "Orders" / "Order cutoff is at 2pm EST" / "Late orders went to the wrong wave.md"
+        bad.write_bytes(bad.read_bytes() + b"\nsaved in latin-1: caf\xe9\n")
+        c, o, e = run(self.v, "lint")
+        self.assertEqual(c, 1)
+        self.assertIn("not valid UTF-8", o + e)
+        self.assertEqual(self.code("stats"), 0)
+        self.assertEqual(self.code("recall", "order cutoff"), 0)
+        c, o, e = run(self.v, "lint")   # still reported on the next run, not hidden by the cache
+        self.assertIn("not valid UTF-8", o + e)
+
+    def test_a_note_saved_with_a_bom_is_still_indexed(self):
+        self.seed()
+        f = self.v / "Orders" / "Order cutoff is at 2pm EST.md"
+        f.write_bytes(b"\xef\xbb\xbf" + f.read_bytes())
+        self.assertEqual(self.code("lint"), 0)
+        self.assertIn("Order cutoff is at 2pm EST", self.ok("recall", "daily cutoff dispatch wave"))
+
+    def test_conflict_markers_in_a_note_are_a_lint_error(self):
+        self.seed()
+        f = self.v / "Orders" / "Order cutoff is at 2pm EST.md"
+        f.write_text(f.read_text(encoding="utf-8") + "\n<<<<<<< HEAD\nmine\n=======\ntheirs\n>>>>>>> other\n", encoding="utf-8")
+        c, o, e = run(self.v, "lint")
+        self.assertEqual(c, 1)
+        self.assertIn("conflict markers", o + e)
+
+    def test_a_damaged_hot_log_does_not_stop_build(self):
+        self.seed()
+        self.ok("build")
+        hot = self.v / "_brain" / "state" / "hot.jsonl"
+        hot.write_bytes(hot.read_bytes() + b"<<<<<<< HEAD\n\xff\xfe not json\n>>>>>>> other\n")
+        self.ok("build")
+        self.ok("stats")
+
     def test_learn_reports_every_problem_in_one_pass(self):
         self.seed()
         c, o, e = run(self.v, "learn", "--up", "Order cutoff is at 2pm EST", "--title", "Multi fault case",
