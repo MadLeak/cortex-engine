@@ -147,6 +147,42 @@ class StructureTests(Base):
         for sid in sids:
             self.assertIn(sid, text)
 
+    def _cfg(self, **kw):
+        cfg = self.v / "_brain" / "config.json"
+        d = json.loads(cfg.read_text(encoding="utf-8"))
+        d.update(kw)
+        cfg.write_text(json.dumps(d), encoding="utf-8")
+
+    def _learn(self, title, *extra):
+        return run(self.v, "learn", "--up", "Order cutoff is at 2pm EST", "--title", title,
+                   "--summary", f"{title} summary words unique {title[:3]}.", "--content", "Something happened.",
+                   "--evidence", "Seen once.", "--truth", "historical", *extra)
+
+    def test_a_full_backlog_captures_the_learning_in_the_inbox_and_lets_a_correction_in(self):
+        self.seed()
+        self._cfg(max_provisional=1)
+        self.assertEqual(self._learn("Alpha orders shipped late")[0], 0)
+        c, o, e = self._learn("Zebra dispatch waves doubled")
+        self.assertEqual(c, 0, o + e)
+        self.assertIn("captured _inbox/", o)
+        self.assertIn("await confirmation", o)
+        self.assertTrue(list((self.v / "_inbox").glob("*Zebra dispatch waves doubled.md")))
+        c, o, e = self._learn("Corrected alpha fact", "--contradicts", "Alpha orders shipped late")
+        self.assertEqual(c, 0, o + e)
+        self.assertIn("learned Orders/", o)
+
+    def test_a_provisional_note_nobody_settles_is_flagged_by_lint_and_counted_by_stats(self):
+        self.seed()
+        self._learn("Alpha orders shipped late")
+        self.assertNotIn("provisional for", self.ok("lint"))
+        self._cfg(provisional_stale_days=-1)
+        out = self.ok("lint")
+        self.assertIn("provisional for 0 days", out)
+        self.assertIn("helped in 0/3 sessions", out)
+        stats = self.ok("stats")
+        self.assertIn("provisional 1", stats)
+        self.assertIn("learned by agent: 1 · provisional 1", stats)
+
     def test_learn_reports_every_problem_in_one_pass(self):
         self.seed()
         c, o, e = run(self.v, "learn", "--up", "Order cutoff is at 2pm EST", "--title", "Multi fault case",
