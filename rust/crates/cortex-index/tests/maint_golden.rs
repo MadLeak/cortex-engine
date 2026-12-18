@@ -35,6 +35,16 @@ fn sibling_of(name: &str) -> Option<&'static str> {
     }
 }
 
+fn pin_mtime(p: &Path) {
+    let day = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_797_076_800);
+    std::fs::File::options()
+        .write(true)
+        .open(p)
+        .unwrap()
+        .set_modified(day)
+        .unwrap();
+}
+
 fn copy_dir(src: &Path, dst: &Path) {
     std::fs::create_dir_all(dst).unwrap();
     for e in std::fs::read_dir(src).unwrap().flatten() {
@@ -46,7 +56,9 @@ fn copy_dir(src: &Path, dst: &Path) {
         if e.file_type().unwrap().is_dir() {
             copy_dir(&e.path(), &to);
         } else {
-            std::fs::copy(e.path(), to).unwrap();
+            std::fs::copy(e.path(), &to).unwrap();
+            // Python's audit takes `created` from the file's mtime: pin it to the day the golden was captured.
+            pin_mtime(&to);
         }
     }
 }
@@ -231,7 +243,8 @@ fn run_step(root: &Path, case_dir: &Path, nm: &Norm, step: &Value) {
     } else if let Some(rel) = obj.get("write") {
         let p = root.join(rel.as_str().unwrap());
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-        std::fs::write(p, step["text"].as_str().unwrap()).unwrap();
+        std::fs::write(&p, step["text"].as_str().unwrap()).unwrap();
+        pin_mtime(&p);
     } else if let Some(rel) = obj.get("delete") {
         let _ = std::fs::remove_file(root.join(rel.as_str().unwrap()));
     } else if let Some(m) = obj.get("mtime") {

@@ -107,6 +107,10 @@ impl Norm {
     fn text(&self, t: &str, port: u16) -> String {
         let t = self.root.replace_all(t, "<root>/");
         let t = self.iso.replace_all(&t, "<T>");
+        let t = Regex::new(r"\d{4}-\d\d-\d\d")
+            .unwrap()
+            .replace_all(&t, "<D>")
+            .into_owned();
         let t = self.hash.replace_all(&t, "<H>");
         let t = self.ago.replace_all(&t, "<ago>");
         let t = self.run.replace_all(&t, |m: &regex::Captures| {

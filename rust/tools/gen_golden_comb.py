@@ -36,6 +36,7 @@ MCP = f"/mcp/{FERN}"
 BY = f"{MCP}?by=tester"
 HERMES = f"{MCP}?by=hermes"
 NORMALIZE = g.NORMALIZE + [
+    [r"on \d{4}-\d{2}-\d{2}, not yet", "on <date>, not yet"],
     [r"\d+ (min|h|d) ago", "<ago>"],
     [r"[Rr]equest [0-9a-f]{8}\b", "request <id>"],
     [r"approval=\\\"[0-9a-f]{8}\\\"", "approval=<id>"],
