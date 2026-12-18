@@ -114,6 +114,7 @@ STATUS_FACTOR = {"provisional": 0.6, "seed": 0.8, "consolidated": 1.0, "obsolete
 # superseded whatever its own tag says. A historical node is still true about its date, and questions about the past
 # need it: weighing it down at 0.75 cost five top answers on the 2026-10-30 bench (120 questions, 4 vaults)
 TRUTH_FACTOR = {"current": 1.0, "historical": 1.0, "superseded": 0.4}
+PROVISIONAL_STALE_DAYS = 30   # config: provisional_stale_days; lint warns past it
 CONFIRM_SESSIONS, CONFIRM_MIN_DAYS, MAX_PROVISIONAL = 3, 2, 50  # config: confirm_sessions, confirm_min_days, max_provisional
 SYNAPSES = {"depends_on": 1, "contradicts": 1, "supersedes": 1, "causes": 2, "example_of": 3, "related": 4}
 HEBB_THRESHOLD = 2.9  # ≈3 recent joint uses (decay takes off a few tenths)
@@ -1339,6 +1340,15 @@ def audit(v: Vault, warnings: bool = True) -> list[tuple[str, str, str]]:
         if len(paths) > 1:
             E(paths[0], "duplicate title: " + ", ".join(r.as_posix() for r in paths))
 
+    stale_days = int(v.cfg.get("provisional_stale_days", PROVISIONAL_STALE_DAYS))
+    held = [n for n in v.net.values() if n.status == "provisional" and age_days(v, n) > stale_days] if warnings else []
+    if held:   # a provisional note nobody settles keeps a place of the cap for ever: say so
+        events = Telemetry(v).events()
+        for n in held:
+            W(n.path, f"provisional for {age_days(v, n)} days (learned by {n.fm.get('learned_by') or 'unknown'}), helped in "
+                      f"{len(confirm_sessions_of(events, n.key))}/{int(v.cfg.get('confirm_sessions', CONFIRM_SESSIONS))} "
+                      "sessions: credit it if it holds, contradict it if it is wrong, or archive it")
+
     ids: dict[str, Path] = {}
     for k, n in v.net.items():
         r = n.path
@@ -2209,6 +2219,17 @@ def cmd_stats(v: Vault, a) -> int:
     total = sum(counts)
     mean = total / len(counts) if counts else 0
     print(f"tokens: {total} vault · {mean:.1f} mean · {max(counts, default=0)} max · {len(nodes)} nodes")
+    by_status: dict[str, int] = {}
+    for n in nodes:
+        by_status[n.status] = by_status.get(n.status, 0) + 1
+    print("status: " + " · ".join(f"{k} {c}" for k, c in sorted(by_status.items())))
+    agents: dict[str, list] = {}
+    for n in nodes:
+        if n.fm.get("learned_by"):
+            agents.setdefault(str(n.fm["learned_by"]), []).append(n)
+    for who, ns in sorted(agents.items()):
+        print(f"learned by {who}: {len(ns)} · provisional {sum(n.status == 'provisional' for n in ns)} · "
+              f"confirmed, not reviewed {sum(bool(n.fm.get('confirmed')) and not n.fm.get('reviewed') for n in ns)}")
     print("heaviest nodes:")
     for n in sorted(nodes, key=lambda x: (-x.tokens, x.k))[:10]:
         print(f"  {n.tokens:>5} tok · {n.title}")
@@ -2472,8 +2493,10 @@ def cmd_learn(v: Vault, a) -> int:
         return capture_learning(v, a, by, content, evidence, missing)
     target = v.node(a.contradicts) if a.contradicts else None
     cap = int(v.cfg.get("max_provisional", MAX_PROVISIONAL))
-    if sum(n.status == "provisional" for n in v.net.values()) >= cap:
-        raise BrainError(f"{cap} provisional nodes await confirmation: write this one to _inbox instead", 2)
+    if target is None and sum(n.status == "provisional" for n in v.net.values()) >= cap:   # a correction is never turned away
+        return capture_learning(v, a, by, content, evidence,
+                                f"{cap} provisional nodes already await confirmation (credit or settle some to free room)",
+                                "it waits there for the curator, so the learning is not lost")
     sig = tokens(a.title) | tokens(a.summary)
     for m in v.net.values():
         other = tokens(m.title) | tokens(m.summary)
@@ -2506,7 +2529,7 @@ def cmd_learn(v: Vault, a) -> int:
     return 0
 
 
-def capture_learning(v: Vault, a, by: str, content: str, evidence: str, why: str) -> int:
+def capture_learning(v: Vault, a, by: str, content: str, evidence: str, why: str, tail: str | None = None) -> int:
     """A learning with no L2 concept to hang from (a new vault has none yet) is not lost: it is captured in _inbox,
     already checked, for the curator to place (the atomize skill), the way a capture is."""
     rel = Path("_inbox") / f"{now().strftime('%Y-%m-%d %H%M')} {a.title}.md"
@@ -2519,9 +2542,10 @@ def capture_learning(v: Vault, a, by: str, content: str, evidence: str, why: str
     with v.lock():
         (v.root / rel).parent.mkdir(parents=True, exist_ok=True)
         (v.root / rel).write_text("\n".join(lines), encoding="utf-8")
-    print(f"captured {rel.as_posix()} in _inbox: {why.rstrip('.')}, so there is no concept to hang it from yet. "
+    print(f"captured {rel.as_posix()} in _inbox: {why.rstrip('.')}" + (f": {tail}" if tail else
+          ", so there is no concept to hang it from yet. "
           "The curator places it (atomize); to learn straight into the graph next time, create the L1 domain and "
-          "the L2 concept first (cortex_curate verb=create, or `new --layer 1/2`)")
+          "the L2 concept first (cortex_curate verb=create, or `new --layer 1/2`)"))
     return 0
 
 

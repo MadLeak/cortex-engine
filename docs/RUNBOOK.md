@@ -710,7 +710,7 @@ the review. The digest is the same on Windows and in the container.
 | `learn` → `summary of 141 characters (max 140)` | summaries are signatures | shorten it |
 | `learn` → `possible email address` | an address with a real TLD (anything but `.local`) | replace the person with a role. Keep a deliberate sender in `allowed_addresses` |
 | lint `possible secret (password)` blocks a commit | `password:`/`pwd=`/`contraseña:` followed by a value with a digit or symbol, or a token pattern (`sk-`, `ghp_`, `AKIA`, `xox`, private key) | remove it. Store where the secret lives, never its value |
-| `learn` → exit 2, `50 provisional nodes await confirmation` | backlog cap | write to `_inbox/`. The curator places it |
+| `learn` → `captured _inbox/… 50 provisional nodes already await confirmation` | backlog cap | nothing to do: the learning waits in `_inbox/` for the curator. A learning with `--contradicts` is never held back. `lint` warns about provisional notes older than `provisional_stale_days` (30) |
 | recall finds nothing for an obvious word | the vault never uses that word or any Snowball stem of it | add an alias to the node, a line to `synonyms_en.tsv`, or regenerate the node's questions (`B questions todo`) |
 | `could not acquire the vault lock` | another process is writing, or a stale `_brain/state/.lock` | wait. Locks older than 30 seconds are broken automatically |
 | `doctor`: `sibling vault "X" not found` | the relative path in `config.json` is wrong, or the sibling does not exist yet | fix the path or create the sibling |
