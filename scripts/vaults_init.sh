@@ -14,7 +14,9 @@ mark="$to/.cortex-copy-unfinished"   # present while a copy runs: an interrupted
 
 has_vaults() { [ -n "$(ls -A "$1" 2>/dev/null | grep -vx -e '.cortex-hub' -e '.cortex-copy-unfinished')" ]; }
 
-if { [ -e "$mark" ] || ! has_vaults "$to"; } && [ -n "$(ls -A "$from" 2>/dev/null)" ]; then
+# the two names for one place (CORTEX_VAULTS=cortex-vaults with no CORTEX_VAULTS_FROM: /from is that same volume) are
+# never copied onto themselves: `cp` would fail and the hub, which waits for this service, would not start
+if { [ -e "$mark" ] || ! has_vaults "$to"; } && [ -n "$(ls -A "$from" 2>/dev/null)" ] && ! [ "$from" -ef "$to" ]; then
   echo "vaults: the new place is empty or a copy did not finish; copying the vaults from the old place (CORTEX_VAULTS_FROM) ..."
   : > "$mark"
   cp -a "$from"/. "$to"/

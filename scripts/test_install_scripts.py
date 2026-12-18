@@ -50,6 +50,17 @@ class VaultsInitTests(unittest.TestCase):
         self.assertTrue((self.new / "b" / "note.md").exists(), "the vault the first copy never reached arrived")
         self.assertFalse((self.new / ".cortex-copy-unfinished").exists())
 
+    def test_the_old_place_and_the_new_one_being_the_same_folder_is_not_a_copy(self):
+        """CORTEX_VAULTS=cortex-vaults with no CORTEX_VAULTS_FROM: /from and /vaults are one volume, holding only .cortex-hub."""
+        (self.new / ".cortex-hub").mkdir()
+        env = {**os.environ, "CORTEX_VAULTS_TO": self.new.as_posix(),
+               "CORTEX_VAULTS_FROM_DIR": (self.new / ".." / "new").as_posix(),   # another name for the same folder
+               "PATH": self.bin.as_posix() + os.pathsep + os.environ["PATH"]}
+        r = subprocess.run(["sh", str(HERE / "vaults_init.sh")], capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("vaults: ready", r.stdout)
+        self.assertNotIn("copying", r.stdout)
+
     def test_a_place_that_already_holds_vaults_is_never_written_to(self):
         (self.new / "mine").mkdir()
         r = self.run_init()
