@@ -2383,8 +2383,12 @@ def cmd_learn(v: Vault, a) -> int:
     by = a.by or v.cfg.get("learner") or "agent"
     if not re.fullmatch(r"[\w-]{1,32}", by):
         raise BrainError("--by is a short agent name")
-    validate_title(v, a.title)
-    validate_summary(a.summary)
+    problems = []   # every independent fault in one report, so one fix pass is enough
+    for check in (lambda: validate_title(v, a.title), lambda: validate_summary(a.summary)):
+        try:
+            check()
+        except BrainError as e:
+            problems.append(str(e))
     try:
         parent = v.node(a.up)
         validate_parent(layer_of(LEAF), parent)
@@ -2393,23 +2397,25 @@ def cmd_learn(v: Vault, a) -> int:
         parent, missing = None, str(e)
     content, evidence = (a.content or "").strip(), (a.evidence or "").strip()
     if not content or not evidence:
-        raise BrainError("--content and --evidence must not be empty: say what happened and how it is known")
+        problems.append("--content and --evidence must not be empty: say what happened and how it is known")
     if "[[" in content + evidence:
-        raise BrainError("no links in a learning: the curator links nodes (use --contradicts for a node it corrects)")
+        problems.append("no links in a learning: the curator links nodes (use --contradicts for a node it corrects)")
     words = len(re.findall(r"\w+", content + "\n" + evidence))
     if words > MAX_WORDS[3]:
-        raise BrainError(f"{words} words (max {MAX_WORDS[3]}): one fact per learning")
+        problems.append(f"{words} words (max {MAX_WORDS[3]}): one fact per learning")
     spanish = looks_spanish(f"{a.title}\n{a.summary}")
     if spanish:
-        raise BrainError(f"title or summary looks Spanish ({spanish}): the vault is written in English")
+        problems.append(f"title or summary looks Spanish ({spanish}): the vault is written in English")
     if a.truth == "current" and not a.verify_intent:
-        raise BrainError("a current learning needs its verify contract: --verify-intent (" + ", ".join(VERIFY_INTENTS)
-                         + "), --verify-keywords and, when something can be checked, --verify lines such as "
-                         '"key a.b in <file> = <value>", "path <path>" or "grep <regex> in <file>" '
-                         "(use --truth historical for a dated record)")
-    contract = contract_errors(a.verify_intent, a.verify_keywords or [], a.verify or [])
-    if contract:
-        raise BrainError("; ".join(contract))
+        problems.append("a current learning needs its verify contract: --verify-intent (" + ", ".join(VERIFY_INTENTS)
+                        + "), --verify-keywords and, when something can be checked, --verify lines such as "
+                        '"key a.b in <file> = <value>", "path <path>" or "grep <regex> in <file>" '
+                        "(use --truth historical for a dated record)")
+    else:
+        problems += contract_errors(a.verify_intent, a.verify_keywords or [], a.verify or [])
+    if problems:
+        raise BrainError(problems[0] if len(problems) == 1 else
+                         f"{len(problems)} problems, fix them all in one pass: " + " | ".join(problems))
     found = sensitive("\n".join((a.title, a.summary, content, evidence, *(a.verify or []))),
                       {x.lower() for x in v.cfg.get("allowed_addresses", {})})
     if found:
