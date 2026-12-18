@@ -647,6 +647,32 @@ Restore by cloning or copying, then follow §3 (hooksPath, `chmod +x`, identity)
 
 No image registry is involved: the image is built from this folder, so `git pull` is how a new version arrives.
 
+**Rolling back an update.** There are no downgrades built in, and no registry to pull an old image from: the `image:`
+name in `compose.yaml` (`cortex-hub:2.29.0`) is only a label, every `--build` replaces what it points at, so going
+back means rebuilding the old commit and putting the vaults back by hand. Order matters: the new hub brings every
+vault up to itself on each start, so roll the hub back **first**, or it redoes what you undo.
+
+1. Before an update, write down where you are: `git rev-parse --short HEAD` in the engine folder.
+2. Roll the hub back: `git checkout <that commit>`, then `docker compose up -d --build`. Put `CORTEX_UPDATE_CHECK=0` in
+   `.env` while you stay there (the hub would otherwise announce the newer version in every `brief`). To move forward
+   again: remove that line, `git checkout main && git pull`, `docker compose up -d --build`.
+3. For each vault the hub upgraded, take its changes back. The hub commits them as `Cortex hub`: one `engine: v<version>`
+   and, when the data was behind, one `migration: <id>` per migration. In the vault (newest first):
+
+   ```bash
+   git log --author="Cortex hub" --format='%h %s'      # the hub's commits, newest first
+   git revert --no-edit <migration commits...> <engine commit>
+   ```
+
+   Reverting restores the old engine files and the old `schema` in `_brain/config.json` (checked on a vault taken
+   from engine 2.19.0 to 2.38.2 and back: engine and schema returned, `doctor` ran on the old engine). Notes written
+   after the update are not touched. If git reports a conflict, a note changed after the migration: `git revert --abort`
+   and reapply the change by hand.
+4. Check: `docker compose logs hub` shows the old version and no `upgrade ... failed`; `./cortex.sh doctor` per vault.
+
+A vault on a newer schema than the engine is refused by `migrate` with a clear message and left untouched; step 3 puts
+it back on a schema the old engine knows. A cortex the new hub never upgraded needs nothing.
+
 **With Python on the host**, by hand:
 
 Upgrade all siblings together:
