@@ -1387,6 +1387,9 @@ def approved(st, verb: str, args: dict, approval, target: Path | None = None) ->
         r = store.ask(vault, st.by, verb, args, layer, st.vault.name if away else None, state, snap)
     except OverflowError as e:
         return False, f"error: {e}. Nothing was written: wait for the owner to decide them."
+    if r["status"] == "denied":
+        return False, (f"error: the owner denied this write (request {r['id']}). Do not ask for it again unchanged: "
+                       "tell the human, or propose something different. Nothing was written.")
     if r["status"] == "approved":
         return False, (f"error: the owner already approved this write as request {r['id']}: call again with the same "
                        f'verb and args and approval="{r["id"]}". Nothing was written.')

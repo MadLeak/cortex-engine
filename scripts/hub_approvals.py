@@ -29,6 +29,7 @@ from pathlib import Path
 PENDING_LIFE = 7 * 86400     # a request nobody decided is dropped after a week
 APPROVED_LIFE = 24 * 3600    # an approval not used within a day lapses: the agent asks again
 DECIDED_KEEP = 30 * 86400    # decided requests stay listed (as history) this long
+DENIED_COOLDOWN = 24 * 3600  # asking again for a write the owner denied returns that denial this long, not a new request
 MAX_BATCH = 200              # decisions in one bulk call
 MAX_PENDING = 50             # per cortex: an agent cannot flood the owner's queue
 
@@ -83,6 +84,9 @@ class Store:
             for r in self.items.values():
                 if r["fp"] == fp and r["status"] in ("pending", "approved") and r.get("state", "") == state:
                     return dict(r)
+                if (r["fp"] == fp and r["status"] == "denied" and r.get("state", "") == state
+                        and now - r.get("decided_t", 0) < DENIED_COOLDOWN):
+                    return dict(r)   # the owner already said no to exactly this: no new request to decide again
             if sum(r["vault"] == vault and r["status"] == "pending" for r in self.items.values()) >= MAX_PENDING:
                 raise OverflowError(f"{vault} already has {MAX_PENDING} write requests waiting for its owner")
             rid = secrets.token_hex(4)
@@ -121,7 +125,9 @@ class Store:
             if r["status"] == "pending":
                 return False, f"write request {rid} is still waiting for the owner's decision"
             if r["status"] != "approved":
-                again = " ask for it again" if r["status"] in ("lapsed", "denied") else ""
+                if r["status"] == "denied":
+                    return False, f"write request {rid} was denied by the owner: it cannot be used; do not ask for it again unchanged"
+                again = " ask for it again" if r["status"] == "lapsed" else ""
                 return False, f"write request {rid} is {r['status']}: it cannot be used" + (f";{again}" if again else "")
             r["status"], r["used_t"] = "used", time.time()
             self._save()

@@ -105,6 +105,16 @@ class EveryLayerTests(Base):
         self.assertIn("denied", got)
         self.assertNotIn("argv", got)
 
+    def test_asking_again_for_a_denied_write_says_it_was_denied_and_adds_no_request(self):
+        ok, got = self.curate("new", new_args(1))
+        self.store.decide(self.request_id(got), "deny", "owner")
+        before = len(self.store.items)
+        ok, got = self.curate("new", new_args(1))
+        self.assertFalse(ok)
+        self.assertIn("owner denied this write", got)
+        self.assertNotIn("Review view", got)
+        self.assertEqual(len(self.store.items), before)
+
     def test_an_approval_is_bound_to_the_exact_write(self):
         ok, got = self.curate("new", new_args(3))
         rid = self.request_id(got)
@@ -230,11 +240,31 @@ class StoreTests(unittest.TestCase):
         s.refund(r["id"])
         self.assertTrue(s.use(r["id"], "V", "new", {"layer": 1})[0])
 
-    def test_a_lapsed_or_denied_request_says_to_ask_again(self):
+    def test_a_lapsed_request_says_to_ask_again_and_a_denied_one_does_not(self):
         s = hub_approvals.Store(None)
         r = s.ask("V", "a", "new", {"layer": 1}, "L1")
         s.decide(r["id"], "deny", "owner")
-        self.assertIn("ask for it again", s.use(r["id"], "V", "new", {"layer": 1})[1])
+        said = s.use(r["id"], "V", "new", {"layer": 1})[1]
+        self.assertIn("denied", said)
+        self.assertNotIn("ask for it again;", said)
+        r2 = s.ask("V", "a", "new", {"layer": 2}, "L2")
+        s.decide(r2["id"], "approve", "owner")
+        s.items[r2["id"]]["decided_t"] -= hub_approvals.APPROVED_LIFE + 1
+        self.assertIn("ask for it again", s.use(r2["id"], "V", "new", {"layer": 2})[1])
+
+    def test_a_denied_write_asked_again_gets_the_denial_not_a_new_request(self):
+        s = hub_approvals.Store(None)
+        r = s.ask("V", "a", "new", {"layer": 1}, "L1", state="h1")
+        s.decide(r["id"], "deny", "owner")
+        again = s.ask("V", "a", "new", {"layer": 1}, "L1", state="h1")
+        self.assertEqual((again["id"], again["status"]), (r["id"], "denied"))
+        self.assertEqual(len(s.items), 1)
+        changed = s.ask("V", "a", "new", {"layer": 1}, "L1", state="h2")   # the node changed: the owner may think otherwise
+        self.assertEqual(changed["status"], "pending")
+        s.items[r["id"]]["decided_t"] -= hub_approvals.DENIED_COOLDOWN + 1   # a day later it may be asked again
+        later = s.ask("V", "a", "new", {"layer": 1}, "L1", state="h1")
+        self.assertEqual(later["status"], "pending")
+        self.assertNotEqual(later["id"], r["id"])
 
     def test_a_request_is_decided_once_and_for_its_own_cortex(self):
         s = hub_approvals.Store(None)

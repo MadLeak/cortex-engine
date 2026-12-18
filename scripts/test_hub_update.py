@@ -22,6 +22,24 @@ def git(v, *a):
     return subprocess.run(["git", "-C", str(v), *a], capture_output=True, text=True, env={**os.environ, **OWNER}).stdout.strip()
 
 
+class DecodingTests(unittest.TestCase):
+    def test_output_is_read_as_utf8_whatever_the_console_code_page_is(self):
+        """On Windows text=True alone decodes with cp1252 and a reader thread died on a byte it cannot map."""
+        seen = []
+
+        def fake(cmd, **kw):
+            seen.append(kw)
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        with mock.patch.object(hub_update.subprocess, "run", fake):
+            hub_update.git(Path("."), "status")
+            hub_update.upgrade_one(Path("."), "9.9.9", "why")
+            hub_update.rebuild(Path("."))
+            hub_update.migrate_one(Path("."))
+        self.assertTrue(seen)
+        for kw in seen:
+            self.assertEqual((kw.get("encoding"), kw.get("errors")), ("utf-8", "replace"))
+
+
 class BringCurrentTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

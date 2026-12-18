@@ -68,7 +68,7 @@ def vault_schema(v: Path) -> int:
 
 def git(v: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", "-C", str(v), *args], capture_output=True, text=True, timeout=120,
-                          env={**os.environ, **HUB_IDENTITY})
+                          encoding="utf-8", errors="replace", env={**os.environ, **HUB_IDENTITY})
 
 
 # ---- 1. one vault on the hub's engine and schema
@@ -82,7 +82,7 @@ def upgrade_one(v: Path, want: str, why: str = "upgraded by the Cortex hub on st
         return f"{name}: engine v{have} is newer than the hub's v{want}: left alone" \
             if version_tuple(have) > version_tuple(want) else ""
     r = subprocess.run([sys.executable, str(ENGINE / "scripts/upgrade_engine.py"), str(v)],
-                       capture_output=True, text=True, timeout=300)
+                       capture_output=True, text=True, timeout=300, encoding="utf-8", errors="replace")
     if r.returncode == 3 or "update" not in r.stdout:   # 3: the copy stopped halfway; nothing is committed
         said = [x for x in r.stdout.splitlines() if x.startswith("FAILED")] if r.returncode == 3 else []
         return f"{name}: upgrade from v{have} failed: {(' '.join(said) or r.stderr or r.stdout).strip()[-300:]}"
@@ -101,7 +101,8 @@ def rebuild(v: Path) -> str:
     nobody writes to would otherwise keep the old panel until a note changes. '' when it worked, else why it did not."""
     try:
         r = subprocess.run([sys.executable, str(v / "_brain/scripts/brain.py"), "--vault", str(v), "build", "--quiet"],
-                           capture_output=True, text=True, timeout=300, env={**os.environ, **HUB_IDENTITY})
+                           capture_output=True, text=True, timeout=300, encoding="utf-8", errors="replace",
+                           env={**os.environ, **HUB_IDENTITY})
     except (OSError, subprocess.SubprocessError) as e:
         return f" (the build did not run: {e})"
     return "" if r.returncode == 0 else f" (the build failed: {(r.stderr or r.stdout).strip()[-200:]})"
@@ -113,7 +114,8 @@ def migrate_one(v: Path) -> list[str]:
     if version_tuple(file_version(v / "_brain/scripts/brain_core.py")) < (2, 17, 0):
         return []
     r = subprocess.run([sys.executable, str(v / "_brain/scripts/brain.py"), "--vault", str(v), "migrate", "--commit"],
-                       capture_output=True, text=True, timeout=600, env={**os.environ, **HUB_IDENTITY})
+                       capture_output=True, text=True, timeout=600, encoding="utf-8", errors="replace",
+                       env={**os.environ, **HUB_IDENTITY})
     return [f"{v.name}: {x.strip()}" for x in (r.stdout + r.stderr).splitlines() if x.strip() and not x.startswith("schema ")]
 
 
