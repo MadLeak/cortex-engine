@@ -1107,9 +1107,30 @@ def finish(st, a: dict) -> tuple[bool, str]:
     return ok, "\n\n".join(parts)
 
 
-def git(vault: Path, *args: str, env: dict | None = None) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", str(vault), *args], capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", timeout=120, env=env)
+def git(vault: Path, *args: str, env: dict | None = None, paths: list[str] | None = None) -> subprocess.CompletedProcess:
+    """git in the vault. paths: the pathspecs go on stdin (NUL-separated), not on the command line, which Windows
+    caps at about 32,000 characters: a task that changed hundreds of notes would otherwise never be committed."""
+    extra = ["--pathspec-from-file=-", "--pathspec-file-nul"] if paths is not None else []
+    try:
+        return subprocess.run(["git", "-C", str(vault), *args, *extra], capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", timeout=120, env=env,
+                              input="\0".join(paths) + "\0" if paths is not None else None)
+    except OSError as e:   # git missing or unusable: an answer, not a traceback after the write succeeded
+        return subprocess.CompletedProcess(["git", *args], 127, "", str(e))
+
+
+def head_problem(vault: Path) -> str:
+    """Why a commit must not be made now (a merge, rebase, cherry-pick or revert in progress, or no branch checked
+    out), or '': a commit there would land mid-operation or on a commit nothing points at."""
+    gd = git(vault, "rev-parse", "--git-dir").stdout.strip()
+    base = (vault / gd) if gd else vault / ".git"
+    for marker, what in (("MERGE_HEAD", "a merge"), ("rebase-merge", "a rebase"), ("rebase-apply", "a rebase"),
+                         ("CHERRY_PICK_HEAD", "a cherry-pick"), ("REVERT_HEAD", "a revert")):
+        if (base / marker).exists():
+            return f"{what} is in progress in this vault: finish or abort it; the changes stay on disk, uncommitted"
+    if git(vault, "symbolic-ref", "-q", "HEAD").returncode != 0:
+        return "no branch is checked out (detached HEAD): check one out; the changes stay on disk, uncommitted"
+    return ""
 
 
 def git_dirty(vault: Path) -> set[str] | None:
@@ -1167,6 +1188,9 @@ def agent_commit(vault: Path, by: str | None, titles: list[str], before: set[str
         return "nothing changed on disk: nothing committed"
     if git(vault, "diff", "--cached", "--name-only").stdout.strip():
         return "something else is already staged in this vault: left uncommitted for its owner"
+    why = head_problem(vault)
+    if why:
+        return why
     fix_filemode(vault)
     name = by or "cortex-agent"
     # the owner's identity signs the commit when the hub knows it (CORTEX_GIT_NAME / CORTEX_GIT_EMAIL): the agent
@@ -1178,13 +1202,13 @@ def agent_commit(vault: Path, by: str | None, titles: list[str], before: set[str
     env = {**os.environ, "GIT_AUTHOR_NAME": sign, "GIT_COMMITTER_NAME": sign,
            "GIT_AUTHOR_EMAIL": email, "GIT_COMMITTER_EMAIL": email}
     left = sorted(p for p in before & after if not p.startswith(ENGINE_STATE))
-    if git(vault, "add", "--", *mine).returncode != 0:
+    if git(vault, "add", paths=mine).returncode != 0:
         return "git add failed: nothing committed"
     subject = f"{kind}: " + "; ".join(titles)
     subject = subject if len(subject) <= 72 else subject[:69] + "..."
     r = git(vault, "commit", "-q", "-m", subject, "-m", f"by {name} through the Cortex MCP", env=env)
     if r.returncode != 0:
-        git(vault, "reset", "-q", "--", *mine)
+        git(vault, "reset", "-q", paths=mine)
         return "the commit was refused, the changes stay on disk: " + (r.stderr or r.stdout).strip()[-600:]
     head = git(vault, "log", "-1", "--format=%h").stdout.strip()
     return (f"committed {head} as {sign} <{email}> (learned by {name}): {len(mine)} files" +

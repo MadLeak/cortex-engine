@@ -219,6 +219,22 @@ solo son soy su sus tambien tan te tener tengo tiene tienen todo todos tu un una
 SPANISH_WORDS = frozenset("""el la los las del que para por con una es son y en se su sus como cuando donde pero mas
 sin sobre al""".split())
 
+def read_note_text(path: Path) -> tuple[str, bool]:
+    """A note's text and whether its bytes were valid UTF-8. A BOM is dropped (Notepad and PowerShell write one), and
+    bytes that are not UTF-8 are replaced, so one badly saved note shows up as a lint error instead of stopping the vault."""
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8-sig"), True
+    except UnicodeDecodeError:
+        return raw.decode("utf-8-sig", errors="replace"), False
+
+
+def read_state_text(path: Path) -> str:
+    """A bookkeeping file's text; bytes that are not UTF-8 never stop the engine (its readers skip lines they cannot parse)."""
+    return path.read_text(encoding="utf-8", errors="replace")
+
+
+CONFLICT_MARK = re.compile(r"^(<{7}|>{7})(?: |$)", re.M)   # a merge conflict left in a note (======= alone is a valid heading underline)
 FM_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)", re.S)
 COMMENT_RE = re.compile(r"%%.*?%%", re.S)
 LINK_RE = re.compile(r"!?\[\[([^\[\]|#^]+)(?:[#^][^\[\]|]*)?(?:\|[^\[\]]*)?\]\]")
@@ -683,7 +699,7 @@ def save_state(path: Path, items: dict) -> None:
 
 def read_node(root: Path, rel: Path, cold: bool = False, text: str | None = None) -> Node:
     if text is None:
-        text = (root / rel).read_text(encoding="utf-8")
+        text = read_note_text(root / rel)[0]
     raw, body = split_fm(text)
     fm, errors = parse_fm(raw) if raw is not None else ({}, [])
     s, bad, lnk, words = parse_body(body)
@@ -773,21 +789,25 @@ class Vault:
             return self._texts[key]
         meta = self._meta.get(key)
         prev = self._cache.get(key)
+        valid = True
         if meta and prev and prev[0] == meta[0] and prev[1] == meta[1]:
             text = prev[2]
         else:
-            text = (self.root / rel).read_text(encoding="utf-8")
+            text, valid = read_note_text(self.root / rel)
+            if not valid:
+                self.bad_utf8.add(key)
             self._cache_dirty = True
         self._texts[key] = text
-        if meta:
+        if meta and valid:   # a note with bad bytes is never cached, so its lint error stays until it is re-saved
             self._cache[key] = [meta[0], meta[1], text]
         return text
 
-    LOADED = ("net", "archive", "titles", "cold", "loose", "children", "incoming", "mentions")
+    LOADED = ("net", "archive", "titles", "cold", "loose", "children", "incoming", "mentions", "bad_utf8")
 
     def _load(self) -> None:
         self._text_cache = None
         self._texts: dict[str, str] = {}
+        self.bad_utf8: set[str] = set()
         self._cache_dirty = False
         scan = self._scan()
         self._meta = {rel: (mt, sz) for rel, mt, sz in scan}
@@ -833,7 +853,8 @@ class Vault:
                 n = pickle.loads(prev[2])
             else:
                 n = read_node(self.root, rel, text=self.text(rel))
-                fresh[key] = (mt, sz, pickle.dumps(n, pickle.HIGHEST_PROTOCOL))
+                if key not in self.bad_utf8:   # a note with bad bytes is read again every call until it is re-saved
+                    fresh[key] = (mt, sz, pickle.dumps(n, pickle.HIGHEST_PROTOCOL))
             n.rel = key
             self.net.setdefault(n.k, n)
         current = set(self._meta)
@@ -954,7 +975,7 @@ class Telemetry:
         if self._events is None:
             self._events = []
             if self.path.exists():
-                for line in self.path.read_text(encoding="utf-8").splitlines():
+                for line in read_state_text(self.path).splitlines():
                     try:
                         e = json.loads(line)
                         e["_t"] = parse_instant(e.get("t"))
@@ -1359,6 +1380,11 @@ def audit(v: Vault, warnings: bool = True) -> list[tuple[str, str, str]]:
 
     for rel in v.loose:
         E(rel, "note outside a domain folder (the root only allows CLAUDE.md and MAP.md)")
+    for rel in sorted(v.bad_utf8):
+        E(rel, "the file is not valid UTF-8 (saved in another encoding?): re-save it as UTF-8; its text is read with replacement characters meanwhile")
+    for n in v.net.values():
+        if n.has_fm and CONFLICT_MARK.search(v.text(n.path)):
+            E(n.path, "git merge conflict markers (<<<<<<< / >>>>>>>) are left in this note: resolve the conflict before committing")
     for paths in v.titles.values():
         if len(paths) > 1:
             E(paths[0], "duplicate title: " + ", ".join(r.as_posix() for r in paths))
@@ -2229,7 +2255,7 @@ def handed_text(lines: list[str]) -> str:
 def add_tokens_read(v: Vault, key: str, amount: int) -> None:
     path = v.state_dir / "tokens_read.json"
     try:
-        totals = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        totals = json.loads(read_state_text(path)) if path.exists() else {}
     except (OSError, json.JSONDecodeError):
         totals = {}
     totals[key] = totals.get(key, 0) + amount
@@ -2257,8 +2283,8 @@ def cmd_stats(v: Vault, a) -> int:
     for n in sorted(nodes, key=lambda x: (-x.tokens, x.k))[:10]:
         print(f"  {n.tokens:>5} tok · {n.title}")
     try:
-        reads = json.loads((v.state_dir / "tokens_read.json").read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        reads = json.loads(read_state_text(v.state_dir / "tokens_read.json"))
+    except (OSError, ValueError):
         reads = {}
     print("most tokens read:")
     by_key = v.by_key()
@@ -3573,8 +3599,12 @@ def record_hot(v: Vault, hot: list[Node]) -> None:
     path, keys = v.state_dir / "hot.jsonl", [n.key for n in hot]
     last = None
     if path.exists():
-        lines = path.read_text(encoding="utf-8").splitlines()
-        last = json.loads(lines[-1])["keys"] if lines else None
+        for line in reversed(read_state_text(path).splitlines()):   # the last line that parses: a conflict marker is skipped
+            try:
+                last = json.loads(line)["keys"]
+                break
+            except (ValueError, KeyError, TypeError):
+                continue
     if keys != last:
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "a", encoding="utf-8", newline="\n") as f:
@@ -3587,7 +3617,13 @@ def hot_stats(v: Vault, tel: Telemetry) -> tuple[str, int, int, int] | None:
     path = v.state_dir / "hot.jsonl"
     if not path.exists():
         return None
-    sets = [(parse_instant(x["t"]), set(x["keys"])) for x in map(json.loads, path.read_text(encoding="utf-8").splitlines())]
+    sets = []
+    for line in read_state_text(path).splitlines():
+        try:
+            x = json.loads(line)
+            sets.append((parse_instant(x["t"]), set(x["keys"])))
+        except (ValueError, KeyError, TypeError):
+            continue
     sets = [(t, ks) for t, ks in sets if t]
     if not sets:
         return None
