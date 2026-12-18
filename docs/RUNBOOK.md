@@ -32,7 +32,8 @@ device accepts it once), `--trusted` / `-Trusted` (administrator: `https://corte
 - **No `.env` needed:** every setting has its default in `compose.yaml`, so `docker compose up -d --build` alone runs
   the hub. Set `CORTEX_GIT_NAME` / `CORTEX_GIT_EMAIL` anyway (without them nothing learned is committed), and on Linux
   `CORTEX_UID` / `CORTEX_GID` when your ids are not 1000. A missing `~/.cortex-secrets/push.token` or
-  `~/.claude/projects` is made by Docker as an empty folder; the hub then has no shared push token or memories to import.
+  `~/.claude/projects` is made by Docker as an empty folder (the installers create the token file first, empty); if
+  it is already a folder, remove it (`rmdir`) and `touch` the file, or setting a push token fails with "Is a directory".
 
 - **Command line:** `./cortex.sh <command>` (Windows `.\cortex.ps1`) runs `scripts/cortex_cli.py` in the container:
   `list`, `new`, `brain <vault> <engine args>`, `doctor`, `upgrade`, `rem <vault>`, `ideas <vault>`, `token <vault> [--rotate]`, `commit <vault> -m`
@@ -565,12 +566,15 @@ The machine's name in the LAN host tells several hubs apart and shows whether th
 **In Docker, the same on Linux, macOS and Windows.** At the repository root:
 
 ```bash
-./install.sh                  # Linux, macOS; Windows (admin PowerShell): install.ps1
+./install.sh                  # this machine, no sudo: http://cortex.localhost:8790. Windows (normal PowerShell): install.ps1
+./install.sh --lan            # also the local network, HTTPS by the hub's own CA (each device accepts it once)
+./install.sh --trusted        # https://cortex.local with no warning: one sudo (Windows: an administrator PowerShell, -Trusted)
+./install.sh --remove         # takes the --trusted DNS route and CA off this machine
 ```
 
-One command, one password prompt, then nothing else on this machine: it writes `.env` from what it finds (your ids and git identity; this machine's name and private address for the LAN listener, unless `--no-lan`), creates the vault folder, starts the container and runs `installers/setup_host.sh` (DNS route and CA trust). Run it again at any time; it keeps `.env` and the CA. From then on a new agent is the hub's form alone: its host (`<agent>.cortex.local` or `<agent>.<machine>.cortex.home`) resolves and has a valid certificate the moment its cortex exists, and the person only pastes the prompt. The CA's name constraint names the hub's domains and private address ranges, not this machine, so a new address or machine name renews only the server certificate and every machine keeps trusting the CA. `install.ps1` and the macOS branch are written but not yet tried on those systems.
+The default is one command and no password: it writes `.env` from what it finds (your ids and git identity; a name with `&` or `/` is fine, and it warns when git has no identity, because the hub then commits nothing), creates the vault folder and the sync token file, starts the container and waits for the hub (up to 5 minutes: it first upgrades the vaults' engine and migrates their data). `--lan` and `--trusted` are applied when `.env` is written; with a `.env` that already exists they stop with a message unless `COMPOSE_FILE` already names `compose.lan.yaml` or `compose.trusted.yaml` (edit it, or remove `.env` and run again). Only `--trusted` runs `installers/setup_host.sh` (DNS route and CA trust, Debian-family Linux with NetworkManager). Run it again at any time; it keeps `.env`. From then on a new agent is the hub's form alone: its host (`<agent>.cortex.local` or `<agent>.<machine>.cortex.home`) resolves and has a valid certificate the moment its cortex exists, and the person only pastes the prompt. The CA's name constraint names the hub's domains and private address ranges, not this machine, so a new address or machine name renews only the server certificate and every machine keeps trusting the CA. `install.ps1` and the macOS branch are written but not yet tried on those systems.
 
-The container mounts `~/Vaults` (`%USERPROFILE%\Vaults` on Windows; `CORTEX_VAULTS` moves it) at `/vaults` and keeps its own data beside the vaults in `.cortex-hub/` (`tls/ca.crt`, `access.key`). It publishes 443 (HTTPS), 80 (redirect only) and the DNS on `CORTEX_ADDRESS` and `CORTEX_DNS_ADDRESS` alone, so no port shows in the address bar; the LAN listener is published only when `COMPOSE_FILE` adds `compose.lan.yaml`, on `CORTEX_LAN_ADDRESS` alone. It runs as `CORTEX_UID:CORTEX_GID` with a read-only root, no capabilities and no new privileges. The engine runs with each agent, on its machine: the agents still need Python 3.10+ and git there. REM runs from the container (§6); the rest of the life cycle (nap, night) stays a host service for now.
+The container mounts `~/Vaults` (`%USERPROFILE%\Vaults` on Windows; `CORTEX_VAULTS` moves it) at `/vaults` and keeps its own data beside the vaults in `.cortex-hub/` (`tls/ca.crt`, `access.key`). By default it publishes plain HTTP on `CORTEX_ADDRESS:CORTEX_PORT` (127.0.0.1:8790) alone, and every cortex answers at `http://<agent>.cortex.localhost:8790`. With `compose.trusted.yaml` it publishes 443 (HTTPS), 80 (redirect only) and the DNS on `CORTEX_ADDRESS` and `CORTEX_DNS_ADDRESS` alone, so no port shows in the address bar; the LAN listener is published only when `COMPOSE_FILE` adds `compose.lan.yaml`, on `CORTEX_LAN_ADDRESS` alone. `tls/ca.crt` and `access.key` exist only in those two modes. It runs as `CORTEX_UID:CORTEX_GID` with a read-only root, no capabilities and no new privileges. The engine runs with each agent, on its machine: the agents still need Python 3.10+ and git there. REM runs from the container (§6); the rest of the life cycle (nap, night) stays a host service for now.
 
 Trust the CA by hand, where `setup_host.sh` does not reach (download it from the hub's footer, or take `~/Vaults/.cortex-hub/tls/ca.crt`):
 
@@ -582,7 +586,7 @@ Trust the CA by hand, where `setup_host.sh` does not reach (download it from the
 | macOS | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain ca.crt` |
 | Firefox | Settings → Privacy & Security → Certificates → View Certificates → Authorities → Import |
 
-The LAN access key: `cat ~/Vaults/.cortex-hub/access.key` on the hub's machine (PowerShell: `Get-Content`). Delete the file and restart to change it; browsers then sign in again.
+The LAN access key (LAN or trusted mode): `cat ~/Vaults/.cortex-hub/access.key` on the hub's machine (PowerShell: `Get-Content`). Delete the file and restart to change it; browsers then sign in again.
 
 **People on the LAN.** Each person signs in with a name and a password (scrypt) and sees only the cortexes they were given a role on: *viewer* (the panel), *reviewer* (and its review, signed with their name), *editor* (and its settings, sync, dreaming and push), *admin* (and its MCP token and deleting it). A *hub admin* may do everything: connect and approve agents, change a cortex's scope and manage people. The access key signs in as a hub admin with no account (leave the name empty): the way in when nobody else can.
 
