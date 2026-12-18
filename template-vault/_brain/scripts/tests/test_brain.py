@@ -465,6 +465,19 @@ class StructureTests(Base):
         self.assertEqual(self.code("lint"), 0)
 
 
+class DurableWriteTests(Base):
+    def test_notes_and_config_are_synced_to_disk_before_the_swap_and_caches_are_not(self):
+        from unittest import mock
+        with mock.patch.object(brain_core.os, "fsync", wraps=os.fsync) as sync:
+            brain_core.write_atomic(self.tmp / "cache.json", "{}")
+            self.assertEqual(sync.call_count, 0)
+            brain_core.write_atomic(self.tmp / "note.md", "text", durable=True)
+            self.assertEqual(sync.call_count, 1)
+            self.assertEqual((self.tmp / "note.md").read_text(encoding="utf-8"), "text")
+            self.seed()   # creating notes goes through the durable path
+            self.assertGreaterEqual(sync.call_count, 5)
+
+
 class EditTests(Base):
     """edit works a node's own text; the engine keeps its synapses and its children list."""
     L3 = "Late orders went to the wrong wave"

@@ -350,8 +350,9 @@ def stamp_of(path: Path) -> tuple | None:
         return None
 
 
-def write_atomic(path: Path, text: str) -> None:
-    """A name unique to this write, not one shared by every writer of the path: the lock-free state files (the
+def write_atomic(path: Path, text: str, durable: bool = False) -> None:
+    """durable=True also forces the bytes to disk before the swap, so a power cut cannot leave an empty file under the
+    final name (notes and config; the lock-free caches skip it, they rebuild). A name unique to this write, not one shared by every writer of the path: the lock-free state files (the
     automatic session pointer, telemetry, the cache) are written by any read call, so two agents reading the same
     vault at the same moment would otherwise truncate each other's tmp and the loser's os.replace raised."""
     tmp = path.with_name(f".{path.name}.{os.urandom(2).hex()}.tmp")
@@ -362,6 +363,9 @@ def write_atomic(path: Path, text: str) -> None:
         f = open(tmp, "w", encoding="utf-8", newline="\n")
     with f:
         f.write(text)
+        if durable:
+            f.flush()
+            os.fsync(f.fileno())
     replace_retry(tmp, path)
 
 
@@ -711,7 +715,7 @@ def read_node(root: Path, rel: Path, cold: bool = False, text: str | None = None
 def save_node(root: Path, n: Node, touch: bool = True) -> None:
     if touch:
         n.fm["updated"] = today()
-    write_atomic(root / n.path, n.text())
+    write_atomic(root / n.path, n.text(), durable=True)
 
 
 # --------------------------------------------------------------------------- vault
@@ -934,7 +938,7 @@ class Vault:
         return Vault(path)
 
     def save_cfg(self) -> None:
-        write_atomic(self.cfg_path, json.dumps(self.cfg, ensure_ascii=False, indent=2) + "\n")
+        write_atomic(self.cfg_path, json.dumps(self.cfg, ensure_ascii=False, indent=2) + "\n", durable=True)
 
     def lock(self) -> Lock:
         return Lock(self.state_dir / ".lock")
