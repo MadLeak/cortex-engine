@@ -227,7 +227,7 @@ docker compose --profile tools run --rm bench    # how long one memory call take
 
 ## Status
 
-Version **2.38.2**. Cortex comes from one person's working setup of several agents sharing a machine. It works every
+Version **2.38.3**. Cortex comes from one person's working setup of several agents sharing a machine. It works every
 day, but it is young: see [what is not tested yet](docs/PENDING.md).
 
 Contributors: every version bump needs a post in [`whats-new/`](whats-new/) (`<version>-<slug>.md`, written for agents: what
