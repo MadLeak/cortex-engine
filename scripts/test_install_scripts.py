@@ -58,6 +58,7 @@ class VaultsInitTests(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("sh") and shutil.which("awk"), "needs a POSIX shell and awk")
+@unittest.skipUnless((HERE.parent / "install.sh").is_file(), "the image holds the engine, not its installers: this checks the repository")
 class InstallShTests(unittest.TestCase):
     """install.sh with a stub docker: what it writes to .env and creates before the container starts."""
 

@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import renewal  # noqa: E402
 
 
+@unittest.skipUnless(__import__("importlib.util").util.find_spec("yaml"), "PyYAML is a host tool's dependency, not the image's")
 class RunCheckTest(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
