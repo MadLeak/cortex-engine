@@ -1,0 +1,32 @@
+{
+ "python": {
+  "ready_s": 1.52,
+  "ws_idle_mb": 31.5,
+  "ws_after_mb": 31.5,
+  "peak_mb": 31.6,
+  "q_p50_ms": 138.7,
+  "q_p95_ms": 206.9,
+  "queries": 58,
+  "ok": true
+ },
+ "python_resident": {
+  "ready_s": 1.87,
+  "ws_idle_mb": 46.9,
+  "ws_after_mb": 47.3,
+  "peak_mb": 52.4,
+  "q_p50_ms": 37.8,
+  "q_p95_ms": 63.2,
+  "queries": 58,
+  "ok": true
+ },
+ "rust": {
+  "ready_s": 0.85,
+  "ws_idle_mb": 14.1,
+  "ws_after_mb": 15.0,
+  "peak_mb": 23.9,
+  "q_p50_ms": 46.1,
+  "q_p95_ms": 83.7,
+  "queries": 58,
+  "ok": true
+ }
+}
