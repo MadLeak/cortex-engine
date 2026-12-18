@@ -1,0 +1,310 @@
+{
+ "queries": 58,
+ "py": {
+  "hit@1": 0.41379310344827586,
+  "hit@3": 0.603448275862069,
+  "hit@5": 0.603448275862069,
+  "hit@any": 0.603448275862069,
+  "mrr": 0.4971
+ },
+ "rs": {
+  "hit@1": 0.3793103448275862,
+  "hit@3": 0.603448275862069,
+  "hit@5": 0.603448275862069,
+  "hit@any": 0.603448275862069,
+  "mrr": 0.4799
+ },
+ "same_first_rank": 56,
+ "rows": [
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 1
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 1
+  },
+  {
+   "py": 2,
+   "rs": 2,
+   "n_rel": 2
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 3
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 3
+  },
+  {
+   "py": 3,
+   "rs": 3,
+   "n_rel": 2
+  },
+  {
+   "py": 2,
+   "rs": 2,
+   "n_rel": 1
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 1
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 1
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 1
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 2
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 1
+  },
+  {
+   "py": 1,
+   "rs": 2,
+   "n_rel": 1
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 1
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 2
+  },
+  {
+   "py": 3,
+   "rs": 3,
+   "n_rel": 1
+  },
+  {
+   "py": 2,
+   "rs": 2,
+   "n_rel": 1
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 2
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 1
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 2
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 3
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 3
+  },
+  {
+   "py": 2,
+   "rs": 2,
+   "n_rel": 3
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 1
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 1
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 2
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 2
+  },
+  {
+   "py": 1,
+   "rs": 2,
+   "n_rel": 1
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 3
+  },
+  {
+   "py": 2,
+   "rs": 2,
+   "n_rel": 1
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 1
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 1
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 1
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 1
+  },
+  {
+   "py": 2,
+   "rs": 2,
+   "n_rel": 1
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 1
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 1
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 1
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 2
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 2
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 1
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 3
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 3
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 2
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 4
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 2
+  },
+  {
+   "py": 2,
+   "rs": 2,
+   "n_rel": 4
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 4
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 4
+  },
+  {
+   "py": 3,
+   "rs": 3,
+   "n_rel": 4
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 4
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 2
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 2
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 2
+  },
+  {
+   "py": null,
+   "rs": null,
+   "n_rel": 2
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 1
+  },
+  {
+   "py": 1,
+   "rs": 1,
+   "n_rel": 3
+  },
+  {
+   "py": 3,
+   "rs": 3,
+   "n_rel": 3
+  }
+ ]
+}
