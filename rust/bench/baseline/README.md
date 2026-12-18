@@ -134,3 +134,15 @@ on Windows), the fingerprint walk (stat of every note), the rkyv validation pass
 archived notes into the engine's owned `Vault` and `Prebuilt` structures; this is the deserialize variant, not a zero-copy
 `Scorer`. Output of cold, warm and `--no-snapshot` is byte-identical (tests run the score/traverse/gate/body golden queries
 cold and warm and compare exact results).
+
+## The service agents talk to: Python vs Rust on real queries (2026-12-18)
+
+`python rust/bench/baseline/service_compare.py <vault copy> <queries.json>` starts each MCP server on a copy of the Claude Cortex vault (479 notes), waits for the first answer, and sends the owner's 58 real queries over HTTP. Result in `service-compare.json`; the queries are private.
+
+| server | ready (s) | memory idle (MB) | peak (MB) | query p50 / p95 (ms) |
+|---|---|---|---|---|
+| Python, engine per call | 1.5 | 31 (+ about 17 per call, in a child) | 32 | 139 / 207 |
+| Python, `--resident` (as the hub runs it) | 1.9 | 47 | 52 | 38 / 63 |
+| Rust `cortex-mcp serve` | 0.9 to 1.8 | 14 | 24 | 32 to 46 / 75 to 84 |
+
+Three runs of Rust gave p50 31.6, 32.2 and 46.1 ms: expect that spread on a laptop. Read: with the same engine mode the latency is about the same; Rust holds a third of the memory. One run per server on a laptop with other processes, 58 queries.
