@@ -43,6 +43,7 @@ import hmac
 import io
 import json
 import os
+import hashlib
 import re
 import secrets
 import subprocess
@@ -1065,7 +1066,7 @@ def finish(st, a: dict) -> tuple[bool, str]:
             raise BadCall(f"learning {i}: the title contains forbidden characters ({' '.join(bad)}); nothing was stored")
     groups = credit_groups(st, words(a, "used")) if a.get("used") else []
     targets = [write_target(st, (l.get("vault") if isinstance(l, dict) else None) or a.get("vault")) for l in ls[:5]]
-    own_before = git_dirty(st.vault) if st.commit and ls else None
+    own_before = git_dirty(st.vault) if st.commit and (ls or a.get("used")) else None
     other_before = {v: git_dirty(v) for v in dict.fromkeys(targets) if v != st.vault} if st.commit else {}
     parts, ok, learned, learned_in, failed = [], True, [], {}, []
     sid = {"session": a["session"]} if a.get("session") else {}
@@ -1093,8 +1094,11 @@ def finish(st, a: dict) -> tuple[bool, str]:
                 (["--by", st.by] if st.by else [])
         _, got = run_engine(st.brain, st.vault, close, st.timeout)
         parts.append(f"## session\n{got}")
+    confirmed = re.findall(r'^confirmed "(.+?)": provisional', "\n".join(parts), re.M)   # what credit promoted to seed
     if own_before is not None and learned:
         parts.append(f"## commit\n{agent_commit(st.vault, st.by, learned, own_before)}")
+    elif own_before is not None and confirmed:
+        parts.append(f"## commit\n{agent_commit(st.vault, st.by, confirmed, own_before, 'confirmed')}")
     for v, titles in learned_in.items():   # a learning in another cortex is committed there, as that cortex's owner
         if other_before.get(v) is not None:
             with peer_gate(st, v):
@@ -1149,7 +1153,7 @@ def fix_filemode(vault: Path) -> None:
         git(vault, "config", "core.fileMode", "false")
 
 
-def agent_commit(vault: Path, by: str | None, titles: list[str], before: set[str]) -> str:
+def agent_commit(vault: Path, by: str | None, titles: list[str], before: set[str], kind: str = "learning") -> str:
     """Commits what this task changed, and only that: paths that were already changed before it (the owner's own
     edits, say) are left alone, and nothing is committed while something else is staged. The author and committer
     are the owner when the hub knows who that is, else the agent, by name; the vault's pre-commit hook validates the commit as it does any other."""
@@ -1175,7 +1179,7 @@ def agent_commit(vault: Path, by: str | None, titles: list[str], before: set[str
     left = sorted(p for p in before & after if not p.startswith(ENGINE_STATE))
     if git(vault, "add", "--", *mine).returncode != 0:
         return "git add failed: nothing committed"
-    subject = "learning: " + "; ".join(titles)
+    subject = f"{kind}: " + "; ".join(titles)
     subject = subject if len(subject) <= 72 else subject[:69] + "..."
     r = git(vault, "commit", "-q", "-m", subject, "-m", f"by {name} through the Cortex MCP", env=env)
     if r.returncode != 0:
@@ -1272,6 +1276,34 @@ def curates(st) -> bool:
     return bool(st.spec) and (st.role == "curator" or getattr(st, "approvals", None) is not None)
 
 
+def node_file(vault: Path, title) -> Path | None:
+    """The file of the node with this exact title, or None."""
+    if not isinstance(title, str) or not title.strip() or any(c in title for c in '/\\*?[]'):
+        return None
+    for f in vault.rglob(f"{title}.md"):
+        if not any(part.startswith(("_", ".")) for part in f.relative_to(vault).parts[:-1]):
+            return f
+    return None
+
+
+def node_state(vault: Path, verb: str, args: dict) -> tuple[str, dict]:
+    """What an approval of a write to an existing node is bound to: a hash of the node's text now, and a small
+    snapshot (layer, status, author, summary) for the owner's Review view. ('', {}) when the verb makes a new node."""
+    if verb in ("new", "create", "layers", "consolidate"):
+        return "", {}
+    f = node_file(vault, args.get({"rename": "old", "link": "source", "unlink": "source"}.get(verb, "title")))
+    if f is None:
+        return "", {}
+    try:
+        text = f.read_text(encoding="utf-8")
+    except OSError:
+        return "", {}
+    head = text[:1500]
+    snap = {k: m.group(1).strip().strip('"') for k, m in
+            ((k, re.search(rf"^{k}:\s*(.+)$", head, re.M)) for k in ("layer", "status", "learned_by", "summary")) if m}
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16], snap
+
+
 def node_layer(vault: Path, title) -> str:
     """The layer of the node with this exact title, as its front matter says (L1..L5), or '' when it is not found."""
     if not isinstance(title, str) or not title.strip() or any(c in title for c in '/\\*?[]'):
@@ -1323,10 +1355,11 @@ def approved(st, verb: str, args: dict, approval, target: Path | None = None) ->
     if approval:
         if not isinstance(approval, str):
             raise BadCall("approval is the request id the refusal gave, as a string")
-        ok, why = store.use(approval, vault, verb, args)
+        ok, why = store.use(approval, vault, verb, args, node_state(target or st.vault, verb, args)[0])
         return (True, "") if ok else (False, f"error: {why}. Nothing was written.")
+    state, snap = node_state(target or st.vault, verb, args)
     try:
-        r = store.ask(vault, st.by, verb, args, layer, st.vault.name if away else None)
+        r = store.ask(vault, st.by, verb, args, layer, st.vault.name if away else None, state, snap)
     except OverflowError as e:
         return False, f"error: {e}. Nothing was written: wait for the owner to decide them."
     if r["status"] == "approved":
@@ -1363,8 +1396,11 @@ def curate(st, a: dict) -> tuple[bool, str]:
             ok, why = approved(st, verb, args, a.get("approval"), target)
             if not ok:
                 return False, why
+            before = git_dirty(target) if st.commit and target == st.vault else None
             with peer_gate(st, target):
                 ok, got = run_engine(brain, target, argv, st.timeout)
+                if not ok and a.get("approval") and getattr(st, "approvals", None):
+                    st.approvals.refund(a["approval"])   # nothing was written: the owner's approval is not spent
                 parts = [f"## new\n{got}"]
                 for la in link_argv:
                     if not ok:
@@ -1373,15 +1409,22 @@ def curate(st, a: dict) -> tuple[bool, str]:
                     parts.append(f"## link {la[2]}\n{got}")
             if target != st.vault:
                 touch(st, "wrote", target, [new.get("title") or verb], verb=verb)
+            elif before is not None:
+                parts.append(f"## commit\n{agent_commit(target, st.by, [str(new.get('title') or verb)], before, verb)}")
             return ok, "\n\n".join(parts)
         argv = curate_argv(st.spec, verb, args, st.allow_consolidate)
         ok, why = approved(st, verb, args, a.get("approval"), target)
         if not ok:
             return False, why
+        before = git_dirty(target) if st.commit and target == st.vault and verb in WRITES else None
         with peer_gate(st, target):
             ok, got = run_engine(brain, target, argv, st.timeout)
+        if not ok and a.get("approval") and getattr(st, "approvals", None):
+            st.approvals.refund(a["approval"])   # the engine refused it: the owner's approval is not spent
         if ok and target != st.vault:
             touch(st, "wrote", target, [args.get("title") or args.get("source") or args.get("old") or verb], verb=verb)
+        elif ok and before is not None:
+            got += f"\n\n## commit\n{agent_commit(target, st.by, [str(args.get('title') or args.get('source') or args.get('old') or verb)], before, verb)}"
         return ok, got
     except BadCall as e:
         return False, f"error: {e}"

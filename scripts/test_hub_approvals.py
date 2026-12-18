@@ -210,6 +210,32 @@ class StoreTests(unittest.TestCase):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_an_approval_holds_only_while_the_node_is_unchanged(self):
+        s = hub_approvals.Store(None)
+        args = {"title": "T", "status": "seed"}
+        r = s.ask("V", "a", "status", args, "L3", None, "hash1", {"summary": "what it says"})
+        self.assertEqual(s.get(r["id"])["node"]["summary"], "what it says")
+        s.decide(r["id"], "approve", "owner")
+        ok, why = s.use(r["id"], "V", "status", args, "hash2")
+        self.assertFalse(ok)
+        self.assertIn("node changed after the owner approved", why)
+        self.assertTrue(s.use(r["id"], "V", "status", args, "hash1")[0])
+
+    def test_a_refused_write_gives_its_approval_back(self):
+        s = hub_approvals.Store(None)
+        r = s.ask("V", "a", "new", {"layer": 1}, "L1")
+        s.decide(r["id"], "approve", "owner")
+        self.assertTrue(s.use(r["id"], "V", "new", {"layer": 1})[0])
+        self.assertFalse(s.use(r["id"], "V", "new", {"layer": 1})[0])
+        s.refund(r["id"])
+        self.assertTrue(s.use(r["id"], "V", "new", {"layer": 1})[0])
+
+    def test_a_lapsed_or_denied_request_says_to_ask_again(self):
+        s = hub_approvals.Store(None)
+        r = s.ask("V", "a", "new", {"layer": 1}, "L1")
+        s.decide(r["id"], "deny", "owner")
+        self.assertIn("ask for it again", s.use(r["id"], "V", "new", {"layer": 1})[1])
+
     def test_a_request_is_decided_once_and_for_its_own_cortex(self):
         s = hub_approvals.Store(None)
         r = s.ask("V", "a", "new", {"layer": 1}, "L1")
