@@ -4330,7 +4330,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--up", required=True, help="the L2 concept it belongs under")
     p.add_argument("--title", required=True)
     p.add_argument("--summary", required=True)
-    p.add_argument("--type", choices=sorted(TYPES_BY_LAYER[layer_of(LEAF)]))
+    p.add_argument("--type", help="one of: " + ", ".join(sorted(TYPES_BY_LAYER[layer_of(LEAF)])))   # cmd_learn checks it and names the valid ones
     p.add_argument("--content", required=True)
     p.add_argument("--evidence", required=True)
     p.add_argument("--truth", choices=["current", "historical"], default="current")
