@@ -2328,13 +2328,59 @@ def cmd_credit(v: Vault, a) -> int:
     except BrainError:
         pass
     tel = Telemetry(v)
-    tel.record("used", keys, a.session, group=os.urandom(4).hex())
+    counted, ignored = credit_counts(v, tel, keys, a.session)
+    group = os.urandom(4).hex()
+    tel.record("used", counted, a.session, group=group)
+    tel.record("used", ignored, a.session, group=group, extra={"ok": False})   # recorded for the ranking, never toward confirming
     with v.lock():
         write_hot(v, tel)
     print(f"credited {len(keys)} nodes" + (f" · not found: {', '.join(missing)}" if missing else ""))
-    for title in confirm_provisional(v, keys):
+    done = confirm_provisional(v, keys)
+    for title in done:
         print(f'confirmed "{title}": provisional → seed')
+    by_key = v.by_key()
+    for k in keys:
+        n = by_key.get(k)
+        if n and n.status == "provisional" and n.title not in done:
+            print(f'"{n.title}": {confirm_progress(v, n, k in ignored)}')
     return 0
+
+
+def credit_counts(v: Vault, tel: Telemetry, keys, sid: str) -> tuple[list, list]:
+    """Splits the credited keys into those that count toward confirming a provisional note and those that do not: the
+    credit must come from a session that exists and that opened after the note was planted, so a learner cannot
+    confirm its own learning from the session that wrote it, or from a session id it made up."""
+    try:
+        opened = Sessions(v).load(sid).get("created") or ""
+    except BrainError:
+        return [], list(keys)
+    planted = {}
+    for e in tel.events():
+        if e.get("e") == "planted" and e.get("t"):
+            planted[e.get("k")] = max(planted.get(e.get("k"), ""), e["t"])
+    counted = [k for k in keys if not planted.get(k) or opened > planted[k]]
+    return counted, [k for k in keys if k not in counted]
+
+
+def confirm_sessions_of(events, k: str) -> list:
+    """The distinct sessions whose credit counts toward confirming a node."""
+    return sorted({e["s"] for e in events if e.get("e") == "used" and e.get("k") == k and e.get("s")
+                   and e.get("ok") is not False})
+
+
+def confirm_progress(v: Vault, n: Node, ignored: bool = False) -> str:
+    """Why a provisional note is not a seed yet, in one line."""
+    need = int(v.cfg.get("confirm_sessions", CONFIRM_SESSIONS))
+    min_days = int(v.cfg.get("confirm_min_days", CONFIRM_MIN_DAYS))
+    have = len(confirm_sessions_of(Telemetry(v).events(), n.key))
+    parts = [f"helped in {have}/{need} sessions"]
+    if ignored:
+        parts.append("this credit did not count: it came from a session opened before the note was learned, or an unknown session")
+    if age_days(v, n) < min_days:
+        parts.append(f"waits until it is {min_days} days old")
+    if any(s.type == "contradicts" for s in n.synapses) or any(t == "contradicts" for t, _ in v.incoming.get(n.k, [])):
+        parts.append("blocked: it is in a contradiction the curator must settle")
+    return " · ".join(parts)
 
 
 def confirm_provisional(v: Vault, keys) -> list[str]:
@@ -2349,9 +2395,11 @@ def confirm_provisional(v: Vault, keys) -> list[str]:
             continue
         if any(s.type == "contradicts" for s in n.synapses) or any(t == "contradicts" for t, _ in v.incoming.get(n.k, [])):
             continue
-        if len({e.get("s") for e in events if e.get("e") == "used" and e.get("k") == k and e.get("s")}) < need:
+        sessions = confirm_sessions_of(events, k)
+        if len(sessions) < need:
             continue
         n.fm["status"], n.fm["confirmed"] = "seed", today()
+        n.fm["confirmed_sessions"] = sessions[-need:]   # what made it a seed, kept in the note: state/ is local and pruned
         with v.lock():
             save_node(v.root, n, touch=False)
         done.append(n.title)
@@ -2738,7 +2786,7 @@ def cmd_rename(v: Vault, a) -> int:
 
 def cmd_status(v: Vault, a) -> int:
     n = v.node(a.title)
-    n.fm["status"] = a.status
+    n.fm["status"], n.fm["status_changed"] = a.status, today()
     if a.status == "consolidated":
         n.fm["reviewed"] = today()
     with v.lock():

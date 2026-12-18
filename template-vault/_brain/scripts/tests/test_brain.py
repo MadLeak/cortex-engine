@@ -108,6 +108,45 @@ class StructureTests(Base):
         self.assertIn("not valid: decision, error, example, fact, procedure", o + e)
         self.assertNotIn("usage:", o + e)
 
+    def _learned(self):
+        self.seed()
+        cfg = self.v / "_brain" / "config.json"
+        d = json.loads(cfg.read_text(encoding="utf-8"))
+        d["confirm_min_days"] = 0
+        cfg.write_text(json.dumps(d), encoding="utf-8")
+        self.ok("learn", "--up", "Order cutoff is at 2pm EST", "--title", "Friday cutoff moved to 3pm",
+                "--summary", "Friday orders close one hour later.", "--content", "On Fridays the cutoff is 3pm.",
+                "--evidence", "Seen in the wave config.", "--truth", "historical")
+        return "Friday cutoff moved to 3pm"
+
+    def _session(self):
+        out = self.ok("session", "new")
+        return re.search(r"\bs\d{8}-\d{6}-[0-9a-f]+", out).group(0)
+
+    def test_credit_from_invented_sessions_never_confirms(self):
+        title = self._learned()
+        for sid in ("sfake1", "sfake2", "sfake3"):
+            out = self.ok("credit", "--used", title, "--session", sid)
+            self.assertNotIn("confirmed", out)
+        self.assertIn("helped in 0/3 sessions", out)
+        self.assertIn("did not count", out)
+
+    def test_credit_from_real_later_sessions_confirms_and_keeps_provenance(self):
+        import time
+        title = self._learned()
+        time.sleep(1.1)   # session ids and the planted stamp have a one-second resolution
+        sids = []
+        for i in range(3):
+            sids.append(self._session())
+            out = self.ok("credit", "--used", title, "--session", sids[-1])
+            if i < 2:
+                self.assertIn(f"helped in {i + 1}/3 sessions", out)
+        self.assertIn(f'confirmed "{title}": provisional', out)
+        text = (self.v / "Orders" / "Order cutoff is at 2pm EST" / f"{title}.md").read_text(encoding="utf-8")
+        self.assertIn("confirmed_sessions:", text)
+        for sid in sids:
+            self.assertIn(sid, text)
+
     def test_learn_reports_every_problem_in_one_pass(self):
         self.seed()
         c, o, e = run(self.v, "learn", "--up", "Order cutoff is at 2pm EST", "--title", "Multi fault case",
