@@ -478,6 +478,35 @@ class DurableWriteTests(Base):
             self.assertGreaterEqual(sync.call_count, 5)
 
 
+class RenameTogetherTests(Base):
+    def test_a_failed_second_rename_puts_the_first_back(self):
+        a, b, c = self.tmp / "a", self.tmp / "b", self.tmp / "c"
+        a.mkdir(); (a / "x.txt").write_text("1")
+        b.mkdir()
+        with self.assertRaises(OSError):
+            brain_core.replace_together([(a, self.tmp / "a2"), (self.tmp / "nope", self.tmp / "nope2")])
+        self.assertTrue((a / "x.txt").is_file())
+        self.assertFalse((self.tmp / "a2").exists())
+
+    def test_a_note_and_its_details_move_together_or_not_at_all(self):
+        self.seed()
+        from unittest import mock
+        real = os.replace
+
+        def flaky(src, dest):
+            if Path(src).is_dir() and Path(src).name == "Order cutoff is at 2pm EST":   # the details folder, after the note
+                raise OSError("open in another program")
+            return real(src, dest)
+        before = sorted(str(p.relative_to(self.v)) for p in self.v.rglob("*") if p.is_file() and ".git" not in p.parts
+                        and "_brain" not in p.parts)
+        with mock.patch.object(brain_core.os, "replace", flaky):
+            with self.assertRaises(OSError):
+                run(self.v, "rename", "Order cutoff is at 2pm EST", "Cutoff at 2pm")
+        after = sorted(str(p.relative_to(self.v)) for p in self.v.rglob("*") if p.is_file() and ".git" not in p.parts
+                       and "_brain" not in p.parts)
+        self.assertEqual(before, after)
+
+
 class EditTests(Base):
     """edit works a node's own text; the engine keeps its synapses and its children list."""
     L3 = "Late orders went to the wrong wave"

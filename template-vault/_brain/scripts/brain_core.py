@@ -382,6 +382,23 @@ def replace_retry(src: Path, dest: Path) -> None:
             time.sleep(0.005 * (attempt + 1))
 
 
+def replace_together(steps: list[tuple[Path, Path]]) -> None:
+    """Several renames that make one change (a note and its details folder, a folder and the note inside it): when one
+    fails, the ones already done are put back, so a refused rename never leaves a note apart from its details."""
+    done: list[tuple[Path, Path]] = []
+    try:
+        for src, dest in steps:
+            replace_retry(src, dest)
+            done.append((src, dest))
+    except OSError:
+        for src, dest in reversed(done):
+            try:
+                os.replace(dest, src)
+            except OSError:
+                pass
+        raise
+
+
 def link_target(raw: str) -> str | None:
     name = raw.strip().split("/")[-1].strip()
     if name.lower().endswith(".md"):
@@ -2685,18 +2702,17 @@ def _move_paths(v: Vault, n: Node, target: Path) -> None:
         if dest_folder.exists() and dest_folder != src.parent:
             raise BrainError(f"folder {target.parent.as_posix()} already exists")
         dest_folder.parent.mkdir(parents=True, exist_ok=True)
-        os.replace(src.parent, dest_folder)
         current_name = dest_folder / src.name
-        if current_name != dest:
-            os.replace(current_name, dest)
+        replace_together([(src.parent, dest_folder)] + ([(current_name, dest)] if current_name != dest else []))
         return
     if dest.exists() and dest != src:
         raise BrainError(f"{target.as_posix()} already exists")
     dest.parent.mkdir(parents=True, exist_ok=True)
-    os.replace(src, dest)
     details = src.parent / n.title
+    steps = [(src, dest)]
     if n.role in (CONCEPT, LEAF) and details.is_dir():
-        os.replace(details, dest.parent / dest.stem)
+        steps.append((details, dest.parent / dest.stem))
+    replace_together(steps)
     try:
         if not any(src.parent.iterdir()):
             src.parent.rmdir()
@@ -2825,13 +2841,13 @@ def cmd_rename(v: Vault, a) -> int:
         src = v.root / n.path
         if n.role == DOMAIN and n.path.parent.name == old_t and not n.cold:
             folder = src.parent.with_name(a.new)
-            os.replace(src.parent, folder)
-            os.replace(folder / src.name, folder / f"{a.new}.md")
+            replace_together([(src.parent, folder), (folder / src.name, folder / f"{a.new}.md")])
         else:
-            os.replace(src, src.with_name(f"{a.new}.md"))
+            steps = [(src, src.with_name(f"{a.new}.md"))]
             details = src.parent / old_t
             if n.role in (CONCEPT, LEAF) and details.is_dir():
-                os.replace(details, details.with_name(a.new))
+                steps.append((details, details.with_name(a.new)))
+            replace_together(steps)
         changed = 0
         for rel in v.md_files(include_brain=True):
             path = v.root / rel

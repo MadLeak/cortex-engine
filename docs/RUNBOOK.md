@@ -630,6 +630,26 @@ A vault is a git repository with no remote by default. Choose one:
 
 Restore by cloning or copying, then follow §3 (hooksPath, `chmod +x`, identity) and run `B doctor`. The vault contains no secrets by construction: the hook blocks them.
 
+**When a cortex and its remote diverge.** The hub never forces: a sync that cannot rebase aborts it and Settings shows
+`diverged: ... left for you`; nothing is lost on either side. Look first (in the vault):
+
+```bash
+git fetch origin
+git log --oneline --left-right HEAD...origin/main     # `<` only here, `>` only on the remote
+```
+
+- **Both sides have work you want** (two machines wrote the same cortex): `git rebase origin/main`. A conflict names the
+  files; keep both versions of a note's text, `git add` it and `git rebase --continue`. If it is a mess,
+  `git rebase --abort` and ask which side is right before going on. Then `B lint` and `B build`.
+- **Only the remote is right** (this copy has nothing worth keeping): `git branch rescue/<date>` to keep a pointer to what
+  is here, then `git reset --hard origin/main`. The rescue branch holds the old commits until you delete it.
+- **Only this copy is right**: push it deliberately, `git push --force-with-lease origin HEAD`, only when you are sure no
+  other machine holds commits you have not seen.
+
+The hub's next sync (or `brief`) carries on by itself once the two histories line up. The read-only mirror
+(`mirror_vaults.py`) reports `diverged` when the remote was rewritten; its copy holds nothing of its own, so
+`git reset --hard @{u}` in that folder is safe.
+
 ## 10. Upgrading the engine
 
 **With the container, it is automatic** (`scripts/hub_update.py`). Each time an agent starts a task (`brief`):
@@ -742,7 +762,9 @@ the review. The digest is the same on Windows and in the container.
 | lint `possible secret (password)` blocks a commit | `password:`/`pwd=`/`contraseña:` followed by a value with a digit or symbol, or a token pattern (`sk-`, `ghp_`, `AKIA`, `xox`, private key) | remove it. Store where the secret lives, never its value |
 | `learn` → `captured _inbox/… 50 provisional nodes already await confirmation` | backlog cap | nothing to do: the learning waits in `_inbox/` for the curator. A learning with `--contradicts` is never held back. `lint` warns about provisional notes older than `provisional_stale_days` (30) |
 | recall finds nothing for an obvious word | the vault never uses that word or any Snowball stem of it | add an alias to the node, a line to `synonyms_en.tsv`, or regenerate the node's questions (`B questions todo`) |
-| `could not acquire the vault lock` | another process is writing, or a stale `_brain/state/.lock` | wait. Locks older than 30 seconds are broken automatically |
+| `could not acquire the vault lock` | another process is writing, or a stale `_brain/state/.lock` | wait. A lock nobody has refreshed for 2 minutes is broken automatically |
+| Settings shows `diverged: this cortex and the remote both changed` | two machines wrote the same cortex, or the remote was rewritten | §9, When a cortex and its remote diverge |
+| a rename or move fails with a permission error on Windows | a file in the note's folder is open in another program | close it and run the command again: the files already renamed are put back, so nothing is left half-moved |
 | `doctor`: `sibling vault "X" not found` | the relative path in `config.json` is wrong, or the sibling does not exist yet | fix the path or create the sibling |
 | `doctor`: `"X" runs vX with different files` | engine copies diverged | run `scripts/upgrade_engine.py` on every sibling |
 | lint `expected location: ...` | a node's folder does not match its `up` | `B move "<title>" --up "<parent>"`, never by hand |
@@ -758,7 +780,8 @@ the review. The digest is the same on Windows and in the container.
 
 Each one is parked on purpose, with what to do later and how to know it worked, in [PENDING.md](PENDING.md).
 
-- `install.ps1` and `install.sh` were only syntax-checked; the manual path (`docker compose up -d hub`) is the tested one.
+- `install.sh` is tested against a stand-in `docker`; `install.ps1` is only parse-checked. Neither was run with a real
+  `docker compose up --build`; the manual path (`docker compose up -d hub`) is the tested one.
 - MCP configs for Codex, Gemini and OpenCode are generated but were not tried against those clients; Claude Code is.
 - *Save to remote* was tested only with a stubbed git; try it on a throwaway private repository first.
 - Configurable layers (3 to 5, [DESIGN-LAYERS.md](DESIGN-LAYERS.md)) are built but have been tried only on throwaway vaults: add

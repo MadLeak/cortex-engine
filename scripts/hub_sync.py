@@ -154,7 +154,8 @@ def cycle(v: Path, push: bool = True) -> dict:
                 code, text = run(v, ["rebase", up], env={**os.environ, "GIT_TERMINAL_PROMPT": "0", **(hub_settings.owner_env() or {})})
                 if code:
                     run(v, ["rebase", "--abort"])
-                    res["result"] = f"diverged: this cortex and the remote both changed, left for you ({text[-160:]})"
+                    res["result"] = (f"diverged: this cortex and the remote both changed, left for you; nothing was lost "
+                                     f"(RUNBOOK §9, When a cortex and its remote diverge) ({text[-160:]})")
                     return res
             else:
                 code, text = 0, ""
