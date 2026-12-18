@@ -115,6 +115,7 @@ STATUS_FACTOR = {"provisional": 0.6, "seed": 0.8, "consolidated": 1.0, "obsolete
 # need it: weighing it down at 0.75 cost five top answers on the 2026-10-30 bench (120 questions, 4 vaults)
 TRUTH_FACTOR = {"current": 1.0, "historical": 1.0, "superseded": 0.4}
 PROVISIONAL_STALE_DAYS = 30   # config: provisional_stale_days; lint warns past it
+LOCK_STALE_SECONDS = 120   # a lock older than this is taken as abandoned by a dead process
 CONFIRM_SESSIONS, CONFIRM_MIN_DAYS, MAX_PROVISIONAL = 3, 2, 50  # config: confirm_sessions, confirm_min_days, max_provisional
 SYNAPSES = {"depends_on": 1, "contradicts": 1, "supersedes": 1, "causes": 2, "example_of": 3, "related": 4}
 HEBB_THRESHOLD = 2.9  # ≈3 recent joint uses (decay takes off a few tenths)
@@ -391,33 +392,55 @@ def parse_uri(uri: str) -> tuple[str, str] | None:
 
 
 class Lock:
-    """Simple inter-process lock (concurrent agent sessions)."""
+    """Simple inter-process lock (concurrent agent sessions). The lock file holds its owner's token: a holder that was
+    slow enough to have its lock broken never deletes the lock of whoever took over, and two waiters breaking the same
+    stale lock cannot both succeed (the break is a rename, which only one of them wins)."""
 
     def __init__(self, path: Path):
         self.path = path
+        self.token = f"{os.getpid()}-{os.urandom(6).hex()}"
 
     def __enter__(self):
         for _ in range(100):
             try:
-                os.close(os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+                fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                try:
+                    os.write(fd, self.token.encode("ascii"))
+                finally:
+                    os.close(fd)
                 return self
             except FileNotFoundError:
                 self.path.parent.mkdir(parents=True, exist_ok=True)
             except FileExistsError:
                 try:
-                    if time.time() - self.path.stat().st_mtime > 30:
-                        self.path.unlink()
+                    if time.time() - self.path.stat().st_mtime > LOCK_STALE_SECONDS:
+                        broken = self.path.with_name(f"{self.path.name}.{self.token}.broken")
+                        os.replace(self.path, broken)   # atomic: of two waiters only one gets the stale file
+                        broken.unlink(missing_ok=True)
                         continue
                 except FileNotFoundError:
                     continue
+                except OSError:
+                    pass
                 time.sleep(0.1)
         raise BrainError("could not acquire the vault lock (another session writing?)")
 
     def __exit__(self, *exc):
         try:
-            self.path.unlink()
+            if self.path.read_text(encoding="ascii", errors="replace") == self.token:   # only our own lock
+                self.path.unlink()
         except FileNotFoundError:
             pass
+        except OSError:
+            pass
+
+
+def refresh(v: Vault, n: Node) -> Node:
+    """Re-reads a node's text from disk, inside the lock that is about to write it: a note another process changed
+    since this one loaded it keeps that change (the last writer would otherwise erase it)."""
+    fresh = read_node(v.root, n.path)
+    n.fm, n.body = fresh.fm, fresh.body
+    return n
 
 
 # --------------------------------------------------------------------------- frontmatter
@@ -2581,8 +2604,11 @@ def cmd_new(v: Vault, a) -> int:
         fm["system"] = [x.strip().lower() for x in a.system]
     n = Node(rel, a.title, fm, template_body(v, layer, a.title), [])
     with v.lock():
+        if (v.root / rel).exists():
+            raise BrainError(f"{rel.as_posix()} already exists")
         save_node(v.root, n, touch=False)
         if parent:
+            refresh(v, parent)
             parent.body = add_to_section(parent.body, child_section(parent.layer), f"- [[{a.title}]] — {a.summary.strip()}")
             save_node(v.root, parent)
     Telemetry(v).record("planted", [n.key], extra={"st": "seed"})
@@ -2600,8 +2626,9 @@ def cmd_link(v: Vault, a) -> int:
         raise BrainError("a node cannot be connected to itself")
     if any(norm(s.target) == m.k for s in n.synapses):
         raise BrainError(f'"{n.title}" already has a synapse to "{m.title}"')
-    n.body = add_to_section(n.body, "Connections", f"- {a.type}:: [[{m.title}]] — {a.reason.strip()}")
     with v.lock():
+        refresh(v, n)
+        n.body = add_to_section(n.body, "Connections", f"- {a.type}:: [[{m.title}]] — {a.reason.strip()}")
         save_node(v.root, n)
     print(f"synapse {a.type}: {n.title} → {m.title}")
     return 0
@@ -2612,8 +2639,9 @@ def cmd_unlink(v: Vault, a) -> int:
     new = remove_from_section(n.body, "Connections", m)
     if new == n.body:
         raise BrainError(f'"{n.title}" has no synapse to "{m}"')
-    n.body = new
     with v.lock():
+        refresh(v, n)
+        n.body = remove_from_section(n.body, "Connections", m)
         save_node(v.root, n)
     print(f"synapse removed: {n.title} → {m}")
     return 0
@@ -2810,10 +2838,11 @@ def cmd_rename(v: Vault, a) -> int:
 
 def cmd_status(v: Vault, a) -> int:
     n = v.node(a.title)
-    n.fm["status"], n.fm["status_changed"] = a.status, today()
-    if a.status == "consolidated":
-        n.fm["reviewed"] = today()
     with v.lock():
+        refresh(v, n)
+        n.fm["status"], n.fm["status_changed"] = a.status, today()
+        if a.status == "consolidated":
+            n.fm["reviewed"] = today()
         save_node(v.root, n)
     if a.status == "consolidated":
         Telemetry(v).record("validated", [n.key])
@@ -3817,10 +3846,24 @@ def render_panel_html(v: Vault, weights: dict, history: list[dict], findings: li
     return PANEL_TEMPLATE.read_text(encoding="utf-8").replace("__BRAIN_DATA__", payload, 1)
 
 
+def tracked_tokens(v: Vault) -> list[str]:
+    """The _brain/state/*.token files that git tracks or has staged (a token must never reach a commit)."""
+    import subprocess
+    try:
+        r = subprocess.run(["git", "-C", str(v.root), "ls-files", "--cached", "-z", "--", "_brain/state/*.token"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [x for x in r.stdout.split("\0") if x] if r.returncode == 0 else []
+
+
 def cmd_precommit(v: Vault, a) -> int:
     """Lint (blocking) + build on a single vault load: run by the Git hook."""
     findings = audit(v)
     errors = [h for h in findings if h[0] == "ERROR"]
+    for tok in tracked_tokens(v):
+        errors.append(("ERROR", tok, "a token is tracked by git: run `git rm --cached` on it and add it to .gitignore "
+                                     "(it is a secret; rotate it if it was ever pushed)"))
     if errors:
         for level, path, msg in errors[:50]:
             print(f"{level:<5}  {path}: {msg}")

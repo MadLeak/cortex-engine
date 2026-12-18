@@ -1161,7 +1161,8 @@ def agent_commit(vault: Path, by: str | None, titles: list[str], before: set[str
     if after is None:
         return "not a git repository: nothing committed"
     # the engine's own bookkeeping (_brain/state/) is never the owner's edit: it goes with the task that read
-    mine = sorted((after - before) | {p for p in before & after if p.startswith(ENGINE_STATE)})
+    mine = sorted(p for p in (after - before) | {p for p in before & after if p.startswith(ENGINE_STATE)}
+                  if not (p.startswith(ENGINE_STATE) and p.endswith(".token")))   # a token is never committed
     if not mine:
         return "nothing changed on disk: nothing committed"
     if git(vault, "diff", "--cached", "--name-only").stdout.strip():

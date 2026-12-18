@@ -27,7 +27,7 @@ TICK = 60.0                  # seconds between looks at the schedule
 RETRY_MINUTES = 2            # a failed cycle is tried again this soon, not after the whole interval
 REQUIRE_HTTPS = True         # tests turn it off to use a local bare repository as the remote
 GLOBAL_TOKEN = (".cortex-hub", "push.token")
-EXCLUDE = (":(exclude).claude",)   # an agent's own folder inside the vault is never a note
+EXCLUDE = (":(exclude).claude", ":(exclude)_brain/state/*.token")   # an agent's own folder is never a note; a token is never committed, whatever .gitignore says
 
 
 def now() -> str:
