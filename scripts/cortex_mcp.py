@@ -1067,7 +1067,7 @@ def finish(st, a: dict) -> tuple[bool, str]:
     targets = [write_target(st, (l.get("vault") if isinstance(l, dict) else None) or a.get("vault")) for l in ls[:5]]
     own_before = git_dirty(st.vault) if st.commit and ls else None
     other_before = {v: git_dirty(v) for v in dict.fromkeys(targets) if v != st.vault} if st.commit else {}
-    parts, ok, learned, learned_in = [], True, [], {}
+    parts, ok, learned, learned_in, failed = [], True, [], {}, []
     sid = {"session": a["session"]} if a.get("session") else {}
     if groups:
         ok, got = credit_all(st, groups, sid)
@@ -1081,8 +1081,13 @@ def finish(st, a: dict) -> tuple[bool, str]:
         ok = ok and okl
         if okl:
             (learned if where == st.vault else learned_in.setdefault(where, [])).append(str(l.get("title") or "?"))
+        if not okl:
+            failed.append(str(l.get("title") or "?"))
         if not okl and "stop" in got.lower():
             break
+    if ls and failed:   # one line that says what landed and what did not, so a partial result is never a surprise
+        stored = len(learned) + sum(len(t) for t in learned_in.values())
+        parts.append(f"## learnings\nstored {stored} of {len(ls[:5])}; not stored (fix and send again): " + "; ".join(failed))
     if has_sessions(st.vault) and (a.get("session") or st.by):
         close = ["session", "close"] + (["--session", text(a, "session")] if a.get("session") else []) + \
                 (["--by", st.by] if st.by else [])

@@ -100,6 +100,16 @@ class StructureTests(Base):
         self.assertIn("- [[Order cutoff is at 2pm EST]] — ", parent)
         self.assertEqual(self.code("lint"), 0)
 
+    def test_learn_reports_every_problem_in_one_pass(self):
+        self.seed()
+        c, o, e = run(self.v, "learn", "--up", "Order cutoff is at 2pm EST", "--title", "Multi fault case",
+                      "--summary", "El corte cambia por la tarde.", "--content", "", "--evidence", "x", "--truth", "current")
+        self.assertEqual(c, 1)
+        err = o + e
+        self.assertIn("3 problems", err)
+        for needle in ("must not be empty", "looks Spanish", "verify contract"):
+            self.assertIn(needle, err)
+
     def test_learn_needs_a_contract_when_current(self):
         self.seed()
         base = ("learn", "--up", "Order cutoff is at 2pm EST", "--title", "Cutoff moved to 3pm on Fridays",
