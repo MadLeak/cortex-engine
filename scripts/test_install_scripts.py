@@ -57,6 +57,63 @@ class VaultsInitTests(unittest.TestCase):
         self.assertFalse((self.new / "a").exists())
 
 
+@unittest.skipUnless(shutil.which("sh") and shutil.which("awk"), "needs a POSIX shell and awk")
+class InstallShTests(unittest.TestCase):
+    """install.sh with a stub docker: what it writes to .env and creates before the container starts."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="cortex-install-"))
+        (self.tmp / "bin").mkdir()
+        for f in ("install.sh", ".env.example", "compose.yaml"):
+            shutil.copy(HERE.parent / f, self.tmp / f)
+        docker = self.tmp / "bin" / "docker"
+        docker.write_text('#!/bin/sh\ncase "$*" in *logs*) echo "MCP at http://x" ;; esac\nexit 0\n', encoding="utf-8")
+        docker.chmod(docker.stat().st_mode | stat.S_IXUSR)
+        self.cfg = self.tmp / "gitconfig"
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def install(self, *args, identity=("Ann & Bob/Co", "ann@example.com")):
+        self.cfg.write_text(f"[user]\n\tname = {identity[0]}\n\temail = {identity[1]}\n" if identity[0] else "", encoding="utf-8")
+        env = {**os.environ, "PATH": str(self.tmp / "bin") + os.pathsep + os.environ["PATH"], "HOME": str(self.tmp / "home"),
+               "GIT_CONFIG_GLOBAL": str(self.cfg)}
+        return subprocess.run(["sh", "install.sh", *args], cwd=self.tmp, env=env, capture_output=True, text=True, timeout=120)
+
+    def env_lines(self):
+        return (self.tmp / ".env").read_text(encoding="utf-8").splitlines()
+
+    def test_a_git_name_with_special_characters_is_written_as_it_is(self):
+        r = self.install()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("CORTEX_OWNER=Ann & Bob/Co", self.env_lines())
+        self.assertIn("CORTEX_GIT_NAME=Ann & Bob/Co", self.env_lines())
+        self.assertIn("CORTEX_GIT_EMAIL=ann@example.com", self.env_lines())
+        self.assertFalse((self.tmp / ".env.new").exists())
+
+    def test_the_sync_token_file_is_made_before_docker_can_make_a_folder_of_it(self):
+        self.assertEqual(self.install().returncode, 0)
+        token = self.tmp / "home" / ".cortex-secrets" / "push.token"
+        self.assertTrue(token.is_file())
+
+    def test_a_missing_git_identity_is_said(self):
+        r = self.install(identity=("", ""))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("git has no global user.name", r.stdout)
+
+    def test_trusted_is_refused_when_the_env_only_shows_it_in_a_comment(self):
+        self.assertEqual(self.install().returncode, 0)   # a default .env: compose.trusted.yaml appears only in comments
+        r = self.install("--trusted")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("has no compose.trusted.yaml", r.stdout)
+
+    def test_lan_with_an_existing_env_says_it_was_not_applied(self):
+        self.assertEqual(self.install().returncode, 0)
+        r = self.install("--lan")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("already existed", r.stdout)
+
+
 class NewVaultCleanupTests(unittest.TestCase):
     def test_a_failed_creation_leaves_nothing_behind_and_can_be_run_again(self):
         tmp = Path(tempfile.mkdtemp(prefix="cortex-new-"))
