@@ -100,6 +100,14 @@ class StructureTests(Base):
         self.assertIn("- [[Order cutoff is at 2pm EST]] — ", parent)
         self.assertEqual(self.code("lint"), 0)
 
+    def test_learn_bad_type_names_the_valid_ones(self):
+        self.seed()
+        c, o, e = run(self.v, "learn", "--up", "Order cutoff is at 2pm EST", "--title", "Bad type case",
+                      "--summary", "A summary.", "--content", "c", "--evidence", "e", "--truth", "historical", "--type", "note")
+        self.assertEqual(c, 1)
+        self.assertIn("not valid: decision, error, example, fact, procedure", o + e)
+        self.assertNotIn("usage:", o + e)
+
     def test_learn_reports_every_problem_in_one_pass(self):
         self.seed()
         c, o, e = run(self.v, "learn", "--up", "Order cutoff is at 2pm EST", "--title", "Multi fault case",
