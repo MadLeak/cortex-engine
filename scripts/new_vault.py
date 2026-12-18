@@ -64,6 +64,17 @@ def main() -> int:
     dest = Path(a.dest).expanduser().resolve()
     if dest.exists() and any(dest.iterdir()):
         sys.exit(f"{dest} exists and is not empty")
+    try:
+        return create(a, dest)
+    except BaseException as e:   # a vault made halfway would answer the next try with "exists and is not empty"
+        if not (isinstance(e, SystemExit) and e.code in (0, None)):
+            for child in list(dest.iterdir()) if dest.is_dir() else []:   # the folder itself may be a mount point: empty it
+                shutil.rmtree(child, ignore_errors=True) if child.is_dir() else child.unlink(missing_ok=True)
+            print(f"the vault was not created: {dest} was emptied, so the same command can be run again", file=sys.stderr)
+        raise
+
+
+def create(a, dest: Path) -> int:
     copy_tree(TEMPLATE, dest)
     if a.overlay:
         src = Path(a.overlay).expanduser().resolve()

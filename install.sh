@@ -61,7 +61,9 @@ case "$vaults" in
 esac   # a bare name (CORTEX_VAULTS=cortex-vaults) is a Docker volume: no folder here
 docker compose up -d --build
 i=0; until docker compose logs hub 2>/dev/null | grep -q 'MCP at'; do
-  i=$((i + 1)); [ $i -lt 60 ] || { echo "the hub did not start: docker compose logs hub"; exit 1; }; sleep 1
+  i=$((i + 1)); [ $i -lt 300 ] || { echo "the hub did not start in 5 minutes: docker compose logs hub"; exit 1; }
+  [ $i -ne 45 ] || echo "still starting: the hub first upgrades the vaults' engine and migrates their data (a large vault can take minutes); waiting up to 5 minutes"
+  sleep 1
 done
 
 if [ "$TRUSTED" = 1 ]; then

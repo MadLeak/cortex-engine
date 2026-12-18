@@ -83,8 +83,9 @@ def upgrade_one(v: Path, want: str, why: str = "upgraded by the Cortex hub on st
             if version_tuple(have) > version_tuple(want) else ""
     r = subprocess.run([sys.executable, str(ENGINE / "scripts/upgrade_engine.py"), str(v)],
                        capture_output=True, text=True, timeout=300)
-    if "update" not in r.stdout:
-        return f"{name}: upgrade from v{have} failed: {(r.stderr or r.stdout).strip()[-300:]}"
+    if r.returncode == 3 or "update" not in r.stdout:   # 3: the copy stopped halfway; nothing is committed
+        said = [x for x in r.stdout.splitlines() if x.startswith("FAILED")] if r.returncode == 3 else []
+        return f"{name}: upgrade from v{have} failed: {(' '.join(said) or r.stderr or r.stdout).strip()[-300:]}"
     if git(v, "rev-parse", "-q", "--verify", "HEAD").returncode != 0:
         return f"{name}: engine v{have} -> v{want} (no first commit yet: left for its owner to commit)"
     if git(v, "diff", "--cached", "--name-only").stdout.strip():

@@ -9,13 +9,18 @@
 set -eu
 owner="${CORTEX_UID:-1000}:${CORTEX_GID:-1000}"
 
-has_vaults() { [ -n "$(ls -A "$1" 2>/dev/null | grep -vx '.cortex-hub')" ]; }
+to="${CORTEX_VAULTS_TO:-/vaults}"; from="${CORTEX_VAULTS_FROM_DIR:-/from}"   # the two places (overridable for tests)
+mark="$to/.cortex-copy-unfinished"   # present while a copy runs: an interrupted copy is redone, never taken for a finished one
 
-if ! has_vaults /vaults && [ -n "$(ls -A /from 2>/dev/null)" ]; then
-  echo "vaults: the new place is empty; copying the vaults from the old place (CORTEX_VAULTS_FROM) ..."
-  cp -a /from/. /vaults/
-  chown -R "$owner" /vaults
+has_vaults() { [ -n "$(ls -A "$1" 2>/dev/null | grep -vx -e '.cortex-hub' -e '.cortex-copy-unfinished')" ]; }
+
+if { [ -e "$mark" ] || ! has_vaults "$to"; } && [ -n "$(ls -A "$from" 2>/dev/null)" ]; then
+  echo "vaults: the new place is empty or a copy did not finish; copying the vaults from the old place (CORTEX_VAULTS_FROM) ..."
+  : > "$mark"
+  cp -a "$from"/. "$to"/
+  rm -f "$mark"
+  chown -R "$owner" "$to"
   echo "vaults: copied. The old place was left as it was: remove it yourself once the hub shows your cortexes."
 fi
-chown "$owner" /vaults
+chown "$owner" "$to"
 echo "vaults: ready"

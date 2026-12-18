@@ -49,8 +49,11 @@ $folder = $vaults -match '[\\/]'   # a bare name (CORTEX_VAULTS=cortex-vaults) i
 if ($Trusted -and -not $folder) { throw '-Trusted needs the vaults in a folder (CORTEX_VAULTS is a Docker volume): it installs the CA from there' }
 if ($folder) { New-Item -ItemType Directory -Force -Path $vaults | Out-Null }
 docker compose up -d --build; if ($LASTEXITCODE) { throw 'docker compose failed' }
-for ($i = 0; $i -lt 60 -and -not (docker compose logs hub 2>$null | Select-String -SimpleMatch 'MCP at'); $i++) { Start-Sleep 1 }
-if (-not (docker compose logs hub 2>$null | Select-String -SimpleMatch 'MCP at')) { throw 'the hub did not start: docker compose logs hub' }
+for ($i = 0; $i -lt 300 -and -not (docker compose logs hub 2>$null | Select-String -SimpleMatch 'MCP at'); $i++) {
+  if ($i -eq 45) { Write-Host "still starting: the hub first upgrades the vaults' engine and migrates their data (a large vault can take minutes); waiting up to 5 minutes" }
+  Start-Sleep 1
+}
+if (-not (docker compose logs hub 2>$null | Select-String -SimpleMatch 'MCP at')) { throw 'the hub did not start in 5 minutes: docker compose logs hub' }
 
 if ($Trusted) {
   $ca = Join-Path $vaults '.cortex-hub\tls\ca.crt'
