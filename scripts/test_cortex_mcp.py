@@ -870,6 +870,13 @@ class TaskSessionTests(unittest.TestCase):
         self.assertIn("_brain/state/bookkeeping.txt", files, "the engine's bookkeeping goes with the task")
         self.assertIn('?? "Garden/Owner note.md"', self.git("status", "--porcelain").stdout, "the owner's edit stays")
 
+    def test_a_status_change_by_curate_is_committed(self):
+        ok, got = cortex_mcp.curate(self.st, {"verb": "status", "args": {"title": "Water before 9 am", "status": "seed"}})
+        self.assertTrue(ok, got)
+        self.assertRegex(got, r"committed \w+ as claude-code")
+        self.assertTrue(self.git("log", "-1", "--format=%s").stdout.startswith("status: Water before 9 am"))
+        self.assertEqual(self.git("status", "--porcelain").stdout.strip(), "")
+
     def test_the_owner_signs_the_commit_when_the_hub_knows_who_that_is(self):
         from unittest import mock
         with mock.patch.dict("os.environ", {"CORTEX_GIT_NAME": "Owner Name", "CORTEX_GIT_EMAIL": "owner@example.com"}):
