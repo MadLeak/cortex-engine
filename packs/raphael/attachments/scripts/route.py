@@ -4,7 +4,7 @@
 Usage: route.py <blueprint.json> <estimates.json> [--inventory F] [--policy F] [--prefs F]
   estimates.json: {"<unit id>": {"category": "...", "size": "small|medium|large"}, ...}
   prefs.json (optional, RESONANCE): {"when.prefer_direct": -1..1}; it only breaks ties.
-  inventory: --inventory F, else ~/.raphael/runtime-inventory.json (scripts/inventory.py --write), else the shipped defaults.
+  inventory: --inventory F, else the one this copy of the skill recorded (scripts/inventory.py --write), else the shipped defaults.
 Prints a JSON array of decisions (raphael.routing.v1).
 """
 import importlib.util
@@ -19,7 +19,7 @@ _spec = importlib.util.spec_from_file_location("vb", HERE / "validate_blueprint.
 vb = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(vb)
 SIZES = ("small", "medium", "large")
-LOCAL_INVENTORY = Path.home() / ".raphael/runtime-inventory.json"
+LOCAL_INVENTORY = vb.inventory_file()
 
 
 def tier(name, rank):

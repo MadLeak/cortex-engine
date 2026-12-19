@@ -15,7 +15,7 @@ artifact_tests:
 
 - Estimates: `{"U1": {"category": "research_read", "size": "large"}}`, one entry per unit. The category is one of the routing policy's; the size is `small`, `medium` or `large`.
 - Preferences: `{"when.prefer_direct": -1..1}`, optional.
-- Inventory: the file given, else `~/.raphael/runtime-inventory.json`, else the shipped defaults, which assume no fork and an unknown parent model.
+- Inventory: the file given, else the one this copy of the skill recorded, else the shipped defaults, which assume no fork and an unknown parent model.
 
 **Returns** a JSON array: unit, category, size, mechanism (`direct`, `fork`, `fresh`, `serialize`), model, effort, the rule applied and why, how to verify, what blocks it, policy version. `confidence` stays null: nothing has calibrated it.
 
