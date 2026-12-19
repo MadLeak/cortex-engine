@@ -152,6 +152,7 @@ fn apply(base: &Path, repo: &Path, op: &Value) {
                 "base@x.test",
             ])
             .env("PYTHONUTF8", "1")
+            .env("CORTEX_STARTER_PACKS", "0")
             .output()
             .unwrap();
         assert!(r.status.success(), "{}", String::from_utf8_lossy(&r.stderr));

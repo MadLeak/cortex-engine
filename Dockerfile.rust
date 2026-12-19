@@ -35,6 +35,7 @@ RUN apt-get update \
 WORKDIR /opt/cortex
 COPY template-vault/ template-vault/
 COPY skills/ skills/
+COPY packs/ packs/
 COPY examples/ examples/
 COPY installers/ installers/
 COPY whats-new/ whats-new/

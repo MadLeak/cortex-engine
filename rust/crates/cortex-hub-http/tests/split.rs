@@ -156,7 +156,8 @@ fn the_combined_panel_and_the_smart_split_answer_what_the_python_hub_answers() {
                 "--git-email",
                 "base@x.test",
             ])
-            .env("PYTHONUTF8", "1");
+            .env("PYTHONUTF8", "1")
+            .env("CORTEX_STARTER_PACKS", "0");
         if let Some(f) = v["from"].as_str() {
             cmd.arg("--from").arg(repo.join(f));
         }
@@ -210,6 +211,7 @@ fn the_combined_panel_and_the_smart_split_answer_what_the_python_hub_answers() {
         .unwrap();
     }
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_cortex-mcp"));
+    cmd.env("CORTEX_STARTER_PACKS", "0");
     cmd.args(["serve", "--vaults"])
         .arg(&root)
         .args(["--port", "0", "--data"])

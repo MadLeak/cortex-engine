@@ -212,6 +212,7 @@ See [RUNBOOK §2 to §5](docs/RUNBOOK.md#2-create-a-vault).
 | `template-vault/` | An empty vault, including the engine (`_brain/scripts/`) and its tests |
 | `installers/wire_agent.py` | Connects an agent when you run without Docker |
 | `skills/` | Skills for the curator agent: capture, atomize, link, review, consolidate |
+| `packs/` | Skills kept as notes inside a vault; a new vault starts with the *Skills* region and RAPHAEL |
 | `examples/` | Two made-up example vaults: a garden and a kitchen |
 | `docs/` | The guides listed above |
 </details>
@@ -227,7 +228,7 @@ docker compose --profile tools run --rm bench    # how long one memory call take
 
 ## Status
 
-Version **2.38.2**. Cortex comes from one person's working setup of several agents sharing a machine. It works every
+Version **2.39.0**. Cortex comes from one person's working setup of several agents sharing a machine. It works every
 day, but it is young: see [what is not tested yet](docs/PENDING.md).
 
 Contributors: every version bump needs a post in [`whats-new/`](whats-new/) (`<version>-<slug>.md`, written for agents: what

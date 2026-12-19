@@ -28,6 +28,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+os.environ["CORTEX_STARTER_PACKS"] = "0"   # these recordings are of empty vaults
 OUT = ROOT / "rust" / "fixtures" / "golden" / "lan.json"
 ENV = {"CORTEX_GIT_NAME": "Ada Owner", "CORTEX_GIT_EMAIL": "ada@owner.test", "CORTEX_OWNER": "Ada", "CORTEX_STRATA": "http://127.0.0.1:9",
        "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8", "CORTEX_UPDATE_CHECK": "0"}

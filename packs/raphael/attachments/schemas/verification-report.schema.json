@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "raphael.verify.v1",
+  "title": "RAPHAEL Verification Report (one per unit)",
+  "type": "object",
+  "required": ["protocol", "unit_id", "status", "criteria", "cause", "next", "attempt"],
+  "additionalProperties": false,
+  "properties": {
+    "protocol": {"const": "raphael.verify.v1"},
+    "unit_id": {"type": "string", "minLength": 1},
+    "status": {"enum": ["PASS", "FAIL", "INCONCLUSIVE", "BLOCKED"]},
+    "criteria": {
+      "type": "array",
+      "items": {"type": "object", "required": ["id", "status", "evidence"], "additionalProperties": false,
+        "properties": {"id": {"type": "string"}, "status": {"enum": ["PASS", "FAIL", "INCONCLUSIVE", "BLOCKED"]},
+                       "evidence": {"type": "array", "items": {"type": "string"}}}}
+    },
+    "cause": {"enum": [null, "REQUIREMENT_AMBIGUITY", "CONTEXT_INSUFFICIENT", "INSTRUCTION_DEFECT", "CAPABILITY_INSUFFICIENT",
+                       "EFFORT_INSUFFICIENT", "TOOL_OR_ENVIRONMENT_FAILURE", "IMPLEMENTATION_DEFECT", "MISSING_EVIDENCE",
+                       "SCOPE_VIOLATION", "PERMISSION_BLOCKED"]},
+    "next": {"type": "object", "required": ["action"], "additionalProperties": false,
+      "properties": {"action": {"enum": ["accept", "fix_handoff", "raise_effort", "raise_model", "resolve_environment",
+                                          "back_to_insight", "get_evidence", "ask_user", "parent_decides"]},
+                     "model": {"type": "string"}, "effort": {"type": "string"}}},
+    "attempt": {"type": "integer"}
+  }
+}

@@ -13,6 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = [("engine", ROOT / "template-vault/_brain/scripts", ["discover", "-s", "tests"])]
+SUITES += [(f"pack {t.parents[1].name}", t, ["discover", "-s", "."]) for t in sorted((ROOT / "packs").glob("*/attachments/tests"))]
 SUITES += [(t.stem, ROOT, [str(t.relative_to(ROOT))]) for t in sorted((ROOT / "scripts").glob("test_*.py"))]
 
 

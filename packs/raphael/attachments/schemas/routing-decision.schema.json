@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "raphael.routing.v1",
+  "title": "RAPHAEL Routing Decision (one per Blueprint unit)",
+  "type": "object",
+  "required": ["protocol", "unit_id", "category", "size", "mechanism", "model", "effort", "rule", "rationale", "verify", "blocked_by", "policy_version", "confidence"],
+  "additionalProperties": false,
+  "properties": {
+    "protocol": {"const": "raphael.routing.v1"},
+    "unit_id": {"type": "string", "minLength": 1},
+    "category": {"enum": ["lookup", "mechanical", "research_read", "edit_isolated", "edit_coupled", "debug", "debug_complex", "high_risk", "verify"]},
+    "size": {"enum": ["small", "medium", "large"]},
+    "mechanism": {"enum": ["direct", "fork", "fresh", "serialize"]},
+    "model": {"enum": ["parent", "haiku", "sonnet", "opus"]},
+    "effort": {"enum": ["low", "medium", "high", "xhigh", "max", "inherit"]},
+    "rule": {"type": "string", "minLength": 1},
+    "rationale": {"type": "string", "minLength": 1, "maxLength": 300},
+    "verify": {"type": "string", "minLength": 1},
+    "blocked_by": {"type": "array", "items": {"type": "string"}},
+    "policy_version": {"type": "string", "minLength": 1},
+    "confidence": {"type": "null"}
+  }
+}

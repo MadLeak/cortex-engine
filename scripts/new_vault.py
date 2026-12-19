@@ -13,6 +13,8 @@ Options:
   --from DIR           overlay a content folder (an example vault) on top of the template
   --git-name / --git-email   local git identity for this vault (otherwise your global identity is used)
   --no-git             only write files
+  --no-packs           without the starter skill packs (also CORTEX_STARTER_PACKS=0; --from never adds them: an example
+                       is a finished vault)
 Standard library only; Python 3.10+.
 """
 import argparse
@@ -57,6 +59,7 @@ def main() -> int:
     ap.add_argument("--git-name")
     ap.add_argument("--git-email")
     ap.add_argument("--no-git", action="store_true")
+    ap.add_argument("--no-packs", action="store_true")
     a = ap.parse_args()
 
     if sys.version_info < (3, 10):
@@ -106,6 +109,12 @@ def create(a, dest: Path) -> int:
         hook.chmod(hook.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     brain = [sys.executable, str(dest / "_brain" / "scripts" / "brain.py")]
     print(f"vault {cfg['vault']} at {dest}", flush=True)
+
+    if not (a.no_packs or a.overlay or os.environ.get("CORTEX_STARTER_PACKS") == "0"):
+        sys.path.insert(0, str(REPO / "scripts"))   # python -I leaves this folder out
+        import packs
+        for line in packs.install(dest, packs.starters()):
+            print(line, flush=True)
 
     if a.no_git:
         subprocess.run(brain + ["build"], check=True)
