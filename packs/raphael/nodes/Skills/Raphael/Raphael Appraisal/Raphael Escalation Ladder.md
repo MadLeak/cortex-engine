@@ -8,6 +8,7 @@ up: "[[Raphael Appraisal]]"
 ## Content
 1. Name the cause first; Validation gives its code.
 2. Apply the matching fix:
+   - a reply in the wrong format: ask the same worker to send it again;
    - missing context or a defective instruction: fix the handoff;
    - insufficient effort: raise the effort one step;
    - insufficient capability: move one tier up the model ladder;

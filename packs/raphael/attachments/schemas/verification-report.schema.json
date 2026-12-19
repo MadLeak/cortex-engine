@@ -19,7 +19,7 @@
                        "EFFORT_INSUFFICIENT", "TOOL_OR_ENVIRONMENT_FAILURE", "IMPLEMENTATION_DEFECT", "MISSING_EVIDENCE",
                        "SCOPE_VIOLATION", "PERMISSION_BLOCKED"]},
     "next": {"type": "object", "required": ["action"], "additionalProperties": false,
-      "properties": {"action": {"enum": ["accept", "fix_handoff", "raise_effort", "raise_model", "resolve_environment",
+      "properties": {"action": {"enum": ["accept", "ask_again", "fix_handoff", "raise_effort", "raise_model", "resolve_environment",
                                           "back_to_insight", "get_evidence", "ask_user", "parent_decides"]},
                      "model": {"type": "string"}, "effort": {"type": "string"}}},
     "attempt": {"type": "integer"}

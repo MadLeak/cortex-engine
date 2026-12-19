@@ -119,6 +119,14 @@ class Handoff(unittest.TestCase):
             plan(bp, {"A": LARGE_READ})
 
 
+    def test_the_length_asked_for_is_under_the_length_accepted(self):
+        h = plan(blueprint(unit("A")), {"A": LARGE_READ})["waves"][0][0]["handoff"]
+        limit = json.loads((SKILL / "schemas/worker-result.schema.json").read_text("utf-8"))["properties"]["r"]["maxLength"]
+        self.assertLess(int(h.split("max ")[1].split(" chars")[0]), limit)
+
+    def test_unfinished_work_is_told_to_say_so(self):
+        self.assertIn("left unchecked, s is INCONCLUSIVE", plan(blueprint(unit("A")), {"A": LARGE_READ})["waves"][0][0]["handoff"])
+
     def test_the_root_is_always_said(self):
         self.assertIn("ROOT: the folder you start in", plan(blueprint(unit("A")), {"A": LARGE_READ})["waves"][0][0]["handoff"])
 

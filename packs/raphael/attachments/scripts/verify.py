@@ -151,8 +151,11 @@ def verify(unit_id, record, checks, allow_commands=False):
         if record.get("s") == "INCONCLUSIVE" and status == "PASS":   # the worker itself says it is not settled
             status, causes = "INCONCLUSIVE", causes + ["MISSING_EVIDENCE"]
         cause = None if status == "PASS" else (causes[0] if causes else "MISSING_EVIDENCE")
+    step = next_step(status, cause, attempt, checks.get("model"), checks.get("effort"))
+    if not record.get("accepted_format", False) and step["action"] == "fix_handoff":
+        step = {"action": "ask_again"}   # the work may be good: the same worker resends it, nothing is run again
     return {"protocol": "raphael.verify.v1", "unit_id": unit_id, "status": status, "criteria": criteria, "cause": cause,
-            "next": next_step(status, cause, attempt, checks.get("model"), checks.get("effort")), "attempt": attempt}
+            "next": step, "attempt": attempt}
 
 
 def cover(unit_id, checks, blueprint):

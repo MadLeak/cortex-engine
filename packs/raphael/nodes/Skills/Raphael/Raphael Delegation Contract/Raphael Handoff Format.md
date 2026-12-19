@@ -13,7 +13,7 @@ up: "[[Raphael Delegation Contract]]"
 - `CONSTRAINTS`: limits, always with: start no workers, touch nothing outside SCOPE.
 - `ACCEPT`: each criterion with its evidence.
 - `RETURN`: the exact result format.
-- `STOP`: when ACCEPT is met, or return BLOCKED with the reason.
+- `STOP`: when ACCEPT is met, or return BLOCKED with the reason. Work left unchecked makes the result INCONCLUSIVE.
 
 A fresh worker sees nothing else, so it also gets `CONTEXT` (the intent) and `ASSUME` (the safe assumptions) after ROOT. A writer with its own worktree gets `WORKTREE`, and a unit that builds on others gets their results as `INPUT`, last. A fork already has the history: do not repeat it.
 

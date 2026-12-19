@@ -18,6 +18,7 @@ HERE = Path(__file__).resolve().parent
 _spec = importlib.util.spec_from_file_location("vb", HERE / "validate_blueprint.py")
 vb = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(vb)
+# the 400 characters asked for in RETURN leave a margin under the 600 intake accepts: a model cannot count them
 HANDOFF_MAX = 2400  # characters; a handoff is a contract, not a briefing
 
 
@@ -61,8 +62,8 @@ def handoff(unit, decision, blueprint, results=None, isolated=False):
         f"SCOPE: {scope}",
         f"CONSTRAINTS: {_join(blueprint.get('constraints', []))}; do not spawn agents; touch nothing outside SCOPE",
         f"ACCEPT: {acc}",
-        'RETURN: exactly one JSON object {"s":"PASS|FAIL|INCONCLUSIVE|BLOCKED|DONE","r":"<point result, max 600 chars>","refs":["path:line"]}; refs relative to ROOT; no prose, no logs',
-        "STOP: when ACCEPT is met, or return BLOCKED with the reason in r",
+        'RETURN: exactly one JSON object {"s":"PASS|FAIL|INCONCLUSIVE|BLOCKED|DONE","r":"<point result, max 400 chars>","refs":["path:line"]}; refs relative to ROOT; no prose, no logs',
+        "STOP: when ACCEPT is met, or return BLOCKED with the reason in r; if any part of GOAL is left unchecked, s is INCONCLUSIVE and r says which",
     ]
     text = "\n".join(lines)
     if len(text) > HANDOFF_MAX:   # cutting it would drop RETURN and STOP, the part the parent depends on

@@ -83,7 +83,9 @@ class Verify(Env):
 
     def test_rejected_format_is_inconclusive_instruction_defect(self):
         rep = self.run_v(self.rec(ok=False), {"AC1": [{"type": "refs_exist"}]})
-        self.assertEqual((rep["status"], rep["cause"], rep["next"]["action"]), ("INCONCLUSIVE", "INSTRUCTION_DEFECT", "fix_handoff"))
+        self.assertEqual((rep["status"], rep["cause"], rep["next"]["action"]), ("INCONCLUSIVE", "INSTRUCTION_DEFECT", "ask_again"))
+        again = self.run_v(self.rec(ok=False), {"AC1": [{"type": "refs_exist"}]}, attempt=1)
+        self.assertEqual(again["next"]["action"], "parent_decides")
 
     def test_blocked_worker_maps_permission(self):
         rec = self.rec(s="BLOCKED")
