@@ -1,7 +1,7 @@
 //! `layers`: muestra las capas de la bóveda o añade niveles (de 3 a 5), solo hacia arriba.
 use super::pyjson::{self, J};
 use super::{be, layer_count, read_text, rx, MVault, MAX_LAYERS, MIN_LAYERS, R};
-use crate::state::write_atomic;
+use crate::state::{self, write_atomic};
 use regex::Captures;
 use std::path::Path;
 use std::sync::OnceLock;
@@ -120,7 +120,7 @@ pub fn cmd_layers(root: &Path, a: &LayersArgs, out: &mut Vec<String>) -> R<u8> {
         Err(_) => J::Obj(vec![]),
     };
     cfg.set("layers", J::Num(to.to_string()));
-    write_atomic(
+    state::write_durable(
         &cfg_path,
         &format!("{}\n", pyjson::dumps(&cfg, false, Some(2), false)),
     )

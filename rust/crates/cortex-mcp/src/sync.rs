@@ -19,7 +19,10 @@ pub const TICK: f64 = 60.0;
 /// A failed cycle is tried again this soon, not after the whole interval.
 pub const RETRY_MINUTES: i64 = 2;
 /// An agent's own folder inside the vault is never a note.
-const EXCLUDE: &str = ":(exclude).claude";
+const EXCLUDE: [&str; 2] = [
+    ":(exclude).claude",
+    ":(exclude)_brain/state/*.token", // a token is never committed, whatever .gitignore says
+];
 
 static REQUIRE_HTTPS: AtomicBool = AtomicBool::new(true);
 
@@ -183,7 +186,7 @@ fn commit_local(v: &Path) -> (bool, String) {
     {
         return (false, "not synced: something else is staged".into());
     }
-    git_run(v, &["add", "-A", "--", ".", EXCLUDE], &[]);
+    git_run(v, &["add", "-A", "--", ".", EXCLUDE[0], EXCLUDE[1]], &[]);
     let n = git_run(v, &["diff", "--cached", "--name-only"], &[])
         .out
         .split_whitespace()
@@ -254,7 +257,9 @@ pub fn cycle_at(v: &Path, push: bool, https_only: bool, t: &str) -> Map<String, 
     }
     let (committed, problem) = commit_local(v);
     res.insert("committed".into(), json!(committed));
-    if !problem.is_empty() {
+    // a commit the hook refused does not stop the rest: what the hub can do is done, and the note in the way is named
+    let refused = problem.starts_with("commit refused");
+    if !problem.is_empty() && !refused {
         set(&mut res, problem);
         return res;
     }
@@ -291,6 +296,13 @@ pub fn cycle_at(v: &Path, push: bool, https_only: bool, t: &str) -> Map<String, 
         let (ahead, behind) = (it.next().unwrap_or(0), it.next().unwrap_or(0));
         let (failed, text) = if behind > 0 && ahead == 0 {
             run(v, &["merge", "--ff-only", "-q", &up], "", &[])
+        } else if behind > 0 && refused {
+            // a rebase needs a clean tree: the refused note comes first
+            set(
+                &mut res,
+                format!("{problem} (not pulled: the remote has changes and this cortex has an uncommitted one)"),
+            );
+            return res;
         } else if behind > 0 {
             let env = owner_env().unwrap_or_default();
             let (failed, text) = run(v, &["rebase", &up], "", &env);
@@ -299,7 +311,7 @@ pub fn cycle_at(v: &Path, push: bool, https_only: bool, t: &str) -> Map<String, 
                 set(
                     &mut res,
                     format!(
-                        "diverged: this cortex and the remote both changed, left for you ({})",
+                        "diverged: this cortex and the remote both changed, left for you; nothing was lost (RUNBOOK §9, When a cortex and its remote diverge) ({})",
                         tail(&text, 160)
                     ),
                 );
@@ -333,6 +345,9 @@ pub fn cycle_at(v: &Path, push: bool, https_only: bool, t: &str) -> Map<String, 
             }
             res.insert("pushed".into(), json!(to_push));
         }
+    }
+    if refused {
+        set(&mut res, problem);
     }
     res
 }

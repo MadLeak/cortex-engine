@@ -14,8 +14,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// Segundos de inactividad tras los que la sesión automática se renueva (`AUTO_IDLE`).
 pub const AUTO_IDLE: u64 = 1800;
-/// Un cerrojo más viejo que esto se considera huérfano.
-pub const STALE_LOCK_SECS: u64 = 30;
+/// Un cerrojo más viejo que esto se considera huérfano (`LOCK_STALE_SECONDS`).
+pub const STALE_LOCK_SECS: u64 = 120;
 
 /// Parámetros de un modo de consulta (`MODES`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -115,6 +115,12 @@ pub fn state_dir(root: &Path) -> PathBuf {
     root.join("_brain").join("state")
 }
 
+/// `read_state_text`: un archivo de registro entero; los bytes que no son UTF-8 se reemplazan (quien lo lee salta las
+/// líneas que no entiende) y un archivo que no está es texto vacío.
+pub fn read_state_text(path: &Path) -> String {
+    String::from_utf8_lossy(&fs::read(path).unwrap_or_default()).into_owned()
+}
+
 /// Serializa como `json.dumps` de Python (separadores `, ` y `: `, sin escapar no ASCII).
 pub fn dumps(v: &Value) -> String {
     match v {
@@ -159,6 +165,16 @@ mod newline_tests {
 
 /// Escribe `text` (saltos LF) en un temporal único de la misma carpeta y lo mueve sobre `path`.
 pub fn write_atomic(path: &Path, text: &str) -> io::Result<()> {
+    write_swap(path, text, false)
+}
+
+/// Como `write_atomic`, y además fuerza los bytes a disco antes del cambio: un corte de luz no deja un archivo vacío
+/// con el nombre final. Para notas y configuración; las cachés no lo necesitan, se rehacen.
+pub fn write_durable(path: &Path, text: &str) -> io::Result<()> {
+    write_swap(path, text, true)
+}
+
+fn write_swap(path: &Path, text: &str, durable: bool) -> io::Result<()> {
     let name = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -166,7 +182,11 @@ pub fn write_atomic(path: &Path, text: &str) -> io::Result<()> {
     let tmp = path.with_file_name(format!(".{name}.{}.tmp", random_hex(2)));
     let write = |p: &Path| -> io::Result<()> {
         let mut f = fs::File::create(p)?;
-        f.write_all(text.as_bytes())
+        f.write_all(text.as_bytes())?;
+        if durable {
+            f.sync_all()?;
+        }
+        Ok(())
     };
     if let Err(e) = write(&tmp) {
         if e.kind() != io::ErrorKind::NotFound {
@@ -180,34 +200,54 @@ pub fn write_atomic(path: &Path, text: &str) -> io::Result<()> {
     replace_retry(&tmp, path)
 }
 
-/// `fs::rename` que en Windows reintenta unos milisegundos si el destino está abierto.
+/// `replace_retry` de un temporal: si el cambio falla, lo borra.
 fn replace_retry(src: &Path, dest: &Path) -> io::Result<()> {
+    rename_retry(src, dest).inspect_err(|_| {
+        let _ = fs::remove_file(src);
+    })
+}
+
+/// `fs::rename` que en Windows reintenta unos milisegundos si el destino está abierto.
+fn rename_retry(src: &Path, dest: &Path) -> io::Result<()> {
     let mut attempt = 0u64;
     loop {
         match fs::rename(src, dest) {
-            Ok(()) => return Ok(()),
             Err(e)
                 if cfg!(windows) && e.kind() == io::ErrorKind::PermissionDenied && attempt < 39 =>
             {
                 attempt += 1;
                 std::thread::sleep(Duration::from_millis(5 * attempt));
             }
-            Err(e) => {
-                let _ = fs::remove_file(src);
-                return Err(e);
-            }
+            r => return r,
         }
     }
 }
 
-/// Cerrojo entre procesos: archivo `.lock` creado en exclusiva; se borra al soltar la guarda.
+/// `replace_together`: varios cambios de nombre que hacen uno solo (una nota y su carpeta de detalles). Si uno falla,
+/// los ya hechos se deshacen: un cambio rechazado nunca separa una nota de sus detalles.
+pub fn replace_together(steps: &[(PathBuf, PathBuf)]) -> io::Result<()> {
+    for (i, (src, dest)) in steps.iter().enumerate() {
+        if let Err(e) = rename_retry(src, dest) {
+            for (src, dest) in steps[..i].iter().rev() {
+                let _ = fs::rename(dest, src);
+            }
+            return Err(e);
+        }
+    }
+    Ok(())
+}
+
+/// Cerrojo entre procesos: archivo `.lock` creado en exclusiva con el testigo de su dueño. Al soltarlo solo se borra
+/// el propio: quien fue tan lento que le rompieron el cerrojo no borra el de quien lo relevó. Romper uno huérfano es
+/// un cambio de nombre, que solo uno de los que esperan consigue.
 #[derive(Debug)]
 pub struct Lock {
     path: PathBuf,
+    token: String,
 }
 
 impl Lock {
-    /// 100 intentos cada 100 ms; un cerrojo de más de 30 s se borra como huérfano.
+    /// 100 intentos cada 100 ms; un cerrojo de más de `STALE_LOCK_SECS` se rompe como huérfano.
     pub fn acquire(path: &Path) -> Result<Lock, String> {
         Lock::acquire_with(path, 100, Duration::from_millis(100), STALE_LOCK_SECS)
     }
@@ -218,16 +258,23 @@ impl Lock {
         wait: Duration,
         stale_secs: u64,
     ) -> Result<Lock, String> {
+        let token = format!("{}-{}", std::process::id(), random_hex(6));
         for _ in 0..tries {
             match fs::OpenOptions::new()
                 .write(true)
                 .create_new(true)
                 .open(path)
             {
-                Ok(_) => {
+                Ok(mut f) => {
+                    if let Err(e) = f.write_all(token.as_bytes()) {
+                        drop(f);
+                        let _ = fs::remove_file(path);
+                        return Err(format!("could not write the lock: {e}"));
+                    }
                     return Ok(Lock {
                         path: path.to_path_buf(),
-                    })
+                        token,
+                    });
                 }
                 Err(e) if e.kind() == io::ErrorKind::NotFound => {
                     if let Some(parent) = path.parent() {
@@ -243,7 +290,13 @@ impl Lock {
                         .map(|t| SystemTime::now().duration_since(t).unwrap_or_default());
                     match age {
                         Ok(a) if a.as_secs_f64() > stale_secs as f64 => {
-                            let _ = fs::remove_file(path);
+                            let name = path.file_name().unwrap_or_default().to_string_lossy();
+                            let broken = path.with_file_name(format!("{name}.{token}.broken"));
+                            if fs::rename(path, &broken).is_ok() {
+                                let _ = fs::remove_file(&broken);
+                            } else {
+                                std::thread::sleep(wait);
+                            }
                         }
                         Ok(_) => std::thread::sleep(wait),
                         Err(_) => {}
@@ -263,7 +316,9 @@ impl Lock {
 
 impl Drop for Lock {
     fn drop(&mut self) {
-        let _ = fs::remove_file(&self.path);
+        if fs::read(&self.path).is_ok_and(|b| b == self.token.as_bytes()) {
+            let _ = fs::remove_file(&self.path);
+        }
     }
 }
 

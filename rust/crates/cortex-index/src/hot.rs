@@ -12,8 +12,7 @@ pub const HOT_HOW: &str = "When a summary here answers the question, answer from
 
 /// Los eventos del registro de uso (`Telemetry.events`).
 pub fn events_of(root: &Path) -> Vec<Event> {
-    let text =
-        std::fs::read_to_string(state::state_dir(root).join("usage.jsonl")).unwrap_or_default();
+    let text = crate::state::read_state_text(&state::state_dir(root).join("usage.jsonl"));
     usage::parse_events(&text)
 }
 
@@ -36,17 +35,18 @@ pub fn hot_nodes<'a>(v: &'a MVault, events: &[Event], at: f64) -> Vec<&'a MNote>
 pub fn record_hot(v: &MVault, hot: &[&MNote]) -> R<()> {
     let path = v.state_dir().join("hot.jsonl");
     let keys: Vec<String> = hot.iter().map(|n| n.key()).collect();
-    let last: Option<Vec<String>> = std::fs::read_to_string(&path).ok().and_then(|t| {
-        let line = t.lines().last()?.to_string();
-        match pyjson::parse(&line)?.get("keys")? {
+    // la última línea que se entiende: una marca de conflicto se salta
+    let last: Option<Vec<String>> = state::read_state_text(&path)
+        .lines()
+        .rev()
+        .find_map(|line| match pyjson::parse(line)?.get("keys")? {
             J::Arr(a) => Some(
                 a.iter()
                     .filter_map(|x| x.as_str().map(String::from))
                     .collect(),
             ),
             _ => None,
-        }
-    });
+        });
     if Some(&keys) != last.as_ref() {
         let entry = J::Obj(vec![
             ("t".into(), J::Str(state::now_iso())),

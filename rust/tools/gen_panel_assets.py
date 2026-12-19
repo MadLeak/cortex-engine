@@ -17,7 +17,8 @@ ASSETS = ROOT / "rust" / "crates" / "cortex-hub-http" / "src" / "assets"
 
 def main():
     ASSETS.mkdir(parents=True, exist_ok=True)
-    (ASSETS / "page.html").write_bytes(cortex_hub.PAGE.encode("utf-8"))
+    if not (ASSETS / "page.html").exists():   # restyled since (the Cozy design): a change to PAGE is carried over by hand
+        (ASSETS / "page.html").write_bytes(cortex_hub.PAGE.encode("utf-8"))
     for url, (body, _ctype) in cortex_hub.PWA_FILES.items():
         (ASSETS / url.lstrip("/")).write_bytes(body)
     print("panel assets ->", ASSETS)

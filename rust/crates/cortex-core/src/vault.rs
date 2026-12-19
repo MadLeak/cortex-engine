@@ -172,12 +172,20 @@ pub fn scan_stat(root: &Path) -> Vec<(String, u64, i64)> {
     v
 }
 
+/// `read_note_text`: el texto de una nota (saltos en LF) y si sus bytes eran UTF-8 válido. Quita el BOM (el Bloc de
+/// notas y PowerShell lo escriben) y reemplaza los bytes que no son UTF-8: una nota mal guardada sale como error de
+/// lint en vez de parar la bóveda.
+pub fn read_note_text(path: &Path) -> io::Result<(String, bool)> {
+    let bytes = std::fs::read(path)?;
+    let body = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
+    let text = String::from_utf8_lossy(body);
+    let valid = matches!(text, std::borrow::Cow::Borrowed(_));
+    Ok((text.replace("\r\n", "\n").replace('\r', "\n"), valid))
+}
+
 /// Lee y parsea una nota por su ruta relativa (lo que `load` hace con cada archivo).
 pub fn read_note(root: &Path, rel: &str) -> io::Result<VaultNote> {
-    // como `read_text` de Python: \r\n y \r sueltos pasan a \n
-    let text = std::fs::read_to_string(root.join(rel))?
-        .replace("\r\n", "\n")
-        .replace('\r', "\n");
+    let (text, _) = read_note_text(&root.join(rel))?;
     let tokens = crate::count_tokens(&text);
     let (raw, body) = split_fm(&text);
     let fm = raw.map(|r| parse_fm(&r).0).unwrap_or_default();

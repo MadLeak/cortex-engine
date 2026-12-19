@@ -19,6 +19,8 @@ pub const PENDING_LIFE: f64 = 7.0 * 86400.0;
 pub const APPROVED_LIFE: f64 = 86400.0;
 /// Decided requests stay listed (as history) this long.
 pub const DECIDED_KEEP: f64 = 30.0 * 86400.0;
+/// Asking again for a write the owner denied returns that denial this long, not a new request.
+pub const DENIED_COOLDOWN: f64 = 24.0 * 3600.0;
 /// Decisions in one bulk call.
 pub const MAX_BATCH: usize = 200;
 /// Per cortex: an agent cannot flood the owner's queue.
@@ -37,6 +39,15 @@ pub fn fingerprint(vault: &str, verb: &str, args: &Value) -> String {
         .collect()
 }
 
+/// What a write to an existing node is bound to besides its arguments. Empty for a write that makes a new node.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Bound {
+    /// A hash of the node's text when the write was asked for: an approval holds only while it is unchanged.
+    pub state: String,
+    /// What the owner needs to see to decide: the node's layer, status, author and summary.
+    pub node: Map<String, Value>,
+}
+
 /// One request as the store keeps it. Field order is the file's.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Request {
@@ -50,6 +61,8 @@ pub struct Request {
     pub status: String,
     pub t: f64,
     pub origin: Option<String>,
+    pub state: Option<String>,
+    pub node: Option<Value>,
     pub decided_by: Option<String>,
     pub decided_t: Option<f64>,
     pub used_t: Option<f64>,
@@ -77,6 +90,12 @@ impl Request {
         if let Some(o) = &self.origin {
             m.insert("origin".into(), o.clone().into());
         }
+        if let Some(s) = &self.state {
+            m.insert("state".into(), s.clone().into());
+        }
+        if let Some(n) = &self.node {
+            m.insert("node".into(), n.clone());
+        }
         if let Some(b) = &self.decided_by {
             m.insert("decided_by".into(), b.clone().into());
         }
@@ -102,6 +121,8 @@ impl Request {
             status: s("status")?,
             t: v.get("t")?.as_f64()?,
             origin: s("origin"),
+            state: s("state"),
+            node: v.get("node").cloned(),
             decided_by: s("decided_by"),
             decided_t: v.get("decided_t").and_then(Value::as_f64),
             used_t: v.get("used_t").and_then(Value::as_f64),
@@ -251,8 +272,10 @@ impl Store {
         let _ = std::fs::rename(&tmp, path);
     }
 
-    /// A pending request for this write; asking again for the same write returns the same request. `origin`: the
-    /// asking agent's own cortex when it writes to another one.
+    /// A pending request for this write; asking again for the same write returns the same request, and one the owner
+    /// denied less than a day ago returns that denial. `origin`: the asking agent's own cortex when it writes to
+    /// another one. `bound`: the node it writes, as it is now.
+    #[allow(clippy::too_many_arguments)]
     pub fn ask(
         &self,
         vault: &str,
@@ -261,13 +284,22 @@ impl Store {
         args: &Value,
         layer: &str,
         origin: Option<&str>,
+        bound: &Bound,
     ) -> Result<Request, ApprovalError> {
         let fp = fingerprint(vault, verb, args);
         let mut g = self.pruned();
-        if let Some(r) = g
-            .iter()
-            .find(|r| r.fp == fp && (r.status == "pending" || r.status == "approved"))
-        {
+        let now = (self.clock)();
+        let same = |r: &&Request| {
+            r.fp == fp
+                && r.state.as_deref().unwrap_or("") == bound.state
+                && match r.status.as_str() {
+                    "pending" | "approved" => true,
+                    // the owner already said no to exactly this: no new request to decide again
+                    "denied" => now - r.decided_t.unwrap_or(0.0) < DENIED_COOLDOWN,
+                    _ => false,
+                }
+        };
+        if let Some(r) = g.iter().find(same) {
             return Ok(r.clone());
         }
         let waiting = g
@@ -292,8 +324,10 @@ impl Store {
             layer: layer.to_string(),
             fp,
             status: "pending".into(),
-            t: (self.clock)(),
+            t: now,
             origin: origin.filter(|o| !o.is_empty()).map(String::from),
+            state: Some(bound.state.clone()).filter(|s| !s.is_empty()),
+            node: (!bound.node.is_empty()).then(|| Value::Object(bound.node.clone())),
             decided_by: None,
             decided_t: None,
             used_t: None,
@@ -308,8 +342,15 @@ impl Store {
         self.pruned().iter().find(|r| r.id == id).cloned()
     }
 
-    /// `Ok` and the approval is spent, or `Err(why)` and nothing is.
-    pub fn r#use(&self, id: &str, vault: &str, verb: &str, args: &Value) -> Result<(), String> {
+    /// `Ok` and the approval is spent, or `Err(why)` and nothing is. `state`: the node's text hash now (see [`Bound`]).
+    pub fn r#use(
+        &self,
+        id: &str,
+        vault: &str,
+        verb: &str,
+        args: &Value,
+        state: &str,
+    ) -> Result<(), String> {
         let mut g = self.pruned();
         let Some(r) = g.iter_mut().find(|r| r.id == id && r.vault == vault) else {
             return Err(format!("there is no write request {id} for this cortex"));
@@ -320,21 +361,50 @@ impl Store {
                 r.verb
             ));
         }
+        // requests made before this field existed skip the check
+        if r.state.as_deref().is_some_and(|s| s != state) {
+            return Err(format!(
+                "the node changed after the owner approved request {id}: ask again with the same verb and args and no approval, so the owner decides on what it says now"
+            ));
+        }
         if r.status == "pending" {
             return Err(format!(
                 "write request {id} is still waiting for the owner's decision"
             ));
         }
-        if r.status != "approved" {
-            return Err(format!(
-                "write request {id} is {}: it cannot be used",
-                r.status
-            ));
+        match r.status.as_str() {
+            "approved" => {}
+            "denied" => {
+                return Err(format!(
+                    "write request {id} was denied by the owner: it cannot be used; do not ask for it again unchanged"
+                ))
+            }
+            other => {
+                let again = if other == "lapsed" {
+                    "; ask for it again"
+                } else {
+                    ""
+                };
+                return Err(format!(
+                    "write request {id} is {other}: it cannot be used{again}"
+                ));
+            }
         }
         r.status = "used".into();
         r.used_t = Some((self.clock)());
         self.save(&g);
         Ok(())
+    }
+
+    /// Gives back an approval spent on a write the engine then refused, so the owner does not decide twice.
+    pub fn refund(&self, id: &str) {
+        let mut g = self.lock();
+        let Some(r) = g.iter_mut().find(|r| r.id == id && r.status == "used") else {
+            return;
+        };
+        r.status = "approved".into();
+        r.used_t = None;
+        self.save(&g);
     }
 
     /// The owner's decision: `approve` or `deny`. Not an MCP call: the hub's signed-in Review view makes it.

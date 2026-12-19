@@ -2,7 +2,7 @@
 //! `add_to_section`, `sensitive`, `cmd_learn`, `capture_learning` y `confirm_provisional`). Rust y Python escriben
 //! las mismas notas byte a byte; el reloj se puede inyectar con `CORTEX_FAKE_NOW` (solo pruebas, con la característica `test-clock`).
 use crate::state::{self, Lock};
-use crate::usage::parse_events;
+use crate::usage::{parse_events, Event};
 use chrono::Datelike;
 use cortex_core::es::looks_spanish;
 use cortex_core::note::{serialize_fm, Fm, FmMap};
@@ -35,7 +35,7 @@ type R<T> = Result<T, BrainError>;
 const MAX_TITLE: usize = 80;
 const MAX_SUMMARY: usize = 140;
 const MAX_LEAF_WORDS: usize = 300;
-const CONFIRM_SESSIONS: i64 = 3;
+pub(crate) const CONFIRM_SESSIONS: i64 = 3;
 const CONFIRM_MIN_DAYS: i64 = 2;
 const MAX_PROVISIONAL: i64 = 50;
 const LEAF_TYPES: [&str; 5] = ["decision", "error", "example", "fact", "procedure"];
@@ -115,7 +115,7 @@ pub fn save_node(
         fm.insert("updated".to_string(), Fm::Str(today()));
     }
     let text = format!("{}{}", serialize_fm(fm), body);
-    state::write_atomic(&root.join(rel), &text).map_err(|e| e.to_string())
+    state::write_durable(&root.join(rel), &text).map_err(|e| e.to_string())
 }
 
 // --------------------------------------------------------------------------- bóveda para escribir
@@ -693,7 +693,7 @@ pub fn learn(root: &Path, a: &LearnArgs) -> Result<String, String> {
     learn_coded(root, a).map_err(|e| e.msg)
 }
 
-/// Como `learn`, con el código de salida del error (2 si se llenó el límite de provisionales).
+/// Como `learn`, con el código de salida del error.
 pub fn learn_coded(root: &Path, a: &LearnArgs) -> R<String> {
     let ctx = Ctx::load(root)?;
     let typ = a
@@ -722,8 +722,14 @@ pub fn learn_coded(root: &Path, a: &LearnArgs) -> R<String> {
     if !re(&BY, r"\A[\w-]{1,32}\z").is_match(&by) {
         return Err(BrainError::new("--by is a short agent name"));
     }
-    validate_title(&ctx.titles, &a.title, None).map_err(BrainError::new)?;
-    validate_summary(&a.summary).map_err(BrainError::new)?;
+    // cada fallo independiente en un solo informe, para que baste una pasada de arreglos
+    let mut problems: Vec<String> = [
+        validate_title(&ctx.titles, &a.title, None),
+        validate_summary(&a.summary),
+    ]
+    .into_iter()
+    .filter_map(Result::err)
+    .collect();
     let found = ctx.node(&a.up).and_then(|p| {
         validate_parent(3, Some(p))
             .map(|()| p)
@@ -735,25 +741,27 @@ pub fn learn_coded(root: &Path, a: &LearnArgs) -> R<String> {
     };
     let (content, evidence) = (a.content.trim(), a.evidence.trim());
     if content.is_empty() || evidence.is_empty() {
-        return Err(BrainError::new(
-            "--content and --evidence must not be empty: say what happened and how it is known",
-        ));
+        problems.push(
+            "--content and --evidence must not be empty: say what happened and how it is known"
+                .into(),
+        );
     }
     if format!("{content}{evidence}").contains("[[") {
-        return Err(BrainError::new(
-            "no links in a learning: the curator links nodes (use --contradicts for a node it corrects)",
-        ));
+        problems.push(
+            "no links in a learning: the curator links nodes (use --contradicts for a node it corrects)"
+                .into(),
+        );
     }
     let n_words = words(&format!("{content}\n{evidence}"));
     if n_words > MAX_LEAF_WORDS {
-        return Err(BrainError::new(format!(
+        problems.push(format!(
             "{n_words} words (max {MAX_LEAF_WORDS}): one fact per learning"
-        )));
+        ));
     }
     if let Some(why) = looks_spanish(&format!("{}\n{}", a.title, a.summary), &[]) {
-        return Err(BrainError::new(format!(
+        problems.push(format!(
             "title or summary looks Spanish ({why}): the vault is written in English"
-        )));
+        ));
     }
     let intent = a.verify_intent.as_deref().filter(|i| !i.is_empty());
     let truth = if a.truth.is_empty() {
@@ -761,17 +769,25 @@ pub fn learn_coded(root: &Path, a: &LearnArgs) -> R<String> {
     } else {
         a.truth.as_str()
     };
-    if truth == "current" && intent.is_none() {
-        return Err(BrainError::new(format!(
-            "a current learning needs its verify contract: --verify-intent ({}), --verify-keywords and, when something can be checked, --verify lines such as \"key a.b in <file> = <value>\", \"path <path>\" or \"grep <regex> in <file>\" (use --truth historical for a dated record)",
-            VERIFY_INTENTS.join(", ")
-        )));
-    }
     let keywords = a.verify_keywords.clone().unwrap_or_default();
     let checks = a.verify.clone().unwrap_or_default();
-    let contract = contract_errors(intent, &keywords, &checks);
-    if !contract.is_empty() {
-        return Err(BrainError::new(contract.join("; ")));
+    if truth == "current" && intent.is_none() {
+        problems.push(format!(
+            "a current learning needs its verify contract: --verify-intent ({}), --verify-keywords and, when something can be checked, --verify lines such as \"key a.b in <file> = <value>\", \"path <path>\" or \"grep <regex> in <file>\" (use --truth historical for a dated record)",
+            VERIFY_INTENTS.join(", ")
+        ));
+    } else {
+        problems.extend(contract_errors(intent, &keywords, &checks));
+    }
+    if let [one] = problems.as_slice() {
+        return Err(BrainError::new(one));
+    }
+    if !problems.is_empty() {
+        return Err(BrainError::new(format!(
+            "{} problems, fix them all in one pass: {}",
+            problems.len(),
+            problems.join(" | ")
+        )));
     }
     let mut all = vec![a.title.as_str(), a.summary.as_str(), content, evidence];
     all.extend(checks.iter().map(String::as_str));
@@ -787,7 +803,7 @@ pub fn learn_coded(root: &Path, a: &LearnArgs) -> R<String> {
         )));
     }
     let Some(parent) = parent else {
-        return capture_learning(&ctx, a, &by, content, evidence, &missing);
+        return capture_learning(&ctx, a, &by, content, evidence, &missing, None);
     };
     let target = match a.contradicts.as_deref().filter(|t| !t.is_empty()) {
         Some(t) => Some(ctx.node(t)?),
@@ -795,13 +811,17 @@ pub fn learn_coded(root: &Path, a: &LearnArgs) -> R<String> {
     };
     let cap = ctx.cfg_int("max_provisional", MAX_PROVISIONAL);
     let provisional = ctx.notes().filter(|n| n.status() == "provisional").count() as i64;
-    if provisional >= cap {
-        return Err(BrainError {
-            msg: format!(
-                "{cap} provisional nodes await confirmation: write this one to _inbox instead"
-            ),
-            code: 2,
-        });
+    if target.is_none() && provisional >= cap {
+        // una corrección nunca se rechaza
+        return capture_learning(
+            &ctx,
+            a,
+            &by,
+            content,
+            evidence,
+            &format!("{cap} provisional nodes already await confirmation (credit or settle some to free room)"),
+            Some("it waits there for the curator, so the learning is not lost"),
+        );
     }
     let sig: BTreeSet<String> = tokens(&a.title)
         .union(&tokens(&a.summary))
@@ -866,16 +886,16 @@ pub fn learn_coded(root: &Path, a: &LearnArgs) -> R<String> {
             t.title
         ));
     }
-    let parent_body = add_to_section(
-        &parent.text,
-        section_of("concept").unwrap_or("Details"),
-        &format!("- [[{}]] — {}", a.title, a.summary.trim()),
-    );
-    let mut parent_fm = parent.fm.clone();
     {
         let _lock = Lock::vault(root).map_err(BrainError::new)?;
+        let mut parent = refresh(root, parent)?;
         save_node(root, &rel, &mut fm, &body, false).map_err(BrainError::new)?;
-        save_node(root, &parent.rel, &mut parent_fm, &parent_body, false)
+        let parent_body = add_to_section(
+            &parent.text,
+            section_of("concept").unwrap_or("Details"),
+            &format!("- [[{}]] — {}", a.title, a.summary.trim()),
+        );
+        save_node(root, &parent.rel, &mut parent.fm, &parent_body, false)
             .map_err(BrainError::new)?;
     }
     let mut extra = Map::new();
@@ -894,7 +914,13 @@ pub fn learn_coded(root: &Path, a: &LearnArgs) -> R<String> {
     Ok(msg)
 }
 
-/// `capture_learning`: una lección sin concepto donde colgar va a `_inbox`, ya comprobada, para el curador.
+/// `refresh`: relee una nota del disco dentro del cerrojo que está por escribirla, para que lo que otro proceso cambió
+/// desde que se cargó no se pierda.
+pub(crate) fn refresh(root: &Path, n: &VaultNote) -> R<VaultNote> {
+    vault::read_note(root, &n.rel).map_err(|e| BrainError::new(format!("{}: {e}", n.rel)))
+}
+
+/// `capture_learning`: una lección sin concepto donde colgar (o sin sitio: `tail` dice por qué espera) va a `_inbox`, ya comprobada, para el curador.
 /// Como en Python (`write_text`), el archivo lleva los saltos de la plataforma: CRLF en Windows, LF en el resto.
 fn capture_learning(
     ctx: &Ctx,
@@ -903,6 +929,7 @@ fn capture_learning(
     content: &str,
     evidence: &str,
     why: &str,
+    tail: Option<&str>,
 ) -> R<String> {
     let rel = format!(
         "_inbox/{} {}.md",
@@ -950,23 +977,91 @@ fn capture_learning(
         )
         .map_err(|e| BrainError::new(e.to_string()))?;
     }
+    let tail = match tail {
+        Some(t) => format!(": {t}"),
+        None => ", so there is no concept to hang it from yet. The curator places it (atomize); to learn straight into the graph next time, create the L1 domain and the L2 concept first (cortex_curate verb=create, or `new --layer 1/2`)".into(),
+    };
     Ok(format!(
-        "captured {rel} in _inbox: {}, so there is no concept to hang it from yet. The curator places it (atomize); to learn straight into the graph next time, create the L1 domain and the L2 concept first (cortex_curate verb=create, or `new --layer 1/2`)",
+        "captured {rel} in _inbox: {}{tail}",
         why.trim_end_matches('.')
     ))
 }
 
 // --------------------------------------------------------------------------- confirmación
 
+/// `confirm_sessions_of`: las sesiones distintas cuyo crédito cuenta para confirmar la nota `key`, en orden.
+pub fn confirm_sessions_of(events: &[Event], key: &str) -> Vec<String> {
+    let found: BTreeSet<&str> = events
+        .iter()
+        .filter(|e| e.e == "used" && e.k == key && e.ok)
+        .filter_map(|e| e.s.as_deref())
+        .collect();
+    found.into_iter().map(String::from).collect()
+}
+
+/// `credit_counts`: separa las claves acreditadas en las que cuentan para confirmar una nota provisional y las que no.
+/// El crédito tiene que venir de una sesión que existe y que se abrió después de plantarse la nota: quien aprende algo
+/// no lo confirma desde la misma sesión que lo escribió, ni con un id de sesión inventado.
+fn credit_counts(root: &Path, keys: &[String], sid: &str) -> (Vec<String>, Vec<String>) {
+    let Ok(session) = state::Sessions::new(root).load(sid) else {
+        return (Vec::new(), keys.to_vec());
+    };
+    let opened = session
+        .get("created")
+        .and_then(Value::as_str)
+        .and_then(crate::usage::parse_instant);
+    let mut planted: BTreeMap<String, f64> = BTreeMap::new();
+    for e in crate::hot::events_of(root) {
+        if e.e == "planted" {
+            let t = planted.entry(e.k).or_insert(e.t);
+            *t = t.max(e.t);
+        }
+    }
+    keys.iter().cloned().partition(|k| {
+        planted
+            .get(k)
+            .is_none_or(|t| opened.is_some_and(|o| o > *t))
+    })
+}
+
+/// La parte de `cmd_credit` tras elegir notas y sesión: registra el uso (lo que no cuenta para confirmar lleva
+/// `ok: false` y solo sirve al orden), rehace la memoria caliente y devuelve las líneas que siguen a `credited N nodes`:
+/// lo confirmado y por qué el resto de las provisionales aún no lo está.
+pub fn credit(root: &Path, keys: &[String], sid: &str) -> Result<Vec<String>, String> {
+    let (counted, ignored) = credit_counts(root, keys, sid);
+    let group = state::random_hex(4);
+    let mut extra = Map::new();
+    state::record(root, "used", &counted, Some(sid), Some(&group), &extra)?;
+    extra.insert("ok".into(), Value::Bool(false));
+    state::record(root, "used", &ignored, Some(sid), Some(&group), &extra)?;
+    crate::hot::write_hot(root).map_err(|e| e.msg)?;
+    let (done, waiting) = settle(root, keys, &ignored)?;
+    Ok(done
+        .into_iter()
+        .map(|t| format!("confirmed \"{t}\": provisional → seed"))
+        .chain(waiting)
+        .collect())
+}
+
 /// `confirm_provisional`: una nota provisional pasa a `seed` cuando ayudó en `confirm_sessions` sesiones distintas,
 /// tiene `confirm_min_days` días y no está en ninguna contradicción. Devuelve los títulos confirmados.
 pub fn confirm_provisional(root: &Path, keys: &[String]) -> Result<Vec<String>, String> {
+    settle(root, keys, &[]).map(|r| r.0)
+}
+
+/// Los títulos confirmados y, de las notas de `keys` que siguen provisionales, una línea con lo que les falta
+/// (`confirm_progress`); `ignored` son las claves cuyo último crédito no contó.
+fn settle(
+    root: &Path,
+    keys: &[String],
+    ignored: &[String],
+) -> Result<(Vec<String>, Vec<String>), String> {
     let ctx = Ctx::load(root).map_err(|e| e.msg)?;
     let need = ctx.cfg_int("confirm_sessions", CONFIRM_SESSIONS);
     let min_days = ctx.cfg_int("confirm_min_days", CONFIRM_MIN_DAYS);
-    let events = parse_events(
-        &std::fs::read_to_string(state::state_dir(root).join("usage.jsonl")).unwrap_or_default(),
-    );
+    let events = parse_events(&crate::state::read_state_text(
+        &state::state_dir(root).join("usage.jsonl"),
+    ));
     let by_key: BTreeMap<String, &VaultNote> = ctx
         .notes()
         .map(|n| (crate::score::weight_key(n), n))
@@ -979,31 +1074,49 @@ pub fn confirm_provisional(root: &Path, keys: &[String]) -> Result<Vec<String>, 
             }
         }
     }
-    let mut done = Vec::new();
+    let (mut done, mut waiting) = (Vec::new(), Vec::new());
     for k in keys {
         let Some(n) = by_key.get(k) else { continue };
-        if n.status() != "provisional" || age_days(root, &n.rel, &n.fm) < min_days {
+        if n.status() != "provisional" {
             continue;
         }
-        if n.body.synapses.iter().any(|x| x.kind == "contradicts")
-            || incoming_contradicts.contains(&n.key())
-        {
-            continue;
-        }
-        let sessions: HashSet<&str> = events
-            .iter()
-            .filter(|e| e.e == "used" && &e.k == k)
-            .filter_map(|e| e.s.as_deref())
-            .collect();
-        if (sessions.len() as i64) < need {
+        let young = age_days(root, &n.rel, &n.fm) < min_days;
+        let disputed = n.body.synapses.iter().any(|x| x.kind == "contradicts")
+            || incoming_contradicts.contains(&n.key());
+        let sessions = confirm_sessions_of(&events, k);
+        if young || disputed || (sessions.len() as i64) < need {
+            let mut line = format!(
+                "\"{}\": helped in {}/{need} sessions",
+                n.title,
+                sessions.len()
+            );
+            if ignored.contains(k) {
+                line.push_str(" · this credit did not count: it came from a session opened before the note was learned, or an unknown session");
+            }
+            if young {
+                line.push_str(&format!(" · waits until it is {min_days} days old"));
+            }
+            if disputed {
+                line.push_str(" · blocked: it is in a contradiction the curator must settle");
+            }
+            waiting.push(line);
             continue;
         }
         let mut fm = n.fm.clone();
         fm.insert("status".into(), s("seed"));
         fm.insert("confirmed".into(), s(&today()));
+        // lo que la confirmó queda en la nota: state/ es local y se poda
+        let kept = match usize::try_from(need) {
+            Ok(last) if last > 0 => &sessions[sessions.len().saturating_sub(last)..],
+            _ => &sessions[..],
+        };
+        fm.insert(
+            "confirmed_sessions".into(),
+            Fm::List(kept.iter().map(|x| s(x)).collect()),
+        );
         let _lock = Lock::vault(root)?;
         save_node(root, &n.rel, &mut fm, &n.text, false)?;
         done.push(n.title.clone());
     }
-    Ok(done)
+    Ok((done, waiting))
 }

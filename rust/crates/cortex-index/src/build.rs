@@ -1078,7 +1078,7 @@ pub fn render_panel_html(
     net.sort_by_key(|n| n.k());
     let keys = v.by_key();
     let cold: Vec<(String, usize)> = cold_counts(v);
-    let usage_text = std::fs::read_to_string(v.state_dir().join("usage.jsonl")).unwrap_or_default();
+    let usage_text = crate::state::read_state_text(&v.state_dir().join("usage.jsonl"));
     let planted = planted_times(&usage_text, v);
     let w = |n: &MNote| weights.get(&n.key()).copied().unwrap_or(0.0);
     let mut siblings: Vec<String> = match v.cfg.get("siblings") {
@@ -1325,11 +1325,36 @@ pub fn cmd_build(root: &Path, a: &BuildArgs, out: &mut Vec<String>) -> R<u8> {
     build_in(&v, a, None, out)
 }
 
+/// `tracked_tokens`: los `_brain/state/*.token` que git sigue o tiene preparados (un token nunca llega a un commit).
+fn tracked_tokens(root: &Path) -> Vec<String> {
+    let out = std::process::Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["ls-files", "--cached", "-z", "--", "_brain/state/*.token"])
+        .output();
+    match out {
+        Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout)
+            .split('\0')
+            .filter(|x| !x.is_empty())
+            .map(String::from)
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
 /// Lint bloqueante + build con una sola carga de la bóveda: lo que corre el hook de Git.
 pub fn cmd_precommit(root: &Path, out: &mut Vec<String>) -> R<u8> {
     let v = MVault::load(root)?;
     let findings = audit(&v, true);
-    let errors: Vec<&Finding> = findings.iter().filter(|h| h.0 == "ERROR").collect();
+    let mut errors: Vec<Finding> = findings
+        .iter()
+        .filter(|h| h.0 == "ERROR")
+        .cloned()
+        .collect();
+    errors.extend(tracked_tokens(root).into_iter().map(|t| {
+        let why = "a token is tracked by git: run `git rm --cached` on it and add it to .gitignore (it is a secret; rotate it if it was ever pushed)";
+        ("ERROR".into(), t, why.into())
+    }));
     if !errors.is_empty() {
         for (level, path, msg) in errors.iter().take(50) {
             out.push(format!("{level:<5}  {path}: {msg}"));

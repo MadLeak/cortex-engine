@@ -31,6 +31,8 @@ pub struct Event {
     pub k: String,
     pub s: Option<String>,
     pub g: Option<String>,
+    /// `false` en un crédito que no cuenta para confirmar una nota provisional.
+    pub ok: bool,
 }
 
 fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
@@ -92,6 +94,7 @@ pub fn parse_events(text: &str) -> Vec<Event> {
             k,
             s: text_of("s").filter(|s| !s.is_empty()),
             g: text_of("g").filter(|g| !g.is_empty()),
+            ok: d.get("ok") != Some(&serde_json::Value::Bool(false)),
         });
     }
     out
@@ -100,8 +103,8 @@ pub fn parse_events(text: &str) -> Vec<Event> {
 /// Pesos de uso de la bóveda en `root`: lee `_brain/state/usage.jsonl` y `half_life_days` de `_brain/config.json`
 /// (30 por omisión). Sin registro, solo cuentan las sinapsis entrantes.
 pub fn load_weights(vault: &Vault, root: &std::path::Path, now: f64) -> BTreeMap<String, f64> {
-    let text = std::fs::read_to_string(root.join("_brain").join("state").join("usage.jsonl"))
-        .unwrap_or_default();
+    let text =
+        crate::state::read_state_text(&root.join("_brain").join("state").join("usage.jsonl"));
     let half_life = std::fs::read_to_string(root.join("_brain").join("config.json"))
         .ok()
         .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
@@ -112,8 +115,8 @@ pub fn load_weights(vault: &Vault, root: &std::path::Path, now: f64) -> BTreeMap
 
 /// Co-activación de la bóveda en `root`, con la misma vida media que `load_weights`.
 pub fn load_coactivation(root: &std::path::Path, now: f64) -> BTreeMap<(String, String), f64> {
-    let text = std::fs::read_to_string(root.join("_brain").join("state").join("usage.jsonl"))
-        .unwrap_or_default();
+    let text =
+        crate::state::read_state_text(&root.join("_brain").join("state").join("usage.jsonl"));
     let half_life = std::fs::read_to_string(root.join("_brain").join("config.json"))
         .ok()
         .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())

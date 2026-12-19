@@ -83,24 +83,15 @@ fn credit(args: &[String]) -> Result<(), String> {
         }
     };
     ses.mark_credited(&sid);
-    let group = state::random_hex(4);
-    state::record(
-        Path::new(root),
-        "used",
-        &keys,
-        Some(&sid),
-        Some(&group),
-        &serde_json::Map::new(),
-    )?;
-    cortex_index::hot::write_hot(Path::new(root)).map_err(|e| e.msg)?;
+    let settled = cortex_index::write::credit(Path::new(root), &keys, &sid)?;
     let tail = if missing.is_empty() {
         String::new()
     } else {
         format!(" · not found: {}", missing.join(", "))
     };
     println!("credited {} nodes{tail}", keys.len());
-    for title in cortex_index::write::confirm_provisional(Path::new(root), &keys)? {
-        println!("confirmed \"{title}\": provisional → seed");
+    for line in settled {
+        println!("{line}");
     }
     Ok(())
 }

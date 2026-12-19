@@ -5,6 +5,7 @@ use cortex_core::es::looks_spanish;
 use cortex_core::norm;
 use cortex_core::note::{Fm, FmMap};
 use regex::Regex;
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 use std::sync::OnceLock;
@@ -26,6 +27,11 @@ const VERIFY_INTENTS: [&str; 9] = [
     "config", "file", "service", "endpoint", "version", "code", "rule", "behavior", "history",
 ];
 const MAX_CHECKS: usize = 5;
+/// Días tras los que el lint avisa de una nota aún provisional (config: `provisional_stale_days`).
+const PROVISIONAL_STALE_DAYS: f64 = 30.0;
+const SKILL_FILES: &str = "_attachments/skills";
+const SKILL_INVOCATION: [&str; 3] = ["auto", "hidden", "user"];
+const SKILL_LOAD: [&str; 2] = ["core", "on-demand"];
 const VERIFY_FORMS: [&str; 6] = [
     r"(key|nokey)\s+\S+\s+in\s+\S.*?(\s+=\s*.+)?",
     r"(path|nopath)\s+\S.*",
@@ -34,6 +40,118 @@ const VERIFY_FORMS: [&str; 6] = [
     r"version\s+\S+\s+contains\s+.+",
     r"service\s+\S+\s+active",
 ];
+
+/// `artifact_digest`: sha256 de un archivo sobre bytes LF, para que un checkout con CRLF coincida con su sello.
+fn artifact_digest(bytes: &[u8]) -> String {
+    let mut lf = Vec::with_capacity(bytes.len());
+    for (i, b) in bytes.iter().enumerate() {
+        if *b != b'\r' || bytes.get(i + 1) != Some(&b'\n') {
+            lf.push(*b);
+        }
+    }
+    Sha256::digest(&lf)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+/// `skill_errors`: las claves de skill de una nota y los archivos que especifica; vacío si no tiene ninguna.
+fn skill_errors(v: &MVault, m: &MNote) -> Vec<String> {
+    static NAME: OnceLock<Regex> = OnceLock::new();
+    static ITEM: OnceLock<Regex> = OnceLock::new();
+    let fm = &m.n.fm;
+    let one_of =
+        |x: Option<&Fm>, of: &[&str]| matches!(x, Some(Fm::Str(s)) if of.contains(&s.as_str()));
+    let mut errs = Vec::new();
+    if let Some(skill) = fm.get("skill") {
+        let under_l1 = m.up().is_some_and(|u| !u.is_empty() && norm(&u) != "map");
+        if m.role() != Some("domain") || !under_l1 {
+            errs.push("`skill` belongs on a subdomain (an L1 under another L1)".into());
+        }
+        if !rx(&NAME, r"\A[a-z0-9][a-z0-9-]*\z").is_match(&pystr(skill)) {
+            errs.push("`skill` is a lowercase name, such as raphael".into());
+        }
+        if !one_of(fm.get("skill_invocation"), &SKILL_INVOCATION) {
+            errs.push(format!(
+                "skill_invocation must be {}",
+                SKILL_INVOCATION.join(", ")
+            ));
+        }
+        for key in ["skill_version", "skill_description"] {
+            if !truthy(fm.get(key)) {
+                errs.push(format!("a skill needs {key}"));
+            }
+        }
+    }
+    if let Some(load) = fm.get("skill_load") {
+        if m.role() != Some("concept") {
+            errs.push("`skill_load` belongs on an L2, a part of a skill".into());
+        }
+        if !one_of(Some(load), &SKILL_LOAD) {
+            errs.push(format!("skill_load must be {}", SKILL_LOAD.join(" or ")));
+        }
+    }
+    for key in ["artifacts", "artifact_tests"] {
+        let Some(value) = fm.get(key) else { continue };
+        if m.role() != Some("leaf") {
+            errs.push(format!(
+                "`{key}` belongs on an L3, the note that specifies the file"
+            ));
+        }
+        let items: Vec<String> = match value {
+            Fm::List(l) => l.iter().map(pystr).collect(),
+            one => vec![pystr(one)],
+        };
+        for item in items {
+            let re = rx(
+                &ITEM,
+                r"\A_attachments/skills/([\w.-]+(?:/[\w.-]+)+) ([0-9a-f]{64})\z",
+            );
+            let parts = re
+                .captures(&item)
+                .map(|c| (c[1].to_string(), c[2].to_string()))
+                .filter(|(rel, _)| !rel.split('/').any(|s| s == ".."));
+            let Some((rel, sealed)) = parts else {
+                let head: String = item.chars().take(80).collect();
+                errs.push(format!(
+                    "{key}: write `{SKILL_FILES}/<skill>/<file> <sha256>`, not {head}"
+                ));
+                continue;
+            };
+            // pathlib drops the "." segments, so they are dropped here too
+            let path = rel
+                .split('/')
+                .filter(|s| *s != ".")
+                .fold(v.root.join(SKILL_FILES), |p, s| p.join(s));
+            let bytes = match std::fs::read(&path) {
+                Ok(b) => b,
+                Err(_) if !path.is_file() => {
+                    errs.push(format!(
+                        "{key}: {rel} is missing (write it again from this note, then seal it)"
+                    ));
+                    continue;
+                }
+                Err(e) => {
+                    errs.push(format!("{key}: {rel} cannot be read ({e})"));
+                    continue;
+                }
+            };
+            if artifact_digest(&bytes) != sealed {
+                errs.push(format!(
+                    "{key}: {rel} is not the file this note sealed (run its tests, then seal it)"
+                ));
+            } else if let Some(found) = write::sensitive(
+                &String::from_utf8_lossy(&bytes),
+                &super::allowed_addresses(v),
+            ) {
+                errs.push(format!(
+                    "{key}: possible {found} in {rel}; never store credentials or personal data"
+                ));
+            }
+        }
+    }
+    errs
+}
 
 pub type Finding = (String, String, String);
 
@@ -301,9 +419,39 @@ pub fn audit(v: &MVault, warnings: bool) -> Vec<Finding> {
             "note outside a domain folder (the root only allows CLAUDE.md and MAP.md)"
         );
     }
+    for rel in &v.bad_utf8 {
+        e!(rel, "the file is not valid UTF-8 (saved in another encoding?): re-save it as UTF-8; its text is read with replacement characters meanwhile");
+    }
+    for m in v.net.iter().filter(|m| m.has_fm && m.conflict) {
+        e!(m.n.rel, "git merge conflict markers (<<<<<<< / >>>>>>>) are left in this note: resolve the conflict before committing");
+    }
     for (_, paths) in &v.titles {
         if paths.len() > 1 {
             e!(paths[0], "duplicate title: {}", paths.join(", "));
+        }
+    }
+    if warnings {
+        // una nota provisional que nadie resuelve ocupa para siempre un sitio del límite: hay que decirlo
+        let stale = v.cfg_f64("provisional_stale_days", PROVISIONAL_STALE_DAYS) as i64;
+        let held: Vec<(&MNote, i64)> = v
+            .net
+            .iter()
+            .filter(|m| m.status() == "provisional")
+            .map(|m| (m, write::age_days(&v.root, &m.n.rel, &m.n.fm)))
+            .filter(|(_, days)| *days > stale)
+            .collect();
+        if !held.is_empty() {
+            let events = crate::hot::events_of(&v.root);
+            let need = v.cfg_f64("confirm_sessions", write::CONFIRM_SESSIONS as f64) as i64;
+            for (m, days) in held {
+                let by = m.n.fm.get("learned_by").filter(|b| truthy(Some(b)));
+                w!(
+                    m.n.rel,
+                    "provisional for {days} days (learned by {}), helped in {}/{need} sessions: credit it if it holds, contradict it if it is wrong, or archive it",
+                    by.map_or("unknown".to_string(), pystr),
+                    write::confirm_sessions_of(&events, &m.key()).len()
+                );
+            }
         }
     }
     let warn_dep: Vec<String> = match v.cfg.get("warn_dependency_on") {
@@ -355,6 +503,9 @@ pub fn audit(v: &MVault, warnings: bool) -> Vec<Finding> {
             continue;
         };
         for er in contract_errors(&m.n.fm) {
+            e!(r, "{er}");
+        }
+        for er in skill_errors(v, m) {
             e!(r, "{er}");
         }
         for x in node_systems(m) {

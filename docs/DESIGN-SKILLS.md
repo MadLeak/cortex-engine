@@ -1,7 +1,7 @@
 # Skills as cortex knowledge: the Skills region, skill packs and the skill builder (2026-12)
 
-Status (2026-12-18): **approved by the owner; phases 1 and 2 are built** (engines 2.39.0 and 2.40.0, decisions 29 and 30). Phases 3 to 5 are not. Phase 4
-(Rust) is on hold while the Rust line takes no new work. Defaults taken for the open questions below until the owner says
+Status (2026-12-18): **approved by the owner; phases 1 and 2 are built** (engines 2.39.0 and 2.40.0, decisions 29 and 30). Phases 3 to 5 are not. The Rust
+engine checks skill notes in `lint` as Python does (decision 31). Defaults taken for the open questions below until the owner says
 otherwise: the region is `Skills`, and RAPHAEL is in every new cortex's starter pack.
 
 **What phase 1 built differently from the text below.** Where they disagree, this list is right:
@@ -152,7 +152,7 @@ so `rust/fixtures/golden/hubjobs.json` is regenerated in the same change.
    equivalent to v1.0.0 minus the removed Cortex writes, and the 95 tests pass on the built copy.
 3. **Serving.** MCP Skills extension for every role, `wire_agent.py --skills`. Done when an agent connected to the hub
    lists and reads `skill://raphael/SKILL.md`.
-4. **Rust parity.** Same commands and golden output.
+4. **Rust parity.** Done for `lint` (decision 31); packs and the builder are Python scripts both images carry.
 5. **Any skill.** `skill import <folder>` turns an existing skill folder into a draft subtree in `_inbox` for the curator.
 
 Each phase ships with its `VERSION` bump, `whats-new` post, `DECISIONS.md` entry and tests, as RUNBOOK §8 requires.

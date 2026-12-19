@@ -12,22 +12,23 @@
 //! [`Store`], in memory or in its data folder) through `Hub::with_approvals`; deciding (`Store::decide`) stays outside
 //! the MCP, a signed-in owner's act.
 pub use cortex_hub::approvals::{
-    fingerprint, ApprovalError, Request, Store, APPROVED_LIFE, DECIDED_KEEP, MAX_PENDING,
+    fingerprint, ApprovalError, Bound, Request, Store, APPROVED_LIFE, DECIDED_KEEP, MAX_PENDING,
     PENDING_LIFE,
 };
 use serde_json::Value;
 
-/// What `ask` answers: the request's id and where it stands (`pending` or `approved`).
+/// What `ask` answers: the request's id and where it stands (`pending`, `approved` or `denied`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Asked {
     pub id: String,
     pub status: String,
 }
 
-/// The two things the MCP server asks of an approval store.
+/// What the MCP server asks of an approval store.
 pub trait Approvals: Send + Sync + std::fmt::Debug {
     /// A pending request for this write; asking again for the same write returns the same request. `Err` is the
     /// queue being full (Python's `OverflowError`).
+    #[allow(clippy::too_many_arguments)]
     fn ask(
         &self,
         vault: &str,
@@ -36,10 +37,21 @@ pub trait Approvals: Send + Sync + std::fmt::Debug {
         args: &Value,
         layer: &str,
         origin: Option<&str>,
+        bound: &Bound,
     ) -> Result<Asked, String>;
 
     /// `Ok` and the approval is spent, or `Err(why)` and nothing is.
-    fn use_up(&self, id: &str, vault: &str, verb: &str, args: &Value) -> Result<(), String>;
+    fn use_up(
+        &self,
+        id: &str,
+        vault: &str,
+        verb: &str,
+        args: &Value,
+        state: &str,
+    ) -> Result<(), String>;
+
+    /// Gives back an approval spent on a write the engine then refused.
+    fn refund(&self, id: &str);
 }
 
 impl Approvals for Store {
@@ -51,8 +63,9 @@ impl Approvals for Store {
         args: &Value,
         layer: &str,
         origin: Option<&str>,
+        bound: &Bound,
     ) -> Result<Asked, String> {
-        Store::ask(self, vault, by, verb, args, layer, origin)
+        Store::ask(self, vault, by, verb, args, layer, origin, bound)
             .map(|r| Asked {
                 id: r.id,
                 status: r.status,
@@ -60,8 +73,19 @@ impl Approvals for Store {
             .map_err(|e| e.to_string())
     }
 
-    fn use_up(&self, id: &str, vault: &str, verb: &str, args: &Value) -> Result<(), String> {
-        self.r#use(id, vault, verb, args)
+    fn use_up(
+        &self,
+        id: &str,
+        vault: &str,
+        verb: &str,
+        args: &Value,
+        state: &str,
+    ) -> Result<(), String> {
+        self.r#use(id, vault, verb, args, state)
+    }
+
+    fn refund(&self, id: &str) {
+        Store::refund(self, id);
     }
 }
 
@@ -75,29 +99,45 @@ mod tests {
         let s = Store::new();
         let args = json!({"layer": 2, "title": "T", "summary": "s"});
         let a = s
-            .ask("V", Some("hermes"), "new", &args, "L2", None)
+            .ask(
+                "V",
+                Some("hermes"),
+                "new",
+                &args,
+                "L2",
+                None,
+                &Bound::default(),
+            )
             .unwrap();
         let b = s
-            .ask("V", Some("hermes"), "new", &args, "L2", None)
+            .ask(
+                "V",
+                Some("hermes"),
+                "new",
+                &args,
+                "L2",
+                None,
+                &Bound::default(),
+            )
             .unwrap();
         assert_eq!(a, b);
         assert_eq!(s.listing(&["V"]).len(), 1);
         assert!(s
-            .use_up(&a.id, "V", "new", &args)
+            .use_up(&a.id, "V", "new", &args, "")
             .unwrap_err()
             .contains("still waiting"));
         s.decide(&a.id, "approve", "owner").unwrap();
         assert!(s
-            .use_up(&a.id, "V", "new", &json!({"layer": 3}))
+            .use_up(&a.id, "V", "new", &json!({"layer": 3}), "")
             .unwrap_err()
             .contains("is for another write (new)"));
         assert!(s
-            .use_up(&a.id, "Other", "new", &args)
+            .use_up(&a.id, "Other", "new", &args, "")
             .unwrap_err()
             .contains("no write request"));
-        s.use_up(&a.id, "V", "new", &args).unwrap();
+        s.use_up(&a.id, "V", "new", &args, "").unwrap();
         assert!(s
-            .use_up(&a.id, "V", "new", &args)
+            .use_up(&a.id, "V", "new", &args, "")
             .unwrap_err()
             .contains("is used: it cannot be used"));
     }
@@ -117,7 +157,15 @@ mod tests {
     fn a_denied_request_cannot_be_decided_again_and_the_queue_is_bounded() {
         let s = Store::new();
         let r = s
-            .ask("V", None, "edit", &json!({"n": 0}), "L1", None)
+            .ask(
+                "V",
+                None,
+                "edit",
+                &json!({"n": 0}),
+                "L1",
+                None,
+                &Bound::default(),
+            )
             .unwrap();
         s.decide(&r.id, "deny", "owner").unwrap();
         assert!(s
@@ -126,14 +174,38 @@ mod tests {
             .to_string()
             .contains("already denied"));
         for n in 1..MAX_PENDING {
-            s.ask("V", None, "edit", &json!({ "n": n }), "L1", None)
-                .unwrap();
+            s.ask(
+                "V",
+                None,
+                "edit",
+                &json!({ "n": n }),
+                "L1",
+                None,
+                &Bound::default(),
+            )
+            .unwrap();
         }
         // one denied, 49 pending: one more fits, the next does not
-        s.ask("V", None, "edit", &json!({"n": 100}), "L1", None)
-            .unwrap();
+        s.ask(
+            "V",
+            None,
+            "edit",
+            &json!({"n": 100}),
+            "L1",
+            None,
+            &Bound::default(),
+        )
+        .unwrap();
         assert!(s
-            .ask("V", None, "edit", &json!({"n": 101}), "L1", None)
+            .ask(
+                "V",
+                None,
+                "edit",
+                &json!({"n": 101}),
+                "L1",
+                None,
+                &Bound::default()
+            )
             .unwrap_err()
             .to_string()
             .contains("already has 50 write requests"));

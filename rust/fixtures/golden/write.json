@@ -1002,7 +1002,7 @@
    },
    "result": {
     "ok": false,
-    "text": "verify_intent \"nope\" is not one of config, file, service, endpoint, version, code, rule, behavior, history; verify check in no known form: xx",
+    "text": "2 problems, fix them all in one pass: verify_intent \"nope\" is not one of config, file, service, endpoint, version, code, rule, behavior, history | verify check in no known form: xx",
     "code": 1
    },
    "files": {},
@@ -1297,12 +1297,14 @@
     }
    },
    "result": {
-    "ok": false,
-    "text": "1 provisional nodes await confirmation: write this one to _inbox instead",
-    "code": 2
+    "ok": true,
+    "text": "captured _inbox/2026-11-20 1030 Second washers harden.md in _inbox: 1 provisional nodes already await confirmation (credit or settle some to free room): it waits there for the curator, so the learning is not lost",
+    "code": 0
    },
    "files": {
-    "_brain/config.json": "{\n  \"vault\": \"Fern Cortex\",\n  \"siblings\": {},\n  \"half_life_days\": 30,\n  \"learner\": \"fern\",\n  \"max_provisional\": 1\n}\n"
+    "_brain/config.json": "{\n  \"vault\": \"Fern Cortex\",\n  \"siblings\": {},\n  \"half_life_days\": 30,\n  \"learner\": \"fern\",\n  \"max_provisional\": 1\n}\n",
+    "_inbox/2026-11-20 1030 Hose washers harden in frost.md": "---\ncaptured: 2026-11-20\nsource: learned by fern\nlearned_by: fern\nwanted_up: \"Water before 9 am\"\ntype: fact\ntruth: historical\nsummary: \"Rubber hose washers crack after a frost night.\"\n---\n\n# Hose washers harden in frost\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n",
+    "_inbox/2026-11-20 1030 Second washers harden.md": "---\ncaptured: 2026-11-20\nsource: learned by fern\nlearned_by: fern\nwanted_up: \"Water before 9 am\"\ntype: fact\ntruth: historical\nsummary: \"Another unrelated learning here.\"\n---\n\n# Second washers harden\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n"
    },
    "deleted": []
   },
@@ -1327,13 +1329,80 @@
     }
    },
    "result": {
-    "ok": false,
-    "text": "0 provisional nodes await confirmation: write this one to _inbox instead",
-    "code": 2
+    "ok": true,
+    "text": "captured _inbox/2026-11-20 1030 Hose washers harden in frost.md in _inbox: 0 provisional nodes already await confirmation (credit or settle some to free room): it waits there for the curator, so the learning is not lost",
+    "code": 0
    },
    "files": {
-    "_brain/config.json": "{\n  \"vault\": \"Fern Cortex\",\n  \"siblings\": {},\n  \"max_provisional\": 0\n}\n"
+    "_brain/config.json": "{\n  \"vault\": \"Fern Cortex\",\n  \"siblings\": {},\n  \"max_provisional\": 0\n}\n",
+    "_inbox/2026-11-20 1030 Hose washers harden in frost.md": "---\ncaptured: 2026-11-20\nsource: learned by agent\nlearned_by: agent\nwanted_up: \"Water before 9 am\"\ntype: fact\ntruth: historical\nsummary: \"Rubber hose washers crack after a frost night.\"\n---\n\n# Hose washers harden in frost\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n"
    },
+   "deleted": []
+  },
+  {
+   "name": "learn_correction_over_the_cap",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "_brain/config.json",
+     "text": "{\"vault\": \"Fern Cortex\", \"max_provisional\": 0}\n"
+    }
+   ],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Hose washers harden in frost",
+     "summary": "Rubber hose washers crack after a frost night.",
+     "up": "Water before 9 am",
+     "content": "The hose washers cracked after the frost of March 3.",
+     "evidence": "Seen on the plot hose on March 4.",
+     "truth": "historical",
+     "contradicts": "Water before 9 am"
+    }
+   },
+   "result": {
+    "ok": true,
+    "text": "learned Garden Plot/Water before 9 am/Hose washers harden in frost.md (L3 fact, provisional): it becomes a seed once it helps in 3 sessions; it contradicts \"Water before 9 am\", so the curator decides",
+    "code": 0
+   },
+   "files": {
+    "_brain/config.json": "{\"vault\": \"Fern Cortex\", \"max_provisional\": 0}\n",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by agent 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: agent\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n- contradicts:: [[Water before 9 am]] — learned by agent: see Evidence\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "learn_every_problem_in_one_report",
+   "vault": "fern-cortex",
+   "steps": [],
+   "op": {
+    "kind": "learn",
+    "args": {
+     "title": "Map",
+     "summary": "",
+     "up": "Water before 9 am",
+     "content": "See [[x]]",
+     "evidence": "",
+     "truth": "historical",
+     "verify_intent": "nope",
+     "verify": [
+      "xx",
+      "xx",
+      "xx",
+      "xx",
+      "xx",
+      "xx"
+     ]
+    }
+   },
+   "result": {
+    "ok": false,
+    "text": "12 problems, fix them all in one pass: title reserved by the system | summary is required | --content and --evidence must not be empty: say what happened and how it is known | no links in a learning: the curator links nodes (use --contradicts for a node it corrects) | verify_intent \"nope\" is not one of config, file, service, endpoint, version, code, rule, behavior, history | 6 verify checks (max 5) | verify check in no known form: xx | verify check in no known form: xx | verify check in no known form: xx | verify check in no known form: xx | verify check in no known form: xx | verify check in no known form: xx",
+    "code": 1
+   },
+   "files": {},
    "deleted": []
   },
   {
@@ -1485,7 +1554,7 @@
    },
    "files": {
     "_brain/state/usage.jsonl": "{\"t\": \"2026-11-10T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261110-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n",
-    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\nsource: learned by fern 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: fern\nconfirmed: 2026-11-20\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\nsource: learned by fern 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: fern\nconfirmed: 2026-11-20\nconfirmed_sessions:\n  - s1\n  - s2\n  - s3\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
     "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
    },
    "deleted": []
@@ -1769,7 +1838,7 @@
    },
    "files": {
     "_brain/state/usage.jsonl": "{\"t\": \"2026-11-18T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261118-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261118-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20261118-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261118-090000-########\"}\n",
-    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261118-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\nsource: learned by fern 2026-11-18\nexternal: []\ncreated: 2026-11-18\nupdated: 2026-11-18\nreviewed:\ntruth: historical\nlearned_by: fern\nconfirmed: 2026-11-20\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261118-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\nsource: learned by fern 2026-11-18\nexternal: []\ncreated: 2026-11-18\nupdated: 2026-11-18\nreviewed:\ntruth: historical\nlearned_by: fern\nconfirmed: 2026-11-20\nconfirmed_sessions:\n  - s1\n  - s2\n  - s3\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
     "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
    },
    "deleted": []
@@ -2011,7 +2080,7 @@
    "files": {
     "_brain/config.json": "{\"vault\": \"Fern Cortex\", \"confirm_sessions\": 1}\n",
     "_brain/state/usage.jsonl": "{\"t\": \"2026-11-10T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261110-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n",
-    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\nsource: learned by agent 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: agent\nconfirmed: 2026-11-20\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\nsource: learned by agent 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: agent\nconfirmed: 2026-11-20\nconfirmed_sessions:\n  - s1\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
     "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
    },
    "deleted": []
@@ -2071,7 +2140,7 @@
    "files": {
     "_brain/config.json": "{\"vault\": \"Fern Cortex\", \"confirm_min_days\": 0}\n",
     "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261120-103000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20261120-103000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261120-103000-########\"}\n",
-    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\nsource: learned by agent 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: agent\nconfirmed: 2026-11-20\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\nsource: learned by agent 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: agent\nconfirmed: 2026-11-20\nconfirmed_sessions:\n  - s1\n  - s2\n  - s3\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
     "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
    },
    "deleted": []
@@ -2257,9 +2326,383 @@
    },
    "files": {
     "_brain/state/usage.jsonl": "{\"t\": \"2026-11-10T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261110-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n",
-    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\nsource: learned by fern 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: fern\nconfirmed: 2026-11-20\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\nsource: learned by fern 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: fern\nconfirmed: 2026-11-20\nconfirmed_sessions:\n  - s1\n  - s2\n  - s3\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
     "Garden Plot/Water before 9 am/Second washers harden.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: Another unrelated learning here.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
     "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n- [[Second washers harden]] — Another unrelated learning here.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "credit_third_session_confirms",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "now": "2026-11-10T09:00:00"
+    },
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    },
+    {
+     "now": "2026-11-20T10:30:00"
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s1"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s2"
+     }
+    },
+    {
+     "write": "_brain/state/sessions/s3.json",
+     "text": "{\"mode\": \"normal\", \"created\": \"2026-11-20T10:00:00\", \"queries\": 0, \"query_bodies\": 0, \"total_bodies\": 0, \"visited\": [], \"credited\": false}"
+    }
+   ],
+   "op": {
+    "kind": "credit",
+    "titles": [
+     "Hose washers harden in frost"
+    ],
+    "session": "s3"
+   },
+   "result": {
+    "ok": true,
+    "text": "credited 1 nodes\nconfirmed \"Hose washers harden in frost\": provisional → seed"
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-10T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261110-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261110-090000-########\", \"g\": \"########\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\nsource: learned by fern 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: fern\nconfirmed: 2026-11-20\nconfirmed_sessions:\n  - s1\n  - s2\n  - s3\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "credit_session_older_than_the_note",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "now": "2026-11-10T09:00:00"
+    },
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    },
+    {
+     "now": "2026-11-20T10:30:00"
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s1"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s2"
+     }
+    },
+    {
+     "write": "_brain/state/sessions/s3.json",
+     "text": "{\"mode\": \"normal\", \"created\": \"2026-11-10T08:00:00\", \"queries\": 0, \"query_bodies\": 0, \"total_bodies\": 0, \"visited\": [], \"credited\": false}"
+    }
+   ],
+   "op": {
+    "kind": "credit",
+    "titles": [
+     "Hose washers harden in frost"
+    ],
+    "session": "s3"
+   },
+   "result": {
+    "ok": true,
+    "text": "credited 1 nodes\n\"Hose washers harden in frost\": helped in 2/3 sessions · this credit did not count: it came from a session opened before the note was learned, or an unknown session"
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-10T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261110-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261110-090000-########\", \"g\": \"########\", \"ok\": false}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "credit_session_of_the_learning_itself",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "now": "2026-11-10T09:00:00"
+    },
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    },
+    {
+     "now": "2026-11-20T10:30:00"
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s1"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s2"
+     }
+    },
+    {
+     "write": "_brain/state/sessions/s3.json",
+     "text": "{\"mode\": \"normal\", \"created\": \"2026-11-10T09:00:00\", \"queries\": 0, \"query_bodies\": 0, \"total_bodies\": 0, \"visited\": [], \"credited\": false}"
+    }
+   ],
+   "op": {
+    "kind": "credit",
+    "titles": [
+     "Hose washers harden in frost"
+    ],
+    "session": "s3"
+   },
+   "result": {
+    "ok": true,
+    "text": "credited 1 nodes\n\"Hose washers harden in frost\": helped in 2/3 sessions · this credit did not count: it came from a session opened before the note was learned, or an unknown session"
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-10T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261110-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261110-090000-########\", \"g\": \"########\", \"ok\": false}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "credit_first_of_three",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "now": "2026-11-10T09:00:00"
+    },
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    },
+    {
+     "now": "2026-11-20T10:30:00"
+    },
+    {
+     "write": "_brain/state/sessions/s3.json",
+     "text": "{\"mode\": \"normal\", \"created\": \"2026-11-20T10:00:00\", \"queries\": 0, \"query_bodies\": 0, \"total_bodies\": 0, \"visited\": [], \"credited\": false}"
+    }
+   ],
+   "op": {
+    "kind": "credit",
+    "titles": [
+     "Hose washers harden in frost"
+    ],
+    "session": "s3"
+   },
+   "result": {
+    "ok": true,
+    "text": "credited 1 nodes\n\"Hose washers harden in frost\": helped in 1/3 sessions"
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-10T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261110-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261110-090000-########\", \"g\": \"########\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "credit_too_young_and_disputed",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical",
+      "contradicts": "Water before 9 am"
+     }
+    },
+    {
+     "write": "_brain/state/sessions/s3.json",
+     "text": "{\"mode\": \"normal\", \"created\": \"2026-11-21T10:00:00\", \"queries\": 0, \"query_bodies\": 0, \"total_bodies\": 0, \"visited\": [], \"credited\": false}"
+    }
+   ],
+   "op": {
+    "kind": "credit",
+    "titles": [
+     "Hose washers harden in frost"
+    ],
+    "session": "s3"
+   },
+   "result": {
+    "ok": true,
+    "text": "credited 1 nodes\n\"Hose washers harden in frost\": helped in 1/3 sessions · waits until it is 2 days old · blocked: it is in a contradiction the curator must settle"
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261120-103000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261120-103000-########\", \"g\": \"########\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-20\nexternal: []\ncreated: 2026-11-20\nupdated: 2026-11-20\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n- contradicts:: [[Water before 9 am]] — learned by fern: see Evidence\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "credit_mixed_keys",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "now": "2026-11-10T09:00:00"
+    },
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    },
+    {
+     "now": "2026-11-20T10:30:00"
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s1"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s2"
+     }
+    },
+    {
+     "write": "_brain/state/sessions/s3.json",
+     "text": "{\"mode\": \"normal\", \"created\": \"2026-11-10T08:00:00\", \"queries\": 0, \"query_bodies\": 0, \"total_bodies\": 0, \"visited\": [], \"credited\": false}"
+    }
+   ],
+   "op": {
+    "kind": "credit",
+    "titles": [
+     "Hose washers harden in frost",
+     "Soil pH is 6.4"
+    ],
+    "session": "s3"
+   },
+   "result": {
+    "ok": true,
+    "text": "credited 2 nodes\n\"Hose washers harden in frost\": helped in 2/3 sessions · this credit did not count: it came from a session opened before the note was learned, or an unknown session"
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-10T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261110-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261030-120949-########\", \"g\": \"########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20261110-090000-########\", \"g\": \"########\", \"ok\": false}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\nsource: learned by fern 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: fern\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "credit_four_sessions_keeps_the_last_three",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "now": "2026-11-10T09:00:00"
+    },
+    {
+     "learn": {
+      "title": "Hose washers harden in frost",
+      "summary": "Rubber hose washers crack after a frost night.",
+      "up": "Water before 9 am",
+      "content": "The hose washers cracked after the frost of March 3.",
+      "evidence": "Seen on the plot hose on March 4.",
+      "truth": "historical"
+     }
+    },
+    {
+     "now": "2026-11-20T10:30:00"
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s0"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s1"
+     }
+    },
+    {
+     "usage": {
+      "k_title": "Hose washers harden in frost",
+      "e": "used",
+      "session": "s2"
+     }
+    },
+    {
+     "write": "_brain/state/sessions/s4.json",
+     "text": "{\"mode\": \"normal\", \"created\": \"2026-11-20T10:00:00\", \"queries\": 0, \"query_bodies\": 0, \"total_bodies\": 0, \"visited\": [], \"credited\": false}"
+    }
+   ],
+   "op": {
+    "kind": "credit",
+    "titles": [
+     "Hose washers harden in frost"
+    ],
+    "session": "s4"
+   },
+   "result": {
+    "ok": true,
+    "text": "credited 1 nodes\nconfirmed \"Hose washers harden in frost\": provisional → seed"
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-10T09:00:00\", \"s\": null, \"e\": \"planted\", \"k\": \"20261110-090000-########\", \"st\": \"provisional\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s0\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20261110-090000-########\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s4\", \"e\": \"used\", \"k\": \"20261110-090000-########\", \"g\": \"########\"}\n",
+    "Garden Plot/Water before 9 am/Hose washers harden in frost.md": "---\nid: 20261110-090000-########\nlayer: 3\ntype: fact\nsummary: Rubber hose washers crack after a frost night.\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\nsource: learned by fern 2026-11-10\nexternal: []\ncreated: 2026-11-10\nupdated: 2026-11-10\nreviewed:\ntruth: historical\nlearned_by: fern\nconfirmed: 2026-11-20\nconfirmed_sessions:\n  - s1\n  - s2\n  - s4\n---\n\n## Content\nThe hose washers cracked after the frost of March 3.\n\n## Evidence\nSeen on the plot hose on March 4.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n",
+    "Garden Plot/Water before 9 am.md": "---\nid: 20261030-120949-########\nlayer: 2\ntype: concept\nsummary: \"Beds are watered in the morning only, so leaves and soil surface dry before night.\"\nup: \"[[Garden Plot]]\"\naliases:\n  - watering time\nstatus: seed\nsource:\nexternal: []\ncreated: 2026-10-30\nupdated: 2026-10-30\nreviewed:\n---\n\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n%% One line per detail: link to the detail — when to go down here. %%\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n- [[Hose washers harden in frost]] — Rubber hose washers crack after a frost night.\n\n## Connections\n%% Format: - type:: link to target — reason. Types: depends_on, contradicts, causes, example_of, related. %%\n"
    },
    "deleted": []
   },

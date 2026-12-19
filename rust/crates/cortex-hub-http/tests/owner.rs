@@ -732,6 +732,7 @@ fn the_owner_lists_approves_and_batches_decisions() {
                 &json!({"title": format!("N{n}")}),
                 "L2",
                 None,
+                &Default::default(),
             )
             .unwrap()
             .id
@@ -849,6 +850,7 @@ fn a_reviewer_on_the_lan_may_not_approve_what_only_an_admin_may() {
             &json!({"title": "N"}),
             "L2",
             None,
+            &Default::default(),
         )
         .unwrap()
         .id;

@@ -31,7 +31,8 @@ def main():
     ASSETS.mkdir(parents=True, exist_ok=True)
     for name, text in (("login.html", cortex_hub.LOGIN), ("passkey_login.html", cortex_hub.PASSKEY_LOGIN),
                        ("approve.html", hub_oauth.APPROVE), ("credit.html", cortex_hub.CREDIT)):
-        (ASSETS / name).write_bytes(text.encode("utf-8"))
+        if not (ASSETS / name).exists():   # restyled since (the Cozy design): a change to the page is carried over by hand
+            (ASSETS / name).write_bytes(text.encode("utf-8"))
     nexts = ["", "/oauth/authorize", "/oauth/authorize?", "/oauth/authorize?a=1&b=two words&c=%E2%82%AC&d", "/oauth/authorizeX?a=1",
              "//evil.example/oauth/authorize", "https://evil.example/oauth/authorize", "/oauth/authorize?a=1\r\nSet-Cookie: pwned=1",
              "/oauth/authorize?client_id=x&redirect_uri=http%3A%2F%2Flocalhost%3A33418%2Fcallback&state=st-1",

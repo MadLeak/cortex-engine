@@ -1256,7 +1256,7 @@
       "remote": "",
       "push_token": false,
       "branch": "main",
-      "uncommitted": 0,
+      "uncommitted": 1,
       "last_commit": "<H> Base · baseline · <ago>",
       "unpushed": null,
       "commits": 1
@@ -1266,7 +1266,9 @@
      "log": [
       "Base|baseline"
      ],
-     "status": [],
+     "status": [
+      "?? .gitignore"
+     ],
      "ahead": "",
      "files": [
       "_brain/config.json",
@@ -2138,7 +2140,7 @@
       "committed": false,
       "pulled": 0,
       "pushed": 0,
-      "result": "diverged: this cortex and the remote both changed, left for you (before \"git rebase\", run \"git rebase --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"\nCould not apply <H>... # baseline)"
+      "result": "diverged: this cortex and the remote both changed, left for you; nothing was lost (RUNBOOK §9, When a cortex and its remote diverge) (before \"git rebase\", run \"git rebase --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"\nCould not apply <H>... # baseline)"
      }
     ],
     "after": {
@@ -2450,7 +2452,7 @@
       "t": "<T>",
       "committed": false,
       "pulled": 0,
-      "pushed": 0,
+      "pushed": 1,
       "result": "commit refused: lint says no"
      },
      {
@@ -2497,7 +2499,7 @@
       "branch": "main",
       "uncommitted": 1,
       "last_commit": "<H> Base · config · <ago>",
-      "unpushed": 1,
+      "unpushed": 0,
       "commits": 2
      }
     ],
@@ -2509,7 +2511,7 @@
      "status": [
       "?? n1.md"
      ],
-     "ahead": "1",
+     "ahead": "0",
      "files": [
       "_brain/config.json",
       "a.md",
@@ -2900,7 +2902,7 @@
       "Base|baseline"
      ],
      "status": [
-      "?? _brain/state/"
+      "?? .gitignore"
      ],
      "ahead": "1",
      "files": [
@@ -3143,12 +3145,12 @@
    },
    "want": {
     "results": [
-     "Fern: engine v2.0.0 -> v2.38.2",
+     "Fern: engine v2.0.0 -> v2.40.0",
      ""
     ],
     "after": {
      "log": [
-      "Cortex hub|engine: v2.38.2",
+      "Cortex hub|engine: v2.40.0",
       "Base|older engine",
       "Base|config: new vault from the Cortex template"
      ],
@@ -3338,7 +3340,7 @@
    },
    "want": {
     "results": [
-     "update available: Cortex v99.1.0 is published; this hub runs v2.38.2. Tell the owner to apply it: in the Cortex engine folder run `git pull` and then `docker compose up -d --build`. Every cortex is brought up to it on its next brief; nothing in it is lost."
+     "update available: Cortex v99.1.0 is published; this hub runs v2.40.0. Tell the owner to apply it: in the Cortex engine folder run `git pull` and then `docker compose up -d --build`. Every cortex is brought up to it on its next brief; nothing in it is lost."
     ],
     "after": {
      "log": [
@@ -3524,11 +3526,11 @@
    },
    "want": {
     "results": [
-     "Fern: engine v2.30.0 -> v2.38.2\nupdate available: Cortex v99.1.0 is published; this hub runs v2.38.2. Tell the owner to apply it: in the Cortex engine folder run `git pull` and then `docker compose up -d --build`. Every cortex is brought up to it on its next brief; nothing in it is lost."
+     "Fern: engine v2.30.0 -> v2.40.0\nupdate available: Cortex v99.1.0 is published; this hub runs v2.40.0. Tell the owner to apply it: in the Cortex engine folder run `git pull` and then `docker compose up -d --build`. Every cortex is brought up to it on its next brief; nothing in it is lost."
     ],
     "after": {
      "log": [
-      "Cortex hub|engine: v2.38.2",
+      "Cortex hub|engine: v2.40.0",
       "Base|older engine",
       "Base|config: new vault from the Cortex template"
      ],

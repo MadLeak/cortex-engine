@@ -674,6 +674,12 @@ pub fn set_push_token(v: &Path, token: &str) -> Result<String, String> {
         std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
     }
     std::fs::write(&p, format!("{token}\n")).map_err(|e| e.to_string())?;
+    // a vault whose .gitignore lacks the line (hand-edited, old, restored) would commit the token
+    crate::token::keep_ignored(
+        v,
+        "the push token, never committed",
+        "_brain/state/remote.token",
+    );
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;

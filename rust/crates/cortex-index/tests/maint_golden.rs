@@ -245,6 +245,15 @@ fn run_step(root: &Path, case_dir: &Path, nm: &Norm, step: &Value) {
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(&p, step["text"].as_str().unwrap()).unwrap();
         pin_mtime(&p);
+    } else if let Some(rel) = obj.get("write_hex") {
+        let hex = step["hex"].as_str().unwrap();
+        let bytes: Vec<u8> = (0..hex.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+            .collect();
+        let p = root.join(rel.as_str().unwrap());
+        std::fs::write(&p, bytes).unwrap();
+        pin_mtime(&p);
     } else if let Some(rel) = obj.get("delete") {
         let _ = std::fs::remove_file(root.join(rel.as_str().unwrap()));
     } else if let Some(m) = obj.get("mtime") {

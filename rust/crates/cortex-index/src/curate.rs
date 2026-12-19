@@ -5,8 +5,8 @@
 use crate::score::weight_key;
 use crate::state::{self, Lock};
 use crate::write::{
-    add_to_section, contract_errors, expected_path, new_id, save_node, section_bounds, sensitive,
-    today, validate_parent, validate_summary, validate_title, BrainError, Ctx,
+    add_to_section, contract_errors, expected_path, new_id, refresh, save_node, section_bounds,
+    sensitive, today, validate_parent, validate_summary, validate_title, BrainError, Ctx,
 };
 use cortex_core::es::looks_spanish;
 use cortex_core::norm;
@@ -165,10 +165,7 @@ fn archived(root: &Path, key: &str) -> Option<VaultNote> {
         if norm(&stem) != key {
             continue;
         }
-        let text = std::fs::read_to_string(root.join(&rel))
-            .ok()?
-            .replace("\r\n", "\n")
-            .replace('\r', "\n");
+        let (text, _) = vault::read_note_text(&root.join(&rel)).ok()?;
         let (raw, body) = split_fm(&text);
         let fm = raw
             .map(|r| cortex_core::note::parse_fm(&r).0)
@@ -207,6 +204,16 @@ fn lock(root: &Path) -> R<Lock> {
 
 fn io_err(what: &str, e: &std::io::Error) -> BrainError {
     BrainError::new(format!("{what}: {e}"))
+}
+
+/// `replace_together` sobre rutas relativas a la bóveda.
+fn replace_all(root: &Path, steps: &[(&str, &str)]) -> R<()> {
+    let paths: Vec<_> = steps
+        .iter()
+        .map(|(a, b)| (root.join(a), root.join(b)))
+        .collect();
+    state::replace_together(&paths)
+        .map_err(|e| io_err(&format!("{} → {}", steps[0].0, steps[0].1), &e))
 }
 
 /// `os.replace` sobre rutas relativas a la bóveda.
@@ -449,9 +456,12 @@ pub fn new(root: &Path, a: &NewArgs) -> R<String> {
     };
     {
         let _lock = lock(root)?;
+        if root.join(&rel).exists() {
+            return fail(format!("{rel} already exists"));
+        }
         save(root, &mut n, false)?;
         if let Some(p) = parent_note {
-            let mut p = p.clone();
+            let mut p = refresh(root, p)?;
             p.text = add_to_section(
                 &p.text,
                 child_section(p.layer()),
@@ -496,13 +506,13 @@ pub fn link(root: &Path, a: &LinkArgs) -> R<String> {
             n.title, m.title
         ));
     }
-    let mut n = n.clone();
+    let _lock = lock(root)?;
+    let mut n = refresh(root, n)?;
     n.text = add_to_section(
         &n.text,
         "Connections",
         &format!("- {}:: [[{}]] — {}", a.typ, m.title, a.reason.trim()),
     );
-    let _lock = lock(root)?;
     save(root, &mut n, true)?;
     Ok(format!("synapse {}: {} → {}", a.typ, n.title, m.title))
 }
@@ -510,13 +520,13 @@ pub fn link(root: &Path, a: &LinkArgs) -> R<String> {
 /// `cmd_unlink`.
 pub fn unlink(root: &Path, source: &str, target: &str) -> R<String> {
     let ctx = Ctx::load(root)?;
-    let (mut n, _) = node_archive(&ctx, source)?;
-    let new = remove_from_section(&n.text, "Connections", target);
-    if new == n.text {
+    let (n, _) = node_archive(&ctx, source)?;
+    if remove_from_section(&n.text, "Connections", target) == n.text {
         return fail(format!("\"{}\" has no synapse to \"{target}\"", n.title));
     }
-    n.text = new;
     let _lock = lock(root)?;
+    let mut n = refresh(root, &n)?;
+    n.text = remove_from_section(&n.text, "Connections", target);
     save(root, &mut n, true)?;
     Ok(format!("synapse removed: {} → {target}", n.title))
 }
@@ -534,23 +544,25 @@ fn move_paths(root: &Path, n: &VaultNote, target: &str) -> R<()> {
             return fail(format!("folder {dest_dir} already exists"));
         }
         mkdir_parent(root, dest_dir)?;
-        replace(root, src_dir, dest_dir)?;
         let current = format!("{dest_dir}/{}", basename(src));
+        let mut steps = vec![(src_dir, dest_dir)];
         if current != dest {
-            replace(root, &current, dest)?;
+            steps.push((&current, dest));
         }
-        return Ok(());
+        return replace_all(root, &steps);
     }
     if root.join(dest).exists() && dest != src {
         return fail(format!("{target} already exists"));
     }
     mkdir_parent(root, dest)?;
-    replace(root, src, dest)?;
     let details = format!("{src_dir}/{}", n.title);
+    let stem = basename(dest).strip_suffix(".md").unwrap_or(dest);
+    let new_details = format!("{}/{stem}", dirname(dest));
+    let mut steps = vec![(src, dest)];
     if matches!(role(n.layer()), Some(Role::Concept | Role::Leaf)) && root.join(&details).is_dir() {
-        let stem = basename(dest).strip_suffix(".md").unwrap_or(dest);
-        replace(root, &details, &format!("{}/{stem}", dirname(dest)))?;
+        steps.push((&details, &new_details));
     }
+    replace_all(root, &steps)?;
     remove_empty_folder(root, src_dir);
     Ok(())
 }
@@ -798,20 +810,18 @@ pub fn rename(root: &Path, old: &str, new: &str) -> R<String> {
         if role(n.layer()) == Some(Role::Domain) && basename(src_dir) == old_t && !cold {
             let folder = format!("{}/{new}", dirname(src_dir));
             let folder = folder.trim_start_matches('/').to_string();
-            replace(root, src_dir, &folder)?;
-            replace(
-                root,
-                &format!("{folder}/{}", basename(src)),
-                &format!("{folder}/{new}.md"),
-            )?;
+            let inside = format!("{folder}/{}", basename(src));
+            let wanted = format!("{folder}/{new}.md");
+            replace_all(root, &[(src_dir, &folder), (&inside, &wanted)])?;
         } else {
-            replace(root, src, &renamed)?;
-            let details = format!("{src_dir}/{old_t}");
+            let (details, new_details) = (format!("{src_dir}/{old_t}"), format!("{src_dir}/{new}"));
+            let mut steps = vec![(src, renamed.as_str())];
             if matches!(role(n.layer()), Some(Role::Concept | Role::Leaf))
                 && root.join(&details).is_dir()
             {
-                replace(root, &details, &format!("{src_dir}/{new}"))?;
+                steps.push((&details, &new_details));
             }
+            replace_all(root, &steps)?;
         }
         let mut count = 0;
         for rel in vault::scan(root).map_err(|e| io_err("scan", &e))? {
@@ -885,15 +895,18 @@ pub fn rename(root: &Path, old: &str, new: &str) -> R<String> {
 /// `cmd_status`.
 pub fn status(root: &Path, title: &str, status: &str) -> R<String> {
     let ctx = Ctx::load(root)?;
-    let mut n = ctx.node(title)?.clone();
-    n.fm.insert("status".into(), s(status));
-    if status == "consolidated" {
-        n.fm.insert("reviewed".into(), s(&today()));
-    }
-    {
+    let n = ctx.node(title)?;
+    let n = {
         let _lock = lock(root)?;
+        let mut n = refresh(root, n)?;
+        n.fm.insert("status".into(), s(status));
+        n.fm.insert("status_changed".into(), s(&today()));
+        if status == "consolidated" {
+            n.fm.insert("reviewed".into(), s(&today()));
+        }
         save(root, &mut n, true)?;
-    }
+        n
+    };
     if status == "consolidated" {
         state::record(
             root,

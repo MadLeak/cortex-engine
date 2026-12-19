@@ -28,8 +28,9 @@ def op(name, now=None, **kw):
     OPS.append(d)
 
 
-def ask(now, vault, by, verb, args, layer="L2", origin=None):
-    op("ask", now, vault=vault, by=by, verb=verb, args=args, layer=layer, origin=origin)
+def ask(now, vault, by, verb, args, layer="L2", origin=None, **bound):
+    """bound: state and node, what the write is tied to when the node already exists."""
+    op("ask", now, vault=vault, by=by, verb=verb, args=args, layer=layer, origin=origin, **bound)
 
 
 def rid(n):
@@ -64,7 +65,8 @@ op("use", T0 + 12, id=rid(1), vault="Claude Cortex", verb="new", args={"summary"
 op("use", T0 + 13, id=rid(1), vault="Claude Cortex", verb="new", args=NEW)                 # used
 op("decide", T0 + 14, id=rid(2), decision="deny", who="owner")
 op("use", T0 + 15, id=rid(2), vault="Claude Cortex", verb="edit", args={"title": "Cold One", "text": "ñ"})
-ask(T0 + 16, "Claude Cortex", None, "edit", {"title": "Cold One", "text": "ñ"}, "L3")     # denied: a new request (5)
+ask(T0 + 16, "Claude Cortex", None, "edit", {"title": "Cold One", "text": "ñ"}, "L3")     # denied: the same denial
+ask(T0 + 16, "Claude Cortex", None, "edit", {"title": "Cold One", "text": "n"}, "L3")     # another text: a new request (5)
 op("listing", T0 + 17, vaults=["Claude Cortex"])
 op("listing", T0 + 17, vaults=["Claude Cortex", "Hermes Cortex"])
 op("listing", T0 + 17, vaults=[])
@@ -95,6 +97,31 @@ ask(base + 62, "Busy Cortex", "agent", "edit", {"n": 100}, "L1")
 op("listing", base + 63, vaults=["Busy Cortex"])
 
 
+# ---- an approval is tied to the node as it was; a refused write gives it back; a denial lasts a day
+EDIT, SNAP = {"title": "Fern", "text": "t"}, {"layer": "2", "status": "seed", "summary": "ñ says so"}
+last = base + 100
+ask(last, "Node Cortex", "hermes", "edit", EDIT, "L2", state="aaaa", node=SNAP)
+node1 = rid(8 + 53)
+ask(last + 1, "Node Cortex", "hermes", "edit", EDIT, "L2", state="aaaa", node=SNAP)           # the same request
+ask(last + 2, "Node Cortex", "hermes", "edit", EDIT, "L2", state="bbbb", node=SNAP)           # the node changed: another
+node2 = rid(8 + 54)
+op("get", last + 3, id=node1)
+op("get", last + 3, id=node2)
+op("decide", last + 4, id=node1, decision="approve", who="owner")
+op("use", last + 5, id=node1, vault="Node Cortex", verb="edit", args=EDIT, state="bbbb")
+op("use", last + 6, id=node1, vault="Node Cortex", verb="edit", args=EDIT, state="aaaa")
+op("refund", last + 7, id=node1)
+op("refund", last + 7, id="nope")
+op("use", last + 8, id=node1, vault="Node Cortex", verb="edit", args=EDIT, state="aaaa")
+op("use", last + 9, id=node1, vault="Node Cortex", verb="edit", args=EDIT, state="aaaa")
+op("decide", last + 10, id=node2, decision="deny", who="owner")
+op("refund", last + 11, id=node2)
+ask(last + 12, "Node Cortex", "hermes", "edit", EDIT, "L2", state="bbbb", node=SNAP)          # denied: the same denial
+ask(last + 10 + 86400 + 1, "Node Cortex", "hermes", "edit", EDIT, "L2", state="bbbb", node=SNAP)   # a day later: a new one
+op("reload")
+op("listing", last + 90000, vaults=["Node Cortex"])
+
+
 class Ids:
     def __init__(self):
         self.n = 0
@@ -120,12 +147,14 @@ def run():
             k = o["op"]
             try:
                 if k == "ask":
-                    r = store.ask(o["vault"], o["by"], o["verb"], o["args"], o["layer"], o["origin"])
+                    r = store.ask(o["vault"], o["by"], o["verb"], o["args"], o["layer"], o["origin"], o.get("state", ""), o.get("node"))
                 elif k == "get":
                     r = store.get(o["id"])
                 elif k == "use":
-                    ok, why = store.use(o["id"], o["vault"], o["verb"], o["args"])
+                    ok, why = store.use(o["id"], o["vault"], o["verb"], o["args"], o.get("state", ""))
                     r = [ok, why]
+                elif k == "refund":
+                    r = store.refund(o["id"])
                 elif k == "decide":
                     r = store.decide(o["id"], o["decision"], o["who"])
                 elif k == "decide_many":
