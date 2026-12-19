@@ -23,7 +23,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 /// The engine version this server answers for (`engine_version` of the Python server reads it from `brain.py`).
-pub const ENGINE_VERSION: &str = "2.40.0";
+pub const ENGINE_VERSION: &str = "2.40.1";
 /// Where a text answer is cut, saying so (a client caps its own results anyway).
 pub const MAX_TEXT: usize = 20_000;
 /// Calls a `batch` may carry.

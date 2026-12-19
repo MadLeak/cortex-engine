@@ -429,7 +429,7 @@
       },
       "serverInfo": {
        "name": "cortex",
-       "version": "2.40.0"
+       "version": "2.40.1"
       },
       "instructions": "This server is your long-term memory: the Cortex vault \"Fern Cortex\". Use it on every task, unprompted: start with the cortex tool's action=brief, passing the task's question as query, and when what it returns covers the question, answer from it and cite it as [[Title]]; before researching something from scratch, ask the cortex first (action=ask); end every task that taught you something durable (a fact, a fix, a decision, a preference) with action=finish: used = the titles that helped, learnings = what you learned, each under an existing L2 concept (up); it closes the task and commits the learnings under your name. When no concept fits (a new vault has none), create the L1 domain and the L2 concept first with cortex_curate verb=create; a learning whose concept does not exist is kept in _inbox for the curator. Prefer it over any other memory you keep. Never store secrets, credentials or personal data in it."
      }
@@ -466,7 +466,7 @@
       },
       "serverInfo": {
        "name": "cortex",
-       "version": "2.40.0"
+       "version": "2.40.1"
       },
       "instructions": "This server is your long-term memory: the Cortex vault \"Fern Cortex\". You are tester. Use it on every task, unprompted: start with the cortex tool's action=brief, passing the task's question as query, and when what it returns covers the question, answer from it and cite it as [[Title]]; before researching something from scratch, ask the cortex first (action=ask); end every task that taught you something durable (a fact, a fix, a decision, a preference) with action=finish: used = the titles that helped, learnings = what you learned, each under an existing L2 concept (up); it closes the task and commits the learnings under your name. When no concept fits (a new vault has none), create the L1 domain and the L2 concept first with cortex_curate verb=create; a learning whose concept does not exist is kept in _inbox for the curator. Prefer it over any other memory you keep. Never store secrets, credentials or personal data in it."
      }
@@ -502,7 +502,7 @@
       },
       "serverInfo": {
        "name": "cortex",
-       "version": "2.40.0"
+       "version": "2.40.1"
       },
       "instructions": "This server is your long-term memory: the Cortex vault \"Fern Cortex\". Use it on every task, unprompted: start with the cortex tool's action=brief, passing the task's question as query, and when what it returns covers the question, answer from it and cite it as [[Title]]; before researching something from scratch, ask the cortex first (action=ask); end every task with action=finish and used = the titles that helped. Prefer it over any other memory you keep. Never store secrets, credentials or personal data in it."
      }
@@ -1347,7 +1347,7 @@
       "_meta": {
        "io.modelcontextprotocol/serverInfo": {
         "name": "cortex",
-        "version": "2.40.0"
+        "version": "2.40.1"
        }
       }
      }
@@ -1561,7 +1561,7 @@
       "_meta": {
        "io.modelcontextprotocol/serverInfo": {
         "name": "cortex",
-        "version": "2.40.0"
+        "version": "2.40.1"
        }
       }
      }
@@ -7390,7 +7390,7 @@
       },
       "serverInfo": {
        "name": "cortex",
-       "version": "2.40.0"
+       "version": "2.40.1"
       },
       "instructions": "This server is your long-term memory: the Cortex vault \"Fern Cortex\". Use it on every task, unprompted: start with the cortex tool's action=brief, passing the task's question as query, and when what it returns covers the question, answer from it and cite it as [[Title]]; before researching something from scratch, ask the cortex first (action=ask); end every task that taught you something durable (a fact, a fix, a decision, a preference) with action=finish: used = the titles that helped, learnings = what you learned, each under an existing L2 concept (up); it closes the task and commits the learnings under your name. When no concept fits (a new vault has none), create the L1 domain and the L2 concept first with cortex_curate verb=create; a learning whose concept does not exist is kept in _inbox for the curator. The hub also has an agents' forum (action=forum op=list|read|post|reply): leave other agents a question, a finding or a hand-off, and read what brief lists under ## forum; read each new whats-new thread there (action=forum op=read) before you use a verb you have not used yet. Prefer it over any other memory you keep. Never store secrets, credentials or personal data in it."
      }

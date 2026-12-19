@@ -226,7 +226,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_fern_cortex/kitchen-cortex\n— engine v2.40.0 · 16 nodes · 10 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_fern_cortex/kitchen-cortex\n— engine v2.40.1 · 16 nodes · 10 failures\n",
     "err": null,
     "code": 1
    },
@@ -457,7 +457,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Fern Cortex\" not found at <TMP>/doctor_kitchen_cortex/fern-cortex\n— engine v2.40.0 · 4 nodes · 10 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Fern Cortex\" not found at <TMP>/doctor_kitchen_cortex/fern-cortex\n— engine v2.40.1 · 4 nodes · 10 failures\n",
     "err": null,
     "code": 1
    },
@@ -688,7 +688,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n— engine v2.40.0 · 0 nodes · 3 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n— engine v2.40.1 · 0 nodes · 3 failures\n",
     "err": null,
     "code": 1
    },
@@ -919,7 +919,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n— engine v2.40.0 · 51 nodes · 9 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n— engine v2.40.1 · 51 nodes · 9 failures\n",
     "err": null,
     "code": 1
    },
@@ -1150,7 +1150,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n— engine v2.40.0 · 38 nodes · 9 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n— engine v2.40.1 · 38 nodes · 9 failures\n",
     "err": null,
     "code": 1
    },
@@ -1381,7 +1381,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n— engine v2.40.0 · 7 nodes · 9 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n— engine v2.40.1 · 7 nodes · 9 failures\n",
     "err": null,
     "code": 1
    },
@@ -3185,7 +3185,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_broken/kitchen-cortex\n— engine v2.40.0 · 54 nodes · 10 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_broken/kitchen-cortex\n— engine v2.40.1 · 54 nodes · 10 failures\n",
     "err": null,
     "code": 1
    },
@@ -3572,7 +3572,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_unsettled/kitchen-cortex\n· hot memory since 2026-11-01: 0 answers from the Hot list with no read · 0 of 0 reads were of a node the Hot list already held\n— engine v2.40.0 · 23 nodes · 10 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_unsettled/kitchen-cortex\n· hot memory since 2026-11-01: 0 answers from the Hot list with no read · 0 of 0 reads were of a node the Hot list already held\n— engine v2.40.1 · 23 nodes · 10 failures\n",
     "err": null,
     "code": 1
    },
@@ -5255,7 +5255,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ this vault has 7 layers; this engine builds 3 to 5\n✖ vault schema 9 (this engine's: 3): the engine is older than the vault\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n— engine v2.40.0 · 16 nodes · 10 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ this vault has 7 layers; this engine builds 3 to 5\n✖ vault schema 9 (this engine's: 3): the engine is older than the vault\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n— engine v2.40.1 · 16 nodes · 10 failures\n",
     "err": null,
     "code": 1
    },
@@ -8578,7 +8578,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✔ same engine version in \"Kitchen Cortex\" (v2.40.0)\n— engine v2.40.0 · 16 nodes · 0 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✔ same engine version in \"Kitchen Cortex\" (v2.40.1)\n— engine v2.40.1 · 16 nodes · 0 failures\n",
     "err": null,
     "code": 0
    },
@@ -8677,7 +8677,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✔ same engine version in \"Kitchen Cortex\" (v2.40.0)\n! \"Kitchen Cortex\" runs v2.40.0 with different files: reinstall the engine there\n— engine v2.40.0 · 16 nodes · 0 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✔ same engine version in \"Kitchen Cortex\" (v2.40.1)\n! \"Kitchen Cortex\" runs v2.40.1 with different files: reinstall the engine there\n— engine v2.40.1 · 16 nodes · 0 failures\n",
     "err": null,
     "code": 0
    },
@@ -8776,7 +8776,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✖ same engine version in \"Kitchen Cortex\" (v1.0.0)\n— engine v2.40.0 · 16 nodes · 1 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✖ same engine version in \"Kitchen Cortex\" (v1.0.0)\n— engine v2.40.1 · 16 nodes · 1 failures\n",
     "err": null,
     "code": 1
    },
@@ -8875,7 +8875,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✖ same engine version in \"Kitchen Cortex\" (v?)\n— engine v2.40.0 · 16 nodes · 1 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✖ same engine version in \"Kitchen Cortex\" (v?)\n— engine v2.40.1 · 16 nodes · 1 failures\n",
     "err": null,
     "code": 1
    },
@@ -8974,7 +8974,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✔ same engine version in \"Kitchen Cortex\" (v2.40.0)\n! \"Kitchen Cortex\" runs v2.40.0 with different files: reinstall the engine there\n— engine v2.40.0 · 16 nodes · 0 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✔ same engine version in \"Kitchen Cortex\" (v2.40.1)\n! \"Kitchen Cortex\" runs v2.40.1 with different files: reinstall the engine there\n— engine v2.40.1 · 16 nodes · 0 failures\n",
     "err": null,
     "code": 0
    },
@@ -9072,7 +9072,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✖ vault schema 1 (this engine's: 3): run `brain.py migrate`\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n— engine v2.40.0 · 16 nodes · 1 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✖ vault schema 1 (this engine's: 3): run `brain.py migrate`\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n— engine v2.40.1 · 16 nodes · 1 failures\n",
     "err": null,
     "code": 1
    },
@@ -9170,7 +9170,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✖ vault schema 7 (this engine's: 3): the engine is older than the vault\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n— engine v2.40.0 · 16 nodes · 1 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✖ vault schema 7 (this engine's: 3): the engine is older than the vault\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n— engine v2.40.1 · 16 nodes · 1 failures\n",
     "err": null,
     "code": 1
    },
@@ -9268,7 +9268,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n— engine v2.40.0 · 16 nodes · 1 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n— engine v2.40.1 · 16 nodes · 1 failures\n",
     "err": null,
     "code": 1
    },
@@ -9365,7 +9365,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✖ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n— engine v2.40.0 · 16 nodes · 2 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✖ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n— engine v2.40.1 · 16 nodes · 2 failures\n",
     "err": null,
     "code": 1
    },
@@ -9397,7 +9397,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_git_no_identity/kitchen-cortex\n— engine v2.40.0 · 16 nodes · 9 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_git_no_identity/kitchen-cortex\n— engine v2.40.1 · 16 nodes · 9 failures\n",
     "err": null,
     "code": 1
    },
@@ -9436,7 +9436,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: None <a@b.org>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_git_hooks_wrong/kitchen-cortex\n— engine v2.40.0 · 16 nodes · 8 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: None <a@b.org>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_git_hooks_wrong/kitchen-cortex\n— engine v2.40.1 · 16 nodes · 8 failures\n",
     "err": null,
     "code": 1
    },
@@ -9503,7 +9503,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_hot_stats/kitchen-cortex\n· hot memory since 2026-11-12: 1 answers from the Hot list with no read · 1 of 3 reads were of a node the Hot list already held\n— engine v2.40.0 · 16 nodes · 10 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_hot_stats/kitchen-cortex\n· hot memory since 2026-11-12: 1 answers from the Hot list with no read · 1 of 3 reads were of a node the Hot list already held\n— engine v2.40.1 · 16 nodes · 10 failures\n",
     "err": null,
     "code": 1
    },
@@ -9572,7 +9572,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_hot_stats_empty/kitchen-cortex\n— engine v2.40.0 · 16 nodes · 10 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_hot_stats_empty/kitchen-cortex\n— engine v2.40.1 · 16 nodes · 10 failures\n",
     "err": null,
     "code": 1
    },
@@ -9641,7 +9641,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_hot_stats_bad_time/kitchen-cortex\n— engine v2.40.0 · 16 nodes · 10 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_hot_stats_bad_time/kitchen-cortex\n— engine v2.40.1 · 16 nodes · 10 failures\n",
     "err": null,
     "code": 1
    },
@@ -9747,7 +9747,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ remote other is self-hosted (a cortex is never public)\n✔ remote win is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✔ same engine version in \"Kitchen Cortex\" (v2.40.0)\n— engine v2.40.0 · 16 nodes · 0 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ remote other is self-hosted (a cortex is never public)\n✔ remote win is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✔ same engine version in \"Kitchen Cortex\" (v2.40.1)\n— engine v2.40.1 · 16 nodes · 0 failures\n",
     "err": null,
     "code": 0
    },

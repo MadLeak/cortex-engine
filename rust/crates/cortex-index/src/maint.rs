@@ -27,7 +27,7 @@ pub fn be(msg: impl Into<String>) -> BrainError {
     }
 }
 
-pub const VERSION: &str = "2.40.0";
+pub const VERSION: &str = "2.40.1";
 pub const COLD_FOLDERS: [&str; 4] = ["_inbox", "_sources", "_log", "_archive"];
 const SYSTEM_FOLDERS: [&str; 7] = [
     "_brain",

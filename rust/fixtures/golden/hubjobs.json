@@ -3145,12 +3145,12 @@
    },
    "want": {
     "results": [
-     "Fern: engine v2.0.0 -> v2.40.0",
+     "Fern: engine v2.0.0 -> v2.40.1",
      ""
     ],
     "after": {
      "log": [
-      "Cortex hub|engine: v2.40.0",
+      "Cortex hub|engine: v2.40.1",
       "Base|older engine",
       "Base|config: new vault from the Cortex template"
      ],
@@ -3340,7 +3340,7 @@
    },
    "want": {
     "results": [
-     "update available: Cortex v99.1.0 is published; this hub runs v2.40.0. Tell the owner to apply it: in the Cortex engine folder run `git pull` and then `docker compose up -d --build`. Every cortex is brought up to it on its next brief; nothing in it is lost."
+     "update available: Cortex v99.1.0 is published; this hub runs v2.40.1. Tell the owner to apply it: in the Cortex engine folder run `git pull` and then `docker compose up -d --build`. Every cortex is brought up to it on its next brief; nothing in it is lost."
     ],
     "after": {
      "log": [
@@ -3526,11 +3526,11 @@
    },
    "want": {
     "results": [
-     "Fern: engine v2.30.0 -> v2.40.0\nupdate available: Cortex v99.1.0 is published; this hub runs v2.40.0. Tell the owner to apply it: in the Cortex engine folder run `git pull` and then `docker compose up -d --build`. Every cortex is brought up to it on its next brief; nothing in it is lost."
+     "Fern: engine v2.30.0 -> v2.40.1\nupdate available: Cortex v99.1.0 is published; this hub runs v2.40.1. Tell the owner to apply it: in the Cortex engine folder run `git pull` and then `docker compose up -d --build`. Every cortex is brought up to it on its next brief; nothing in it is lost."
     ],
     "after": {
      "log": [
-      "Cortex hub|engine: v2.40.0",
+      "Cortex hub|engine: v2.40.1",
       "Base|older engine",
       "Base|config: new vault from the Cortex template"
      ],
