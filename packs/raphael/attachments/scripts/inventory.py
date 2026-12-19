@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""What this machine's runtime offers, for route.py: the shipped defaults plus what a script can observe.
+"""What the agent running this copy of the skill offers, for route.py: the shipped defaults plus what can be observed.
 
-Observes: Claude Code version, the configured parent model, model and effort env overrides.
+A copy installed under a .claude folder observes Claude Code: its version, configured model, and model and effort env
+overrides. Any other copy observes nothing: say the parent's model with --model, if it is one of the policy's tiers.
 It cannot see the agent's tools: say with --fork / --no-fork whether the session can fork its conversation, and with
 --worktree that a worker can be given its own worktree. What was said before is kept until said otherwise.
-Usage: inventory.py [--fork|--no-fork] [--worktree] [--write] [--file F]
---write saves it in ~/.raphael/runtime-inventory.json (or F), never in the skill's own sealed files.
+Usage: inventory.py [--fork|--no-fork] [--worktree] [--model NAME] [--write] [--file F]
+--write saves it in ~/.raphael, in a file of this copy's own (or F), never in the skill's sealed files.
 """
 import datetime
 import importlib.util
@@ -20,11 +21,14 @@ vb = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(vb)
 
 DEFAULTS = Path(__file__).resolve().parent.parent / "policies/runtime-inventory.json"
-LOCAL = Path.home() / ".raphael/runtime-inventory.json"
+LOCAL = vb.inventory_file()
+IN_CLAUDE_CODE = ".claude" in Path(__file__).resolve().parts
 
 
 def observe():
     seen = {"recorded": datetime.date.today().isoformat(), "source": "observed by scripts/inventory.py"}
+    if not IN_CLAUDE_CODE:
+        return {**seen, "source": "said by the agent: nothing here observes its runtime"}
     try:
         out = subprocess.run(["claude", "--version"], capture_output=True, text=True, timeout=20, shell=os.name == "nt")
         seen["claude_code"] = out.stdout.split()[0] if out.returncode == 0 and out.stdout else "unknown"
@@ -42,11 +46,16 @@ def observe():
 
 
 def main(argv):
-    target = Path(argv[argv.index("--file") + 1]) if "--file" in argv else LOCAL
+    args, opts = vb.split_args(argv, ("--file", "--model"))
+    if args:
+        raise ValueError(f"unexpected {args[0]}")
+    target = Path(opts.get("--file", LOCAL))
     inv = json.loads(DEFAULTS.read_text("utf-8"))
     if target.is_file():
         inv.update(json.loads(target.read_text("utf-8")))
     inv.update(observe())
+    if "--model" in opts:
+        inv["parent_model_setting"] = opts["--model"]
     if "--fork" in argv or "--no-fork" in argv:
         inv["fork"] = {"available": "--fork" in argv}
     if "--worktree" in argv:

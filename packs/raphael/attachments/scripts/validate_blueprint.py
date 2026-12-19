@@ -8,6 +8,7 @@ Exit code 0 when valid, 1 when invalid, 2 on usage or read errors.
 
 Usage: validate_blueprint.py <file.json|-> [--result]
 """
+import hashlib
 import json
 import os
 import sys
@@ -27,6 +28,13 @@ def read(path):
 def read_text(path):
     raw = sys.stdin.buffer.read() if str(path) == "-" else Path(path).read_bytes()
     return raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig")
+
+
+def inventory_file(skill=HERE.parent):
+    """Where this installed copy keeps what its runtime offers. Two agents on one machine have two copies of the skill,
+    and what one of them can do says nothing about the other."""
+    key = hashlib.sha256(os.path.normcase(os.path.realpath(skill)).encode("utf-8")).hexdigest()[:8]
+    return Path.home() / f".raphael/runtime-inventory-{key}.json"
 
 
 def split_args(argv, valued=()):
