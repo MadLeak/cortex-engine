@@ -17,6 +17,7 @@ Usage: python rust/tools/gen_golden_maint.py
 """
 import contextlib
 import datetime as real_dt
+import hashlib
 import io
 import json
 import os
@@ -158,6 +159,9 @@ def run_cmd(root, tmp, cmd):
     return {"out": norm_text(text, tmp), "err": None if err is None else norm_text(err, tmp), "code": code}
 
 
+MTIME = 1_797_076_800   # the day the Rust test gives every file it writes (pin_mtime)
+
+
 def key_of(v, title):
     return v.node(title).key
 
@@ -169,6 +173,9 @@ def run_step(root, case_dir, step, tmp):
         p = Path(root) / step["write"]
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(step["text"], encoding="utf-8", newline="\n")
+        os.utime(p, (MTIME, MTIME))   # lint --fix dates a note by it: never the day of the run
+    elif "write_hex" in step:   # bytes that are not text
+        (Path(root) / step["write_hex"]).write_bytes(bytes.fromhex(step["hex"]))
     elif "delete" in step:
         (Path(root) / step["delete"]).unlink(missing_ok=True)
     elif "mtime" in step:
@@ -245,6 +252,55 @@ def hash_(s):
 
 
 CONN = "\n## Connections\n%% c %%\n"
+
+
+SKILLS = "_attachments/skills/"
+
+
+def seal(text):
+    return hashlib.sha256(text.encode("utf-8").replace(b"\r\n", b"\n")).hexdigest()
+
+
+def skill_steps_good():
+    """A skill with one part and one sealed script whose copy on disk has CRLF line endings."""
+    code, test = "print('drip')\r\nprint('ñandú')\r\n", "import drip\n"
+    return [W(SKILLS + "drip/scripts/drip.py", code), W(SKILLS + "drip/tests/test_drip.py", test),
+            n2("Garden Plot/Drip Skill/Drip Skill.md", "Drip Skill", layer=1, typ="domain", skill="drip", skill_version="1.0.0",
+               skill_invocation="auto", skill_description='"Runs the drip line."'),
+            n2("Garden Plot/Drip Skill/Drip Part.md", "Drip Part", up="Drip Skill", skill_load="on-demand"),
+            n2("Garden Plot/Drip Skill/Drip Part/Drip Script.md", "Drip Script", up="Drip Part", layer=3, typ="procedure",
+               artifacts=f'["{SKILLS}drip/scripts/./drip.py {seal(code)}"]', artifact_tests=f'"{SKILLS}drip/tests/test_drip.py {seal(test)}"')]
+
+
+def skill_steps_broken():
+    secret = "contact = 'bob@example.com'\n"
+    sha = "0" * 64
+    items = [f"{SKILLS}drip/gone.py {sha}", f"{SKILLS}drip/leak.py {sha}", f"{SKILLS}drip/leak.py {seal(secret)}",
+             f"{SKILLS}drip/../leak.py {sha}", f"{SKILLS}leak.py {sha}", f"{SKILLS}drip {sha}", f"{SKILLS}drip/sub {sha}",
+             f"{SKILLS}drip/leak.py {sha.replace('0', 'A')}", "ñ" * 90]
+    return [W(SKILLS + "drip/leak.py", secret), W(SKILLS + "drip/sub/x.txt", "x\n"),
+            n2("Top Skill/Top Skill.md", "Top Skill", up="MAP", layer=1, typ="domain", skill="Top_Skill", skill_invocation="sometimes"),
+            n2("Garden Plot/Bare Skill/Bare Skill.md", "Bare Skill", layer=1, typ="domain", skill=None, skill_version='""', skill_load="core"),
+            n2("Garden Plot/Skill On L2.md", "Skill On L2", skill="on-l2", skill_version=1, skill_invocation="[auto]",
+               skill_description="true", skill_load="always", artifacts=None),
+            n2("Garden Plot/Water before 9 am/Bad Script.md", "Bad Script", up="Water before 9 am", layer=3, typ="procedure",
+               artifacts=json.dumps(items, ensure_ascii=False), artifact_tests="[]")]
+
+
+def unsettled_steps():
+    latin = n2("Garden Plot/Latin.md", "Latin", body="caf\u00e9 and more\n")["text"]
+    bom = n2("Garden Plot/With Bom.md", "With Bom", body="fine\n")["text"]
+    old = dict(up="Water before 9 am", layer=3, typ="fact", status="provisional", created="2026-09-01")
+    used = lambda s, **kw: json.dumps({"t": "2026-11-02T10:00:00", "s": s, "e": "used", "k": "20260901-090000-0000aaaa", **kw})   # noqa: E731
+    return [{"write_hex": "Garden Plot/Latin.md", "hex": latin.encode("latin-1").hex()},
+            {"write_hex": "Garden Plot/With Bom.md", "hex": (b"\xef\xbb\xbf" + bom.encode("utf-8")).hex()},
+            n2("Garden Plot/Conflicted.md", "Conflicted", body="<<<<<<< HEAD\nmine\n=======\ntheirs\n>>>>>>> other\n"),
+            n2("Garden Plot/Heading.md", "Heading", body="A title\n=======\n<<<<<<<< eight is not a mark\n"),
+            n2("Garden Plot/Water before 9 am/Old A.md", "Old A", i="20260901-090000-0000aaaa", learned_by="claude", **old),
+            n2("Garden Plot/Water before 9 am/Old B.md", "Old B", **old),
+            n2("Garden Plot/Water before 9 am/Settled.md", "Settled", **{**old, "status": "seed"}, learned_by="claude", confirmed="2026-10-01"),
+            W("_brain/state/usage.jsonl", "\n".join([used("s1"), used("s1"), used("s2", ok=False), "<<<<<<< HEAD", used("s3")]) + "\n"),
+            W("_brain/state/hot.jsonl", '{"t": "2026-11-01T10:00:00", "keys": ["a"]}\n<<<<<<< HEAD\n{"t": "2026-11-02T10:00:00"}\n')]
 
 
 def broken_steps():
@@ -342,6 +398,14 @@ def cases():
     add("ideas_dry_broken", "fern-cortex", C("ideas", dry_run=True, min_count=2), steps=broken_steps())
     add("externals_broken", "fern-cortex", C("externals"), steps=broken_steps())
     add("doctor_broken", "fern-cortex", C("doctor"), steps=broken_steps())
+    # skill notes: their keys and the files they specify
+    add("lint_skills_good", "fern-cortex", C("lint"), steps=skill_steps_good())
+    add("lint_skills_broken", "fern-cortex", C("lint"), steps=skill_steps_broken())
+    # a badly saved note, a conflict left in one, provisional notes nobody settled
+    add("lint_unsettled", "fern-cortex", C("lint"), steps=unsettled_steps())
+    add("lint_unsettled_quiet", "fern-cortex", C("lint", quiet=True), steps=unsettled_steps())
+    add("stats_unsettled", "fern-cortex", C("stats"), steps=unsettled_steps())
+    add("doctor_unsettled", "fern-cortex", C("doctor"), steps=unsettled_steps())
     # more than 200 findings
     flood = [n2(f"Garden Plot/Flood {i:03d}.md", f"Flood {i:03d}", up="Nowhere", i=f"2026110{i % 10}-0900{i % 60:02d}-{i:08x}") for i in range(130)]
     add("lint_flood", "fern-cortex", C("lint"), steps=flood)

@@ -2,8 +2,9 @@
 //! that commits (the Cortex hub; `St::commit`) commits what a task's `finish` learned, and only that, as the owner when
 //! the hub knows who that is and else as the agent.
 use std::collections::BTreeSet;
+use std::io::Write;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Output, Stdio};
 
 /// The engine's own bookkeeping is never the owner's edit: it goes with the task that read.
 pub const ENGINE_STATE: &str = "_brain/state/";
@@ -15,7 +16,30 @@ pub fn git(vault: &Path, args: &[&str], env: &[(&str, &str)]) -> Option<(bool, S
     for (k, v) in env {
         c.env(k, v);
     }
-    let out = c.output().ok()?;
+    answer(c.output().ok()?)
+}
+
+/// `git` on these paths, given on stdin (NUL-separated) and not on the command line, which Windows caps at about 32,000
+/// characters: a task that changed hundreds of notes would otherwise never be committed.
+fn git_paths(vault: &Path, args: &[&str], paths: &[String]) -> Option<(bool, String, String)> {
+    let mut child = Command::new("git")
+        .arg("-C")
+        .arg(vault)
+        .args(args)
+        .args(["--pathspec-from-file=-", "--pathspec-file-nul"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .ok()?;
+    let mut input = paths.join("\0");
+    input.push('\0');
+    // git reads the whole list before it prints; a git that stopped early answers through its exit code
+    let _ = child.stdin.take()?.write_all(input.as_bytes());
+    answer(child.wait_with_output().ok()?)
+}
+
+fn answer(out: Output) -> Option<(bool, String, String)> {
     Some((
         out.status.success(),
         String::from_utf8_lossy(&out.stdout).into_owned(),
@@ -47,6 +71,33 @@ pub fn git_dirty(vault: &Path) -> Option<BTreeSet<String>> {
         i += 1;
     }
     Some(set)
+}
+
+/// Why a commit must not be made now (a merge, rebase, cherry-pick or revert in progress, or no branch checked out): it
+/// would land mid-operation or on a commit nothing points at. `None` when it may.
+fn head_problem(vault: &Path) -> Option<String> {
+    let dir = git(vault, &["rev-parse", "--git-dir"], &[]).map_or(String::new(), |g| g.1);
+    let base = vault.join(match dir.trim() {
+        "" => ".git",
+        d => d,
+    });
+    for (marker, what) in [
+        ("MERGE_HEAD", "a merge"),
+        ("rebase-merge", "a rebase"),
+        ("rebase-apply", "a rebase"),
+        ("CHERRY_PICK_HEAD", "a cherry-pick"),
+        ("REVERT_HEAD", "a revert"),
+    ] {
+        if base.join(marker).exists() {
+            return Some(format!(
+                "{what} is in progress in this vault: finish or abort it; the changes stay on disk, uncommitted"
+            ));
+        }
+    }
+    let on_branch = git(vault, &["symbolic-ref", "-q", "HEAD"], &[]).is_some_and(|g| g.0);
+    (!on_branch).then(|| {
+        "no branch is checked out (detached HEAD): check one out; the changes stay on disk, uncommitted".into()
+    })
 }
 
 /// Whether the vault lives on a folder shared from Windows into a Linux container (Docker Desktop mounts it as 9p with
@@ -90,19 +141,23 @@ fn tail(s: &str, n: usize) -> String {
 
 /// Commits what this task changed, and only that: paths that were already changed before it (the owner's own edits, say)
 /// are left alone, and nothing is committed while something else is staged. The author and committer are the owner when
-/// the hub knows who that is (CORTEX_GIT_NAME / CORTEX_GIT_EMAIL), else the agent, by name.
+/// the hub knows who that is (CORTEX_GIT_NAME / CORTEX_GIT_EMAIL), else the agent, by name. `kind` starts the subject:
+/// `learning`, `confirmed` or the curator's verb.
 pub fn agent_commit(
     vault: &Path,
     by: Option<&str>,
     titles: &[String],
     before: &BTreeSet<String>,
+    kind: &str,
 ) -> String {
     let Some(after) = git_dirty(vault) else {
         return "not a git repository: nothing committed".into();
     };
     let mine: Vec<String> = after
         .iter()
-        .filter(|p| !before.contains(*p) || (before.contains(*p) && p.starts_with(ENGINE_STATE)))
+        .filter(|p| !before.contains(*p) || p.starts_with(ENGINE_STATE))
+        // a token is never committed
+        .filter(|p| !(p.starts_with(ENGINE_STATE) && p.ends_with(".token")))
         .cloned()
         .collect();
     if mine.is_empty() {
@@ -113,6 +168,9 @@ pub fn agent_commit(
     if !staged.trim().is_empty() {
         return "something else is already staged in this vault: left uncommitted for its owner"
             .into();
+    }
+    if let Some(why) = head_problem(vault) {
+        return why;
     }
     fix_filemode(vault);
     let name = by.filter(|b| !b.is_empty()).unwrap_or("cortex-agent");
@@ -148,12 +206,10 @@ pub fn agent_commit(
         .iter()
         .filter(|p| after.contains(*p) && !p.starts_with(ENGINE_STATE))
         .collect();
-    let mut add = vec!["add", "--"];
-    add.extend(mine.iter().map(String::as_str));
-    if !git(vault, &add, &[]).is_some_and(|g| g.0) {
+    if !git_paths(vault, &["add"], &mine).is_some_and(|g| g.0) {
         return "git add failed: nothing committed".into();
     }
-    let subject = format!("learning: {}", titles.join("; "));
+    let subject = format!("{kind}: {}", titles.join("; "));
     let subject = if subject.chars().count() <= 72 {
         subject
     } else {
@@ -163,9 +219,7 @@ pub fn agent_commit(
     match git(vault, &["commit", "-q", "-m", &subject, "-m", &body], &env) {
         Some((true, _, _)) => {}
         other => {
-            let mut reset = vec!["reset", "-q", "--"];
-            reset.extend(mine.iter().map(String::as_str));
-            git(vault, &reset, &[]);
+            git_paths(vault, &["reset", "-q"], &mine);
             let why = other.map_or(String::new(), |(_, o, e)| {
                 tail(if e.trim().is_empty() { &o } else { &e }, 600)
             });

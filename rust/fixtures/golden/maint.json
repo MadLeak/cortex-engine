@@ -1,6 +1,6 @@
 {
  "now": "2026-11-20T10:30:00",
- "mtime": 1763640000,
+ "mtime": 1797076800,
  "cases": [
   {
    "name": "stats_fern_cortex",
@@ -13,7 +13,7 @@
    },
    "activity": false,
    "result": {
-    "out": "tokens: 2879 vault · 179.9 mean · 281 max · 16 nodes\nheaviest nodes:\n    281 tok · Garden Plot\n    231 tok · Bed B gets afternoon shade\n    211 tok · Slugs are the main pest\n    194 tok · Planting dates count from the last frost\n    188 tok · Water before 9 am\n    185 tok · Soil pH is 6.4\n    184 tok · Fern Procedures\n    179 tok · Surplus harvest goes to the kitchen\n    173 tok · Lettuce bolted in bed A in July\n    167 tok · Pests\nmost tokens read:\n  (none yet)\n",
+    "out": "tokens: 2879 vault · 179.9 mean · 281 max · 16 nodes\nstatus: provisional 1 · seed 15\nlearned by fern: 1 · provisional 1 · confirmed, not reviewed 0\nheaviest nodes:\n    281 tok · Garden Plot\n    231 tok · Bed B gets afternoon shade\n    211 tok · Slugs are the main pest\n    194 tok · Planting dates count from the last frost\n    188 tok · Water before 9 am\n    185 tok · Soil pH is 6.4\n    184 tok · Fern Procedures\n    179 tok · Surplus harvest goes to the kitchen\n    173 tok · Lettuce bolted in bed A in July\n    167 tok · Pests\nmost tokens read:\n  (none yet)\n",
     "err": null,
     "code": 0
    },
@@ -226,7 +226,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_fern_cortex/kitchen-cortex\n— engine v2.38.2 · 16 nodes · 10 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_fern_cortex/kitchen-cortex\n— engine v2.40.0 · 16 nodes · 10 failures\n",
     "err": null,
     "code": 1
    },
@@ -244,7 +244,7 @@
    },
    "activity": false,
    "result": {
-    "out": "tokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n  (none yet)\n",
+    "out": "tokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nstatus: seed 4\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n  (none yet)\n",
     "err": null,
     "code": 0
    },
@@ -457,7 +457,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Fern Cortex\" not found at <TMP>/doctor_kitchen_cortex/fern-cortex\n— engine v2.38.2 · 4 nodes · 10 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Fern Cortex\" not found at <TMP>/doctor_kitchen_cortex/fern-cortex\n— engine v2.40.0 · 4 nodes · 10 failures\n",
     "err": null,
     "code": 1
    },
@@ -475,7 +475,7 @@
    },
    "activity": false,
    "result": {
-    "out": "tokens: 0 vault · 0.0 mean · 0 max · 0 nodes\nheaviest nodes:\nmost tokens read:\n  (none yet)\n",
+    "out": "tokens: 0 vault · 0.0 mean · 0 max · 0 nodes\nstatus: \nheaviest nodes:\nmost tokens read:\n  (none yet)\n",
     "err": null,
     "code": 0
    },
@@ -688,7 +688,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n— engine v2.38.2 · 0 nodes · 3 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n— engine v2.40.0 · 0 nodes · 3 failures\n",
     "err": null,
     "code": 1
    },
@@ -706,7 +706,7 @@
    },
    "activity": false,
    "result": {
-    "out": "tokens: 7205 vault · 141.3 mean · 171 max · 51 nodes\nheaviest nodes:\n    171 tok · Token Search Report Monitor\n    169 tok · Config Container Login Docker\n    168 tok · Restore Docker Release Commit\n    166 tok · Alert Latency Token Report\n    166 tok · Restore Alert Token Dashboard\n    165 tok · Docker Memory Timeout Detail\n    165 tok · Timeout Commit Queue Restore\n    163 tok · Token Schedule Container Backup\n    162 tok · Memory Metric Review Commit\n    159 tok · Secret Policy Index Detail\nmost tokens read:\n  (none yet)\n",
+    "out": "tokens: 7205 vault · 141.3 mean · 171 max · 51 nodes\nstatus: consolidated 15 · obsolete 5 · provisional 14 · seed 17\nheaviest nodes:\n    171 tok · Token Search Report Monitor\n    169 tok · Config Container Login Docker\n    168 tok · Restore Docker Release Commit\n    166 tok · Alert Latency Token Report\n    166 tok · Restore Alert Token Dashboard\n    165 tok · Docker Memory Timeout Detail\n    165 tok · Timeout Commit Queue Restore\n    163 tok · Token Schedule Container Backup\n    162 tok · Memory Metric Review Commit\n    159 tok · Secret Policy Index Detail\nmost tokens read:\n  (none yet)\n",
     "err": null,
     "code": 0
    },
@@ -919,7 +919,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n— engine v2.38.2 · 51 nodes · 9 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n— engine v2.40.0 · 51 nodes · 9 failures\n",
     "err": null,
     "code": 1
    },
@@ -937,7 +937,7 @@
    },
    "activity": false,
    "result": {
-    "out": "tokens: 5506 vault · 144.9 mean · 170 max · 38 nodes\nheaviest nodes:\n    170 tok · Monitor Restore Login Alert\n    166 tok · Latency Vault Commit Customer\n    162 tok · Crash Metric Vault Config\n    162 tok · Error Index Repair Cache\n    162 tok · Metric Payment Note Secret\n    161 tok · Invoice Cache Retry Crash\n    160 tok · Layer Container Search Vault\n    159 tok · Bug Secret Merge Layer\n    159 tok · Metric Layer Server Payment\n    159 tok · Report Schedule Retry Monitor\nmost tokens read:\n  (none yet)\n",
+    "out": "tokens: 5506 vault · 144.9 mean · 170 max · 38 nodes\nstatus: consolidated 9 · obsolete 4 · provisional 9 · seed 16\nheaviest nodes:\n    170 tok · Monitor Restore Login Alert\n    166 tok · Latency Vault Commit Customer\n    162 tok · Crash Metric Vault Config\n    162 tok · Error Index Repair Cache\n    162 tok · Metric Payment Note Secret\n    161 tok · Invoice Cache Retry Crash\n    160 tok · Layer Container Search Vault\n    159 tok · Bug Secret Merge Layer\n    159 tok · Metric Layer Server Payment\n    159 tok · Report Schedule Retry Monitor\nmost tokens read:\n  (none yet)\n",
     "err": null,
     "code": 0
    },
@@ -1150,7 +1150,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n— engine v2.38.2 · 38 nodes · 9 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n— engine v2.40.0 · 38 nodes · 9 failures\n",
     "err": null,
     "code": 1
    },
@@ -1168,7 +1168,7 @@
    },
    "activity": false,
    "result": {
-    "out": "tokens: 950 vault · 135.7 mean · 173 max · 7 nodes\nheaviest nodes:\n    173 tok · Policy Crash Review Invoice\n    149 tok · Token Backup Customer Worker\n    144 tok · Release Alert Fix Deploy\n    143 tok · Backup Login Detail Latency\n    134 tok · Fix Metric Latency\n    110 tok · Secret Customer Backup\n     97 tok · Customer Crash\nmost tokens read:\n  (none yet)\n",
+    "out": "tokens: 950 vault · 135.7 mean · 173 max · 7 nodes\nstatus: consolidated 5 · provisional 1 · seed 1\nheaviest nodes:\n    173 tok · Policy Crash Review Invoice\n    149 tok · Token Backup Customer Worker\n    144 tok · Release Alert Fix Deploy\n    143 tok · Backup Login Detail Latency\n    134 tok · Fix Metric Latency\n    110 tok · Secret Customer Backup\n     97 tok · Customer Crash\nmost tokens read:\n  (none yet)\n",
     "err": null,
     "code": 0
    },
@@ -1381,7 +1381,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n— engine v2.38.2 · 7 nodes · 9 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n— engine v2.40.0 · 7 nodes · 9 failures\n",
     "err": null,
     "code": 1
    },
@@ -2030,7 +2030,7 @@
    },
    "activity": false,
    "result": {
-    "out": "tokens: 4980 vault · 92.2 mean · 588 max · 54 nodes\nheaviest nodes:\n    588 tok · Oversized\n    281 tok · Garden Plot\n    231 tok · Bed B gets afternoon shade\n    211 tok · Slugs are the main pest\n    194 tok · Planting dates count from the last frost\n    188 tok · Water before 9 am\n    185 tok · Soil pH is 6.4\n    184 tok · Fern Procedures\n    179 tok · Surplus harvest goes to the kitchen\n    173 tok · Lettuce bolted in bed A in July\nmost tokens read:\n  (none yet)\n",
+    "out": "tokens: 4980 vault · 92.2 mean · 588 max · 54 nodes\nstatus: provisional 1 · seed 52 · weird 1\nlearned by fern: 1 · provisional 1 · confirmed, not reviewed 0\nheaviest nodes:\n    588 tok · Oversized\n    281 tok · Garden Plot\n    231 tok · Bed B gets afternoon shade\n    211 tok · Slugs are the main pest\n    194 tok · Planting dates count from the last frost\n    188 tok · Water before 9 am\n    185 tok · Soil pH is 6.4\n    184 tok · Fern Procedures\n    179 tok · Surplus harvest goes to the kitchen\n    173 tok · Lettuce bolted in bed A in July\nmost tokens read:\n  (none yet)\n",
     "err": null,
     "code": 0
    },
@@ -3185,7 +3185,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_broken/kitchen-cortex\n— engine v2.38.2 · 54 nodes · 10 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_broken/kitchen-cortex\n— engine v2.40.0 · 54 nodes · 10 failures\n",
     "err": null,
     "code": 1
    },
@@ -3232,6 +3232,359 @@
     "Pests/Dup Title.md": "---\nid: 20261101-090009-########\nlayer: 2\ntype: concept\nsummary: \"Dup Title summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\n",
     "Pests/Wrong Folder Leaf.md": "---\nid: 20261101-090017-########\nlayer: 3\ntype: fact\nsummary: \"Wrong Folder Leaf summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\n",
     "Stray Note.md": "# nothing here\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "lint_skills_good",
+   "vault": "fern-cortex",
+   "dirname": "fern-cortex",
+   "steps": [
+    {
+     "write": "_attachments/skills/drip/scripts/drip.py",
+     "text": "print('drip')\r\nprint('ñandú')\r\n"
+    },
+    {
+     "write": "_attachments/skills/drip/tests/test_drip.py",
+     "text": "import drip\n"
+    },
+    {
+     "write": "Garden Plot/Drip Skill/Drip Skill.md",
+     "text": "---\nid: 20261101-090010-a581843e\nlayer: 1\ntype: domain\nsummary: \"Drip Skill summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\nskill: drip\nskill_version: 1.0.0\nskill_invocation: auto\nskill_description: \"Runs the drip line.\"\n---\n\n"
+    },
+    {
+     "write": "Garden Plot/Drip Skill/Drip Part.md",
+     "text": "---\nid: 20261101-090009-37919dbe\nlayer: 2\ntype: concept\nsummary: \"Drip Part summary.\"\nup: \"[[Drip Skill]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\nskill_load: on-demand\n---\n\n"
+    },
+    {
+     "write": "Garden Plot/Drip Skill/Drip Part/Drip Script.md",
+     "text": "---\nid: 20261101-090011-260ced0a\nlayer: 3\ntype: procedure\nsummary: \"Drip Script summary.\"\nup: \"[[Drip Part]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\nartifacts: [\"_attachments/skills/drip/scripts/./drip.py 2618749dc9e22846a94992a2a5e04f90c65b6fab579e44e2fc0b1a7b6fa059c2\"]\nartifact_tests: \"_attachments/skills/drip/tests/test_drip.py 290ce130905d801d14c2565cd676b304cc79e837df92b2d9c9cfa679664ab95f\"\n---\n\n"
+    }
+   ],
+   "cmd": {
+    "name": "lint",
+    "args": {}
+   },
+   "activity": false,
+   "result": {
+    "out": "WARN   Garden Plot/Drip Skill/Drip Part.md: parent \"Drip Skill\" does not link to this node in ## Branches\nWARN   Garden Plot/Drip Skill/Drip Part.md: orphan: no node links to it\nWARN   Garden Plot/Drip Skill/Drip Part/Drip Script.md: parent \"Drip Part\" does not link to this node in ## Details\nWARN   Garden Plot/Drip Skill/Drip Part/Drip Script.md: orphan: no node links to it\nWARN   Garden Plot/Drip Skill/Drip Skill.md: parent \"Garden Plot\" does not link to this node in ## Branches\n— 0 errors · 5 warnings · 19 nodes\n",
+    "err": null,
+    "code": 0
+   },
+   "files": {
+    "_attachments/skills/drip/scripts/drip.py": "print('drip')\nprint('ñandú')\n",
+    "_attachments/skills/drip/tests/test_drip.py": "import drip\n",
+    "Garden Plot/Drip Skill/Drip Part/Drip Script.md": "---\nid: 20261101-090011-########\nlayer: 3\ntype: procedure\nsummary: \"Drip Script summary.\"\nup: \"[[Drip Part]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\nartifacts: [\"_attachments/skills/drip/scripts/./drip.py 2618749dc9e22846a94992a2a5e04f90c65b6fab579e44e2fc0b1a7b6fa059c2\"]\nartifact_tests: \"_attachments/skills/drip/tests/test_drip.py 290ce130905d801d14c2565cd676b304cc79e837df92b2d9c9cfa679664ab95f\"\n---\n\n",
+    "Garden Plot/Drip Skill/Drip Part.md": "---\nid: 20261101-090009-########\nlayer: 2\ntype: concept\nsummary: \"Drip Part summary.\"\nup: \"[[Drip Skill]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\nskill_load: on-demand\n---\n\n",
+    "Garden Plot/Drip Skill/Drip Skill.md": "---\nid: 20261101-090010-########\nlayer: 1\ntype: domain\nsummary: \"Drip Skill summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\nskill: drip\nskill_version: 1.0.0\nskill_invocation: auto\nskill_description: \"Runs the drip line.\"\n---\n\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "lint_skills_broken",
+   "vault": "fern-cortex",
+   "dirname": "fern-cortex",
+   "steps": [
+    {
+     "write": "_attachments/skills/drip/leak.py",
+     "text": "contact = 'bob@example.com'\n"
+    },
+    {
+     "write": "_attachments/skills/drip/sub/x.txt",
+     "text": "x\n"
+    },
+    {
+     "write": "Top Skill/Top Skill.md",
+     "text": "---\nid: 20261101-090009-3cdafd56\nlayer: 1\ntype: domain\nsummary: \"Top Skill summary.\"\nup: \"[[MAP]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\nskill: Top_Skill\nskill_invocation: sometimes\n---\n\n"
+    },
+    {
+     "write": "Garden Plot/Bare Skill/Bare Skill.md",
+     "text": "---\nid: 20261101-090010-c295afd7\nlayer: 1\ntype: domain\nsummary: \"Bare Skill summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\nskill:\nskill_version: \"\"\nskill_load: core\n---\n\n"
+    },
+    {
+     "write": "Garden Plot/Skill On L2.md",
+     "text": "---\nid: 20261101-090011-ae08df94\nlayer: 2\ntype: concept\nsummary: \"Skill On L2 summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\nskill: on-l2\nskill_version: 1\nskill_invocation: [auto]\nskill_description: true\nskill_load: always\nartifacts:\n---\n\n"
+    },
+    {
+     "write": "Garden Plot/Water before 9 am/Bad Script.md",
+     "text": "---\nid: 20261101-090010-bc07bc0a\nlayer: 3\ntype: procedure\nsummary: \"Bad Script summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\nartifacts: [\"_attachments/skills/drip/gone.py 0000000000000000000000000000000000000000000000000000000000000000\", \"_attachments/skills/drip/leak.py 0000000000000000000000000000000000000000000000000000000000000000\", \"_attachments/skills/drip/leak.py 2aec70654241247a4ec6bc477cbcfea96e70484463915e0cf72577e2e4cef334\", \"_attachments/skills/drip/../leak.py 0000000000000000000000000000000000000000000000000000000000000000\", \"_attachments/skills/leak.py 0000000000000000000000000000000000000000000000000000000000000000\", \"_attachments/skills/drip 0000000000000000000000000000000000000000000000000000000000000000\", \"_attachments/skills/drip/sub 0000000000000000000000000000000000000000000000000000000000000000\", \"_attachments/skills/drip/leak.py AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\", \"ññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññ\"]\nartifact_tests: []\n---\n\n"
+    }
+   ],
+   "cmd": {
+    "name": "lint",
+    "args": {}
+   },
+   "activity": false,
+   "result": {
+    "out": "ERROR  Garden Plot/Bare Skill/Bare Skill.md: `skill` is a lowercase name, such as raphael\nERROR  Garden Plot/Bare Skill/Bare Skill.md: skill_invocation must be auto, hidden, user\nERROR  Garden Plot/Bare Skill/Bare Skill.md: a skill needs skill_version\nERROR  Garden Plot/Bare Skill/Bare Skill.md: a skill needs skill_description\nERROR  Garden Plot/Bare Skill/Bare Skill.md: `skill_load` belongs on an L2, a part of a skill\nWARN   Garden Plot/Bare Skill/Bare Skill.md: parent \"Garden Plot\" does not link to this node in ## Branches\nERROR  Garden Plot/Skill On L2.md: `skill` belongs on a subdomain (an L1 under another L1)\nERROR  Garden Plot/Skill On L2.md: skill_invocation must be auto, hidden, user\nERROR  Garden Plot/Skill On L2.md: skill_load must be core or on-demand\nERROR  Garden Plot/Skill On L2.md: `artifacts` belongs on an L3, the note that specifies the file\nERROR  Garden Plot/Skill On L2.md: artifacts: write `_attachments/skills/<skill>/<file> <sha256>`, not None\nWARN   Garden Plot/Skill On L2.md: parent \"Garden Plot\" does not link to this node in ## Branches\nWARN   Garden Plot/Skill On L2.md: orphan: no node links to it\nERROR  Garden Plot/Water before 9 am/Bad Script.md: artifacts: drip/gone.py is missing (write it again from this note, then seal it)\nERROR  Garden Plot/Water before 9 am/Bad Script.md: artifacts: drip/leak.py is not the file this note sealed (run its tests, then seal it)\nERROR  Garden Plot/Water before 9 am/Bad Script.md: artifacts: possible email address in drip/leak.py; never store credentials or personal data\nERROR  Garden Plot/Water before 9 am/Bad Script.md: artifacts: write `_attachments/skills/<skill>/<file> <sha256>`, not _attachments/skills/drip/../leak.py 00000000000000000000000000000000000000000000\nERROR  Garden Plot/Water before 9 am/Bad Script.md: artifacts: write `_attachments/skills/<skill>/<file> <sha256>`, not _attachments/skills/leak.py 0000000000000000000000000000000000000000000000000000\nERROR  Garden Plot/Water before 9 am/Bad Script.md: artifacts: write `_attachments/skills/<skill>/<file> <sha256>`, not _attachments/skills/drip 0000000000000000000000000000000000000000000000000000000\nERROR  Garden Plot/Water before 9 am/Bad Script.md: artifacts: drip/sub is missing (write it again from this note, then seal it)\nERROR  Garden Plot/Water before 9 am/Bad Script.md: artifacts: write `_attachments/skills/<skill>/<file> <sha256>`, not _attachments/skills/drip/leak.py AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\nERROR  Garden Plot/Water before 9 am/Bad Script.md: artifacts: write `_attachments/skills/<skill>/<file> <sha256>`, not ññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññ\nWARN   Garden Plot/Water before 9 am/Bad Script.md: parent \"Water before 9 am\" does not link to this node in ## Details\nWARN   Garden Plot/Water before 9 am/Bad Script.md: orphan: no node links to it\nERROR  Top Skill/Top Skill.md: `skill` belongs on a subdomain (an L1 under another L1)\nERROR  Top Skill/Top Skill.md: `skill` is a lowercase name, such as raphael\nERROR  Top Skill/Top Skill.md: skill_invocation must be auto, hidden, user\nERROR  Top Skill/Top Skill.md: a skill needs skill_version\nERROR  Top Skill/Top Skill.md: a skill needs skill_description\n— 24 errors · 5 warnings · 20 nodes\n",
+    "err": null,
+    "code": 1
+   },
+   "files": {
+    "_attachments/skills/drip/leak.py": "contact = 'bob@example.com'\n",
+    "_attachments/skills/drip/sub/x.txt": "x\n",
+    "Garden Plot/Bare Skill/Bare Skill.md": "---\nid: 20261101-090010-########\nlayer: 1\ntype: domain\nsummary: \"Bare Skill summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\nskill:\nskill_version: \"\"\nskill_load: core\n---\n\n",
+    "Garden Plot/Skill On L2.md": "---\nid: 20261101-090011-########\nlayer: 2\ntype: concept\nsummary: \"Skill On L2 summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\nskill: on-l2\nskill_version: 1\nskill_invocation: [auto]\nskill_description: true\nskill_load: always\nartifacts:\n---\n\n",
+    "Garden Plot/Water before 9 am/Bad Script.md": "---\nid: 20261101-090010-########\nlayer: 3\ntype: procedure\nsummary: \"Bad Script summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\nartifacts: [\"_attachments/skills/drip/gone.py 0000000000000000000000000000000000000000000000000000000000000000\", \"_attachments/skills/drip/leak.py 0000000000000000000000000000000000000000000000000000000000000000\", \"_attachments/skills/drip/leak.py 2aec70654241247a4ec6bc477cbcfea96e70484463915e0cf72577e2e4cef334\", \"_attachments/skills/drip/../leak.py 0000000000000000000000000000000000000000000000000000000000000000\", \"_attachments/skills/leak.py 0000000000000000000000000000000000000000000000000000000000000000\", \"_attachments/skills/drip 0000000000000000000000000000000000000000000000000000000000000000\", \"_attachments/skills/drip/sub 0000000000000000000000000000000000000000000000000000000000000000\", \"_attachments/skills/drip/leak.py AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\", \"ññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññññ\"]\nartifact_tests: []\n---\n\n",
+    "Top Skill/Top Skill.md": "---\nid: 20261101-090009-########\nlayer: 1\ntype: domain\nsummary: \"Top Skill summary.\"\nup: \"[[MAP]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\nskill: Top_Skill\nskill_invocation: sometimes\n---\n\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "lint_unsettled",
+   "vault": "fern-cortex",
+   "dirname": "fern-cortex",
+   "steps": [
+    {
+     "write_hex": "Garden Plot/Latin.md",
+     "hex": "2d2d2d0a69643a2032303236313130312d3039303030352d34333330316530340a6c617965723a20320a747970653a20636f6e636570740a73756d6d6172793a20224c6174696e2073756d6d6172792e220a75703a20225b5b47617264656e20506c6f745d5d220a616c69617365733a205b5d0a7374617475733a20736565640a637265617465643a20323032362d31312d30310a757064617465643a20323032362d31312d30310a2d2d2d0a0a636166e920616e64206d6f72650a"
+    },
+    {
+     "write_hex": "Garden Plot/With Bom.md",
+     "hex": "efbbbf2d2d2d0a69643a2032303236313130312d3039303030382d63656235613561650a6c617965723a20320a747970653a20636f6e636570740a73756d6d6172793a20225769746820426f6d2073756d6d6172792e220a75703a20225b5b47617264656e20506c6f745d5d220a616c69617365733a205b5d0a7374617475733a20736565640a637265617465643a20323032362d31312d30310a757064617465643a20323032362d31312d30310a2d2d2d0a0a66696e650a"
+    },
+    {
+     "write": "Garden Plot/Conflicted.md",
+     "text": "---\nid: 20261101-090010-f8de3dbd\nlayer: 2\ntype: concept\nsummary: \"Conflicted summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\n<<<<<<< HEAD\nmine\n=======\ntheirs\n>>>>>>> other\n"
+    },
+    {
+     "write": "Garden Plot/Heading.md",
+     "text": "---\nid: 20261101-090007-c1a1b606\nlayer: 2\ntype: concept\nsummary: \"Heading summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\nA title\n=======\n<<<<<<<< eight is not a mark\n"
+    },
+    {
+     "write": "Garden Plot/Water before 9 am/Old A.md",
+     "text": "---\nid: 20260901-090000-0000aaaa\nlayer: 3\ntype: fact\nsummary: \"Old A summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\ncreated: 2026-09-01\nupdated: 2026-11-01\nlearned_by: claude\n---\n\n"
+    },
+    {
+     "write": "Garden Plot/Water before 9 am/Old B.md",
+     "text": "---\nid: 20261101-090005-794e4089\nlayer: 3\ntype: fact\nsummary: \"Old B summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\ncreated: 2026-09-01\nupdated: 2026-11-01\n---\n\n"
+    },
+    {
+     "write": "Garden Plot/Water before 9 am/Settled.md",
+     "text": "---\nid: 20261101-090007-d4f88e89\nlayer: 3\ntype: fact\nsummary: \"Settled summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\ncreated: 2026-09-01\nupdated: 2026-11-01\nlearned_by: claude\nconfirmed: 2026-10-01\n---\n\n"
+    },
+    {
+     "write": "_brain/state/usage.jsonl",
+     "text": "{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20260901-090000-0000aaaa\"}\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20260901-090000-0000aaaa\"}\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20260901-090000-0000aaaa\", \"ok\": false}\n<<<<<<< HEAD\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20260901-090000-0000aaaa\"}\n"
+    },
+    {
+     "write": "_brain/state/hot.jsonl",
+     "text": "{\"t\": \"2026-11-01T10:00:00\", \"keys\": [\"a\"]}\n<<<<<<< HEAD\n{\"t\": \"2026-11-02T10:00:00\"}\n"
+    }
+   ],
+   "cmd": {
+    "name": "lint",
+    "args": {}
+   },
+   "activity": false,
+   "result": {
+    "out": "ERROR  Garden Plot/Latin.md: the file is not valid UTF-8 (saved in another encoding?): re-save it as UTF-8; its text is read with replacement characters meanwhile\nERROR  Garden Plot/Conflicted.md: git merge conflict markers (<<<<<<< / >>>>>>>) are left in this note: resolve the conflict before committing\nWARN   Garden Plot/Water before 9 am/Old A.md: provisional for 80 days (learned by claude), helped in 2/3 sessions: credit it if it holds, contradict it if it is wrong, or archive it\nWARN   Garden Plot/Water before 9 am/Old B.md: provisional for 80 days (learned by unknown), helped in 0/3 sessions: credit it if it holds, contradict it if it is wrong, or archive it\nWARN   Garden Plot/Conflicted.md: parent \"Garden Plot\" does not link to this node in ## Branches\nWARN   Garden Plot/Conflicted.md: orphan: no node links to it\nWARN   Garden Plot/Heading.md: parent \"Garden Plot\" does not link to this node in ## Branches\nWARN   Garden Plot/Heading.md: orphan: no node links to it\nWARN   Garden Plot/Latin.md: parent \"Garden Plot\" does not link to this node in ## Branches\nWARN   Garden Plot/Latin.md: orphan: no node links to it\nWARN   Garden Plot/Water before 9 am/Old A.md: parent \"Water before 9 am\" does not link to this node in ## Details\nWARN   Garden Plot/Water before 9 am/Old A.md: orphan: no node links to it\nWARN   Garden Plot/Water before 9 am/Old B.md: parent \"Water before 9 am\" does not link to this node in ## Details\nWARN   Garden Plot/Water before 9 am/Old B.md: orphan: no node links to it\nWARN   Garden Plot/Water before 9 am/Settled.md: parent \"Water before 9 am\" does not link to this node in ## Details\nWARN   Garden Plot/Water before 9 am/Settled.md: orphan: no node links to it\nWARN   Garden Plot/With Bom.md: parent \"Garden Plot\" does not link to this node in ## Branches\nWARN   Garden Plot/With Bom.md: orphan: no node links to it\n— 2 errors · 16 warnings · 23 nodes\n",
+    "err": null,
+    "code": 1
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20260901-090000-########\"}\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20260901-090000-########\"}\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20260901-090000-########\", \"ok\": false}\n<<<<<<< HEAD\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20260901-090000-########\"}\n",
+    "Garden Plot/Conflicted.md": "---\nid: 20261101-090010-########\nlayer: 2\ntype: concept\nsummary: \"Conflicted summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\n<<<<<<< HEAD\nmine\n=======\ntheirs\n>>>>>>> other\n",
+    "Garden Plot/Heading.md": "---\nid: 20261101-090007-########\nlayer: 2\ntype: concept\nsummary: \"Heading summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\nA title\n=======\n<<<<<<<< eight is not a mark\n",
+    "Garden Plot/Latin.md": "---\nid: 20261101-090005-########\nlayer: 2\ntype: concept\nsummary: \"Latin summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\ncaf� and more\n",
+    "Garden Plot/Water before 9 am/Old A.md": "---\nid: 20260901-090000-########\nlayer: 3\ntype: fact\nsummary: \"Old A summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\ncreated: 2026-09-01\nupdated: 2026-11-01\nlearned_by: claude\n---\n\n",
+    "Garden Plot/Water before 9 am/Old B.md": "---\nid: 20261101-090005-########\nlayer: 3\ntype: fact\nsummary: \"Old B summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\ncreated: 2026-09-01\nupdated: 2026-11-01\n---\n\n",
+    "Garden Plot/Water before 9 am/Settled.md": "---\nid: 20261101-090007-########\nlayer: 3\ntype: fact\nsummary: \"Settled summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\ncreated: 2026-09-01\nupdated: 2026-11-01\nlearned_by: claude\nconfirmed: 2026-10-01\n---\n\n",
+    "Garden Plot/With Bom.md": "﻿---\nid: 20261101-090008-########\nlayer: 2\ntype: concept\nsummary: \"With Bom summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\nfine\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "lint_unsettled_quiet",
+   "vault": "fern-cortex",
+   "dirname": "fern-cortex",
+   "steps": [
+    {
+     "write_hex": "Garden Plot/Latin.md",
+     "hex": "2d2d2d0a69643a2032303236313130312d3039303030352d34333330316530340a6c617965723a20320a747970653a20636f6e636570740a73756d6d6172793a20224c6174696e2073756d6d6172792e220a75703a20225b5b47617264656e20506c6f745d5d220a616c69617365733a205b5d0a7374617475733a20736565640a637265617465643a20323032362d31312d30310a757064617465643a20323032362d31312d30310a2d2d2d0a0a636166e920616e64206d6f72650a"
+    },
+    {
+     "write_hex": "Garden Plot/With Bom.md",
+     "hex": "efbbbf2d2d2d0a69643a2032303236313130312d3039303030382d63656235613561650a6c617965723a20320a747970653a20636f6e636570740a73756d6d6172793a20225769746820426f6d2073756d6d6172792e220a75703a20225b5b47617264656e20506c6f745d5d220a616c69617365733a205b5d0a7374617475733a20736565640a637265617465643a20323032362d31312d30310a757064617465643a20323032362d31312d30310a2d2d2d0a0a66696e650a"
+    },
+    {
+     "write": "Garden Plot/Conflicted.md",
+     "text": "---\nid: 20261101-090010-f8de3dbd\nlayer: 2\ntype: concept\nsummary: \"Conflicted summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\n<<<<<<< HEAD\nmine\n=======\ntheirs\n>>>>>>> other\n"
+    },
+    {
+     "write": "Garden Plot/Heading.md",
+     "text": "---\nid: 20261101-090007-c1a1b606\nlayer: 2\ntype: concept\nsummary: \"Heading summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\nA title\n=======\n<<<<<<<< eight is not a mark\n"
+    },
+    {
+     "write": "Garden Plot/Water before 9 am/Old A.md",
+     "text": "---\nid: 20260901-090000-0000aaaa\nlayer: 3\ntype: fact\nsummary: \"Old A summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\ncreated: 2026-09-01\nupdated: 2026-11-01\nlearned_by: claude\n---\n\n"
+    },
+    {
+     "write": "Garden Plot/Water before 9 am/Old B.md",
+     "text": "---\nid: 20261101-090005-794e4089\nlayer: 3\ntype: fact\nsummary: \"Old B summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\ncreated: 2026-09-01\nupdated: 2026-11-01\n---\n\n"
+    },
+    {
+     "write": "Garden Plot/Water before 9 am/Settled.md",
+     "text": "---\nid: 20261101-090007-d4f88e89\nlayer: 3\ntype: fact\nsummary: \"Settled summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\ncreated: 2026-09-01\nupdated: 2026-11-01\nlearned_by: claude\nconfirmed: 2026-10-01\n---\n\n"
+    },
+    {
+     "write": "_brain/state/usage.jsonl",
+     "text": "{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20260901-090000-0000aaaa\"}\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20260901-090000-0000aaaa\"}\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20260901-090000-0000aaaa\", \"ok\": false}\n<<<<<<< HEAD\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20260901-090000-0000aaaa\"}\n"
+    },
+    {
+     "write": "_brain/state/hot.jsonl",
+     "text": "{\"t\": \"2026-11-01T10:00:00\", \"keys\": [\"a\"]}\n<<<<<<< HEAD\n{\"t\": \"2026-11-02T10:00:00\"}\n"
+    }
+   ],
+   "cmd": {
+    "name": "lint",
+    "args": {
+     "quiet": true
+    }
+   },
+   "activity": false,
+   "result": {
+    "out": "ERROR  Garden Plot/Latin.md: the file is not valid UTF-8 (saved in another encoding?): re-save it as UTF-8; its text is read with replacement characters meanwhile\nERROR  Garden Plot/Conflicted.md: git merge conflict markers (<<<<<<< / >>>>>>>) are left in this note: resolve the conflict before committing\n— 2 errors · 0 warnings · 23 nodes\n",
+    "err": null,
+    "code": 1
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20260901-090000-########\"}\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20260901-090000-########\"}\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20260901-090000-########\", \"ok\": false}\n<<<<<<< HEAD\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20260901-090000-########\"}\n",
+    "Garden Plot/Conflicted.md": "---\nid: 20261101-090010-########\nlayer: 2\ntype: concept\nsummary: \"Conflicted summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\n<<<<<<< HEAD\nmine\n=======\ntheirs\n>>>>>>> other\n",
+    "Garden Plot/Heading.md": "---\nid: 20261101-090007-########\nlayer: 2\ntype: concept\nsummary: \"Heading summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\nA title\n=======\n<<<<<<<< eight is not a mark\n",
+    "Garden Plot/Latin.md": "---\nid: 20261101-090005-########\nlayer: 2\ntype: concept\nsummary: \"Latin summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\ncaf� and more\n",
+    "Garden Plot/Water before 9 am/Old A.md": "---\nid: 20260901-090000-########\nlayer: 3\ntype: fact\nsummary: \"Old A summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\ncreated: 2026-09-01\nupdated: 2026-11-01\nlearned_by: claude\n---\n\n",
+    "Garden Plot/Water before 9 am/Old B.md": "---\nid: 20261101-090005-########\nlayer: 3\ntype: fact\nsummary: \"Old B summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\ncreated: 2026-09-01\nupdated: 2026-11-01\n---\n\n",
+    "Garden Plot/Water before 9 am/Settled.md": "---\nid: 20261101-090007-########\nlayer: 3\ntype: fact\nsummary: \"Settled summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\ncreated: 2026-09-01\nupdated: 2026-11-01\nlearned_by: claude\nconfirmed: 2026-10-01\n---\n\n",
+    "Garden Plot/With Bom.md": "﻿---\nid: 20261101-090008-########\nlayer: 2\ntype: concept\nsummary: \"With Bom summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\nfine\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "stats_unsettled",
+   "vault": "fern-cortex",
+   "dirname": "fern-cortex",
+   "steps": [
+    {
+     "write_hex": "Garden Plot/Latin.md",
+     "hex": "2d2d2d0a69643a2032303236313130312d3039303030352d34333330316530340a6c617965723a20320a747970653a20636f6e636570740a73756d6d6172793a20224c6174696e2073756d6d6172792e220a75703a20225b5b47617264656e20506c6f745d5d220a616c69617365733a205b5d0a7374617475733a20736565640a637265617465643a20323032362d31312d30310a757064617465643a20323032362d31312d30310a2d2d2d0a0a636166e920616e64206d6f72650a"
+    },
+    {
+     "write_hex": "Garden Plot/With Bom.md",
+     "hex": "efbbbf2d2d2d0a69643a2032303236313130312d3039303030382d63656235613561650a6c617965723a20320a747970653a20636f6e636570740a73756d6d6172793a20225769746820426f6d2073756d6d6172792e220a75703a20225b5b47617264656e20506c6f745d5d220a616c69617365733a205b5d0a7374617475733a20736565640a637265617465643a20323032362d31312d30310a757064617465643a20323032362d31312d30310a2d2d2d0a0a66696e650a"
+    },
+    {
+     "write": "Garden Plot/Conflicted.md",
+     "text": "---\nid: 20261101-090010-f8de3dbd\nlayer: 2\ntype: concept\nsummary: \"Conflicted summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\n<<<<<<< HEAD\nmine\n=======\ntheirs\n>>>>>>> other\n"
+    },
+    {
+     "write": "Garden Plot/Heading.md",
+     "text": "---\nid: 20261101-090007-c1a1b606\nlayer: 2\ntype: concept\nsummary: \"Heading summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\nA title\n=======\n<<<<<<<< eight is not a mark\n"
+    },
+    {
+     "write": "Garden Plot/Water before 9 am/Old A.md",
+     "text": "---\nid: 20260901-090000-0000aaaa\nlayer: 3\ntype: fact\nsummary: \"Old A summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\ncreated: 2026-09-01\nupdated: 2026-11-01\nlearned_by: claude\n---\n\n"
+    },
+    {
+     "write": "Garden Plot/Water before 9 am/Old B.md",
+     "text": "---\nid: 20261101-090005-794e4089\nlayer: 3\ntype: fact\nsummary: \"Old B summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\ncreated: 2026-09-01\nupdated: 2026-11-01\n---\n\n"
+    },
+    {
+     "write": "Garden Plot/Water before 9 am/Settled.md",
+     "text": "---\nid: 20261101-090007-d4f88e89\nlayer: 3\ntype: fact\nsummary: \"Settled summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\ncreated: 2026-09-01\nupdated: 2026-11-01\nlearned_by: claude\nconfirmed: 2026-10-01\n---\n\n"
+    },
+    {
+     "write": "_brain/state/usage.jsonl",
+     "text": "{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20260901-090000-0000aaaa\"}\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20260901-090000-0000aaaa\"}\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20260901-090000-0000aaaa\", \"ok\": false}\n<<<<<<< HEAD\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20260901-090000-0000aaaa\"}\n"
+    },
+    {
+     "write": "_brain/state/hot.jsonl",
+     "text": "{\"t\": \"2026-11-01T10:00:00\", \"keys\": [\"a\"]}\n<<<<<<< HEAD\n{\"t\": \"2026-11-02T10:00:00\"}\n"
+    }
+   ],
+   "cmd": {
+    "name": "stats",
+    "args": {}
+   },
+   "activity": false,
+   "result": {
+    "out": "tokens: 3195 vault · 138.9 mean · 281 max · 23 nodes\nstatus: provisional 3 · seed 20\nlearned by claude: 2 · provisional 1 · confirmed, not reviewed 1\nlearned by fern: 1 · provisional 1 · confirmed, not reviewed 0\nheaviest nodes:\n    281 tok · Garden Plot\n    231 tok · Bed B gets afternoon shade\n    211 tok · Slugs are the main pest\n    194 tok · Planting dates count from the last frost\n    188 tok · Water before 9 am\n    185 tok · Soil pH is 6.4\n    184 tok · Fern Procedures\n    179 tok · Surplus harvest goes to the kitchen\n    173 tok · Lettuce bolted in bed A in July\n    167 tok · Pests\nmost tokens read:\n  (none yet)\n",
+    "err": null,
+    "code": 0
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20260901-090000-########\"}\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20260901-090000-########\"}\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20260901-090000-########\", \"ok\": false}\n<<<<<<< HEAD\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20260901-090000-########\"}\n",
+    "Garden Plot/Conflicted.md": "---\nid: 20261101-090010-########\nlayer: 2\ntype: concept\nsummary: \"Conflicted summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\n<<<<<<< HEAD\nmine\n=======\ntheirs\n>>>>>>> other\n",
+    "Garden Plot/Heading.md": "---\nid: 20261101-090007-########\nlayer: 2\ntype: concept\nsummary: \"Heading summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\nA title\n=======\n<<<<<<<< eight is not a mark\n",
+    "Garden Plot/Latin.md": "---\nid: 20261101-090005-########\nlayer: 2\ntype: concept\nsummary: \"Latin summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\ncaf� and more\n",
+    "Garden Plot/Water before 9 am/Old A.md": "---\nid: 20260901-090000-########\nlayer: 3\ntype: fact\nsummary: \"Old A summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\ncreated: 2026-09-01\nupdated: 2026-11-01\nlearned_by: claude\n---\n\n",
+    "Garden Plot/Water before 9 am/Old B.md": "---\nid: 20261101-090005-########\nlayer: 3\ntype: fact\nsummary: \"Old B summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\ncreated: 2026-09-01\nupdated: 2026-11-01\n---\n\n",
+    "Garden Plot/Water before 9 am/Settled.md": "---\nid: 20261101-090007-########\nlayer: 3\ntype: fact\nsummary: \"Settled summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\ncreated: 2026-09-01\nupdated: 2026-11-01\nlearned_by: claude\nconfirmed: 2026-10-01\n---\n\n",
+    "Garden Plot/With Bom.md": "﻿---\nid: 20261101-090008-########\nlayer: 2\ntype: concept\nsummary: \"With Bom summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\nfine\n"
+   },
+   "deleted": []
+  },
+  {
+   "name": "doctor_unsettled",
+   "vault": "fern-cortex",
+   "dirname": "fern-cortex",
+   "steps": [
+    {
+     "write_hex": "Garden Plot/Latin.md",
+     "hex": "2d2d2d0a69643a2032303236313130312d3039303030352d34333330316530340a6c617965723a20320a747970653a20636f6e636570740a73756d6d6172793a20224c6174696e2073756d6d6172792e220a75703a20225b5b47617264656e20506c6f745d5d220a616c69617365733a205b5d0a7374617475733a20736565640a637265617465643a20323032362d31312d30310a757064617465643a20323032362d31312d30310a2d2d2d0a0a636166e920616e64206d6f72650a"
+    },
+    {
+     "write_hex": "Garden Plot/With Bom.md",
+     "hex": "efbbbf2d2d2d0a69643a2032303236313130312d3039303030382d63656235613561650a6c617965723a20320a747970653a20636f6e636570740a73756d6d6172793a20225769746820426f6d2073756d6d6172792e220a75703a20225b5b47617264656e20506c6f745d5d220a616c69617365733a205b5d0a7374617475733a20736565640a637265617465643a20323032362d31312d30310a757064617465643a20323032362d31312d30310a2d2d2d0a0a66696e650a"
+    },
+    {
+     "write": "Garden Plot/Conflicted.md",
+     "text": "---\nid: 20261101-090010-f8de3dbd\nlayer: 2\ntype: concept\nsummary: \"Conflicted summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\n<<<<<<< HEAD\nmine\n=======\ntheirs\n>>>>>>> other\n"
+    },
+    {
+     "write": "Garden Plot/Heading.md",
+     "text": "---\nid: 20261101-090007-c1a1b606\nlayer: 2\ntype: concept\nsummary: \"Heading summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\nA title\n=======\n<<<<<<<< eight is not a mark\n"
+    },
+    {
+     "write": "Garden Plot/Water before 9 am/Old A.md",
+     "text": "---\nid: 20260901-090000-0000aaaa\nlayer: 3\ntype: fact\nsummary: \"Old A summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\ncreated: 2026-09-01\nupdated: 2026-11-01\nlearned_by: claude\n---\n\n"
+    },
+    {
+     "write": "Garden Plot/Water before 9 am/Old B.md",
+     "text": "---\nid: 20261101-090005-794e4089\nlayer: 3\ntype: fact\nsummary: \"Old B summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\ncreated: 2026-09-01\nupdated: 2026-11-01\n---\n\n"
+    },
+    {
+     "write": "Garden Plot/Water before 9 am/Settled.md",
+     "text": "---\nid: 20261101-090007-d4f88e89\nlayer: 3\ntype: fact\nsummary: \"Settled summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\ncreated: 2026-09-01\nupdated: 2026-11-01\nlearned_by: claude\nconfirmed: 2026-10-01\n---\n\n"
+    },
+    {
+     "write": "_brain/state/usage.jsonl",
+     "text": "{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20260901-090000-0000aaaa\"}\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20260901-090000-0000aaaa\"}\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20260901-090000-0000aaaa\", \"ok\": false}\n<<<<<<< HEAD\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20260901-090000-0000aaaa\"}\n"
+    },
+    {
+     "write": "_brain/state/hot.jsonl",
+     "text": "{\"t\": \"2026-11-01T10:00:00\", \"keys\": [\"a\"]}\n<<<<<<< HEAD\n{\"t\": \"2026-11-02T10:00:00\"}\n"
+    }
+   ],
+   "cmd": {
+    "name": "doctor",
+    "args": {}
+   },
+   "activity": false,
+   "result": {
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_unsettled/kitchen-cortex\n· hot memory since 2026-11-01: 0 answers from the Hot list with no read · 0 of 0 reads were of a node the Hot list already held\n— engine v2.40.0 · 23 nodes · 10 failures\n",
+    "err": null,
+    "code": 1
+   },
+   "files": {
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20260901-090000-########\"}\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s1\", \"e\": \"used\", \"k\": \"20260901-090000-########\"}\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s2\", \"e\": \"used\", \"k\": \"20260901-090000-########\", \"ok\": false}\n<<<<<<< HEAD\n{\"t\": \"2026-11-02T10:00:00\", \"s\": \"s3\", \"e\": \"used\", \"k\": \"20260901-090000-########\"}\n",
+    "Garden Plot/Conflicted.md": "---\nid: 20261101-090010-########\nlayer: 2\ntype: concept\nsummary: \"Conflicted summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\n<<<<<<< HEAD\nmine\n=======\ntheirs\n>>>>>>> other\n",
+    "Garden Plot/Heading.md": "---\nid: 20261101-090007-########\nlayer: 2\ntype: concept\nsummary: \"Heading summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\nA title\n=======\n<<<<<<<< eight is not a mark\n",
+    "Garden Plot/Latin.md": "---\nid: 20261101-090005-########\nlayer: 2\ntype: concept\nsummary: \"Latin summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\ncaf� and more\n",
+    "Garden Plot/Water before 9 am/Old A.md": "---\nid: 20260901-090000-########\nlayer: 3\ntype: fact\nsummary: \"Old A summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\ncreated: 2026-09-01\nupdated: 2026-11-01\nlearned_by: claude\n---\n\n",
+    "Garden Plot/Water before 9 am/Old B.md": "---\nid: 20261101-090005-########\nlayer: 3\ntype: fact\nsummary: \"Old B summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: provisional\ncreated: 2026-09-01\nupdated: 2026-11-01\n---\n\n",
+    "Garden Plot/Water before 9 am/Settled.md": "---\nid: 20261101-090007-########\nlayer: 3\ntype: fact\nsummary: \"Settled summary.\"\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\ncreated: 2026-09-01\nupdated: 2026-11-01\nlearned_by: claude\nconfirmed: 2026-10-01\n---\n\n",
+    "Garden Plot/With Bom.md": "﻿---\nid: 20261101-090008-########\nlayer: 2\ntype: concept\nsummary: \"With Bom summary.\"\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\ncreated: 2026-11-01\nupdated: 2026-11-01\n---\n\nfine\n"
    },
    "deleted": []
   },
@@ -4583,7 +4936,7 @@
    "dirname": "fern-cortex",
    "steps": [
     {
-     "mtime_all": 1763640000
+     "mtime_all": 1797076800
     },
     {
      "write": "Garden Plot/Fixme One.md",
@@ -4604,7 +4957,7 @@
     {
      "mtime": {
       "path": "Garden Plot/Fixme One.md",
-      "epoch": 1763899200
+      "epoch": 1797336000
      }
     }
    ],
@@ -4621,7 +4974,7 @@
     "code": 1
    },
    "files": {
-    "Garden Plot/Fixme One.md": "---\nid: 20261120-103000-########\nlayer: 2\ntype: concept\nsummary: needs fixing\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\nexternal: []\ncreated: 2025-11-23\nupdated: 2025-11-23\n---\n\n## Idea\nx\n",
+    "Garden Plot/Fixme One.md": "---\nid: 20261120-103000-########\nlayer: 2\ntype: concept\nsummary: needs fixing\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\nexternal: []\ncreated: 2026-12-15\nupdated: 2026-12-15\n---\n\n## Idea\nx\n",
     "Garden Plot/Fixme Three.md": "---\nid: 20261120-103000-########\nlayer: 1\ntype: domain\nsummary: a domain\nup: \"[[MAP]]\"\naliases: []\nstatus: seed\nexternal: []\ncreated: 2026-12-12\nupdated: 2026-12-12\n---\n\nx\n",
     "Garden Plot/Fixme Two.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: needs fixing too\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\nexternal: []\ncreated: 2026-01-02\nupdated: 2026-01-02\n---\n\nx\n",
     "Garden Plot/Plain.md": "no frontmatter\n"
@@ -4634,7 +4987,7 @@
    "dirname": "fern-cortex",
    "steps": [
     {
-     "mtime_all": 1763640000
+     "mtime_all": 1797076800
     },
     {
      "write": "Garden Plot/Fixme One.md",
@@ -4655,7 +5008,7 @@
     {
      "mtime": {
       "path": "Garden Plot/Fixme One.md",
-      "epoch": 1763899200
+      "epoch": 1797336000
      }
     }
    ],
@@ -4673,7 +5026,7 @@
     "code": 1
    },
    "files": {
-    "Garden Plot/Fixme One.md": "---\nid: 20261120-103000-########\nlayer: 2\ntype: concept\nsummary: needs fixing\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\nexternal: []\ncreated: 2025-11-23\nupdated: 2025-11-23\n---\n\n## Idea\nx\n",
+    "Garden Plot/Fixme One.md": "---\nid: 20261120-103000-########\nlayer: 2\ntype: concept\nsummary: needs fixing\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\nexternal: []\ncreated: 2026-12-15\nupdated: 2026-12-15\n---\n\n## Idea\nx\n",
     "Garden Plot/Fixme Three.md": "---\nid: 20261120-103000-########\nlayer: 1\ntype: domain\nsummary: a domain\nup: \"[[MAP]]\"\naliases: []\nstatus: seed\nexternal: []\ncreated: 2026-12-12\nupdated: 2026-12-12\n---\n\nx\n",
     "Garden Plot/Fixme Two.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: needs fixing too\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\nexternal: []\ncreated: 2026-01-02\nupdated: 2026-01-02\n---\n\nx\n",
     "Garden Plot/Plain.md": "no frontmatter\n"
@@ -4686,7 +5039,7 @@
    "dirname": "kitchen-cortex",
    "steps": [
     {
-     "mtime_all": 1763640000
+     "mtime_all": 1797076800
     }
    ],
    "cmd": {
@@ -4710,7 +5063,7 @@
    "dirname": "fern-cortex",
    "steps": [
     {
-     "mtime_all": 1763640000
+     "mtime_all": 1797076800
     },
     {
      "write": "Garden Plot/Fixme One.md",
@@ -4731,7 +5084,7 @@
     {
      "mtime": {
       "path": "Garden Plot/Fixme One.md",
-      "epoch": 1763899200
+      "epoch": 1797336000
      }
     },
     {
@@ -4759,7 +5112,7 @@
     "code": 1
    },
    "files": {
-    "Garden Plot/Fixme One.md": "---\nid: 20261120-103000-########\nlayer: 2\ntype: concept\nsummary: needs fixing\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\nexternal: []\ncreated: 2025-11-23\nupdated: 2025-11-23\n---\n\n## Idea\nx\n",
+    "Garden Plot/Fixme One.md": "---\nid: 20261120-103000-########\nlayer: 2\ntype: concept\nsummary: needs fixing\nup: \"[[Garden Plot]]\"\naliases: []\nstatus: seed\nexternal: []\ncreated: 2026-12-15\nupdated: 2026-12-15\n---\n\n## Idea\nx\n",
     "Garden Plot/Fixme Three.md": "---\nid: 20261120-103000-########\nlayer: 1\ntype: domain\nsummary: a domain\nup: \"[[MAP]]\"\naliases: []\nstatus: seed\nexternal: []\ncreated: 2026-12-12\nupdated: 2026-12-12\n---\n\nx\n",
     "Garden Plot/Fixme Two.md": "---\nid: 20261120-103000-########\nlayer: 3\ntype: fact\nsummary: needs fixing too\nup: \"[[Water before 9 am]]\"\naliases: []\nstatus: seed\nexternal: []\ncreated: 2026-01-02\nupdated: 2026-01-02\n---\n\nx\n",
     "Garden Plot/Plain.md": "no frontmatter\n"
@@ -4902,7 +5255,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ this vault has 7 layers; this engine builds 3 to 5\n✖ vault schema 9 (this engine's: 3): the engine is older than the vault\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n— engine v2.38.2 · 16 nodes · 10 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ this vault has 7 layers; this engine builds 3 to 5\n✖ vault schema 9 (this engine's: 3): the engine is older than the vault\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n— engine v2.40.0 · 16 nodes · 10 failures\n",
     "err": null,
     "code": 1
    },
@@ -5843,7 +6196,7 @@
    },
    "activity": false,
    "result": {
-    "out": "tokens: 2879 vault · 179.9 mean · 281 max · 16 nodes\nheaviest nodes:\n    281 tok · Garden Plot\n    231 tok · Bed B gets afternoon shade\n    211 tok · Slugs are the main pest\n    194 tok · Planting dates count from the last frost\n    188 tok · Water before 9 am\n    185 tok · Soil pH is 6.4\n    184 tok · Fern Procedures\n    179 tok · Surplus harvest goes to the kitchen\n    173 tok · Lettuce bolted in bed A in July\n    167 tok · Pests\nmost tokens read:\n   1200 tok · Garden Plot\n   1200 tok · Water before 9 am\n     40 tok · t:nonexistent note\n      5 tok · zzz\n",
+    "out": "tokens: 2879 vault · 179.9 mean · 281 max · 16 nodes\nstatus: provisional 1 · seed 15\nlearned by fern: 1 · provisional 1 · confirmed, not reviewed 0\nheaviest nodes:\n    281 tok · Garden Plot\n    231 tok · Bed B gets afternoon shade\n    211 tok · Slugs are the main pest\n    194 tok · Planting dates count from the last frost\n    188 tok · Water before 9 am\n    185 tok · Soil pH is 6.4\n    184 tok · Fern Procedures\n    179 tok · Surplus harvest goes to the kitchen\n    173 tok · Lettuce bolted in bed A in July\n    167 tok · Pests\nmost tokens read:\n   1200 tok · Garden Plot\n   1200 tok · Water before 9 am\n     40 tok · t:nonexistent note\n      5 tok · zzz\n",
     "err": null,
     "code": 0
    },
@@ -5868,7 +6221,7 @@
    },
    "activity": false,
    "result": {
-    "out": "tokens: 2879 vault · 179.9 mean · 281 max · 16 nodes\nheaviest nodes:\n    281 tok · Garden Plot\n    231 tok · Bed B gets afternoon shade\n    211 tok · Slugs are the main pest\n    194 tok · Planting dates count from the last frost\n    188 tok · Water before 9 am\n    185 tok · Soil pH is 6.4\n    184 tok · Fern Procedures\n    179 tok · Surplus harvest goes to the kitchen\n    173 tok · Lettuce bolted in bed A in July\n    167 tok · Pests\nmost tokens read:\n  (none yet)\n",
+    "out": "tokens: 2879 vault · 179.9 mean · 281 max · 16 nodes\nstatus: provisional 1 · seed 15\nlearned by fern: 1 · provisional 1 · confirmed, not reviewed 0\nheaviest nodes:\n    281 tok · Garden Plot\n    231 tok · Bed B gets afternoon shade\n    211 tok · Slugs are the main pest\n    194 tok · Planting dates count from the last frost\n    188 tok · Water before 9 am\n    185 tok · Soil pH is 6.4\n    184 tok · Fern Procedures\n    179 tok · Surplus harvest goes to the kitchen\n    173 tok · Lettuce bolted in bed A in July\n    167 tok · Pests\nmost tokens read:\n  (none yet)\n",
     "err": null,
     "code": 0
    },
@@ -8225,7 +8578,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✔ same engine version in \"Kitchen Cortex\" (v2.38.2)\n— engine v2.38.2 · 16 nodes · 0 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✔ same engine version in \"Kitchen Cortex\" (v2.40.0)\n— engine v2.40.0 · 16 nodes · 0 failures\n",
     "err": null,
     "code": 0
    },
@@ -8324,7 +8677,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✔ same engine version in \"Kitchen Cortex\" (v2.38.2)\n! \"Kitchen Cortex\" runs v2.38.2 with different files: reinstall the engine there\n— engine v2.38.2 · 16 nodes · 0 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✔ same engine version in \"Kitchen Cortex\" (v2.40.0)\n! \"Kitchen Cortex\" runs v2.40.0 with different files: reinstall the engine there\n— engine v2.40.0 · 16 nodes · 0 failures\n",
     "err": null,
     "code": 0
    },
@@ -8423,7 +8776,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✖ same engine version in \"Kitchen Cortex\" (v1.0.0)\n— engine v2.38.2 · 16 nodes · 1 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✖ same engine version in \"Kitchen Cortex\" (v1.0.0)\n— engine v2.40.0 · 16 nodes · 1 failures\n",
     "err": null,
     "code": 1
    },
@@ -8522,7 +8875,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✖ same engine version in \"Kitchen Cortex\" (v?)\n— engine v2.38.2 · 16 nodes · 1 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✖ same engine version in \"Kitchen Cortex\" (v?)\n— engine v2.40.0 · 16 nodes · 1 failures\n",
     "err": null,
     "code": 1
    },
@@ -8621,7 +8974,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✔ same engine version in \"Kitchen Cortex\" (v2.38.2)\n! \"Kitchen Cortex\" runs v2.38.2 with different files: reinstall the engine there\n— engine v2.38.2 · 16 nodes · 0 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✔ same engine version in \"Kitchen Cortex\" (v2.40.0)\n! \"Kitchen Cortex\" runs v2.40.0 with different files: reinstall the engine there\n— engine v2.40.0 · 16 nodes · 0 failures\n",
     "err": null,
     "code": 0
    },
@@ -8719,7 +9072,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✖ vault schema 1 (this engine's: 3): run `brain.py migrate`\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n— engine v2.38.2 · 16 nodes · 1 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✖ vault schema 1 (this engine's: 3): run `brain.py migrate`\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n— engine v2.40.0 · 16 nodes · 1 failures\n",
     "err": null,
     "code": 1
    },
@@ -8817,7 +9170,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✖ vault schema 7 (this engine's: 3): the engine is older than the vault\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n— engine v2.38.2 · 16 nodes · 1 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✖ vault schema 7 (this engine's: 3): the engine is older than the vault\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n— engine v2.40.0 · 16 nodes · 1 failures\n",
     "err": null,
     "code": 1
    },
@@ -8915,7 +9268,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n— engine v2.38.2 · 16 nodes · 1 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n— engine v2.40.0 · 16 nodes · 1 failures\n",
     "err": null,
     "code": 1
    },
@@ -9012,7 +9365,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✖ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n— engine v2.38.2 · 16 nodes · 2 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✖ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n— engine v2.40.0 · 16 nodes · 2 failures\n",
     "err": null,
     "code": 1
    },
@@ -9044,7 +9397,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_git_no_identity/kitchen-cortex\n— engine v2.38.2 · 16 nodes · 9 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_git_no_identity/kitchen-cortex\n— engine v2.40.0 · 16 nodes · 9 failures\n",
     "err": null,
     "code": 1
    },
@@ -9083,7 +9436,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: None <a@b.org>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_git_hooks_wrong/kitchen-cortex\n— engine v2.38.2 · 16 nodes · 8 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: None <a@b.org>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_git_hooks_wrong/kitchen-cortex\n— engine v2.40.0 · 16 nodes · 8 failures\n",
     "err": null,
     "code": 1
    },
@@ -9150,7 +9503,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_hot_stats/kitchen-cortex\n· hot memory since 2026-11-12: 1 answers from the Hot list with no read · 1 of 3 reads were of a node the Hot list already held\n— engine v2.38.2 · 16 nodes · 10 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_hot_stats/kitchen-cortex\n· hot memory since 2026-11-12: 1 answers from the Hot list with no read · 1 of 3 reads were of a node the Hot list already held\n— engine v2.40.0 · 16 nodes · 10 failures\n",
     "err": null,
     "code": 1
    },
@@ -9219,7 +9572,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_hot_stats_empty/kitchen-cortex\n— engine v2.38.2 · 16 nodes · 10 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_hot_stats_empty/kitchen-cortex\n— engine v2.40.0 · 16 nodes · 10 failures\n",
     "err": null,
     "code": 1
    },
@@ -9288,7 +9641,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_hot_stats_bad_time/kitchen-cortex\n— engine v2.38.2 · 16 nodes · 10 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✖ Git repository\n✖ Git identity: None <None>\n✖ core.hooksPath = .githooks\n✖ pre-commit hook present\n✖ pre-push hook present (a cortex is never pushed to a public repository)\n✔ _brain/config.json\n✖ vault schema 0 (this engine's: 3): run `brain.py migrate`\n✖ CLAUDE.md (L0)\n✖ Obsidian configuration\n✖ panel template _brain/scripts/panel.html\n✖ sibling vault \"Kitchen Cortex\" not found at <TMP>/doctor_hot_stats_bad_time/kitchen-cortex\n— engine v2.40.0 · 16 nodes · 10 failures\n",
     "err": null,
     "code": 1
    },
@@ -9394,7 +9747,7 @@
    },
    "activity": false,
    "result": {
-    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ remote other is self-hosted (a cortex is never public)\n✔ remote win is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✔ same engine version in \"Kitchen Cortex\" (v2.38.2)\n— engine v2.38.2 · 16 nodes · 0 failures\n",
+    "out": "✔ Python (not needed: this is the Rust engine)\n✔ Git repository\n✔ Git identity: Dev <dev@example.org>\n✔ core.hooksPath = .githooks\n✔ pre-commit hook present\n✔ pre-push hook present (a cortex is never pushed to a public repository)\n✔ remote local is self-hosted (a cortex is never public)\n✔ remote origin is self-hosted (a cortex is never public)\n✔ remote other is self-hosted (a cortex is never public)\n✔ remote win is self-hosted (a cortex is never public)\n✔ _brain/config.json\n✔ vault schema 3 (this engine's: 3)\n✔ CLAUDE.md (L0)\n✔ Obsidian configuration\n✔ panel template _brain/scripts/panel.html\n✔ same engine version in \"Kitchen Cortex\" (v2.40.0)\n— engine v2.40.0 · 16 nodes · 0 failures\n",
     "err": null,
     "code": 0
    },

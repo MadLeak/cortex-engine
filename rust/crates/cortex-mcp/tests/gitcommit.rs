@@ -19,6 +19,8 @@ fn apply(repo: &Path, ops: &Value) {
             git(repo, &["add", "-A"], &[]).unwrap();
             let r = git(repo, &["commit", "-q", "-m", "baseline"], &IDENT).unwrap();
             assert!(r.0, "{}", r.2);
+        } else if op == "detach" {
+            assert!(git(repo, &["checkout", "-q", "--detach"], &[]).unwrap().0);
         } else if let Some(w) = op.get("write") {
             let p = repo.join(w[0].as_str().unwrap());
             std::fs::create_dir_all(p.parent().unwrap()).unwrap();
@@ -83,7 +85,13 @@ fn a_finished_task_is_committed_as_python_commits_it() {
         for (k, v) in &envs {
             std::env::set_var(k, v);
         }
-        let got = agent_commit(&repo, sc["by"].as_str(), &titles, &before);
+        let got = agent_commit(
+            &repo,
+            sc["by"].as_str(),
+            &titles,
+            &before,
+            sc["kind"].as_str().unwrap_or("learning"),
+        );
         for (k, _) in &envs {
             std::env::remove_var(k);
         }

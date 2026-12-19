@@ -22,7 +22,7 @@ import cortex_mcp  # noqa: E402
 OUT = ROOT / "rust" / "fixtures" / "golden" / "gitcommit.json"
 IDENT = {"GIT_AUTHOR_NAME": "Base", "GIT_AUTHOR_EMAIL": "base@x.test", "GIT_COMMITTER_NAME": "Base", "GIT_COMMITTER_EMAIL": "base@x.test"}
 LONG = "A very long learning title that goes on and on, then some more words to pass the limit"
-# ops: write {path, text} · stage {path} · commit_all · hook {text} (a pre-commit hook; exit 1) · git_init False: no repository
+# ops: detach (check out the commit, no branch) · write {path, text} · stage {path} · commit_all · hook {text} (a pre-commit hook; exit 1) · git_init False: no repository
 SCENARIOS = [
     {"name": "a learning is committed under the agent's name", "by": "claude-code", "titles": ["Fern care"],
      "prepare": [{"write": ["notes/a.md", "a\n"]}, {"write": [".gitignore", "x\n"]}, "commit_all"],
@@ -49,6 +49,18 @@ SCENARIOS = [
     {"name": "more than five left alone", "by": "claude-code", "titles": ["T"],
      "prepare": [{"write": [f"f{i}.md", "a\n"] } for i in range(7)] + ["commit_all"],
      "dirty": [{"write": [f"f{i}.md", "edited\n"]} for i in range(7)], "task": [{"write": ["new.md", "n\n"]}]},
+    {"name": "what a credit confirmed", "by": "claude-code", "titles": ["Fern"], "kind": "confirmed",
+     "prepare": [{"write": ["a.md", "a\n"]}, "commit_all"], "task": [{"write": ["a.md", "b\n"]}]},
+    {"name": "a token is never committed", "by": "claude-code", "titles": ["T"],
+     "prepare": [{"write": ["a.md", "a\n"]}, "commit_all"],
+     "task": [{"write": ["b.md", "b\n"]}, {"write": ["_brain/state/some.token", "not a real one\n"]}]},
+    {"name": "a rebase in progress", "by": "claude-code", "titles": ["T"],
+     "prepare": [{"write": ["a.md", "a\n"]}, "commit_all"], "task": [{"write": ["b.md", "b\n"]}, {"write": [".git/rebase-apply/next", "1\n"]}]},
+    {"name": "no branch checked out", "by": "claude-code", "titles": ["T"],
+     "prepare": [{"write": ["a.md", "a\n"]}, "commit_all", "detach"], "task": [{"write": ["b.md", "b\n"]}]},
+    {"name": "more paths than a command line holds", "by": "claude-code", "titles": ["T"],
+     "prepare": [{"write": ["a.md", "a\n"]}, "commit_all"],
+     "task": [{"write": [f"L2/{i:03d} {'long name ' * 12}.md", "n\n"]} for i in range(300)]},
 ]
 
 
@@ -62,6 +74,8 @@ def apply(repo: Path, ops):
             git(repo, "add", "-A")
             r = git(repo, "commit", "-q", "-m", "baseline")
             assert r.returncode == 0, r.stderr
+        elif op == "detach":
+            git(repo, "checkout", "-q", "--detach")
         elif "write" in op:
             p = repo / op["write"][0]
             p.parent.mkdir(parents=True, exist_ok=True)
@@ -88,7 +102,8 @@ def run_scenario(base: Path, sc: dict) -> dict:
         os.environ.pop(k, None)
     os.environ.update(sc.get("env", {}))
     try:
-        out = cortex_mcp.agent_commit(repo, sc["by"], sc["titles"], before if before is not None else set())
+        out = cortex_mcp.agent_commit(repo, sc["by"], sc["titles"], before if before is not None else set(),
+                                      sc.get("kind", "learning"))
     finally:
         for k in sc.get("env", {}):
             os.environ.pop(k, None)

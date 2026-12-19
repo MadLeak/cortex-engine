@@ -7,7 +7,6 @@ use cortex_core::norm;
 use cortex_core::vault::{Vault, VaultNote};
 use cortex_index::state::{self, Sessions};
 use cortex_index::write::BrainError;
-use serde_json::Map;
 use std::path::Path;
 
 /// What a verb that exists in the Python engine but not yet in the Rust one answers.
@@ -310,18 +309,14 @@ fn credit(
         None => ses.auto(None, false, by).map_err(one)?.0,
     };
     ses.mark_credited(&sid);
-    let group = state::random_hex(4);
-    state::record(root, "used", &keys, Some(&sid), Some(&group), &Map::new()).map_err(one)?;
-    cortex_index::hot::write_hot(root).map_err(|e| one(e.msg))?;
+    let settled = cortex_index::write::credit(root, &keys, &sid).map_err(one)?;
     let tail = if missing.is_empty() {
         String::new()
     } else {
         format!(" · not found: {}", missing.join(", "))
     };
     let mut out = vec![format!("credited {} nodes{tail}", keys.len())];
-    for title in cortex_index::write::confirm_provisional(root, &keys).map_err(one)? {
-        out.push(format!("confirmed \"{title}\": provisional → seed"));
-    }
+    out.extend(settled);
     Ok(out)
 }
 

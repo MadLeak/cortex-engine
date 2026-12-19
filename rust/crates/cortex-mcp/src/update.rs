@@ -156,8 +156,17 @@ pub fn upgrade_one(engine: &Path, v: &Path, want: &str, why: &str) -> String {
         Ok(o) => (py_text(&o.stdout), py_text(&o.stderr)),
         Err(e) => (String::new(), e.to_string()),
     };
-    if !stdout.contains("update") {
-        let why = if stderr.trim().is_empty() {
+    // 3: the copy stopped halfway; nothing is committed
+    let halfway = matches!(&r, Ok(o) if o.status.code() == Some(3));
+    if halfway || !stdout.contains("update") {
+        let said: Vec<&str> = stdout
+            .lines()
+            .filter(|l| halfway && l.starts_with("FAILED"))
+            .collect();
+        let said = said.join(" ");
+        let why = if !said.is_empty() {
+            &said
+        } else if stderr.trim().is_empty() {
             &stdout
         } else {
             &stderr

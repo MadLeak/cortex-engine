@@ -330,6 +330,8 @@ def cases():
     add("precommit_ok_synth", "synth-a", C("precommit"))
     add("precommit_errors", "fern-cortex", C("precommit"), steps=FERN_BROKEN)
     add("precommit_errors_no_files", "fern-cortex", C("precommit"), steps=[W("Stray.md", "# stray\n")])
+    add("precommit_tracked_token", "fern-cortex", C("precommit"), steps=[
+        {"gitinit": True}, W("_brain/state/some.token", "not a real one\n"), {"git": ["add", "-f", "_brain/state/some.token"]}])
     add("precommit_after_usage", "fern-cortex", C("precommit"), steps=fern_usage())
     # prepush: hosts that are not public forges are not asked
     for name, url in (("local", "/srv/git/vault.git"), ("relative", "../vault.git"), ("windows_path", "C:\\git\\vault.git"),

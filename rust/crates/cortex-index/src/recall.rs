@@ -163,10 +163,8 @@ pub fn host_system(root: &std::path::Path) -> String {
 fn add_tokens_read(root: &std::path::Path, key: &str, amount: usize) -> Result<(), String> {
     use serde_json::{Map, Value};
     let path = crate::state::state_dir(root).join("tokens_read.json");
-    let mut totals: Map<String, Value> = std::fs::read_to_string(&path)
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_default();
+    let mut totals: Map<String, Value> =
+        serde_json::from_str(&crate::state::read_state_text(&path)).unwrap_or_default();
     let cur = totals.get(key).and_then(Value::as_i64).unwrap_or(0);
     totals.insert(key.to_string(), Value::from(cur + amount as i64));
     // json.dumps(sort_keys=True)

@@ -1,7 +1,7 @@
 //! Replays rust/fixtures/golden/approvals.json (recorded from scripts/hub_approvals.py by
 //! rust/tools/gen_golden_approvals.py): every call answers what Python answered, and the approvals.json left on disk is
 //! Python's text (line ends compared as `\n`: each writes the platform's own).
-use cortex_hub::approvals::{fingerprint, ApprovalError, Store};
+use cortex_hub::approvals::{fingerprint, ApprovalError, Bound, Store};
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
@@ -56,15 +56,29 @@ fn the_rust_store_answers_and_writes_what_python_does() {
                 &o["args"],
                 &s(o, "layer"),
                 o["origin"].as_str(),
+                &Bound {
+                    state: s(o, "state"),
+                    node: o["node"].as_object().cloned().unwrap_or_default(),
+                },
             ) {
                 Ok(r) => json!({"ok": r.to_value(true)}),
                 Err(e) => err(e),
             },
             "get" => json!({"ok": store.get(&s(o, "id")).map(|r| r.to_value(true))}),
-            "use" => match store.r#use(&s(o, "id"), &s(o, "vault"), &s(o, "verb"), &o["args"]) {
+            "use" => match store.r#use(
+                &s(o, "id"),
+                &s(o, "vault"),
+                &s(o, "verb"),
+                &o["args"],
+                &s(o, "state"),
+            ) {
                 Ok(()) => json!({"ok": [true, ""]}),
                 Err(why) => json!({"ok": [false, why]}),
             },
+            "refund" => {
+                store.refund(&s(o, "id"));
+                json!({"ok": null})
+            }
             "decide" => match store.decide(&s(o, "id"), &s(o, "decision"), &s(o, "who")) {
                 Ok(r) => json!({"ok": r.to_value(true)}),
                 Err(e) => err(e),

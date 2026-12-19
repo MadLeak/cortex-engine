@@ -42,27 +42,34 @@ pub fn ensure_token(vault: &Path) -> String {
         tok = new_token();
         let _ = std::fs::write(&p, format!("{tok}\n"));
     }
+    keep_ignored(
+        vault,
+        "the MCP token: the agent's key to this cortex, never committed",
+        TOKEN_IGNORE,
+    );
+    tok
+}
+
+/// Adds `line`, under a comment saying `why`, to the vault's `.gitignore` when it lacks it.
+pub fn keep_ignored(vault: &Path, why: &str, line: &str) {
     let gi = vault.join(".gitignore");
     let text = std::fs::read_to_string(&gi).unwrap_or_default();
     let lines: Vec<&str> = text.lines().collect();
-    if !lines.iter().any(|l| l.trim() == TOKEN_IGNORE) {
-        let lead = if lines.last().is_some_and(|l| !l.trim().is_empty()) {
-            "\n"
-        } else {
-            ""
-        };
-        let add = format!(
-            "{lead}# the MCP token: the agent's key to this cortex, never committed\n{TOKEN_IGNORE}\n"
-        );
-        if let Ok(mut f) = std::fs::OpenOptions::new()
-            .append(true)
-            .create(true)
-            .open(&gi)
-        {
-            let _ = std::io::Write::write_all(&mut f, add.as_bytes());
-        }
+    if lines.iter().any(|l| l.trim() == line) {
+        return;
     }
-    tok
+    let lead = if lines.last().is_some_and(|l| !l.trim().is_empty()) {
+        "\n"
+    } else {
+        ""
+    };
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(&gi)
+    {
+        let _ = std::io::Write::write_all(&mut f, format!("{lead}# {why}\n{line}\n").as_bytes());
+    }
 }
 
 /// A new MCP token for the vault: the old one stops working at once (`token_ok` rereads the file).

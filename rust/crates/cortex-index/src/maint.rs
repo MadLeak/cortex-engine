@@ -4,7 +4,7 @@
 use crate::state::{self, Lock};
 use crate::write::BrainError;
 use cortex_core::note::{parse_body, parse_fm, split_fm, Fm, FmMap};
-use cortex_core::vault::{scan, VaultNote};
+use cortex_core::vault::{read_note_text, scan, VaultNote};
 use cortex_core::{count_tokens, norm};
 use regex::Regex;
 use serde_json::Value;
@@ -27,7 +27,7 @@ pub fn be(msg: impl Into<String>) -> BrainError {
     }
 }
 
-pub const VERSION: &str = "2.38.2";
+pub const VERSION: &str = "2.40.0";
 pub const COLD_FOLDERS: [&str; 4] = ["_inbox", "_sources", "_log", "_archive"];
 const SYSTEM_FOLDERS: [&str; 7] = [
     "_brain",
@@ -126,6 +126,8 @@ pub struct MNote {
     pub n: VaultNote,
     pub fm_errors: Vec<String>,
     pub has_fm: bool,
+    /// Lleva marcas de un conflicto de git sin resolver.
+    pub conflict: bool,
 }
 
 impl MNote {
@@ -193,6 +195,8 @@ pub struct MVault {
     pub titles: Vec<(String, Vec<String>)>,
     pub title_ix: HashMap<String, usize>,
     pub loose: Vec<String>,
+    /// Notas cuyo archivo no es UTF-8 válido (se leen con caracteres de reemplazo).
+    pub bad_utf8: Vec<String>,
     pub children: HashMap<String, Vec<usize>>,
     pub incoming: HashMap<String, Vec<(String, usize)>>,
     pub mentions: HashMap<String, HashSet<String>>,
@@ -262,6 +266,7 @@ impl MVault {
             titles: Vec::new(),
             title_ix: HashMap::new(),
             loose: Vec::new(),
+            bad_utf8: Vec::new(),
             children: HashMap::new(),
             incoming: HashMap::new(),
             mentions: HashMap::new(),
@@ -298,7 +303,12 @@ impl MVault {
                 }
                 continue;
             }
-            let text = read_text(&root.join(&rel));
+            let (text, valid) =
+                read_note_text(&root.join(&rel)).map_err(|e| be(format!("{rel}: {e}")))?;
+            if !valid {
+                v.bad_utf8.push(rel.clone());
+            }
+            let conflict = has_conflict_marks(&text);
             let tokens = count_tokens(&text);
             let (raw, body) = split_fm(&text);
             let has_fm = raw.is_some();
@@ -319,6 +329,7 @@ impl MVault {
                     n,
                     fm_errors,
                     has_fm,
+                    conflict,
                 });
             }
         }
@@ -443,6 +454,15 @@ fn lexical(path: &Path) -> PathBuf {
         }
     }
     out
+}
+
+/// `CONFLICT_MARK`: marcas de un conflicto de git sin resolver (`=======` solo es un subrayado de título válido).
+fn has_conflict_marks(text: &str) -> bool {
+    if !text.contains("<<<<<<<") && !text.contains(">>>>>>>") {
+        return false;
+    }
+    static M: OnceLock<Regex> = OnceLock::new();
+    rx(&M, r"(?m)^(<{7}|>{7})(?: |$)").is_match(text)
 }
 
 /// `read_text`: UTF-8 con `\r\n` y `\r` convertidos a `\n`.
@@ -596,15 +616,35 @@ pub fn cmd_stats(root: &Path, out: &mut Vec<String>) -> R<u8> {
         counts.last().copied().unwrap_or(0),
         v.net.len()
     ));
+    let mut by_status: BTreeMap<String, usize> = BTreeMap::new();
+    let mut agents: BTreeMap<String, [usize; 3]> = BTreeMap::new();
+    for m in &v.net {
+        let status = m.status();
+        let provisional = status == "provisional";
+        *by_status.entry(status).or_default() += 1;
+        if let Some(who) = m.n.fm.get("learned_by").filter(|w| truthy(Some(w))) {
+            let c = agents.entry(pystr(who)).or_default();
+            c[0] += 1;
+            c[1] += usize::from(provisional);
+            c[2] += usize::from(truthy(m.n.fm.get("confirmed")) && !truthy(m.n.fm.get("reviewed")));
+        }
+    }
+    let shown: Vec<String> = by_status.iter().map(|(k, c)| format!("{k} {c}")).collect();
+    out.push(format!("status: {}", shown.join(" · ")));
+    for (who, [all, provisional, unreviewed]) in &agents {
+        out.push(format!(
+            "learned by {who}: {all} · provisional {provisional} · confirmed, not reviewed {unreviewed}"
+        ));
+    }
     out.push("heaviest nodes:".into());
     let mut nodes: Vec<&MNote> = v.net.iter().collect();
     nodes.sort_by(|a, b| b.n.tokens.cmp(&a.n.tokens).then_with(|| a.k().cmp(&b.k())));
     for m in nodes.iter().take(10) {
         out.push(format!("  {:>5} tok · {}", m.n.tokens, m.n.title));
     }
-    let reads = std::fs::read_to_string(v.state_dir().join("tokens_read.json"))
-        .ok()
-        .and_then(|t| pyjson::parse(&t));
+    let reads = pyjson::parse(&state::read_state_text(
+        &v.state_dir().join("tokens_read.json"),
+    ));
     out.push("most tokens read:".into());
     let by_key = v.by_key();
     let mut ranked: Vec<(i64, String)> = Vec::new();
@@ -656,7 +696,7 @@ impl Acc {
     pub fn build(v: &MVault) -> Acc {
         let hl = v.cfg_f64("half_life_days", 30.0) * 86400.0;
         let t0 = now_secs();
-        let text = std::fs::read_to_string(v.state_dir().join("usage.jsonl")).unwrap_or_default();
+        let text = crate::state::read_state_text(&v.state_dir().join("usage.jsonl"));
         let mut w: HashMap<String, f64> = HashMap::new();
         let mut co: indexmap::IndexMap<(String, String), f64> = indexmap::IndexMap::new();
         let mut rs: indexmap::IndexMap<String, Vec<String>> = indexmap::IndexMap::new();

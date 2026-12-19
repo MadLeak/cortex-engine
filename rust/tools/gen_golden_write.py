@@ -19,6 +19,7 @@ import re
 import shutil
 import sys
 import tempfile
+import time as real_time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -44,6 +45,15 @@ class _DateTime(real_dt.datetime):
         return cls(f.year, f.month, f.day, f.hour, f.minute, f.second)
 
 
+class _Time:
+    @staticmethod
+    def time():
+        return FAKE[0].timestamp()
+
+    def __getattr__(self, name):
+        return getattr(real_time, name)
+
+
 class _Shim:
     date, datetime = _Date, _DateTime
 
@@ -52,11 +62,12 @@ class _Shim:
 
 
 b.dt = _Shim()
+b.time = _Time()
 ID_RE = re.compile(r"(\d{8}-\d{6})-[0-9a-f]{8}")
 
 
 def norm_text(t):
-    return ID_RE.sub(r"\1-########", t.replace("\r\n", "\n"))
+    return re.sub(r'"g": "[0-9a-f]{8}"', '"g": "########"', ID_RE.sub(r"\1-########", t.replace("\r\n", "\n")))
 
 
 def set_now(iso):
@@ -127,6 +138,13 @@ def run_op(root, op):
     if kind == "confirm":
         keys = [key_of(v, t) if isinstance(t, str) and not t.startswith("t:") else t for t in op["titles"]]
         return {"ok": True, "confirmed": b.confirm_provisional(v, keys)}
+    if kind == "credit":
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            b.cmd_credit(v, SimpleNamespace(used=op["titles"], session=op["session"], by=None))
+        # known difference: Python 2.40.0 computes hot.md from the events it read before recording this credit, Rust after
+        (Path(root) / "_brain/generated/hot.md").unlink(missing_ok=True)
+        return {"ok": True, "text": norm_text(out.getvalue().rstrip("\n"))}
     if kind == "save_node":
         n = v.node(op["title"])
         n.fm.update(op.get("fm", {}))
@@ -226,6 +244,10 @@ def cases():
     add("learn_provisional_cap_zero", L(), steps=[
         {"write": "_brain/config.json", "text": json.dumps(
             {"vault": "Fern Cortex", "siblings": {}, "max_provisional": 0}, indent=2) + "\n"}])
+    add("learn_correction_over_the_cap", L(contradicts="Water before 9 am"), steps=[
+        {"write": "_brain/config.json", "text": json.dumps({"vault": "Fern Cortex", "max_provisional": 0}) + "\n"}])
+    add("learn_every_problem_in_one_report", L(title="Map", summary="", content="See [[x]]", evidence="", verify_intent="nope",
+                                               verify=["xx"] * 6))
     add("learn_up_by_alias_or_case", L(up="water BEFORE 9 am"))
     add("learn_cfg_confirm_sessions_in_message", L(), steps=[
         {"write": "_brain/config.json", "text": json.dumps(
@@ -264,6 +286,25 @@ def cases():
     add("confirm_two_keys_one_ready", {"kind": "confirm", "titles": [BASE["title"], "Second washers harden"]},
         steps=old + [{"learn": dict(BASE, title="Second washers harden", summary="Another unrelated learning here.")}]
         + three)
+
+    # credit: only real sessions opened after the note was planted count toward confirming it
+    def ses(sid, created):
+        return {"write": f"_brain/state/sessions/{sid}.json", "text": json.dumps(
+            {"mode": "normal", "created": created, "queries": 0, "query_bodies": 0, "total_bodies": 0, "visited": [], "credited": False})}
+
+    def credit(sid, *titles):
+        return {"kind": "credit", "titles": list(titles) or [BASE["title"]], "session": sid}
+
+    later, before = ses("s3", "2026-11-20T10:00:00"), ses("s3", "2026-11-10T08:00:00")
+    add("credit_third_session_confirms", credit("s3"), steps=old + three[:2] + [later])
+    add("credit_session_older_than_the_note", credit("s3"), steps=old + three[:2] + [before])
+    add("credit_session_of_the_learning_itself", credit("s3"), steps=old + three[:2] + [ses("s3", "2026-11-10T09:00:00")])
+    add("credit_first_of_three", credit("s3"), steps=old + [later])
+    add("credit_too_young_and_disputed", credit("s3"), steps=[
+        {"learn": dict(BASE, contradicts="Water before 9 am")}, ses("s3", "2026-11-21T10:00:00")])
+    add("credit_mixed_keys", credit("s3", BASE["title"], "Soil pH is 6.4"), steps=old + three[:2] + [before])
+    add("credit_four_sessions_keeps_the_last_three", credit("s4"), steps=old + [
+        used("used", "s0"), used("used", "s1"), used("used", "s2"), ses("s4", "2026-11-20T10:00:00")])
 
     # save_node
     add("save_node_touch", {"kind": "save_node", "title": "Soil pH is 6.4", "fm": {"status": "consolidated", "tags": ["a", "b: c"]},

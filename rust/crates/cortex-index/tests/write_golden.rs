@@ -41,8 +41,10 @@ fn copy_dir(src: &Path, dst: &Path) {
 /// Ids a `YYYYMMDD-HHMMSS-########` y LF (como el generador).
 fn norm_text(t: &str) -> String {
     let re = regex::Regex::new(r"(\d{8}-\d{6})-[0-9a-f]{8}").unwrap();
-    re.replace_all(&t.replace("\r\n", "\n"), "${1}-########")
-        .into_owned()
+    let group = regex::Regex::new(r#""g": "[0-9a-f]{8}""#).unwrap();
+    let t = t.replace("\r\n", "\n");
+    let t = re.replace_all(&t, "${1}-########");
+    group.replace_all(&t, "\"g\": \"########\"").into_owned()
 }
 
 fn walk(dir: &Path, base: &Path, out: &mut BTreeMap<String, String>) {
@@ -172,6 +174,18 @@ fn run_op(root: &Path, op: &Value) -> Value {
                 .collect();
             let done = write::confirm_provisional(root, &keys).unwrap();
             serde_json::json!({"ok": true, "confirmed": done})
+        }
+        "credit" => {
+            let titles = op["titles"].as_array().unwrap();
+            let keys: Vec<String> = titles
+                .iter()
+                .map(|t| key_of(root, t.as_str().unwrap()))
+                .collect();
+            let mut lines = vec![format!("credited {} nodes", keys.len())];
+            lines.extend(write::credit(root, &keys, op["session"].as_str().unwrap()).unwrap());
+            // known difference: Python 2.40.0 computes hot.md from the events it read before recording this credit
+            let _ = std::fs::remove_file(root.join("_brain/generated/hot.md"));
+            serde_json::json!({"ok": true, "text": norm_text(&lines.join("\n"))})
         }
         "save_node" => {
             let ctx = write::Ctx::load(root).unwrap();

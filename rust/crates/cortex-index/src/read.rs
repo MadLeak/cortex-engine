@@ -33,10 +33,8 @@ fn str_list(d: &state::Data, key: &str) -> Vec<String> {
 /// `add_tokens_read`: adds `amount` tokens to the note's total in `state/tokens_read.json`.
 fn add_tokens_read(root: &Path, key: &str, amount: usize) -> Result<(), String> {
     let path = state::state_dir(root).join("tokens_read.json");
-    let mut totals: Map<String, Value> = std::fs::read_to_string(&path)
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_default();
+    let mut totals: Map<String, Value> =
+        serde_json::from_str(&crate::state::read_state_text(&path)).unwrap_or_default();
     let cur = totals.get(key).and_then(Value::as_i64).unwrap_or(0);
     totals.insert(key.to_string(), Value::from(cur + amount as i64));
     let sorted: std::collections::BTreeMap<_, _> = totals.into_iter().collect();

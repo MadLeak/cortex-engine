@@ -77,10 +77,12 @@ fn resolve(path: &Path) -> PathBuf {
 fn hot_stats(v: &MVault) -> Option<(String, usize, usize, usize)> {
     use crate::usage::{parse_events, parse_instant};
     use std::collections::HashSet;
-    let text = std::fs::read_to_string(v.state_dir().join("hot.jsonl")).ok()?;
+    let text = crate::state::read_state_text(&v.state_dir().join("hot.jsonl"));
     let mut sets: Vec<(f64, HashSet<String>)> = Vec::new();
     for line in text.lines() {
-        let j = super::pyjson::parse(line)?;
+        let Some(j) = super::pyjson::parse(line) else {
+            continue;
+        };
         let t = j
             .get("t")
             .and_then(super::pyjson::J::as_str)
@@ -90,7 +92,7 @@ fn hot_stats(v: &MVault) -> Option<(String, usize, usize, usize)> {
                 .iter()
                 .filter_map(|x| x.as_str().map(String::from))
                 .collect(),
-            _ => HashSet::new(),
+            _ => continue,
         };
         if let Some(t) = t {
             sets.push((t, keys));
@@ -107,9 +109,9 @@ fn hot_stats(v: &MVault) -> Option<(String, usize, usize, usize)> {
         }
         cur.cloned().unwrap_or_default()
     };
-    let events = parse_events(
-        &std::fs::read_to_string(v.state_dir().join("usage.jsonl")).unwrap_or_default(),
-    );
+    let events = parse_events(&crate::state::read_state_text(
+        &v.state_dir().join("usage.jsonl"),
+    ));
     let read_in: HashSet<(Option<String>, String)> = events
         .iter()
         .filter(|e| e.e == "read")

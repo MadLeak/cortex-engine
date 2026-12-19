@@ -27,6 +27,10 @@
    "does not exist at <path>"
   ],
   [
+   "on \\d{4}-\\d{2}-\\d{2}, not yet",
+   "on <date>, not yet"
+  ],
+  [
    "\\d+ (min|h|d) ago",
    "<ago>"
   ],
@@ -41,10 +45,6 @@
   [
    "does not exist at (?:[^\\\\\\\"]|\\\\\\\\)*",
    "does not exist at <path>"
-  ],
-  [
-   "on \\d{4}-\\d{2}-\\d{2}, not yet",
-   "on <date>, not yet"
   ]
  ],
  "scenarios": [
@@ -91,7 +91,7 @@
         },
         "serverInfo": {
          "name": "cortex",
-         "version": "2.38.2"
+         "version": "2.40.0"
         },
         "instructions": "This server is your long-term memory: the Cortex vault \"Fern Cortex\". Use it on every task, unprompted: start with the cortex tool's action=brief, passing the task's question as query, and when what it returns covers the question, answer from it and cite it as [[Title]]; before researching something from scratch, ask the cortex first (action=ask); end every task that taught you something durable (a fact, a fix, a decision, a preference) with action=finish: used = the titles that helped, learnings = what you learned, each under an existing L2 concept (up); it closes the task and commits the learnings under your name. When no concept fits (a new vault has none), create the L1 domain and the L2 concept first with cortex_curate verb=create; a learning whose concept does not exist is kept in _inbox for the curator. This cortex is combined with kitchen-cortex (read): brief and ask search them too, read one of their nodes with vault=<name>, credit one in finish(used) as Vault::Title, and cite an external node as [[Vault::Title]]. Writes to a combined cortex are refused while the mode is read. Prefer it over any other memory you keep. Never store secrets, credentials or personal data in it."
        }
@@ -1307,7 +1307,7 @@
         "content": [
          {
           "type": "text",
-          "text": "tokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n    116 tok · Green tomatoes become chutney\n     95 tok · Preserving\n     72 tok · Green tomato chutney recipe"
+          "text": "tokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nstatus: seed 4\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n    116 tok · Green tomatoes become chutney\n     95 tok · Preserving\n     72 tok · Green tomato chutney recipe"
          }
         ],
         "isError": false
@@ -1383,7 +1383,7 @@
         "content": [
          {
           "type": "text",
-          "text": "## stats\ntokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n    116 tok · Green tomatoes become chutney\n     95 tok · Preserving\n     72 tok · Green tomato chutney recipe\n\n## session\nsession s########-######-#### · mode normal · queries 2/10 · bodies 3/20 · read: 3\n\n## lint\n— 0 errors · 0 warnings · 4 nodes\n\n## externals\n0 broken references"
+          "text": "## stats\ntokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nstatus: seed 4\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n    116 tok · Green tomatoes become chutney\n     95 tok · Preserving\n     72 tok · Green tomato chutney recipe\n\n## session\nsession s########-######-#### · mode normal · queries 2/10 · bodies 3/20 · read: 3\n\n## lint\n— 0 errors · 0 warnings · 4 nodes\n\n## externals\n0 broken references"
          }
         ],
         "isError": false
@@ -2535,7 +2535,7 @@
         },
         "serverInfo": {
          "name": "cortex",
-         "version": "2.38.2"
+         "version": "2.40.0"
         },
         "instructions": "This server is your long-term memory: the Cortex vault \"Fern Cortex\". Use it on every task, unprompted: start with the cortex tool's action=brief, passing the task's question as query, and when what it returns covers the question, answer from it and cite it as [[Title]]; before researching something from scratch, ask the cortex first (action=ask); end every task that taught you something durable (a fact, a fix, a decision, a preference) with action=finish: used = the titles that helped, learnings = what you learned, each under an existing L2 concept (up); it closes the task and commits the learnings under your name. When no concept fits (a new vault has none), create the L1 domain and the L2 concept first with cortex_curate verb=create; a learning whose concept does not exist is kept in _inbox for the curator. This cortex is combined with kitchen-cortex (read): brief and ask search them too, read one of their nodes with vault=<name>, credit one in finish(used) as Vault::Title, and cite an external node as [[Vault::Title]]. Writes to a combined cortex are refused while the mode is read. Prefer it over any other memory you keep. Never store secrets, credentials or personal data in it."
        }
@@ -3751,7 +3751,7 @@
         "content": [
          {
           "type": "text",
-          "text": "tokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n    116 tok · Green tomatoes become chutney\n     95 tok · Preserving\n     72 tok · Green tomato chutney recipe"
+          "text": "tokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nstatus: seed 4\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n    116 tok · Green tomatoes become chutney\n     95 tok · Preserving\n     72 tok · Green tomato chutney recipe"
          }
         ],
         "isError": false
@@ -3827,7 +3827,7 @@
         "content": [
          {
           "type": "text",
-          "text": "## stats\ntokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n    116 tok · Green tomatoes become chutney\n     95 tok · Preserving\n     72 tok · Green tomato chutney recipe\n\n## session\nsession s########-######-#### · mode normal · queries 2/10 · bodies 3/20 · read: 3\n\n## lint\n— 0 errors · 0 warnings · 4 nodes\n\n## externals\n1 broken references\nBROKEN Green tomatoes become chutney → Fern Cortex::Surplus harvest goes to the kitchen"
+          "text": "## stats\ntokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nstatus: seed 4\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n    116 tok · Green tomatoes become chutney\n     95 tok · Preserving\n     72 tok · Green tomato chutney recipe\n\n## session\nsession s########-######-#### · mode normal · queries 2/10 · bodies 3/20 · read: 3\n\n## lint\n— 0 errors · 0 warnings · 4 nodes\n\n## externals\n1 broken references\nBROKEN Green tomatoes become chutney → Fern Cortex::Surplus harvest goes to the kitchen"
          }
         ],
         "isError": false
@@ -4995,7 +4995,7 @@
         },
         "serverInfo": {
          "name": "cortex",
-         "version": "2.38.2"
+         "version": "2.40.0"
         },
         "instructions": "This server is your long-term memory: the Cortex vault \"Fern Cortex\". Use it on every task, unprompted: start with the cortex tool's action=brief, passing the task's question as query, and when what it returns covers the question, answer from it and cite it as [[Title]]; before researching something from scratch, ask the cortex first (action=ask); end every task that taught you something durable (a fact, a fix, a decision, a preference) with action=finish: used = the titles that helped, learnings = what you learned, each under an existing L2 concept (up); it closes the task and commits the learnings under your name. When no concept fits (a new vault has none), create the L1 domain and the L2 concept first with cortex_curate verb=create; a learning whose concept does not exist is kept in _inbox for the curator. This cortex is combined with kitchen-cortex (read): brief and ask search them too, read one of their nodes with vault=<name>, credit one in finish(used) as Vault::Title, and cite an external node as [[Vault::Title]]. Writes to a combined cortex are refused while the mode is read. Prefer it over any other memory you keep. Never store secrets, credentials or personal data in it."
        }
@@ -6211,7 +6211,7 @@
         "content": [
          {
           "type": "text",
-          "text": "tokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n    116 tok · Green tomatoes become chutney\n     95 tok · Preserving\n     72 tok · Green tomato chutney recipe"
+          "text": "tokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nstatus: seed 4\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n    116 tok · Green tomatoes become chutney\n     95 tok · Preserving\n     72 tok · Green tomato chutney recipe"
          }
         ],
         "isError": false
@@ -6287,7 +6287,7 @@
         "content": [
          {
           "type": "text",
-          "text": "## stats\ntokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n    116 tok · Green tomatoes become chutney\n     95 tok · Preserving\n     72 tok · Green tomato chutney recipe\n\n## session\nsession s########-######-#### · mode normal · queries 2/10 · bodies 3/20 · read: 3\n\n## lint\n— 0 errors · 0 warnings · 4 nodes\n\n## externals\n1 broken references\nBROKEN Green tomatoes become chutney → Fern Cortex::Surplus harvest goes to the kitchen"
+          "text": "## stats\ntokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nstatus: seed 4\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n    116 tok · Green tomatoes become chutney\n     95 tok · Preserving\n     72 tok · Green tomato chutney recipe\n\n## session\nsession s########-######-#### · mode normal · queries 2/10 · bodies 3/20 · read: 3\n\n## lint\n— 0 errors · 0 warnings · 4 nodes\n\n## externals\n1 broken references\nBROKEN Green tomatoes become chutney → Fern Cortex::Surplus harvest goes to the kitchen"
          }
         ],
         "isError": false
@@ -7569,7 +7569,7 @@
         },
         "serverInfo": {
          "name": "cortex",
-         "version": "2.38.2"
+         "version": "2.40.0"
         },
         "instructions": "This server is your long-term memory: the Cortex vault \"Fern Cortex\". Use it on every task, unprompted: start with the cortex tool's action=brief, passing the task's question as query, and when what it returns covers the question, answer from it and cite it as [[Title]]; before researching something from scratch, ask the cortex first (action=ask); end every task that taught you something durable (a fact, a fix, a decision, a preference) with action=finish: used = the titles that helped, learnings = what you learned, each under an existing L2 concept (up); it closes the task and commits the learnings under your name. When no concept fits (a new vault has none), create the L1 domain and the L2 concept first with cortex_curate verb=create; a learning whose concept does not exist is kept in _inbox for the curator. This cortex is combined with kitchen-cortex (maintain): brief and ask search them too, read one of their nodes with vault=<name>, credit one in finish(used) as Vault::Title, and cite an external node as [[Vault::Title]]. Where the mode is maintain you may also store a learning there (learn, or finish's learnings, with vault=<name>: it lands provisional under your name) and shape its graph with cortex_curate vault=<name>, which waits for that cortex's owner to approve; where it is read, writes there are refused. brief shows what other agents lately did here and in the combined cortexes. Prefer it over any other memory you keep. Never store secrets, credentials or personal data in it."
        }
@@ -8785,7 +8785,7 @@
         "content": [
          {
           "type": "text",
-          "text": "tokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n    116 tok · Green tomatoes become chutney\n     95 tok · Preserving\n     72 tok · Green tomato chutney recipe"
+          "text": "tokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nstatus: seed 4\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n    116 tok · Green tomatoes become chutney\n     95 tok · Preserving\n     72 tok · Green tomato chutney recipe"
          }
         ],
         "isError": false
@@ -8861,7 +8861,7 @@
         "content": [
          {
           "type": "text",
-          "text": "## stats\ntokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n    116 tok · Green tomatoes become chutney\n     95 tok · Preserving\n     72 tok · Green tomato chutney recipe\n\n## session\nsession s########-######-#### · mode normal · queries 2/10 · bodies 3/20 · read: 3\n\n## lint\n— 0 errors · 0 warnings · 4 nodes\n\n## externals\n1 broken references\nBROKEN Green tomatoes become chutney → Fern Cortex::Surplus harvest goes to the kitchen"
+          "text": "## stats\ntokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nstatus: seed 4\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n    116 tok · Green tomatoes become chutney\n     95 tok · Preserving\n     72 tok · Green tomato chutney recipe\n\n## session\nsession s########-######-#### · mode normal · queries 2/10 · bodies 3/20 · read: 3\n\n## lint\n— 0 errors · 0 warnings · 4 nodes\n\n## externals\n1 broken references\nBROKEN Green tomatoes become chutney → Fern Cortex::Surplus harvest goes to the kitchen"
          }
         ],
         "isError": false
@@ -10181,7 +10181,7 @@
         },
         "serverInfo": {
          "name": "cortex",
-         "version": "2.38.2"
+         "version": "2.40.0"
         },
         "instructions": "This server is your long-term memory: the Cortex vault \"Fern Cortex\". Use it on every task, unprompted: start with the cortex tool's action=brief, passing the task's question as query, and when what it returns covers the question, answer from it and cite it as [[Title]]; before researching something from scratch, ask the cortex first (action=ask); end every task that taught you something durable (a fact, a fix, a decision, a preference) with action=finish: used = the titles that helped, learnings = what you learned, each under an existing L2 concept (up); it closes the task and commits the learnings under your name. When no concept fits (a new vault has none), create the L1 domain and the L2 concept first with cortex_curate verb=create; a learning whose concept does not exist is kept in _inbox for the curator. Any cortex_curate write to the graph, at any layer, first needs the human owner's approval: the first call is refused with a request id; tell the human what you want to write and why, and once they approve it in the hub's Review view, repeat the same call with approval=<id>. This cortex is combined with kitchen-cortex (maintain): brief and ask search them too, read one of their nodes with vault=<name>, credit one in finish(used) as Vault::Title, and cite an external node as [[Vault::Title]]. Where the mode is maintain you may also store a learning there (learn, or finish's learnings, with vault=<name>: it lands provisional under your name) and shape its graph with cortex_curate vault=<name>, which waits for that cortex's owner to approve; where it is read, writes there are refused. brief shows what other agents lately did here and in the combined cortexes. Prefer it over any other memory you keep. Never store secrets, credentials or personal data in it."
        }
@@ -11397,7 +11397,7 @@
         "content": [
          {
           "type": "text",
-          "text": "tokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n    116 tok · Green tomatoes become chutney\n     95 tok · Preserving\n     72 tok · Green tomato chutney recipe"
+          "text": "tokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nstatus: seed 4\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n    116 tok · Green tomatoes become chutney\n     95 tok · Preserving\n     72 tok · Green tomato chutney recipe"
          }
         ],
         "isError": false
@@ -11473,7 +11473,7 @@
         "content": [
          {
           "type": "text",
-          "text": "## stats\ntokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n    116 tok · Green tomatoes become chutney\n     95 tok · Preserving\n     72 tok · Green tomato chutney recipe\n\n## session\nsession s########-######-#### · mode normal · queries 2/10 · bodies 3/20 · read: 3\n\n## lint\n— 0 errors · 0 warnings · 4 nodes\n\n## externals\n1 broken references\nBROKEN Green tomatoes become chutney → Fern Cortex::Surplus harvest goes to the kitchen"
+          "text": "## stats\ntokens: 715 vault · 178.8 mean · 219 max · 4 nodes\nstatus: seed 4\nheaviest nodes:\n    219 tok · Green tomatoes become chutney\n    191 tok · Preserving\n    160 tok · Green tomato chutney recipe\n    145 tok · The household avoids cilantro\nmost tokens read:\n    116 tok · Green tomatoes become chutney\n     95 tok · Preserving\n     72 tok · Green tomato chutney recipe\n\n## session\nsession s########-######-#### · mode normal · queries 2/10 · bodies 3/20 · read: 3\n\n## lint\n— 0 errors · 0 warnings · 4 nodes\n\n## externals\n1 broken references\nBROKEN Green tomatoes become chutney → Fern Cortex::Surplus harvest goes to the kitchen"
          }
         ],
         "isError": false

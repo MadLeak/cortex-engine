@@ -7,7 +7,7 @@
 //! what the hub gives its servers). The standalone server has none, so every `cortex_curate` write runs at once, as
 //! Python's does when `approvals` is `None`; with a store the refusal, the request id and the repeat with `approval=`
 //! work as `approved` of Python.
-use crate::approvals::Approvals;
+use crate::approvals::{Approvals, Bound};
 use crate::bridges;
 use crate::combined::{self, Gates};
 use crate::engine::{self, Call, NOT_PORTED};
@@ -17,12 +17,13 @@ use crate::verbs;
 use cortex_index::write::LearnArgs;
 use regex::Regex;
 use serde_json::{Map, Value};
+use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 /// The engine version this server answers for (`engine_version` of the Python server reads it from `brain.py`).
-pub const ENGINE_VERSION: &str = "2.38.2";
+pub const ENGINE_VERSION: &str = "2.40.0";
 /// Where a text answer is cut, saying so (a client caps its own results anyway).
 pub const MAX_TEXT: usize = 20_000;
 /// Calls a `batch` may carry.
@@ -806,6 +807,15 @@ fn local_minute(t: f64) -> String {
 }
 
 /// End of a task in one call: credit, the learnings, the session closed.
+/// The notes a credit's answer says it confirmed.
+fn confirmed_in(text: &str) -> Vec<String> {
+    static R: OnceLock<Regex> = OnceLock::new();
+    R.get_or_init(|| Regex::new("(?m)^confirmed \"(.+?)\": provisional").expect("valid"))
+        .captures_iter(text)
+        .map(|c| c[1].to_string())
+        .collect()
+}
+
 fn finish(st: &St, a: &Map<String, Value>) -> Res {
     let ls: Vec<Value> = match a.get("learnings") {
         None | Some(Value::Null) => Vec::new(),
@@ -852,7 +862,7 @@ fn finish(st: &St, a: &Map<String, Value>) -> Res {
             )
         })
         .collect::<Result<Vec<PathBuf>, BadCall>>()?;
-    let own_before = (st.commit && !ls.is_empty())
+    let own_before = (st.commit && (!ls.is_empty() || truthy(a.get("used"))))
         .then(|| gitcommit::git_dirty(&st.vault))
         .flatten();
     let mut other_before: Vec<(PathBuf, Option<std::collections::BTreeSet<String>>)> = Vec::new();
@@ -866,6 +876,7 @@ fn finish(st: &St, a: &Map<String, Value>) -> Res {
     let (mut parts, mut ok) = (Vec::new(), true);
     let (mut learned, mut learned_in): (Vec<String>, Vec<(PathBuf, Vec<String>)>) =
         (Vec::new(), Vec::new());
+    let mut failed: Vec<String> = Vec::new();
     if !groups.is_empty() {
         let (okc, got) = credit_all(st, &groups, a.get("session").filter(|s| truthy(Some(s))))?;
         parts.extend(got);
@@ -889,13 +900,15 @@ fn finish(st: &St, a: &Map<String, Value>) -> Res {
         };
         parts.push(format!("## learn {}: {shown}{place}\n{got}", i + 1));
         ok = ok && okl;
-        if okl {
-            let title = match l.get("title") {
-                None | Some(Value::Null) => "?".to_string(),
-                Some(Value::String(s)) if s.is_empty() => "?".to_string(),
-                Some(Value::String(s)) => s.clone(),
-                Some(v) => v.to_string(),
-            };
+        let title = match l.get("title") {
+            None | Some(Value::Null) => "?".to_string(),
+            Some(Value::String(s)) if s.is_empty() => "?".to_string(),
+            Some(Value::String(s)) => s.clone(),
+            Some(v) => v.to_string(),
+        };
+        if !okl {
+            failed.push(title);
+        } else {
             if *at == st.vault {
                 learned.push(title);
             } else if let Some((_, t)) = learned_in.iter_mut().find(|(p, _)| p == at) {
@@ -908,6 +921,15 @@ fn finish(st: &St, a: &Map<String, Value>) -> Res {
             break;
         }
     }
+    if !failed.is_empty() {
+        // one line that says what landed and what did not, so a partial result is never a surprise
+        let stored = learned.len() + learned_in.iter().map(|(_, t)| t.len()).sum::<usize>();
+        parts.push(format!(
+            "## learnings\nstored {stored} of {}; not stored (fix and send again): {}",
+            ls.len().min(5),
+            failed.join("; ")
+        ));
+    }
     if truthy(a.get("session")) || st.by.is_some() {
         let session = if truthy(a.get("session")) {
             Some(text(a, "session")?)
@@ -918,11 +940,19 @@ fn finish(st: &St, a: &Map<String, Value>) -> Res {
         let (_, got) = engine::interpret("session", r);
         parts.push(format!("## session\n{got}"));
     }
-    if let Some(before) = own_before.filter(|_| !learned.is_empty()) {
-        parts.push(format!(
-            "## commit\n{}",
-            gitcommit::agent_commit(&st.vault, st.by.as_deref(), &learned, &before)
-        ));
+    if let Some(before) = own_before {
+        // what was learned, else what the credit promoted to seed
+        let (titles, kind) = if learned.is_empty() {
+            (confirmed_in(&parts.join("\n")), "confirmed")
+        } else {
+            (learned, "learning")
+        };
+        if !titles.is_empty() {
+            parts.push(format!(
+                "## commit\n{}",
+                gitcommit::agent_commit(&st.vault, st.by.as_deref(), &titles, &before, kind)
+            ));
+        }
     }
     for (v, titles) in &learned_in {
         // a learning in another cortex is committed there, as that cortex's owner
@@ -931,7 +961,7 @@ fn finish(st: &St, a: &Map<String, Value>) -> Res {
             parts.push(format!(
                 "## commit in {}\n{}",
                 folder(v),
-                gitcommit::agent_commit(v, st.by.as_deref(), titles, before)
+                gitcommit::agent_commit(v, st.by.as_deref(), titles, before, "learning")
             ));
         }
     }
@@ -1109,7 +1139,7 @@ fn run_inner(st: &St, a: &Map<String, Value>) -> Res {
             got.push_str(&format!(
                 "\n\n## commit in {}\n{}",
                 folder(&vault),
-                gitcommit::agent_commit(&vault, st.by.as_deref(), &[title], &before)
+                gitcommit::agent_commit(&vault, st.by.as_deref(), &[title], &before, "learning")
             ));
         }
         return Ok((ok, got));
@@ -1234,18 +1264,12 @@ const WRITES: [(&str, Option<&str>); 12] = [
     ("consolidate", Some("apply")),
 ];
 
-/// The layer of the node with this exact title, as its front matter says (`L1`..`L5`), or "" when it is not found.
-fn node_layer(vault: &std::path::Path, title: Option<&Value>) -> String {
-    let Some(Value::String(title)) =
-        title.filter(|t| t.as_str().is_some_and(|s| !s.trim().is_empty()))
-    else {
-        return String::new();
-    };
+/// The file of the node with this exact title (a node under a folder that starts with _ or . is not in the graph).
+fn node_file(vault: &Path, title: Option<&Value>) -> Option<PathBuf> {
+    let title = title?.as_str().filter(|s| !s.trim().is_empty())?;
     if title.chars().any(|c| "/\\*?[]".contains(c)) {
-        return String::new();
+        return None;
     }
-    static LAYER: OnceLock<Regex> = OnceLock::new();
-    let re = LAYER.get_or_init(|| Regex::new(r"(?m)^layer:\s*(\d)\s*$").expect("valid"));
     let name = format!("{title}.md");
     let mut dirs = vec![vault.to_path_buf()];
     while let Some(d) = dirs.pop() {
@@ -1258,22 +1282,57 @@ fn node_layer(vault: &std::path::Path, title: Option<&Value>) -> String {
             let fname = e.file_name().to_string_lossy().into_owned();
             let path = e.path();
             if path.is_dir() {
-                // a node under a folder that starts with _ or . is not in the graph
                 if !fname.starts_with(['_', '.']) {
                     dirs.push(path);
                 }
             } else if fname == name {
-                let Ok(t) = std::fs::read_to_string(&path) else {
-                    continue;
-                };
-                let head: String = t.chars().take(600).collect();
-                if let Some(c) = re.captures(&head) {
-                    return format!("L{}", &c[1]);
-                }
+                return Some(path);
             }
         }
     }
-    String::new()
+    None
+}
+
+/// The layer of the node with this exact title, as its front matter says (`L1`..`L5`), or "" when it is not found.
+fn node_layer(vault: &Path, title: Option<&Value>) -> String {
+    static LAYER: OnceLock<Regex> = OnceLock::new();
+    let re = LAYER.get_or_init(|| Regex::new(r"(?m)^layer:\s*(\d)\s*$").expect("valid"));
+    node_file(vault, title)
+        .and_then(|f| cortex_core::vault::read_note_text(&f).ok())
+        .and_then(|(t, _)| {
+            let head: String = t.chars().take(600).collect();
+            re.captures(&head).map(|c| format!("L{}", &c[1]))
+        })
+        .unwrap_or_default()
+}
+
+/// What an approval of a write to an existing node is bound to (`node_state`): a hash of the node's text now, and a
+/// small snapshot for the owner's Review view. Empty when the verb makes a new node.
+fn node_state(vault: &Path, verb: &str, args: &Map<String, Value>) -> Bound {
+    let key = match verb {
+        "new" | "create" | "layers" | "consolidate" => return Bound::default(),
+        "rename" => "old",
+        "link" | "unlink" => "source",
+        _ => "title",
+    };
+    let Some((text, _)) =
+        node_file(vault, args.get(key)).and_then(|f| cortex_core::vault::read_note_text(&f).ok())
+    else {
+        return Bound::default();
+    };
+    let head: String = text.chars().take(1500).collect();
+    let mut node = Map::new();
+    for k in ["layer", "status", "learned_by", "summary"] {
+        let re = Regex::new(&format!(r"(?m)^{k}:\s*(.+)$")).expect("valid");
+        if let Some(c) = re.captures(&head) {
+            node.insert(k.into(), c[1].trim().trim_matches('"').into());
+        }
+    }
+    let digest = Sha256::digest(text.as_bytes());
+    Bound {
+        state: digest[..8].iter().map(|b| format!("{b:02x}")).collect(),
+        node,
+    }
 }
 
 /// What a curator call writes, said for the owner (such as `L2` or `L3 -> L2`), or `None` when it writes nothing.
@@ -1332,12 +1391,13 @@ fn approved(
     } else {
         String::new()
     };
+    let bound = node_state(target, verb, args);
     let args = Value::Object(args.clone());
     if truthy(approval) {
         let Some(Value::String(id)) = approval else {
             return bad("approval is the request id the refusal gave, as a string");
         };
-        return Ok(match store.use_up(id, &vault, verb, &args) {
+        return Ok(match store.use_up(id, &vault, verb, &args, &bound.state) {
             Ok(()) => (true, String::new()),
             Err(why) => (false, format!("error: {why}. Nothing was written.")),
         });
@@ -1350,6 +1410,7 @@ fn approved(
         &args,
         &layer,
         away.then_some(origin.as_str()),
+        &bound,
     ) {
         Ok(r) => r,
         Err(e) => {
@@ -1360,6 +1421,12 @@ fn approved(
         }
     };
     let id = r.id;
+    if r.status == "denied" {
+        return Ok((
+            false,
+            format!("error: the owner denied this write (request {id}). Do not ask for it again unchanged: tell the human, or propose something different. Nothing was written."),
+        ));
+    }
     if r.status == "approved" {
         return Ok((
             false,
@@ -1385,6 +1452,20 @@ pub fn curate(st: &St, a: &Map<String, Value>) -> (bool, String) {
     match curate_inner(st, a) {
         Ok(r) => r,
         Err(BadCall(m)) => (false, format!("error: {m}")),
+    }
+}
+
+/// The vault's changed paths before a curator's write, when this server commits it: only in the agent's own cortex.
+fn commits_to(st: &St, target: &Path) -> Option<std::collections::BTreeSet<String>> {
+    (st.commit && *target == st.vault)
+        .then(|| gitcommit::git_dirty(target))
+        .flatten()
+}
+
+/// Nothing was written: the owner's approval is not spent.
+fn refund(st: &St, a: &Map<String, Value>) {
+    if let (Some(store), Some(Value::String(id))) = (&st.approvals, a.get("approval")) {
+        store.refund(id);
     }
 }
 
@@ -1435,8 +1516,12 @@ fn curate_inner(st: &St, a: &Map<String, Value>) -> Res {
         if !ok {
             return Ok((false, why));
         }
+        let before = commits_to(st, &target);
         let gate = st.peer_gate(&target)?;
         let (mut ok, got) = engine_verb("new", &new);
+        if !ok {
+            refund(st, a);
+        }
         let mut parts = vec![format!("## new\n{got}")];
         for la in link_args {
             if !ok {
@@ -1463,6 +1548,15 @@ fn curate_inner(st: &St, a: &Map<String, Value>) -> Res {
                 true,
                 Some("create"),
             );
+        } else if let Some(before) = before {
+            let title = new
+                .get("title")
+                .filter(|t| truthy(Some(t)))
+                .map_or("create".to_string(), scalar);
+            parts.push(format!(
+                "## commit\n{}",
+                gitcommit::agent_commit(&target, st.by.as_deref(), &[title], &before, "create")
+            ));
         }
         return Ok((ok, parts.join("\n\n")));
     }
@@ -1477,10 +1571,17 @@ fn curate_inner(st: &St, a: &Map<String, Value>) -> Res {
     if !verbs::is_ported(name) {
         return Ok(not_ported(name));
     }
+    let before = WRITES
+        .iter()
+        .any(|(v, _)| *v == name)
+        .then(|| commits_to(st, &target))
+        .flatten();
     let gate = st.peer_gate(&target)?;
-    let (ok, got) = engine_verb(name, args);
+    let (ok, mut got) = engine_verb(name, args);
     drop(gate);
-    if ok && target != st.vault {
+    if !ok {
+        refund(st, a);
+    } else {
         let pick = ["title", "source", "old"]
             .iter()
             .find_map(|k| {
@@ -1489,7 +1590,15 @@ fn curate_inner(st: &St, a: &Map<String, Value>) -> Res {
                     .and_then(Value::as_str)
             })
             .unwrap_or(name);
-        st.touch("wrote", &target, &[Some(pick.into())], true, Some(name));
+        if target != st.vault {
+            st.touch("wrote", &target, &[Some(pick.into())], true, Some(name));
+        } else if let Some(before) = before {
+            let titles = [pick.to_string()];
+            got.push_str(&format!(
+                "\n\n## commit\n{}",
+                gitcommit::agent_commit(&target, st.by.as_deref(), &titles, &before, name)
+            ));
+        }
     }
     Ok((ok, got))
 }
