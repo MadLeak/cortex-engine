@@ -12,8 +12,9 @@ COPY rust/ ./
 COPY template-vault/_brain/scripts/panel.html template-vault/_brain/scripts/lexicon_es.tsv template-vault/_brain/scripts/synonyms_en.tsv /src/template-vault/_brain/scripts/
 # the pinned toolchain file asks rustup for components this stage does not need; the image's own stable is the one
 RUN rm -f rust-toolchain.toml
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    --mount=type=cache,target=/src/rust/target \
+# locked: two builds on one machine take turns, or one finds the other's half-unpacked crates ("File exists") and fails
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,target=/src/rust/target,sharing=locked \
     cargo build --release --locked -p cortex-cli -p cortex-hub-http \
  && mkdir /out && cp target/release/cortex target/release/cortex-mcp /out/
 
