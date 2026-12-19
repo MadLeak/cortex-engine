@@ -231,6 +231,14 @@ def set_push_token(v: Path, token: str) -> str:
         raise ValueError("push token: one line of printable characters")
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(token + "\n", encoding="utf-8")
+    gi = v / ".gitignore"   # a vault whose .gitignore lacks the line (hand-edited, old, restored) would commit the token
+    try:
+        lines = gi.read_text(encoding="utf-8").splitlines() if gi.exists() else []
+        if "_brain/state/remote.token" not in (x.strip() for x in lines):
+            with gi.open("a", encoding="utf-8") as f:
+                f.write(("\n" if lines and lines[-1].strip() else "") + "# the push token, never committed\n_brain/state/remote.token\n")
+    except OSError:
+        pass
     try:
         p.chmod(0o600)
     except OSError:

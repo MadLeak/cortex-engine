@@ -24,6 +24,7 @@ ap.add_argument("--dry-run", action="store_true")
 a = ap.parse_args()
 
 failed = 0
+copy_failed = 0   # a vault whose copy stopped halfway: exit code 3, whatever the doctor says
 for raw in a.vaults:
     dest = Path(raw).expanduser().resolve() / "_brain" / "scripts"
     if not (dest / "brain.py").is_file():
@@ -34,23 +35,27 @@ for raw in a.vaults:
     print(f"{'would update' if a.dry_run else 'update'} {raw}: {', '.join(changed) or 'already current'}")
     if a.dry_run:
         continue
-    for f in changed:
-        shutil.copy2(SRC / f, dest / f)
-    shutil.copytree(SRC / "tests", dest / "tests", dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
-    shutil.copytree(SRC / "migrations", dest / "migrations", dirs_exist_ok=True,
-                    ignore=shutil.ignore_patterns("__pycache__"))   # the vault's data catches up with `migrate`
-    hooks = dest.parents[1] / ".githooks"
-    for hook in (SRC.parents[1] / ".githooks").iterdir():
-        target = hooks / hook.name
-        if not target.exists() or target.read_bytes() != hook.read_bytes():
-            hooks.mkdir(exist_ok=True)
-            shutil.copy2(hook, target)
-            target.chmod(target.stat().st_mode | 0o111)
-            print(f"       hook {hook.name} installed")
+    try:
+        for f in changed:
+            shutil.copy2(SRC / f, dest / f)
+        shutil.copytree(SRC / "tests", dest / "tests", dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(SRC / "migrations", dest / "migrations", dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("__pycache__"))   # the vault's data catches up with `migrate`
+        hooks = dest.parents[1] / ".githooks"
+        for hook in (SRC.parents[1] / ".githooks").iterdir():
+            target = hooks / hook.name
+            if not target.exists() or target.read_bytes() != hook.read_bytes():
+                hooks.mkdir(exist_ok=True)
+                shutil.copy2(hook, target)
+                target.chmod(target.stat().st_mode | 0o111)
+                print(f"       hook {hook.name} installed")
+    except (OSError, shutil.Error) as e:   # a half-copied engine is said, never passed off as an update
+        print(f"FAILED {raw}: the engine was only partly copied ({e}); run the update again once the cause is fixed")
+        copy_failed += 1
 for raw in ([] if a.dry_run else a.vaults):
     brain = Path(raw).expanduser().resolve() / "_brain" / "scripts" / "brain.py"
     if brain.is_file():
         r = subprocess.run([sys.executable, str(brain), "doctor"], capture_output=True, text=True)
         print(f"doctor {raw}: {(r.stdout.strip().splitlines() or ['?'])[-1]}")
         failed += r.returncode != 0
-sys.exit(1 if failed else 0)
+sys.exit(3 if copy_failed else 1 if failed else 0)

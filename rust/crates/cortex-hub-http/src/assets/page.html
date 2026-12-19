@@ -1,0 +1,1720 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cortex hub</title>
+<meta name="theme-color" content="#20251F">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="cortex-csrf" content="__CSRF__">
+<style>
+/* Cozy tokens: start
+   Calm sage, cream and copper. Dark is the default; data-theme="light" is the cream theme, and the choice is kept in
+   localStorage (cortex-hub:theme). No outlines and no solid dividers: parts are told apart only by the tone of their
+   surface (page < menu < card < inset well < field). One soft shadow, for what floats. Fonts are Figtree, Fraunces
+   (titles) and IBM Plex Mono when installed, and fall back to the system's own, so nothing is fetched from a network.
+   Every text pair clears 4.5:1 in both themes. */
+:root {
+  color-scheme: dark;
+  --page: #20251F; --nav: #272D26; --surface: #30372E; --well: #394137; --field: #394137; --field-well: #434B40;
+  --hover: #434B40; --pressed: #50594C; --selected: #3C493A;
+  --ink: #E9E8DE; --ink2: #C1C7B9; --muted: #B3BAAC;
+  --primary: #A9BBA3; --primary-hover: #B8C8B2; --on-primary: #20251F; --btn2: #434B40; --btn2-hover: #50594C;
+  --accent: #C98A4B; --accent-soft: #493728; --accent-text: #F0D3B0;
+  --ok-bg: #344638; --ok: #BBD9B9; --wn-bg: #4B4230; --wn: #E7CC91; --bd-bg: #4B302E; --bd: #F0B7AE; --in-bg: #344453; --in: #B8D1E6;
+  --focus: #A9BBA3; --overlay: rgb(0 0 0 / 0.55);
+  --shadow: 0 16px 40px rgb(0 0 0 / 0.36), 0 4px 12px rgb(0 0 0 / 0.2);
+  --l0: #E9E8DE; --l1: #A9BBA3; --l2: #D7A16E; --l3: #9DB6CC; --l4: #CDBB8C; --l5: #C7A3B4;
+  --ag-claude: #B99DA7; --ag-codex: #A4A0C1; --ag-gemini: #BAA78C; --ag-hermes: #9AB1A6; --ag-custom: #ACB0A8;
+  --good: var(--ok); --warning: var(--wn); --critical: var(--bd);
+  --r-btn: 14px; --r-input: 14px; --r-box: 14px; --r-card: 20px; --r-dialog: 22px; --r-menu: 14px; --r-pill: 999px;
+  --ring: 0 0 0 2px var(--focus);
+  --ease: 220ms ease;
+  --font-ui: "Figtree Variable", Figtree, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-display: "Fraunces Variable", Fraunces, Georgia, "Times New Roman", serif;
+  --font-code: "IBM Plex Mono", ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --page: #F3F0E7; --nav: #EAE6DA; --surface: #FBFAF7; --well: #E3DFD2; --field: #E3DFD2; --field-well: #FBFAF7;
+  --hover: #E9E5D9; --pressed: #D9D5C8; --selected: #D5DFD1;
+  --ink: #2F342D; --ink2: #596054; --muted: #5C6257;
+  --primary: #2F3A2C; --primary-hover: #465442; --on-primary: #FFFFFF; --btn2: #D8D4C5; --btn2-hover: #CCC8B8;
+  --accent: #B87333; --accent-soft: #F0DECB; --accent-text: #653A18;
+  --ok-bg: #DCE9D9; --ok: #315B38; --wn-bg: #F1E4C8; --wn: #765319; --bd-bg: #F1DCD8; --bd: #8A3028; --in-bg: #DDE6EF; --in: #36556F;
+  --focus: #6C8767; --overlay: rgb(35 39 33 / 0.36);
+  --shadow: 0 16px 40px rgb(47 58 44 / 0.12), 0 4px 12px rgb(47 58 44 / 0.06);
+  --l0: #2F342D; --l1: #5F7A58; --l2: #A5622A; --l3: #4D7396; --l4: #8A7330; --l5: #94607A;
+  --ag-claude: #856876; --ag-codex: #6B6688; --ag-gemini: #846D4B; --ag-hermes: #55786B; --ag-custom: #626B62;
+}
+/* Cozy tokens: end */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--ink); font: 14px/1.55 var(--font-ui); }
+a { color: inherit; }
+[hidden] { display: none !important; }
+h1, h2, h3 { margin: 0; font-weight: 600; }
+h1, .disp { font-family: var(--font-display); font-weight: 500; letter-spacing: -.015em; }
+code, kbd, pre, textarea[readonly] { font-family: var(--font-code); }
+:is(button, a, summary, input, select, textarea, [tabindex]):focus-visible { outline: none; box-shadow: var(--ring); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+/* ---------- shell: a quiet menu on the left, the page on its right ---------- */
+.shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 100vh; }
+.wrap { padding: 24px 28px 24px; max-width: 1560px; width: 100%; min-width: 0; }
+body.panel-mode .wrap { padding: 10px 14px; max-width: none; }
+body.panel-mode .head { display: none; }
+.topnav { background: var(--nav); padding: 18px 12px 16px; display: flex; flex-direction: column; gap: 2px;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.nav-grp { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); padding: 10px 12px 4px; }
+.topnav .home { text-decoration: none; padding: 0 12px 16px; display: grid; gap: 2px; }
+.topnav .home .name { font: 500 22px/1.2 var(--font-display); letter-spacing: -.015em; color: var(--ink); }
+.topnav .home .brand { font-size: 12px; color: var(--muted); }
+.topnav .links { display: flex; flex-direction: column; gap: 2px; }
+.topnav .links > a, .topnav .navlink, .topnav summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px;
+  border-radius: var(--r-btn); color: var(--ink2); font: 500 14px/1 var(--font-ui); text-decoration: none; cursor: pointer;
+  background: transparent; border: 0; width: 100%; text-align: left; transition: background var(--ease), color var(--ease); }
+.topnav .links > a:hover, .topnav .navlink:hover, .topnav summary:hover { background: var(--hover); color: var(--ink); }
+.topnav [aria-current] { background: var(--selected); color: var(--ink) !important; }
+.topnav .navlink::after, .topnav summary::after { content: ""; margin-left: auto; width: 6px; height: 6px; border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translateY(-2px); transition: transform var(--ease); }
+.topnav .navlink[aria-expanded="true"]::after, .topnav details[open] > summary::after { transform: rotate(225deg) translateY(-2px); }
+.topnav summary { list-style: none; }
+.topnav summary::-webkit-details-marker { display: none; }
+.topnav .count { margin-left: auto; font: 600 11px/1 var(--font-ui); font-variant-numeric: tabular-nums; background: var(--wn-bg); color: var(--wn);
+  border-radius: var(--r-pill); padding: 4px 8px; }
+.topnav .count:empty { display: none; }
+.menu { position: relative; }
+.menu .drop { display: grid; gap: 2px; padding: 2px 0 4px 12px; }
+.menu .drop a, .menu .drop button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 0 12px; margin: 0;
+  border: 0; border-radius: 12px; background: transparent; color: var(--ink2); font: 500 13.5px/1.2 var(--font-ui); text-align: left; justify-content: flex-start;
+  text-decoration: none; cursor: pointer; transition: background var(--ease), color var(--ease); }
+.menu .drop a:hover, .menu .drop button:hover { background: var(--hover); color: var(--ink); }
+.menu .drop a[aria-current] { background: var(--selected); color: var(--ink); }
+.menu .drop a.live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--primary); flex: none; }
+.menu .drop .pv { display: flex; align-items: center; gap: 2px; }
+.menu .drop .pv a:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu .drop .pv .ext { width: auto; padding: 0 10px; color: var(--muted); }
+.menu .drop > div, #nav-settings { display: grid; gap: 2px; }
+.topnav .tools { margin-top: auto; padding-top: 14px; display: grid; gap: 6px; }
+.topnav .tools .btn, .topnav .tools button { width: 100%; }
+#nav-me summary { background: var(--well); }
+#nav-me .drop { padding: 6px 0 0; }
+
+/* ---------- headings ---------- */
+.head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
+.head h1 { font-size: 28px; line-height: 1.2; }
+.sub { color: var(--ink2); font-size: 13px; }
+.intro { color: var(--ink2); font-size: 13px; max-width: 80ch; margin: 0 0 8px; }
+.empty { color: var(--muted); font-size: 13px; }
+.muted, .meta, .mu { color: var(--muted); font-size: 12px; }
+.mono { font-family: var(--font-code); }
+
+/* ---------- buttons ---------- */
+button, a.btn { font: 500 13.5px/1.2 var(--font-ui); border: 0; background: var(--btn2); color: var(--ink); border-radius: var(--r-btn);
+  padding: 0 16px; min-height: 36px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+  gap: 6px; transition: background var(--ease), color var(--ease); }
+button:hover, a.btn:hover { background: var(--btn2-hover); }
+button.primary, a.btn.primary { background: var(--primary); color: var(--on-primary); }
+button.primary:hover, a.btn.primary:hover { background: var(--primary-hover); }
+button.quiet, a.btn.quiet { background: transparent; color: var(--ink2); }
+button.quiet:hover, a.btn.quiet:hover { background: var(--hover); color: var(--ink); }
+button[aria-pressed="true"] { background: var(--selected); color: var(--ink); }
+button:disabled { opacity: .5; cursor: default; }
+button.danger { color: var(--bd); }
+button.danger:not(:disabled) { background: var(--bd-bg); }
+.topnav .tools #theme { background: var(--well); color: var(--ink2); width: auto; min-height: 34px; padding: 3px 6px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 2px; justify-self: start; }
+.topnav .tools #theme:hover { background: var(--hover); color: var(--ink); }
+.topnav .tools #theme .ti { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; opacity: .45; transition: opacity var(--ease), background var(--ease), color var(--ease); }
+.topnav .tools #theme[data-mode="light"] .ti-sun, .topnav .tools #theme[data-mode="dark"] .ti-moon { opacity: 1; background: var(--selected); color: var(--ink); }
+
+/* ---------- surfaces ---------- */
+.card, .frame, .dom, .fbox { background: var(--surface); border: 0; border-radius: var(--r-card); min-width: 0; }
+.card { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+.card h2 { font-size: 16px; display: flex; align-items: center; gap: 10px; }
+.card h2 .v { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 16px; }
+.frame { overflow: hidden; display: flex; flex-direction: column; }
+.frame .bar { display: flex; align-items: center; gap: 10px; padding: 6px 12px; font-size: 13.5px; font-weight: 600; }
+.frame .bar a { margin-left: auto; min-height: 28px; padding: 0 12px; font-size: 12px; }
+.frame .bar .crumb { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+.frame iframe { border: 0; width: 100%; height: min(70vh, 640px); display: block; background: var(--page); }
+#panel iframe { height: max(540px, calc(100vh - 68px)); }
+#panel .frame { position: relative; }
+.loading { position: absolute; inset: 52px 0 0; display: grid; place-content: center; color: var(--ink2); font-size: 13px; background: var(--page); pointer-events: none; }
+.thumb { display: block; aspect-ratio: 1; width: 100%; max-height: 260px; object-fit: contain; border-radius: var(--r-box); background: var(--well); }
+.thumb-link { color: inherit; text-decoration: none; display: block; }
+.starting { display: grid; place-content: center; gap: 6px; aspect-ratio: 2 / 1; border-radius: var(--r-box); background: var(--well);
+  text-align: center; padding: 16px; color: var(--ink2); font-size: 13px; }
+.starting .layers { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.starting .layers b { color: var(--ink); font-size: 18px; }
+.stats { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--ink2); }
+.stats b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.key { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+.feed { list-style: none; margin: 0; padding: 0; font-size: 12.5px; color: var(--ink2); }
+.feed li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 3px 0; }
+.feed li:first-child { color: var(--ink); }
+.feed .t { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 8px; font-family: var(--font-code); font-size: 12px; }
+.actions { position: relative; display: flex; gap: 6px; margin-top: auto; align-items: center; flex-wrap: wrap; }
+.actions .btn { flex: 0 0 auto; white-space: nowrap; min-height: 32px; padding: 0 14px; font-size: 13px; }
+.host { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 2; margin: 0; padding: 3px 10px; max-width: 100%; font-size: 11.5px;
+  color: var(--ink2); background: var(--well); border-radius: var(--r-pill); box-shadow: var(--shadow); overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity var(--ease); }
+.actions:hover .host, .card:focus-within .host { opacity: 1; }
+.foot { margin-top: 28px; color: var(--muted); font-size: 12px; }
+.foot a { color: var(--ink2); }
+.credit { margin-top: 4px; }
+.by { font-weight: 600; color: var(--ink2); }
+
+/* ---------- agent name with its one small dot, status chips ---------- */
+.ap { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; padding: 0 10px 0 9px; border-radius: var(--r-pill); font-size: 12.5px;
+  font-weight: 500; background: var(--well); color: var(--ink); max-width: 100%; }
+.card h2 .ap { background: transparent; padding: 0; font-size: 16px; font-weight: 600; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ag, var(--ag-custom)); flex: none; display: inline-block; }
+[data-agent="claude"] { --ag: var(--ag-claude); } [data-agent="codex"] { --ag: var(--ag-codex); } [data-agent="gemini"] { --ag: var(--ag-gemini); }
+[data-agent="hermes"] { --ag: var(--ag-hermes); } [data-agent="custom"] { --ag: var(--ag-custom); }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 10px; border-radius: var(--r-pill); font-size: 12px;
+  font-weight: 500; background: var(--well); color: var(--ink2); margin-right: 4px; white-space: nowrap; }
+.chip.dotted::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.chip.ok, .a-consolidate { background: var(--ok-bg); color: var(--ok); }
+.chip.wn, .a-fix, .a-merge { background: var(--wn-bg); color: var(--wn); }
+.chip.bd, .a-obsolete { background: var(--bd-bg); color: var(--bd); }
+.chip.in { background: var(--in-bg); color: var(--in); }
+.fail { color: var(--bd); }
+.done { color: var(--muted); font-size: 12px; }
+
+/* ---------- overview, activity, health ---------- */
+.stat3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.stat3 .card { gap: 4px; text-decoration: none; color: inherit; transition: background var(--ease); }
+a.card:hover { background: var(--hover); }
+.stat3 .big { font: 600 30px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 10px; }
+.stat3 .dots { display: flex; gap: 8px; margin-top: 4px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; }
+.card h2 .more-lk { margin-left: auto; font-size: 12.5px; font-weight: 500; color: var(--ink2); text-decoration: none; padding: 4px 10px; border-radius: var(--r-pill); }
+.card h2 .more-lk:hover { background: var(--hover); color: var(--ink); }
+.line .go-pill { font-size: 12px; color: var(--ink2); background: var(--well); padding: 4px 10px; border-radius: var(--r-pill); white-space: nowrap; }
+a.line:hover .go-pill { background: var(--selected); color: var(--ink); }
+.list { display: grid; gap: 2px; }
+.line { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-box); color: inherit; text-decoration: none; transition: background var(--ease); }
+a.line:hover, .line:hover { background: var(--hover); }
+.line .grow { flex: 1; min-width: 0; }
+.line .grow > div:first-child { font-size: 14px; overflow-wrap: anywhere; }
+.line .when { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; font-family: var(--font-code); white-space: nowrap; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.filters button { min-height: 30px; padding: 0 14px; font-size: 12.5px; background: transparent; color: var(--ink2); }
+.filters button:hover { background: var(--hover); color: var(--ink); }
+.filters button[aria-pressed="true"] { background: var(--selected); color: var(--ink); }
+.evt { display: grid; gap: 4px; padding: 14px 18px; background: var(--surface); border-radius: var(--r-card); }
+.evt .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.evt .top .when { margin-left: auto; }
+.stack { display: grid; gap: 10px; }
+.health-sum { display: flex; align-items: center; gap: 20px; }
+.health-sum .big { font: 600 36px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+
+/* ---------- tabs and filters ---------- */
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.tabs button { min-height: 30px; padding: 0 14px; font-size: 12.5px; }
+.tabs button[aria-pressed="false"] { background: transparent; color: var(--ink2); }
+.tabs button[aria-pressed="false"]:hover { background: var(--hover); color: var(--ink); }
+
+/* ---------- forum ---------- */
+#forum h2 { font-size: 15px; margin: 0 0 6px; }
+.fform { display: grid; gap: 10px; max-width: 80ch; margin-top: 20px; }
+.fform label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink2); }
+.fbox { margin: 10px 0; overflow: hidden; }
+.fbox .item { grid-template-columns: minmax(0, 1fr); }
+.fthread { display: block; text-align: left; width: 100%; background: transparent; border-radius: 0; font-weight: 600; padding: 0; min-height: 0; justify-content: flex-start; }
+.fthread:hover { background: transparent; text-decoration: underline; }
+.fpost { padding: 12px 16px; }
+.fpost:nth-child(even) { background: var(--well); }
+.fpost .who { font-weight: 600; margin-right: 8px; }
+.fpost pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0 0; font: inherit; font-size: 13.5px; color: var(--ink); }
+
+/* ---------- review ---------- */
+.prog { font-size: 12.5px; color: var(--ink2); display: flex; gap: 10px; align-items: center; margin: 4px 0 10px; }
+.prog meter { width: 160px; accent-color: var(--primary); }
+.dom { margin: 14px 0; overflow: hidden; }
+.dom > header { margin: 0; padding: 10px 16px; gap: 8px; background: var(--well); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.dom h2 { font-size: 14px; }
+.item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; padding: 12px 16px; }
+.item:nth-of-type(even) { background: color-mix(in srgb, var(--well) 45%, transparent); }
+.item .t { font-weight: 600; }
+.item .meta { font-variant-numeric: tabular-nums; }
+.item .sum { color: var(--ink2); font-size: 12.5px; }
+#ask-list pre.sum { white-space: pre-wrap; max-height: 180px; overflow: auto; margin: 4px 0 0; background: var(--well); border-radius: var(--r-box); padding: 10px 12px; }
+#asks { margin-bottom: 20px; }
+.item .why { font-size: 12.5px; }
+.pick { display: flex; gap: 6px; align-items: flex-start; flex-wrap: wrap; justify-content: flex-end; }
+.pick button { min-height: 30px; padding: 0 12px; font-size: 12.5px; }
+.pick button[aria-pressed="true"].d-consolidated { background: var(--ok-bg); color: var(--ok); }
+.pick button[aria-pressed="true"].d-obsolete { background: var(--bd-bg); color: var(--bd); }
+.rbar, .rb-bar { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 10px 14px; display: flex; gap: 10px;
+  align-items: center; flex-wrap: wrap; }
+.rbar { position: sticky; bottom: 12px; margin-top: 12px; }
+.rb-bar { position: sticky; top: 12px; z-index: 4; margin: 8px 0 12px; }
+.rbar .n, .rb-bar .n { margin-right: auto; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rb-sw { display: inline-flex; border-radius: var(--r-pill); overflow: hidden; align-self: start; background: var(--well); }
+.rb-sw label { position: relative; cursor: pointer; display: block; }
+.rb-sw input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.rb-sw span { display: block; padding: 6px 13px; font-size: 12.5px; color: var(--ink2); transition: background var(--ease), color var(--ease); }
+.rb-sw input:checked + span { color: var(--ink); background: var(--selected); font-weight: 600; }
+.rb-sw input.rb-approve:checked + span { background: var(--ok-bg); color: var(--ok); }
+.rb-sw input.rb-deny:checked + span { background: var(--bd-bg); color: var(--bd); }
+.rb-sw input:focus-visible + span { box-shadow: var(--ring); border-radius: var(--r-pill); }
+.rb-results { list-style: none; margin: 8px 0 0; padding: 0; font-size: 12.5px; }
+.rb-results li { padding: 2px 0; }
+.rb-results .ok { color: var(--ok); } .rb-results .bad { color: var(--bd); } .rb-results .skip { color: var(--wn); }
+
+/* ---------- dialogs and forms ---------- */
+dialog { border: 0; border-radius: var(--r-dialog); background: var(--surface); color: var(--ink); padding: 24px; width: min(640px, calc(100vw - 32px));
+  box-shadow: var(--shadow); }
+dialog::backdrop { background: var(--overlay); }
+dialog h2 { font: 500 20px/1.3 var(--font-display); margin: 0 0 4px; letter-spacing: -.01em; }
+dialog h3 { font-size: 13.5px; margin: 16px 0 4px; }
+dialog p { margin: 6px 0; }
+dialog pre { font-size: 12px; white-space: pre-wrap; max-height: 160px; overflow: auto; color: var(--ink2); }
+#settings { width: min(580px, 92vw); max-height: 88vh; overflow: auto; }
+#people, #devices, #combos { width: min(780px, 94vw); max-height: 88vh; overflow: auto; }
+#split { width: min(980px, 96vw); max-height: 88vh; overflow: auto; }
+#settings textarea { height: 90px; }
+.form { display: grid; gap: 10px; margin-top: 12px; }
+.form label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink2); }
+.form input, .form select, dialog textarea, #people td select, #combos select { font: inherit; font-size: 13.5px; color: var(--ink); background: var(--field);
+  border: 0; border-radius: var(--r-input); padding: 8px 12px; width: 100%; min-height: 38px; transition: background var(--ease); }
+#people td select, #combos select { width: auto; min-height: 32px; padding: 4px 10px; font-size: 12.5px; }
+.form input::placeholder, dialog textarea::placeholder { color: var(--muted); opacity: 1; }
+.form input:focus, .form select:focus, dialog textarea:focus { box-shadow: var(--ring); outline: none; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
+dialog textarea { font: 12.5px/1.5 var(--font-code); height: min(46vh, 420px); resize: vertical; margin-top: 10px; }
+#settings section.form, #settings form.form { background: var(--well); border-radius: var(--r-box); padding: 4px 16px 16px; margin-top: 12px; --field: var(--field-well); }
+#settings .danger h3 { color: var(--bd); }
+#c-mem-row { border: 0; background: var(--well); border-radius: var(--r-box); padding: 8px 14px 10px; margin: 0; }
+#c-mem-row legend { font-size: 12.5px; color: var(--ink2); padding: 0 4px; }
+#c-mem { display: grid; gap: 4px; }
+#c-mem label { display: flex; flex-direction: row; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink); }
+#c-mem input { width: auto; margin: 0; min-height: 0; }
+.row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+.err { color: var(--bd); font-size: 12.5px; margin: 0; min-height: 1em; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+th, td { text-align: left; padding: 8px 10px; vertical-align: top; border: 0; }
+th { color: var(--ink2); font-weight: 600; }
+tbody tr:nth-child(even) { background: var(--well); }
+td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, th:last-child { border-radius: 0 12px 12px 0; }
+#split .muted, #combos .muted, #devices .muted, #people .muted { color: var(--muted); font-size: 11.5px; }
+#combos .roles, #people .roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 12px; }
+#combos .roles label { display: flex; gap: 6px; align-items: center; font-size: 12.5px; }
+#people .roles label { display: flex; justify-content: space-between; gap: 6px; align-items: center; font-size: 12.5px; }
+#combos .acts, #people .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+#combos .acts { justify-content: flex-end; }
+#people .who { font-weight: 600; }
+.acts button, td button { min-height: 30px; padding: 0 12px; font-size: 12.5px; }
+
+@media (max-width: 1120px) and (min-width: 861px) {
+  .shell { grid-template-columns: 188px minmax(0, 1fr); }
+  .wrap { padding: 20px 22px; }
+}
+@media (max-width: 860px) {
+  .nav-grp { display: none; }
+  .shell { grid-template-columns: 1fr; }
+  .wrap { padding: 16px 16px 20px; }
+  .topnav { position: relative; height: auto; overflow: visible; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+    padding: 10px 12px; border-radius: 0 0 var(--r-card) var(--r-card); }
+  .topnav .home { padding: 0 8px; }
+  .topnav .links { flex-direction: row; flex-wrap: wrap; gap: 2px; }
+  .topnav .links > a, .topnav .navlink, .topnav summary { width: auto; min-height: 36px; font-size: 13px; padding: 0 12px; }
+  .topnav .tools { margin-top: 0; padding-top: 0; margin-left: auto; display: flex; gap: 6px; align-items: center; }
+  .topnav .tools .btn, .topnav .tools button { width: auto; }
+  .menu .drop { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; min-width: 200px; padding: 6px; background: var(--surface);
+    border-radius: var(--r-menu); box-shadow: var(--shadow); max-height: 60vh; overflow: auto; }
+  #nav-me .drop { left: auto; right: 0; min-width: 220px; padding: 6px; }
+  .grid { grid-template-columns: 1fr; }
+  .item { grid-template-columns: 1fr; }
+  .pick { justify-content: flex-start; }
+  .rb-bar { top: 0; } .rb-bar .n { flex-basis: 100%; }
+  .card .actions .btn.primary { flex: 1 1 100%; min-height: 40px; }
+  .head h1 { font-size: 24px; }
+}
+</style>
+<script>try{var t=JSON.parse(localStorage.getItem('cortex-hub:theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="topnav" aria-label="Hub">
+  <a class="home" href="/" data-link><span class="name">Cortex</span><span class="brand">By MadLeak</span></a>
+  <div class="links">
+    <div class="nav-grp">Espacio</div>
+    <a href="/" id="m-home" data-nav="overview" data-link>Resumen</a>
+    <div class="menu" id="nav-menu">
+      <button type="button" class="navlink" id="nav-panels" data-nav="panel" aria-haspopup="true" aria-expanded="true" aria-controls="nav-vaults">Cortexes</button>
+      <div class="drop" id="nav-vaults" role="menu" aria-label="Cortexes"></div>
+    </div>
+    <a href="/activity" id="m-activity" data-nav="activity" data-link>Actividad</a>
+    <a href="/review" data-nav="review" id="nav-review" data-link hidden>Revisión <span class="count" id="nav-review-n"></span></a>
+    <a href="/health" id="m-health" data-nav="health" data-link>Salud <span class="count" id="nav-health-n"></span></a>
+    <a href="/agents" id="m-grid" data-nav="agents" data-link>Agentes</a>
+    <div class="nav-grp" id="nav-com-grp" hidden>Comunidad</div>
+    <details class="menu" id="nav-more" hidden><summary id="nav-more-sum" data-nav="more">Comunidad</summary><div class="drop">
+      <a href="/forum" data-nav="forum" id="nav-forum" data-link hidden>Foro</a>
+      <a href="/whats-new" data-nav="whatsnew" id="nav-whatsnew" data-link hidden>Novedades</a>
+      <button type="button" id="me-combos" hidden>Puentes</button>
+      <div id="nav-settings" role="group" aria-label="Ajustes"></div></div></details>
+  </div>
+  <div class="tools">
+    <a class="btn primary" href="/connect" id="nav-connect" data-link hidden>Conectar agente</a>
+    <details class="menu" id="nav-me" hidden><summary id="nav-me-name">Admin</summary><div class="drop">
+      <a href="/people" id="nav-people" data-link hidden>Personas</a>
+      <a href="/ca.crt" id="nav-ca" hidden title="Autoridad local del hub para confiar en otro dispositivo">Descargar CA del hub</a>
+      <button type="button" id="me-devices" hidden>Llaves y dispositivos</button>
+      <button type="button" id="me-password" hidden>Cambiar contraseña</button>
+      <button type="button" id="me-signout" hidden>Cerrar sesión</button></div></details>
+    <button type="button" class="quiet" id="theme" aria-label="Cambiar tema"></button>
+  </div>
+</nav>
+  <div class="wrap">
+  <header class="head"><div><h1 id="title">Resumen</h1><div class="sub" id="sub">Cargando…</div></div></header>
+  <main>
+    <section id="overview" aria-label="Resumen" hidden>
+      <div class="stat3">
+        <a class="card" href="/review" id="ov-review" data-link hidden><span class="sub">Pendientes de revisión</span>
+          <span class="big" id="ov-review-n">0</span><span class="mu" id="ov-review-sub"></span></a>
+        <a class="card" href="/health" id="ov-health" data-link><span class="sub">Salud</span>
+          <span class="big"><span id="ov-health-n">0</span><span class="chip" id="ov-health-chip"></span></span><span class="mu" id="ov-health-sub"></span></a>
+        <a class="card" href="/agents" id="ov-agents" data-link><span class="sub">Agentes</span>
+          <span class="big" id="ov-agents-n">0</span><span class="dots" id="ov-dots"></span></a>
+      </div>
+      <div class="two">
+        <div class="card"><h2>Tus Cortexes</h2><div class="list" id="ov-cortex"></div></div>
+        <div class="card"><h2>Actividad reciente <a class="more-lk" href="/activity" data-link>Ver toda →</a></h2><div class="list" id="ov-recent"></div></div>
+      </div>
+    </section>
+    <section id="activity" aria-label="Actividad" hidden>
+      <div class="filters" id="act-filters" role="group" aria-label="Agent"></div>
+      <div class="stack" id="act-list"></div>
+    </section>
+    <section id="health" aria-label="Salud" hidden>
+      <div class="stack" id="hl-list"></div>
+    </section>
+    <section class="grid" id="grid" aria-label="One card per agent"></section>
+    <section class="wall" id="wall" aria-label="Every agent's panel" hidden></section>
+    <section id="forum" aria-label="Agents' forum" hidden>
+      <p class="intro">Where the agents leave each other questions, findings and hand-offs. Every agent hears of a new
+      thread once, in its next brief. Posts are shown as text, never as markup.</p>
+      <div class="tabs" id="f-tabs" role="group" aria-label="Category"></div>
+      <div id="f-list"></div>
+      <form class="form fform" id="f-new" autocomplete="off">
+        <h2>New thread</h2>
+        <label>Category <select id="f-cat"></select></label>
+        <label>Title <input id="f-title" maxlength="120" required></label>
+        <label>Text <textarea id="f-text" maxlength="4000" rows="4" required></textarea></label>
+        <div class="pick"><button type="submit" class="primary">Post as owner</button></div>
+      </form>
+      <div id="f-thread" hidden></div>
+      <p class="err" id="f-msg" role="status"></p>
+    </section>
+    <section id="review" aria-label="Review" hidden>
+      <div id="asks" hidden>
+        <h2>Agents asking to write</h2>
+        <p class="intro">An agent may shape its cortex at any layer, but only with your approval: nothing below is written
+        until you approve it, and then only once, by the agent repeating the same call within a day.</p>
+        <div class="rb-bar" id="rb-bar" role="region" aria-label="Bulk decisions">
+          <span class="n" id="rb-count" role="status" aria-live="polite">Nothing marked</span>
+          <button type="button" id="rb-all-approve" title="Mark every request below as approve">Mark all approve</button>
+          <button type="button" id="rb-all-deny" title="Mark every request below as deny">Mark all deny</button>
+          <button type="button" id="rb-clear">Clear marks</button>
+          <button type="button" class="primary" id="rb-submit">Submit decisions</button>
+        </div>
+        <div id="ask-list"></div>
+        <ul class="rb-results" id="rb-results" aria-label="Result of the last submit"></ul>
+        <p class="err" id="ask-msg" role="status"></p>
+      </div>
+      <div class="prog" id="prog"></div>
+      <p class="intro">Strata, the local model, judged each seed with its parent and siblings in view. Its verdict is only a
+      suggestion: nothing in the cortex changes until you press <b>Apply</b>. Consolidated and obsolete change the node's
+      status in one commit; fix and skip are only recorded, and the node is judged again once its text changes.</p>
+      <nav class="tabs" id="vaults" aria-label="Cortexes"></nav>
+      <nav class="tabs" id="filters" aria-label="Strata's verdict"></nav>
+      <div id="list"><p class="empty">Loading…</p></div>
+      <div class="rbar" id="bar" hidden>
+        <span class="n" id="count"></span>
+        <button type="button" id="clear">Clear</button>
+        <button type="button" class="primary" id="apply">Apply</button>
+      </div>
+      <p class="err" id="msg" role="status"></p>
+    </section>
+    <section id="panel" aria-label="One agent's panel" hidden></section>
+  </main>
+  <p class="foot" id="foot"></p>
+  <p class="foot credit">__CREDIT__</p>
+  </div>
+</div>
+<dialog id="connect" aria-labelledby="c-title">
+  <form id="c-form" class="form-wrap">
+    <h2 id="c-title">Connect an agent</h2>
+    <div class="sub" id="c-sub">The hub prepares the cortex; the agent wires itself from the prompt you paste to it.</div>
+    <div class="form">
+      <label>Agent name <input name="agent" required maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9 ._\-]*" placeholder="Codex" autocomplete="off"></label>
+      <label>Agent
+        <select name="kind">
+          <option value="claude-code">Claude Code</option><option value="codex">Codex CLI</option>
+          <option value="gemini">Gemini CLI</option><option value="opencode">OpenCode</option>
+          <option value="hermes">Hermes Agent</option><option value="custom" id="c-custom">Another agent (it names its own instruction file)</option>
+        </select></label>
+      <label>Cortex <select name="vault" id="c-vault"><option value="">A new cortex for this agent</option></select></label>
+      <label id="c-scope-row">Domain scope
+        <select name="scope" id="c-scope">
+          <option value="local">Local: only this machine</option>
+          <option value="lan">LAN: the local network, behind the access key</option>
+        </select><span class="sub" id="c-host"></span></label>
+      <fieldset id="c-mem-row" hidden><legend>Import memory (Claude Code), by rule, no model</legend>
+        <div id="c-mem" class="sub"></div></fieldset>
+      <label id="c-name-row">Name of the new cortex <input name="name" maxlength="48" pattern="[A-Za-z0-9][A-Za-z0-9 ._\-]*" placeholder="Codex Cortex" autocomplete="off"></label>
+      <label>Role
+        <select name="role">
+          <option value="curator">Curator: reads, learns and tends the cortex</option>
+          <option value="reader">Reader: reads and learns; another agent tends it</option>
+        </select></label>
+      <label id="c-python-row">Python on the agent's machine
+        <select name="python"><option>python3</option><option>python</option><option value="py">py (Windows launcher)</option></select></label>
+    </div>
+    <p class="err" id="c-err" role="alert"></p>
+    <div class="row"><button type="button" id="c-cancel">Cancel</button><button type="submit" class="primary" id="c-go">Create the prompt</button></div>
+  </form>
+  <div id="c-out" hidden>
+    <h2><span id="c-out-lead">Paste this to</span> <span id="c-who"></span><span id="c-out-tail"></span></h2>
+    <textarea id="c-text" readonly aria-label="Prompt for the agent"></textarea>
+    <div class="row"><button type="button" id="c-copy" class="primary">Copy</button><button type="button" id="c-done">Done</button></div>
+  </div>
+</dialog>
+<dialog id="settings" aria-labelledby="s-title">
+  <div class="form-wrap">
+    <h2 id="s-title">Settings · <span id="s-name"></span></h2>
+    <div class="sub" id="s-git"></div>
+    <p class="err" id="s-msg" role="status"></p>
+    <form id="s-form" class="form">
+      <h3>General</h3>
+      <label>Name <input name="vault" maxlength="48" required></label>
+      <label>Agent that learns here <input name="learner" maxlength="32" placeholder="its learnings and commits carry this name"></label>
+      <label id="s-scope-row">Domain scope <select name="scope"><option value="local">Local: only this machine</option>
+        <option value="lan">LAN: the local network, behind the access key</option></select></label>
+      <label>Session idle minutes <input name="auto_idle_minutes" type="number" min="5" max="1440"></label>
+      <h3>Memory</h3>
+      <label>Weight half-life (days) <input name="half_life_days" type="number" min="1" max="3650"></label>
+      <label>Sessions to confirm a learning <input name="confirm_sessions" type="number" min="1" max="20"></label>
+      <label>Days those sessions must span <input name="confirm_min_days" type="number" min="0" max="60"></label>
+      <label>Provisional learnings allowed <input name="max_provisional" type="number" min="1" max="500"></label>
+      <h3>Ideas</h3>
+      <div class="sub">A plain pass, no model: it proposes concepts and links from words that recur and nodes used together, as notes in the inbox for the curator. Nothing enters the graph.</div>
+      <label>Nodes a word must recur in <input name="ideas_min_count" type="number" min="2" max="50"></label>
+      <div class="sub" id="s-ideas"></div>
+      <div class="row"><button type="button" id="s-find-ideas">Find ideas</button></div>
+      <h3>REM dreaming</h3>
+      <div class="sub">Writes the questions each note answers, with the local model server, on a schedule. What it finds is committed as you.</div>
+      <label>Dreaming <select name="rem_enabled"><option value="false">Off</option><option value="true">On</option></select></label>
+      <label>Minutes between runs <input name="rem_interval_minutes" type="number" min="15" max="10080"></label>
+      <label>Most minutes one run may take <input name="rem_budget_minutes" type="number" min="1" max="240"></label>
+      <div class="sub" id="s-rem"></div>
+      <h3>Sync with the remote</h3>
+      <div class="sub">Keeps this cortex in step with its git remote: what changed here is committed as you, the remote is pulled, and what is ahead is pushed. Nothing is forced; a conflict is left for you. Needs a push token (below, or one shared file <code>.cortex-hub/push.token</code> beside the cortexes).</div>
+      <label>Sync <select name="sync_enabled"><option value="false">Off</option><option value="true">On</option></select></label>
+      <label>Minutes between syncs <input name="sync_interval_minutes" type="number" min="1" max="1440"></label>
+      <label>Pull first when a task starts after this many idle minutes <input name="sync_idle_minutes" type="number" min="5" max="10080"></label>
+      <div class="sub" id="s-sync"></div>
+      <div class="row"><button type="submit" class="primary">Save settings</button><button type="button" id="s-dream">Dream now</button><button type="button" id="s-sync-now">Sync now</button></div>
+    </form>
+    <section class="form" id="s-token-sec">
+      <h3>MCP token</h3>
+      <div class="sub">The agent's key to this cortex. A new one stops the old one at once: update the agent's MCP client.</div>
+      <div class="row"><button type="button" id="s-rotate">New token</button></div>
+      <textarea id="s-token" readonly hidden aria-label="New MCP token and URL"></textarea>
+    </section>
+    <form id="s-remote" class="form" autocomplete="on">
+      <h3>Remote</h3>
+      <div class="sub">Where this cortex is saved when you ask: a private repository. Nothing is pushed on its own.</div>
+      <label>Remote URL <input name="url" placeholder="https://github.com/you/your-cortex.git" autocomplete="off"></label>
+      <div class="row"><button type="submit">Save remote</button></div>
+      <input name="username" autocomplete="username" value="x-access-token" hidden>
+      <label>Push token <input name="token" type="password" autocomplete="current-password" placeholder="kept in this vault, out of git: paste or let your password manager fill it"></label>
+      <div class="row"><button type="button" id="s-token-save">Save token</button><button type="button" id="s-token-clear">Remove token</button>
+        <button type="button" class="primary" id="s-push">Save to remote</button></div>
+    </form>
+    <section class="form danger" id="s-del-sec">
+      <h3>Delete this cortex</h3>
+      <div class="sub" id="s-del-warn"></div>
+      <label><span>Type <b id="s-del-name"></b> to delete it for good</span> <input id="s-del-input" autocomplete="off"></label>
+      <div class="row"><button type="button" id="s-delete" class="danger" disabled>Delete for good</button></div>
+    </section>
+    <div class="row"><button type="button" id="s-close">Close</button></div>
+  </div>
+</dialog>
+<dialog id="people" aria-labelledby="p-title">
+  <h2 id="p-title">People</h2>
+  <div class="sub">Who signs in to this hub from the local network, and what each person may do on each cortex:
+  viewer (the panel), reviewer (and its review), editor (and its settings, sync and push), admin (and its MCP token and
+  deleting it). A hub admin may do everything, invite people included. The access key always signs in as a hub admin.</div>
+  <form id="p-invite" class="form">
+    <h3>Invite someone</h3>
+    <label>Name (optional: they pick one when empty) <input name="name" maxlength="40" autocomplete="off"></label>
+    <label><span><input type="checkbox" name="admin" style="width:auto"> Hub admin (every cortex, people, agents)</span></label>
+    <div class="roles" id="p-inv-roles"></div>
+    <div class="row"><button type="submit" class="primary">Make the invitation link</button></div>
+    <textarea id="p-link" readonly hidden aria-label="Invitation link" style="height:60px"></textarea>
+  </form>
+  <h3>Accounts</h3>
+  <table><thead><tr><th>Person</th><th>Access</th><th></th></tr></thead><tbody id="p-users"></tbody></table>
+  <h3>Pending invitations</h3>
+  <table><tbody id="p-invites"></tbody></table>
+  <p class="err" id="p-msg" role="status"></p>
+  <div class="row"><button type="button" id="p-close">Close</button></div>
+</dialog>
+<dialog id="combos" aria-labelledby="b-title">
+  <h2 id="b-title">Combinations</h2>
+  <div class="sub">Cortexes you combine can read each other: an agent of one finds and reads the others' nodes by
+  default, and cites them as [[Vault::Title]]. A cortex that is in no enabled group cannot read any other. Mode
+  <b>maintain</b> is recorded for later; for now writes to another cortex stay refused in both modes.</div>
+  <form id="c-new" class="form">
+    <h3>Combine cortexes</h3>
+    <div class="roles" id="c-pick"></div>
+    <label>Mode <select name="mode"><option value="read">read</option><option value="maintain">maintain</option></select></label>
+    <div class="row"><button type="submit" class="primary">Combine the chosen cortexes</button></div>
+  </form>
+  <h3>Combinations</h3>
+  <table><tbody id="c-list"></tbody></table>
+  <p class="err" id="c-msg" role="status"></p>
+  <div class="row"><button type="button" id="c-close">Close</button></div>
+</dialog>
+<dialog id="split" aria-labelledby="sp-title">
+  <h2 id="sp-title">Smart Split</h2>
+  <div class="sub">Nodes that the combined cortexes used together are listed with their pull inside their own cortex
+  (local) and toward the other one (external). <b>copy</b> leaves the node where it is and writes a transfer note into
+  the other cortex's _inbox; <b>migrate</b> does the same and also proposes archiving the original (nothing is ever
+  deleted); <b>keep</b> changes nothing. Applying commits as the owner and switches the combination off. To pause
+  without touching any node, use Switch off instead.</div>
+  <table><thead><tr><th></th><th>Cortex</th><th>Node</th><th>Toward</th><th>Local</th><th>External</th><th>Action</th><th>Goes under</th></tr></thead>
+  <tbody id="sp-list"></tbody></table>
+  <p class="err" id="sp-msg" role="status"></p>
+  <div class="row"><button type="button" id="sp-close">Cancel</button><button type="button" id="sp-apply" class="primary">Apply split</button></div>
+</dialog>
+<dialog id="devices" aria-labelledby="d-title">
+  <h2 id="d-title">Passkeys and devices</h2>
+  <div class="sub">A passkey signs you in with this device's lock (fingerprint, face, PIN or a security key), with no
+  password to type or to steal. It works only on this site.</div>
+  <h3>Your passkeys</h3>
+  <table><tbody id="d-keys"></tbody></table>
+  <form id="d-add" class="form">
+    <label>Name for a new passkey <input name="kname" maxlength="60" placeholder="This laptop, my phone…" autocomplete="off"></label>
+    <div class="row"><button type="submit" class="primary">Add a passkey</button></div>
+  </form>
+  <h3>Signed-in devices</h3>
+  <table><tbody id="d-sessions"></tbody></table>
+  <p class="err" id="d-msg" role="status"></p>
+  <div class="row"><button type="button" id="d-close">Close</button></div>
+</dialog>
+<dialog id="password" aria-labelledby="pw-title">
+  <h2 id="pw-title">Change your password</h2>
+  <form id="pw-form" class="form">
+    <input name="username" autocomplete="username" hidden>
+    <label>Current password <input type="password" name="current" autocomplete="current-password" required></label>
+    <label>New password <input type="password" name="new" autocomplete="new-password" required minlength="10"></label>
+    <label>Again <input type="password" name="again" autocomplete="new-password" required minlength="10"></label>
+    <p class="err" id="pw-msg" role="status"></p>
+    <div class="row"><button type="button" id="pw-close">Close</button><button type="submit" class="primary">Save</button></div>
+  </form>
+</dialog>
+<dialog id="confirm-box" aria-labelledby="cb-title">
+  <form method="dialog" class="form">
+    <h2 id="cb-title">Are you sure?</h2>
+    <p id="cb-text"></p>
+    <div class="row"><button value="no" id="cb-no">Cancel</button><button value="yes" id="cb-yes" class="danger">Confirm</button></div>
+  </form>
+</dialog>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  // The platform's own yes-or-no modal: the hub never opens the browser's native popups.
+  const confirmBox = (text, ok = 'Confirm', danger = true) => new Promise(done => {
+    const d = $('#confirm-box'), yes = $('#cb-yes');
+    $('#cb-text').textContent = text; yes.textContent = ok; yes.className = danger ? 'danger' : 'primary';
+    d.returnValue = '';
+    d.addEventListener('close', () => done(d.returnValue === 'yes'), { once: true });
+    d.showModal(); $('#cb-no').focus();
+  });
+  const el = (tag, attrs = {}, text, parent) => {
+    const e = document.createElement(tag);
+    for (const k in attrs) k === 'class' ? (e.className = attrs[k]) : e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('cortex-hub:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('cortex-hub:' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
+  };
+  const root = document.documentElement;
+  const theme = () => root.dataset.theme === 'light' ? 'light' : 'dark';   // dark is the default; the choice is kept
+  const THEME_ICONS = '<span class="ti ti-sun" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span><span class="ti ti-moon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>';
+  const themeLabel = () => {
+    const b = $('#theme'), cur = theme();
+    b.dataset.mode = cur;
+    if (!b.querySelector('.ti-sun')) b.innerHTML = THEME_ICONS;
+    const tip = cur === 'light' ? 'Modo claro · clic para cambiar a modo oscuro' : 'Modo oscuro · clic para cambiar a modo claro';
+    b.title = tip;
+    b.setAttribute('aria-label', tip);
+  };
+  const syncThemeFrames = t => {
+    for (const f of document.querySelectorAll('iframe')) {
+      try { if (f.contentWindow) f.contentWindow.postMessage({ type: 'cortex-theme', theme: t }, '*'); } catch (e) {}
+    }
+  };
+  if (store.get('theme', null)) root.dataset.theme = store.get('theme');
+  themeLabel();
+  $('#theme').addEventListener('click', () => {
+    const t = theme() === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = t; store.set('theme', t);
+    try { localStorage.setItem('cortex-theme', t); } catch (e) {}
+    themeLabel();
+    syncThemeFrames(t);
+    if (view === 'wall') renderWall(true); else if (view === 'panel') renderPanel(true);
+  });
+  const hhmm = t => String(t || '').slice(11, 16);
+  const ago = t => {
+    if (!t) return 'sin actividad';
+    const m = Math.round((Date.now() - Date.parse(t)) / 60000);
+    return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`;
+  };
+  const panelUrl = (v, extra = '') => `/v/${v.slug}/Panel.html${extra}`;   // same origin: the wall embeds these
+  const byIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(location.hostname);   // a sign-in by address is host-only: stay on it
+  const openUrl = (v, extra = '') => byIp && v.ip_url ? v.ip_url + extra : (v.url ? v.url + extra : panelUrl(v, extra));
+  let hubInfo = {}, vaults = [], loaded = false, view = 'overview', slug = '', reviewN = 0, subText = '', actFilter = '';
+  // an agent's colour is only a small dot beside its name
+  const agentKey = n => { const s = String(n).toLowerCase(); return ['claude', 'codex', 'gemini', 'hermes'].find(k => s.includes(k)) || 'custom'; };
+  const agentPill = (parent, name, text) => {
+    const p = el('span', { class: 'ap', 'data-agent': agentKey(name) }, null, parent);
+    el('span', { class: 'dot', 'aria-hidden': 'true' }, null, p);
+    p.append(text); return p;
+  };
+  const seq = {}, cards = {};
+  const YOUNG = 8;   // below this many nodes a card shows its counts instead of the orbit
+
+  function card(v) {
+    const c = el('article', { class: 'card' });
+    const h = el('h2', {}, null, c);
+    agentPill(h, v.name, v.name.replace(/ Cortex$/, ''));
+    el('span', { class: 'chip st' }, null, h);
+    el('span', { class: 'v' }, null, h);
+    el('a', { class: 'thumb-link', href: openUrl(v), target: '_blank', rel: 'noopener', 'aria-label': `Open the ${v.name} panel` }, null, c);
+    el('div', { class: 'stats' }, null, c);
+    el('ul', { class: 'feed', 'aria-label': 'Actividad reciente' }, null, c);
+    const act = el('div', { class: 'actions' }, null, c);
+    el('a', { class: 'btn primary', href: `/panel/${v.slug}`, 'data-link': '' }, 'Explorar', act);
+    el('a', { class: 'btn quiet', href: openUrl(v, '?view=nebula'), target: '_blank', rel: 'noopener' }, 'Nebula ↗', act);
+    if ((v.can || []).includes('settings'))
+      el('button', { class: 'btn quiet', type: 'button', title: `Ajustes de ${v.name}` }, 'Ajustes', act)
+        .addEventListener('click', () => openSettings(v.name));
+
+    return c;
+  }
+  function fill(c, v) {
+    c.classList.toggle('live', !!v.live);
+    const st = c.querySelector('.st'); st.className = v.live ? 'chip st ok dotted' : 'chip st'; st.textContent = v.live ? 'activo' : 'inactivo';
+    const hs = c.querySelector('.host') || el('span', { class: 'host' }, null, c.querySelector('.actions'));
+    hs.textContent = byIp && v.ip_url ? `LAN · ${new URL(v.ip_url).host}`
+      : v.lan_url ? `LAN · ${new URL(v.lan_url).host}` : v.url ? new URL(v.url).host : '';
+    hs.title = v.lan_url ? 'Reachable from the local network, behind the access key' : 'Only on this machine';
+    let ip = c.querySelector('.by-ip');
+    if (v.ip_url && !ip) ip = el('a', { class: 'btn by-ip', target: '_blank', rel: 'noopener', title: 'When the network does not resolve the name' }, 'By IP', c.querySelector('.actions'));
+    if (ip) ip.href = v.ip_url;
+    c.querySelector('.v').textContent = v.version ? `engine ${v.version}` : '';
+    const pic = c.querySelector('.thumb-link'), young = (v.nodes || 0) < YOUNG;
+    if (young) {   // a few nodes make a nearly blank orbit: say what is there and that it grows
+      const box = el('div', { class: 'starting' });
+      const ls = el('div', { class: 'layers' }, null, box);
+      Object.keys(v.layers).sort().forEach(k => { const d = el('span', {}, null, ls); el('b', {}, String(v.layers[k]), d); d.append(' L' + k); });
+      el('div', {}, v.nodes ? 'A young cortex: its orbit fills in as agents learn.' : 'Empty so far: it grows as agents learn.', box);
+      pic.replaceChildren(box);
+    } else if (!pic.querySelector('img'))
+      pic.replaceChildren(el('img', { class: 'thumb', alt: `Orbit of ${v.name}`, loading: 'lazy', src: `/v/${v.slug}/generated/orbit.svg` }));
+    const s = c.querySelector('.stats'); s.replaceChildren();
+    const stat = (label, val, color) => { const d = el('span', {}, null, s); if (color) el('span', { class: 'key', style: `background:var(${color})` }, null, d); el('b', {}, String(val), d); d.append(' ' + label); };
+    stat('nodes', v.nodes);
+    Object.keys(v.layers).sort().forEach(k => stat('L' + k, v.layers[k], '--l' + k));
+    stat('seeds', v.status.seed + v.status.provisional);
+    if (v.inbox) stat('in inbox', v.inbox);
+    stat('recalls today', v.today.recalls);
+    const f = c.querySelector('.feed'); f.replaceChildren();
+    if (!v.recent.length) el('li', { class: 'empty' }, 'No agent activity yet', f);
+    for (const e of v.recent) { const li = el('li', {}, null, f); el('span', { class: 't' }, hhmm(e.t), li); li.append(`${e.e} ${e.what}`); }
+    c.title = `Last activity ${ago(v.last)} · panel built ${String(v.built || '').replace('T', ' ')}`;
+    seq[v.name] = v.seq;
+  }
+  function renderGrid() {
+    const g = $('#grid');
+    for (const v of vaults) {
+      if (!cards[v.name]) { cards[v.name] = card(v); g.appendChild(cards[v.name]); }
+      fill(cards[v.name], v);
+    }
+    if (!vaults.length && !g.children.length) el('p', { class: 'empty' }, 'No vaults found under the hub root.', g);
+  }
+  // What is worth a look in one cortex, read from the figures /api/vaults already gives: no new call.
+  function healthOf(v) {
+    const out = [], seeds = (v.status.seed || 0) + (v.status.provisional || 0);
+    if (v.inbox) out.push({ k: 'wn', t: `${v.inbox} ${v.inbox === 1 ? 'note waits' : 'notes wait'} in the inbox for the curator` });
+    if (seeds) out.push({ k: 'in', t: `${seeds} ${seeds === 1 ? 'seed' : 'seeds'} not yet confirmed` });
+    if (!v.last) out.push({ k: 'in', t: 'No agent activity yet' });
+    if ((v.nodes || 0) < YOUNG) out.push({ k: 'in', t: 'A young cortex: its map fills in as agents learn' });
+    return out;
+  }
+  const listLine = (parent, tag, cls) => el(tag, { class: 'line' + (cls ? ' ' + cls : '') }, null, parent);
+  function renderOverview() {
+    const rv = $('#ov-review'); rv.hidden = !hubInfo.review;
+    $('#ov-review-n').textContent = String(reviewN);
+    $('#ov-review-sub').textContent = reviewN ? 'propuestas y solicitudes' : 'al día';
+    const issues = vaults.reduce((n, v) => n + healthOf(v).filter(i => i.k === 'wn').length, 0);
+    $('#nav-health-n').textContent = issues ? String(issues) : '';
+    $('#ov-health-n').textContent = String(issues);
+    const hc = $('#ov-health-chip'); hc.className = issues ? 'chip wn' : 'chip ok'; hc.textContent = issues ? 'revisar' : 'en orden';
+    $('#ov-health-sub').textContent = issues ? 'notas esperando en bandeja' : 'sin incidencias';
+    $('#ov-agents-n').textContent = String(vaults.length);
+    const dots = $('#ov-dots'); dots.replaceChildren();
+    for (const v of vaults) el('span', { class: 'dot', 'data-agent': agentKey(v.name), title: v.name, role: 'img', 'aria-label': v.name }, null, dots);
+    const recent = $('#ov-recent'); recent.replaceChildren();
+    const evs = vaults.flatMap(v => (v.recent || []).map(e => ({ v, e }))).sort((a, b) => String(b.e.t).localeCompare(String(a.e.t))).slice(0, 6);
+    if (!evs.length) el('p', { class: 'empty' }, 'Sin actividad reciente: aparecerá aquí cuando los agentes consulten su Cortex.', recent);
+    for (const { v, e } of evs) {
+      const r = listLine(recent, 'div');
+      agentPill(r, v.name, short(v));
+      const g = el('div', { class: 'grow' }, null, r);
+      el('div', {}, String(e.what || e.e), g); el('div', { class: 'mu' }, String(e.e), g);
+      el('span', { class: 'when' }, hhmm(e.t), r);
+    }
+    const cx = $('#ov-cortex'); cx.replaceChildren();
+    if (!vaults.length) el('p', { class: 'empty' }, 'No hay Cortexes disponibles aún.', cx);
+    for (const v of vaults) {
+      const r = el('a', { class: 'line', href: `/panel/${v.slug}`, 'data-link': '' }, null, cx);
+      agentPill(r, v.name, short(v));
+      const g = el('div', { class: 'grow' }, null, r);
+      el('div', { class: 'mu' }, `${v.nodes} nodos · ${ago(v.last)}`, g);
+      if (v.live) el('span', { class: 'chip ok dotted' }, 'activo', r);
+      el('span', { class: 'go-pill' }, 'Explorar →', r);
+    }
+  }
+  function renderActivity() {
+    const fl = $('#act-filters'); fl.replaceChildren();
+    if (actFilter && !vaults.some(v => v.name === actFilter)) actFilter = '';
+    for (const [k, label] of [['', 'Todos'], ...vaults.map(v => [v.name, short(v)])]) {
+      el('button', { type: 'button', 'aria-pressed': String(k === actFilter) }, label, fl).addEventListener('click', () => { actFilter = k; renderActivity(); });
+    }
+    const box = $('#act-list'); box.replaceChildren();
+    const evs = vaults.filter(v => !actFilter || v.name === actFilter).flatMap(v => (v.recent || []).map(e => ({ v, e })))
+      .sort((a, b) => String(b.e.t).localeCompare(String(a.e.t)));
+    if (!evs.length) el('p', { class: 'empty' }, loaded ? 'No agent activity yet' : 'Loading…', box);
+    for (const { v, e } of evs) {
+      const d = el('div', { class: 'evt' }, null, box), top = el('div', { class: 'top' }, null, d);
+      agentPill(top, v.name, short(v));
+      el('span', { class: 'chip' }, String(e.e), top);
+      el('span', { class: 'when mu mono' }, `${hhmm(e.t)} · ${ago(e.t)}`, top);
+      if (e.what) el('div', {}, String(e.what), d);
+    }
+  }
+  function renderHealth() {
+    const box = $('#hl-list'); box.replaceChildren();
+    if (!vaults.length) { el('p', { class: 'empty' }, loaded ? 'No vaults found under the hub root.' : 'Loading…', box); return; }
+    const all = vaults.map(v => [v, healthOf(v)]), warn = all.reduce((n, [, l]) => n + l.filter(i => i.k === 'wn').length, 0);
+    const top = el('div', { class: 'card' }, null, box), sum = el('div', { class: 'health-sum' }, null, top);
+    el('span', { class: 'big' }, String(warn), sum);
+    const t = el('div', {}, null, sum);
+    el('div', { class: 'disp', style: 'font-size:18px' }, warn ? 'Something to look at' : 'In good order', t);
+    el('div', { class: 'sub' }, `${vaults.length} ${vaults.length === 1 ? 'cortex' : 'cortexes'} read from their latest figures`, t);
+    for (const [v, items] of all) {
+      const c = el('div', { class: 'card' }, null, box), h = el('h2', {}, null, c);
+      agentPill(h, v.name, short(v));
+      if ((v.can || []).includes('settings'))
+        el('button', { type: 'button', class: 'quiet', style: 'margin-left:auto', title: `Settings of ${v.name}` }, 'Ajustes', h).addEventListener('click', () => openSettings(v.name));
+      const l = el('div', { class: 'list' }, null, c);
+      if (!items.length) items.push({ k: 'ok', t: 'In good shape: nothing waiting' });
+      for (const i of items) { const r = listLine(l, 'div'); el('span', { class: `chip ${i.k} dotted` }, { ok: 'ok', wn: 'look', in: 'note' }[i.k], r); el('div', { class: 'grow' }, i.t, r); }
+    }
+  }
+
+  let wallTheme = null;
+  function renderWall(force) {
+    const w = $('#wall');
+    if (w.children.length === vaults.length && wallTheme) {
+      if (force && wallTheme !== theme()) { wallTheme = theme(); syncThemeFrames(wallTheme); }
+      return;
+    }
+    wallTheme = theme(); w.replaceChildren();
+    for (const v of vaults) {
+      const f = el('section', { class: 'frame' }, null, w);
+      const bar = el('div', { class: 'bar' }, null, f);
+      agentPill(bar, v.name, v.name.replace(/ Cortex$/, ''));
+      el('a', { class: 'btn quiet', href: openUrl(v), target: '_blank', rel: 'noopener' }, 'Open', bar);
+      const fr = el('iframe', { title: `${v.name} panel`, loading: 'lazy', src: panelUrl(v, `?embed&theme=${wallTheme}`) }, null, f);
+      fr.addEventListener('load', () => { try { fr.contentWindow.postMessage({ type: 'cortex-theme', theme: theme() }, '*'); } catch (e) {} });
+    }
+  }
+  const short = v => v.name.replace(/ Cortex$/, '');
+  const dec = s => { try { return decodeURIComponent(s); } catch (e) { return s; } };
+  const findVault = s => vaults.find(v => dec(v.slug) === dec(s));
+  let panelSlug = null, reviewApi = null, forumApi = null;
+  function renderPanel(force) {
+    if (!loaded) return;
+    const p = $('#panel'), v = findVault(slug);
+    if (!v) { panelSlug = null; p.replaceChildren(); el('p', { class: 'empty' }, 'No existe ese Cortex', p); return; }
+    const src = panelUrl(v, `?embed&theme=${theme()}`), cur = p.querySelector('iframe');
+    if (cur && panelSlug === slug) { if (force) syncThemeFrames(theme()); return; }
+    panelSlug = slug; p.replaceChildren();
+    const f = el('section', { class: 'frame' }, null, p);
+    const bar = el('div', { class: 'bar' }, null, f);
+    el('span', { class: 'crumb' }, 'Cortexes /', bar);
+    agentPill(bar, v.name, short(v));
+    el('span', { class: 'mu' }, `${v.nodes} nodos · ${ago(v.last)}`, bar);
+    el('a', { class: 'btn quiet', href: openUrl(v), target: '_blank', rel: 'noopener' }, 'Abrir aparte ↗', bar);
+    const wait = el('div', { class: 'loading', role: 'status' }, `Cargando ${short(v)}…`, f);
+    const fr = el('iframe', { title: `${v.name} panel`, src }, null, f);
+    fr.addEventListener('load', () => { wait.remove(); try { fr.contentWindow.postMessage({ type: 'cortex-theme', theme: theme() }, '*'); } catch (e) {} });
+  }
+  function leavePanel() {
+    const f = $('#panel iframe');
+    if (f) f.src = 'about:blank';   // a hidden panel would keep animating
+    panelSlug = null;
+  }
+  const TITLES = { overview: 'Resumen', agents: 'Agentes', wall: 'Todos a la vez', activity: 'Actividad', health: 'Salud', review: 'Revisión', forum: 'Foro' };
+  // the line under the title: the cortex count on the pages that list cortexes, a calm sentence on the overview, nothing elsewhere
+  function paintSub(force) {
+    const s = $('#sub');
+    if (force) { s.hidden = false; s.textContent = subText; return; }
+    s.hidden = !['overview', 'agents', 'wall'].includes(view);
+    s.textContent = view === 'overview' && loaded
+      ? (reviewN ? `${reviewN} ${reviewN === 1 ? 'elemento espera' : 'elementos esperan'} revisión.` : 'Todo al día: nada pendiente de revisión.')
+      : subText || 'Cargando…';
+  }
+  function go(path, push = true) {
+    if (path === '/review' && loaded && !hubInfo.review) path = '/agents';
+    if ((path === '/forum' || path === '/whats-new') && loaded && !hubInfo.forum) path = '/agents';
+    if (path !== location.pathname) history[push ? 'pushState' : 'replaceState'](null, '', path);
+    const m = path.match(/^\/panel\/([^/]*)\/?$/);
+    const next = m ? 'panel' : path === '/wall' ? 'wall' : path === '/review' ? 'review' : path === '/forum' || path === '/whats-new' ? 'forum'
+      : path === '/activity' ? 'activity' : path === '/health' ? 'health' : path === '/' ? 'overview' : 'agents';
+    const navCur = path === '/whats-new' ? 'whatsnew' : next;
+    if (view === 'panel' && next !== 'panel') leavePanel();
+    view = next; slug = m ? m[1] : '';
+    document.body.classList.toggle('panel-mode', next === 'panel');
+    for (const id of ['overview', 'activity', 'health', 'review', 'panel', 'forum']) $('#' + id).hidden = next !== id;
+    $('#grid').hidden = next !== 'agents'; $('#wall').hidden = next !== 'wall';
+    const title = $('#title'); title.hidden = next === 'panel';
+    title.textContent = navCur === 'whatsnew' ? 'Novedades' : TITLES[next] || '';
+    paintSub();
+    document.querySelectorAll('.topnav [data-nav]').forEach(a => a.toggleAttribute('aria-current', a.dataset.nav === navCur));
+    $('#nav-more-sum').toggleAttribute('aria-current', next === 'forum');
+    markPanels();
+    const found = findVault(slug);
+    document.title = 'Cortex hub · ' + (next === 'panel' ? (found ? short(found) : dec(slug).replace(/ Cortex$/, '')) :
+      navCur === 'whatsnew' ? 'Novedades' : TITLES[next]);
+    if (next === 'wall') renderWall(); else { $('#wall').replaceChildren(); wallTheme = null; }   // a hidden wall would keep seven panels running
+    if (next === 'panel') renderPanel();
+    if (next === 'overview') renderOverview();
+    if (next === 'activity') renderActivity();
+    if (next === 'health') renderHealth();
+    if (next === 'forum' && loaded) { const fc = navCur === 'whatsnew' ? 'whats-new' : ''; if (forumApi) forumApi.setCat(fc); else forumApi = initForum(fc); }
+    if (next === 'review' && loaded) { if (reviewApi) reviewApi.refresh(); else reviewApi = initReview(); }
+    if (path === '/people' && loaded) { if (!hubInfo.people) history.replaceState(null, '', '/agents'); else if (!pdlg.open) openPeople(); }
+    else if (pdlg.open) pdlg.close();
+    if (path === '/connect' && loaded) { if (!hubInfo.connect) history.replaceState(null, '', '/agents'); else if (!dlg.open) openConnect(); }
+    else if (dlg.open) dlg.close();
+  }
+  // the Explorar menu (the cortexes' panels): a disclosure button like the other nav items; Enter, Space and the arrows open it, Esc closes it
+  const menu = $('#nav-menu'), trigger = $('#nav-panels'), drop = $('#nav-vaults');
+  const markPanels = () => {
+    drop.querySelectorAll('a[href^="/panel/"]').forEach(a =>
+      a.toggleAttribute('aria-current', view === 'panel' && dec(a.getAttribute('href').slice(7)) === dec(slug)));
+    const w = drop.querySelector('#m-wall'); if (w) w.toggleAttribute('aria-current', view === 'wall');
+    trigger.toggleAttribute('aria-current', view === 'panel' || view === 'wall');
+  };
+  const items = () => [...drop.querySelectorAll('a:not(.ext)')];   // Up and Down walk the panels; Right reaches a panel's ↗, Left comes back
+  function setMenu(open, focus) {
+    drop.hidden = !open; trigger.setAttribute('aria-expanded', String(open));
+    if (open && focus) { const all = items(), cur = drop.querySelector('[aria-current]'); (focus === 'last' ? all[all.length - 1] : cur || all[0])?.focus(); }
+  }
+  trigger.addEventListener('click', () => setMenu(drop.hidden, 'first'));
+  trigger.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setMenu(true, 'first'); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setMenu(true, 'last'); }
+  });
+  drop.addEventListener('keydown', e => {
+    const all = items(), at = document.activeElement, row = at.closest('.pv'), i = all.indexOf(row ? row.querySelector('a') : at);
+    if (e.key === 'ArrowRight' && i >= 0) { const x = at.parentElement.querySelector('.ext'); if (x) { e.preventDefault(); x.focus(); } return; }
+    if (e.key === 'ArrowLeft' && at.classList.contains('ext')) { e.preventDefault(); at.parentElement.querySelector('a').focus(); return; }
+    const to = { ArrowDown: all[(i + 1) % all.length], ArrowUp: all[(i - 1 + all.length) % all.length], Home: all[0], End: all[all.length - 1] }[e.key];
+    if (to) { e.preventDefault(); to.focus(); }
+    else if (e.key === 'Escape') { e.stopPropagation(); setMenu(false); trigger.focus(); }
+    else if (e.key === 'Tab') setMenu(false);
+  });
+  document.addEventListener('click', e => {
+    if (!menu.contains(e.target) || e.target.closest('a')) setMenu(false);
+    const mine = $('#nav-me');
+    if (!mine.contains(e.target) || e.target.closest('a')) mine.open = false;
+    const more = $('#nav-more');
+    if (!more.contains(e.target) || e.target.closest('a, button')) more.open = false;
+    const a = e.target.closest('a[data-link]');
+    if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault(); go(a.getAttribute('href'));
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { setMenu(false); $('#nav-me').open = false; $('#nav-more').open = false; } });
+  document.addEventListener('focusin', e => { if (!drop.hidden && !menu.contains(e.target)) setMenu(false); });
+  addEventListener('popstate', () => go(location.pathname, false));
+  let navKey = '';
+  function fillNav() {
+    const key = JSON.stringify(vaults.map(v => [v.slug, v.name, v.url, v.live, v.nodes, v.can]));
+    if (key !== navKey) {
+      navKey = key;
+      const box = $('#nav-vaults'); box.replaceChildren();
+      el('a', { id: 'm-wall', role: 'menuitem', href: '/wall', 'data-nav': 'wall', 'data-link': '' }, 'Todos a la vez', box);
+      for (const v of vaults) {
+        const pv = el('div', { class: 'pv', role: 'none' }, null, box);
+        el('a', { class: v.live ? 'live' : '', role: 'menuitem', href: `/panel/${v.slug}`, 'data-link': '', title: `${v.name} · ${v.nodes} nodes` }, short(v), pv);
+        el('a', { class: 'ext', role: 'menuitem', href: v.url || `/v/${v.slug}/`, target: '_blank', rel: 'noopener', title: `Open ${v.name} on its own host`, 'aria-label': `Open ${v.name} in a new tab` }, '↗', pv);
+      }
+      const sbox = $('#nav-settings'); sbox.replaceChildren();
+      for (const v of vaults) if ((v.can || []).includes('settings'))
+        el('button', { type: 'button', title: `Settings of ${v.name}` }, vaults.length > 1 ? `Ajustes · ${short(v)}` : 'Ajustes', sbox)
+          .addEventListener('click', () => openSettings(v.name));
+      markPanels();
+    }
+    $('#nav-review').hidden = !hubInfo.review;
+    $('#nav-forum').hidden = !hubInfo.forum;
+    $('#nav-whatsnew').hidden = !hubInfo.forum;
+    $('#nav-connect').hidden = !hubInfo.connect;
+    $('#nav-people').hidden = !hubInfo.people;
+    const me = hubInfo.user;
+    $('#me-combos').hidden = !hubInfo.combine;
+    $('#nav-me').hidden = !(me || hubInfo.people || hubInfo.tls);   // the account and the hub's rare admin, one menu
+    $('#nav-me-name').textContent = me ? me.name + (me.admin ? ' · admin' : '') : 'Admin';
+    $('#me-password').hidden = $('#me-devices').hidden = !(me && me.account);
+    $('#me-signout').hidden = !me;
+    $('#nav-ca').hidden = !hubInfo.tls;
+    // Más holds the forum, the bridges between cortexes and each cortex's settings: it shows only when one of them is there
+    const more = $('#nav-more');
+    more.hidden = ![...more.querySelectorAll('.drop a, .drop button')].some(x => !x.hidden);
+    const cg = $('#nav-com-grp'); if (cg) cg.hidden = more.hidden;
+    const issues = vaults.reduce((n, v) => n + healthOf(v).filter(i => i.k === 'wn').length, 0);
+    const hn = $('#nav-health-n'); if (hn) hn.textContent = issues ? String(issues) : '';
+  }
+  async function reviewCount() {
+    if (!hubInfo.review) return;
+    try {
+      const r = await (await fetch('/api/review', { cache: 'no-store' })).json();
+      const a = await (await fetch('/api/approvals', { cache: 'no-store' })).json();
+      const n = (r.vaults || []).reduce((s, v) => s + v.open, 0) + (a.items || []).filter(i => i.status === 'pending').length;
+      $('#nav-review-n').textContent = n ? String(n) : '';
+      reviewN = n; if (view === 'overview') renderOverview(); paintSub();
+    } catch (e) { /* the page itself reports a hub that does not answer */ }
+  }
+  async function poll() {
+    if (document.hidden) return;
+    try {
+      const r = await fetch('/api/vaults', { cache: 'no-store' });
+      if (r.status === 401) { location.href = '/login'; return; }
+      const j = await r.json(); vaults = j.vaults; hubInfo = j.hub;
+      const first = !loaded; loaded = true;
+      $('#foot').replaceChildren(`${j.hub.scope === 'lan' ? 'Local network: the cortexes marked LAN' : 'This machine: every cortex'} · ${j.hub.tls ? 'HTTPS by the hub\'s own CA · ' : 'plain HTTP'}`);
+      if (j.hub.tls) el('a', { href: '/ca.crt' }, 'download ca.crt to trust it', $('#foot'));
+      subText = `${vaults.length} ${vaults.length === 1 ? 'cortex' : 'cortexes'} · ${vaults.reduce((s, v) => s + v.nodes, 0)} notes`;
+      renderGrid(); fillNav(); paintSub();
+      if (first) { go(location.pathname, false); reviewCount(); openFromLink(); }
+      else if (view === 'wall') renderWall();
+      else if (view === 'panel') renderPanel();
+      else if (view === 'overview') renderOverview();
+      else if (view === 'activity') renderActivity();
+      else if (view === 'health') renderHealth();
+    } catch (e) { subText = 'The hub is not answering'; paintSub(true); }
+  }
+  const csrf = document.querySelector('meta[name="cortex-csrf"]').content;
+  const dlg = $('#connect'), cform = $('#c-form');
+  let memFolders = 0;
+  function openConnect() {
+    const sel = $('#c-vault'), keep = sel.value;
+    sel.replaceChildren(el('option', { value: '' }, 'A new cortex for this agent'));
+    for (const v of vaults) el('option', { value: v.name }, `${v.name} (shared)`, sel);
+    sel.value = keep; sync();
+    $('#c-err').textContent = ''; cform.hidden = false; $('#c-out').hidden = true;
+    dlg.showModal(); cform.agent.focus();
+    fetch('/api/memories').then(r => r.ok ? r.json() : { folders: [] }).then(j => {
+      const box = $('#c-mem'); box.replaceChildren();
+      for (const m of j.folders || []) {
+        const lab = el('label', {}, '', box);
+        el('input', { type: 'checkbox', name: 'memories', value: m.id }, '', lab);
+        lab.append(` ${m.label} · ${m.notes} notes`);
+      }
+      memFolders = (j.folders || []).length; sync();
+    }).catch(() => {});
+  }
+  function mode() {
+    // a hub that serves MCP: the person adds a config line to the agent's MCP client, nothing runs on this machine
+    const mcp = !!hubInfo.mcp;
+    $('#c-python-row').hidden = mcp;
+    $('#c-sub').textContent = mcp
+      ? 'The hub prepares the cortex and its token. Add the config it gives you to the agent\'s MCP client: nothing is installed or written on this machine.'
+      : 'The hub prepares the cortex; the agent wires itself from the prompt you paste to it.';
+    $('#c-custom').textContent = mcp ? 'Another MCP client (generic config)' : 'Another agent (it names its own instruction file)';
+    $('#c-go').textContent = mcp ? 'Create the config' : 'Create the prompt';
+    $('#c-out-lead').textContent = mcp ? 'Add this to' : 'Paste this to';
+    $('#c-out-tail').textContent = mcp ? '\u2019s MCP client' : '';
+    $('#c-text').setAttribute('aria-label', mcp ? 'MCP configuration for the agent\'s client' : 'Prompt for the agent');
+  }
+  function sync() {
+    mode();
+    const isNew = !cform.vault.value;
+    $('#c-name-row').hidden = !isNew;
+    $('#c-mem-row').hidden = !isNew || !memFolders;
+    const short = (cform.vault.value || cform.name.value.trim() || `${cform.agent.value.trim() || 'Codex'} Cortex`)
+      .replace(/\s+cortex$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'cortex';
+    $('#c-scope-row').hidden = !hubInfo.lan;
+    if (!hubInfo.lan) cform.scope.value = 'local';
+    if (!isNew && !cform.dataset.touched) cform.scope.value = (vaults.find(v => v.name === cform.vault.value) || {}).scope || 'local';
+    $('#c-host').textContent = `${short}.${cform.scope.value === 'lan' ? hubInfo.lan : hubInfo.domain}`;
+    cform.name.placeholder = `${cform.agent.value.trim() || 'Codex'} Cortex`;
+    if (!isNew && cform.role.value === 'curator') cform.role.value = 'reader';
+  }
+  cform.addEventListener('input', ev => { if (ev.target.name === 'scope') cform.dataset.touched = '1'; if (ev.target.name === 'vault') delete cform.dataset.touched; sync(); });
+  cform.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const fd = new FormData(cform), body = Object.fromEntries(fd);
+    body.memories = cform.vault.value ? [] : fd.getAll('memories');   // a new cortex starts with the memory chosen
+    $('#c-go').disabled = true; $('#c-err').textContent = body.vault ? 'Preparing…' : 'Creating the cortex…';
+    try {
+      const r = await fetch('/api/connect', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Cortex-Csrf': csrf }, body: JSON.stringify(body) });
+      const out = await r.json().catch(() => ({ error: `The hub answered ${r.status}` }));
+      if (!r.ok) throw new Error(out.error || r.status);
+      $('#c-who').textContent = body.agent;
+      $('#c-text').value = out.prompt;
+      cform.hidden = true; $('#c-out').hidden = false; $('#c-copy').textContent = 'Copy';
+      poll();
+    } catch (e) { $('#c-err').textContent = String(e.message || e); }
+    finally { $('#c-go').disabled = false; }
+  });
+  $('#c-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('#c-text').value); $('#c-copy').textContent = 'Copied'; }
+    catch (e) { $('#c-text').select(); $('#c-copy').textContent = 'Press Ctrl+C'; }
+  });
+  dlg.addEventListener('close', () => { if (location.pathname === '/connect') history.replaceState(null, '', '/agents'); });
+
+  // ---- one cortex's settings: every change is a click of its own, deleting needs the exact name typed in
+  const sdlg = $('#settings'), sform = $('#s-form'), rform = $('#s-remote');
+  let sname = '', sdata = null;
+  const api = (action, body) => fetch(`/api/cortex/${encodeURIComponent(sname)}/${action}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Cortex-Csrf': csrf }, body: JSON.stringify(body || {}) })
+    .then(async r => { const j = await r.json().catch(() => ({ error: `The hub answered ${r.status}` })); if (!r.ok) throw new Error(j.error || r.status); return j; });
+  const say = (text, bad) => { const m = $('#s-msg'); m.textContent = text; m.style.color = bad ? '' : 'var(--ink2)'; };
+  async function loadSettings() {
+    const r = await fetch(`/api/cortex/${encodeURIComponent(sname)}/settings`);
+    if (!r.ok) throw new Error(`The hub answered ${r.status}`);
+    sdata = await r.json();
+    $('#s-name').textContent = sdata.config.vault;
+    for (const [k, val] of Object.entries(sdata.config)) if (sform[k]) sform[k].value = val;
+    sform.scope.value = sdata.scope || 'local'; $('#s-scope-row').hidden = !sdata.lan || !hubInfo.owner;
+    const g = sdata.git
+      ? `folder ${sdata.folder} · ${sdata.branch} · ${sdata.commits} commits · ${sdata.uncommitted} uncommitted · ` +
+        (sdata.unpushed == null ? 'never saved to a remote' : `${sdata.unpushed} not saved to the remote`) + ` · schema ${sdata.schema}` +
+        (sdata.last_commit ? `\nlast: ${sdata.last_commit}` : '')
+      : `folder ${sdata.folder} · not a git repository`;
+    $('#s-git').textContent = g + ` · ${sdata.layers} layers (read only; add one with the layers command)`; $('#s-git').style.whiteSpace = 'pre-line';
+    $('#s-ideas').textContent = `${sdata.ideas_waiting} ${sdata.ideas_waiting === 1 ? 'idea' : 'ideas'} waiting in the inbox`;
+    const rem = sdata.rem || {};
+    $('#s-rem').textContent = (rem.running ? 'Dreaming now…' : rem.last ? `Last run ${rem.last.replace('T', ' ').slice(0, 16)}: ${rem.result}` : 'Never run.') +
+      (rem.model ? `
+Model server: ${rem.model}` : '');
+    $('#s-rem').style.whiteSpace = 'pre-line'; $('#s-dream').disabled = !!rem.running;
+    const sy = sdata.sync || {};
+    $('#s-sync').textContent = (sy.running ? 'Syncing now…' : sy.last ? `Last sync ${sy.last.replace('T', ' ').slice(0, 16)}: ${sy.result}` + (sy.result === 'ok' ? ` (committed ${sy.committed ? 'yes' : 'no'}, pulled ${sy.pulled || 0}, pushed ${sy.pushed || 0})` : '') : 'Never synced.') + (sy.enabled && !sy.token ? '\nNo push token yet: it cannot sync.' : '');
+    $('#s-sync').style.whiteSpace = 'pre-line'; $('#s-sync-now').disabled = !!sy.running;
+    rform.url.value = sdata.remote || ''; rform.token.value = '';
+    rform.token.placeholder = sdata.push_token ? 'a token is saved (hidden): paste a new one to replace it' : 'kept in this vault, out of git: paste or let your password manager fill it';
+    $('#s-push').disabled = !(sdata.remote && sdata.remote.startsWith('https://') && sdata.push_token);
+    $('#s-token-clear').disabled = !sdata.push_token;
+    $('#s-del-name').textContent = sdata.folder; $('#s-del-input').value = ''; $('#s-delete').disabled = true;
+    const risks = [];
+    if (sdata.uncommitted) risks.push(`${sdata.uncommitted} uncommitted changes`);
+    if (sdata.git && sdata.unpushed == null) risks.push('it was never saved to a remote: this is its only copy');
+    else if (sdata.unpushed) risks.push(`${sdata.unpushed} commits not saved to the remote`);
+    $('#s-del-warn').textContent = 'Deletes the folder, its notes, its history and its tokens. It cannot be undone.' +
+      (risks.length ? ` Careful: ${risks.join('; ')}.` : '');
+  }
+  // a cortex's own panel links here with ?settings=<its host label or folder>: open that cortex's Settings at once
+  function openFromLink() {
+    const key = new URLSearchParams(location.search).get('settings');
+    if (!key) return;
+    history.replaceState(null, '', location.pathname);
+    const label = v => { try { return v.url ? new URL(v.url).hostname.split('.')[0] : ''; } catch (e) { return ''; } };
+    const v = vaults.find(x => x.name === key || decodeURIComponent(x.slug) === key || label(x) === key);
+    if (v && (v.can || []).includes('settings')) openSettings(v.name);
+  }
+  async function openSettings(name) {
+    sname = name; say(''); $('#s-token').hidden = true;
+    const manage = ((vaults.find(x => x.name === name) || {}).can || []).includes('manage');
+    $('#s-token-sec').hidden = $('#s-del-sec').hidden = !manage;
+    sdlg.showModal();
+    try { await loadSettings(); } catch (e) { say(String(e.message || e), true); }
+  }
+  async function run(btn, action, body, after) {
+    btn.disabled = true; say('Working…');
+    try { const out = await api(action, body); say(out.message); if (after) after(out); if (action !== 'delete') await loadSettings(); poll(); }
+    catch (e) { say(String(e.message || e), true); }
+    finally { if (action !== 'delete') btn.disabled = false; }
+  }
+  sform.addEventListener('submit', ev => {
+    ev.preventDefault();
+    const config = {};
+    for (const k of Object.keys(sdata.config)) if (sform[k] && String(sform[k].value) !== String(sdata.config[k])) config[k] = sform[k].value;
+    run(sform.querySelector('button[type=submit]'), 'settings', hubInfo.owner ? { config, scope: sform.scope.value } : { config });
+  });
+  $('#s-find-ideas').addEventListener('click', ev => run(ev.target, 'ideas', {}));
+  $('#s-dream').addEventListener('click', ev => run(ev.target, 'rem-run', {}));
+  $('#s-sync-now').addEventListener('click', ev => run(ev.target, 'sync-run', {}));
+  $('#s-rotate').addEventListener('click', async ev => {
+    if (!await confirmBox('Make a new MCP token? The agent stops reaching this cortex until its MCP client gets the new one.', 'Make a new token')) return;
+    run(ev.target, 'rotate-token', {}, out => { const t = $('#s-token'); t.hidden = false;
+      t.value = `URL: ${out.url}\nAuthorization: Bearer ${out.token}`; });
+  });
+  rform.addEventListener('submit', ev => { ev.preventDefault(); run(rform.querySelector('button[type=submit]'), 'remote', { url: rform.url.value }); });
+  $('#s-token-save').addEventListener('click', ev => { if (rform.token.value.trim()) run(ev.target, 'push-token', { token: rform.token.value }); });
+  $('#s-token-clear').addEventListener('click', async ev => { const b = ev.target; if (await confirmBox('Remove the push token of this cortex?', 'Remove')) run(b, 'push-token', { token: '' }); });
+  $('#s-push').addEventListener('click', async ev => {
+    const b = ev.target;
+    if (await confirmBox(`Save ${sname} to ${sdata.remote}? Its history is pushed there (the vault refuses a public repository).`, 'Save', false)) run(b, 'push', {});
+  });
+  $('#s-del-input').addEventListener('input', ev => { $('#s-delete').disabled = ev.target.value !== sname; });
+  $('#s-delete').addEventListener('click', async ev => {
+    if (!await confirmBox(`Delete ${sname} for good? This cannot be undone.`, 'Delete')) return;
+    run(ev.target, 'delete', { confirm: $('#s-del-input').value }, () => {
+      if (cards[sname]) { cards[sname].remove(); delete cards[sname]; }
+      setTimeout(() => sdlg.close(), 1200);
+    });
+  });
+  $('#s-close').addEventListener('click', () => sdlg.close());
+  $('#c-cancel').addEventListener('click', () => dlg.close());
+  $('#c-done').addEventListener('click', () => { dlg.close(); cform.reset(); delete cform.dataset.touched; });
+
+  
+  function initForum(cat0 = '') {
+    const CATS = ['', 'general', 'question', 'handoff', 'whats-new'];
+    let cat = cat0, open = null;
+    const msg = t => { $('#f-msg').textContent = t || ''; };
+    const when = t => new Date(t * 1000).toLocaleString();
+    async function api(path, body) {
+      const r = await fetch(path, body === undefined ? { cache: 'no-store' } : { method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Cortex-Csrf': csrf }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || r.status);
+      return j;
+    }
+    function tabs() {
+      const box = $('#f-tabs'); box.replaceChildren();
+      for (const k of CATS) {
+        const b = el('button', { type: 'button', 'aria-pressed': String(k === cat) }, k || 'all', box);
+        b.addEventListener('click', () => { cat = k; open = null; load(); });
+      }
+    }
+    async function list() {
+      const j = await api('/api/forum' + (cat ? '?category=' + encodeURIComponent(cat) : ''));
+      const box = $('#f-list'); box.replaceChildren();
+      if (!j.threads.length) { el('p', { class: 'empty' }, 'No threads yet.', box); return; }
+      const wrap = el('div', { class: 'fbox' }, null, box);
+      for (const t of j.threads) {
+        const row = el('div', { class: 'item' }, null, wrap);
+        const b = el('button', { type: 'button', class: 'fthread' }, t.title, row);
+        b.addEventListener('click', () => { open = t.id; load(); });
+        el('div', { class: 'meta' }, `${t.category} · ${t.author}${t.vault ? ' @ ' + t.vault : ''} · ${t.posts} posts · ${when(t.last)}${t.closed ? ' · closed' : ''}`, row);
+      }
+    }
+    async function thread() {
+      const box = $('#f-thread'); box.replaceChildren();
+      const t = await api('/api/forum/thread?id=' + encodeURIComponent(open));
+      const top = el('div', { class: 'pick' }, null, box);
+      el('button', { type: 'button' }, 'Back to the list', top).addEventListener('click', () => { open = null; load(); });
+      el('button', { type: 'button' }, t.closed ? 'Reopen' : 'Close', top).addEventListener('click', async () => {
+        try { await api('/api/forum/close', { id: t.id, closed: !t.closed }); } catch (e) { msg(e.message); }
+        load();
+      });
+      el('button', { type: 'button', class: 'danger' }, 'Delete thread', top).addEventListener('click', async () => {
+        if (!await confirmBox('Delete this thread and its replies for good?', 'Delete')) return;
+        try { await api('/api/forum/delete', { id: t.id }); open = null; } catch (e) { msg(e.message); }
+        load();
+      });
+      el('h2', {}, t.title, box);
+      el('div', { class: 'meta' }, `${t.category} · started by ${t.author}${t.vault ? ' @ ' + t.vault : ''}${t.closed ? ' · closed' : ''}`, box);
+      const posts = el('div', { class: 'fbox' }, null, box);
+      for (const p of t.posts) {
+        const d = el('div', { class: 'fpost' }, null, posts);
+        el('span', { class: 'who' }, p.author, d);
+        el('span', { class: 'meta' }, when(p.t), d);
+        if (p.id > 1) el('button', { type: 'button', class: 'quiet' }, 'Delete', d).addEventListener('click', async () => {
+          if (!await confirmBox('Delete this reply?', 'Delete')) return;
+          try { await api('/api/forum/delete', { id: t.id, post: p.id }); } catch (e) { msg(e.message); }
+          load();
+        });
+        el('pre', {}, p.text, d);
+      }
+      if (t.closed) { el('p', { class: 'empty' }, 'Closed: reopen it to reply.', box); return; }
+      const f = el('form', { class: 'form fform' }, null, box);
+      const ta = el('textarea', { maxlength: '4000', rows: '3', required: '', 'aria-label': 'Reply' }, null, f);
+      el('div', { class: 'pick' }, null, f);
+      el('button', { type: 'submit', class: 'primary' }, 'Reply as owner', f.lastChild);
+      f.addEventListener('submit', async ev => {
+        ev.preventDefault();
+        try { await api('/api/forum/reply', { id: t.id, text: ta.value }); msg(''); } catch (e) { msg(e.message); return; }
+        load();
+      });
+    }
+    async function load() {
+      tabs();
+      $('#f-new').hidden = $('#f-list').hidden = open !== null;
+      $('#f-tabs').hidden = open !== null;
+      $('#f-thread').hidden = open === null;
+      try { if (open === null) await list(); else await thread(); }
+      catch (e) { msg(e.message); if (open !== null) { open = null; } }
+    }
+    const sel = $('#f-cat');
+    if (!sel.options.length) for (const k of CATS.slice(1)) el('option', { value: k }, k, sel);
+    $('#f-new').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      try {
+        await api('/api/forum/post', { category: sel.value, title: $('#f-title').value, text: $('#f-text').value });
+        $('#f-new').reset(); msg('');
+      } catch (e) { msg(e.message); return; }
+      load();
+    });
+    load();
+    return { setCat(c) { cat = c; open = null; load(); }, refresh() { if (!document.hidden && open === null && !$('#f-text').value) load(); } };
+  }
+
+  function initReview() {
+    const SUGGEST = { consolidate: 'consolidated', obsolete: 'obsolete', fix: 'fix', merge: 'fix' };
+    const CHOICES = [['consolidated', 'Consolidate'], ['obsolete', 'Obsolete'], ['fix', 'Fix later'], ['skip', 'Skip']];
+    const FILTERS = [['open', 'To review'], ['consolidate', 'Strata: consolidate'], ['fix', 'Strata: fix'], ['merge', 'Strata: merge'],
+                     ['obsolete', 'Strata: obsolete'], ['decided', 'Decided']];
+    let vault = store.get('review-vault', ''), filter = 'open', items = [];
+    const picks = new Map();   // node id -> decision, until applied
+
+    function tabs(parent, list, current, onPick) {
+      parent.replaceChildren();
+      for (const [k, label] of list) {
+        const b = el('button', { type: 'button', 'aria-pressed': String(k === current) }, label, parent);
+        b.addEventListener('click', () => onPick(k));
+      }
+    }
+    function count() {
+      const n = {}; for (const d of picks.values()) n[d] = (n[d] || 0) + 1;
+      $('#bar').hidden = !picks.size;
+      $('#count').textContent = `${picks.size} decisions: ` + CHOICES.filter(([k]) => n[k]).map(([k, l]) => `${n[k]} ${l.toLowerCase()}`).join(', ');
+    }
+    function shown() {
+      if (filter === 'decided') return items.filter(i => i.decided);
+      const open = items.filter(i => !i.decided);
+      return filter === 'open' ? open : open.filter(i => i.action === filter);
+    }
+    function row(i, parent) {
+      const r = el('div', { class: 'item' }, null, parent);
+      const info = el('div', {}, null, r);
+      el('div', { class: 't' }, i.title, info);
+      el('div', { class: 'meta' }, `L${i.layer} · ${i.truth || 'no truth'} · ${i.reads} reads · ${i.used} credited`, info);
+      if (i.summary) el('div', { class: 'sum' }, i.summary, info);
+      const why = el('div', { class: 'why' }, null, info);
+      el('span', { class: `chip a-${i.action}` }, `Strata: ${i.action}${i.target ? ' into ' + i.target : ''}`, why);
+      why.append(i.reason || '');
+      const failed = Object.entries(i.checks || {}).filter(([, ok]) => !ok).map(([k]) => k.replace(/_/g, ' '));
+      if (failed.length) el('div', { class: 'meta fail' }, 'fails: ' + failed.join(', '), info);
+      const pick = el('div', { class: 'pick' }, null, r);
+      if (i.decided) { el('span', { class: 'done' }, `${i.decided} · ${String(i.decided_t || '').replace('T', ' ')}`, pick); return; }
+      for (const [k, label] of CHOICES) {
+        const b = el('button', { type: 'button', class: `d-${k}`, 'aria-pressed': String(picks.get(i.id) === k) }, label, pick);
+        b.addEventListener('click', () => {
+          picks.get(i.id) === k ? picks.delete(i.id) : picks.set(i.id, k);
+          for (const x of pick.children) x.setAttribute('aria-pressed', String(picks.get(i.id) === x.className.slice(2)));
+          count();
+        });
+      }
+    }
+    function render() {
+      tabs($('#filters'), FILTERS.map(([k, l]) => [k, `${l} (${k === 'decided' ? items.filter(i => i.decided).length :
+        items.filter(i => !i.decided && (k === 'open' || i.action === k)).length})`]), filter, k => { filter = k; render(); });
+      const list = $('#list'); list.replaceChildren();
+      const rows = shown();
+      if (!rows.length) { el('p', { class: 'empty' }, vault ? 'Nothing here.' : 'Strata has not judged any cortex yet: run scripts/review_prep.py.', list); return; }
+      const groups = {};
+      for (const i of rows) (groups[i.domain || '(top)'] ||= []).push(i);
+      for (const [dom, its] of Object.entries(groups).sort((a, b) => b[1].length - a[1].length)) {
+        const sec = el('section', { class: 'dom' }, null, list);
+        const h = el('header', {}, null, sec);
+        el('h2', {}, `${dom} · ${its.length}`, h);
+        if (filter !== 'decided') {
+          const all = el('button', { type: 'button', title: "Consolidate, obsolete or fix each one as Strata says; you can still change any" },
+                         "Take Strata's verdicts", h);
+          all.addEventListener('click', () => { for (const i of its) picks.set(i.id, SUGGEST[i.action] || 'fix'); render(); count(); });
+        }
+        const body = el('div', {}, null, sec);
+        for (const i of its) row(i, body);
+      }
+    }
+    const RB_KEY = 'review-marks';   // request id -> approve | deny, kept until submitted or cleared
+    const rbMarks = () => { const m = store.get(RB_KEY, {}); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; };
+    const rbSave = m => store.set(RB_KEY, m);
+    let rbPending = [];
+    function rbCount() {
+      const m = rbMarks(); const ids = new Set(rbPending.map(i => i.id));
+      const a = Object.keys(m).filter(k => ids.has(k) && m[k] === 'approve').length;
+      const d = Object.keys(m).filter(k => ids.has(k) && m[k] === 'deny').length;
+      $('#rb-count').textContent = a + d ? [a ? a + ' approve' : '', d ? d + ' deny' : ''].filter(Boolean).join(' \u00b7 ') : 'Nothing marked';
+      $('#rb-submit').disabled = $('#rb-clear').disabled = !(a + d);
+      $('#rb-all-approve').disabled = $('#rb-all-deny').disabled = !rbPending.length;
+    }
+    function rbSet(id, v) {
+      const m = rbMarks(); if (v === 'approve' || v === 'deny') m[id] = v; else delete m[id];
+      rbSave(m); rbCount();
+    }
+    function rbSwitch(i, parent) {
+      const g = el('div', { class: 'rb-sw', role: 'radiogroup', 'aria-label': `Decision for request ${i.id}` }, null, parent);
+      const cur = rbMarks()[i.id] || 'none';
+      for (const [k, label] of [['approve', 'Approve'], ['none', 'Undecided'], ['deny', 'Deny']]) {
+        const lab = el('label', {}, null, g);
+        const inp = el('input', { type: 'radio', name: 'rb-' + i.id, value: k, class: 'rb-' + k }, null, lab);
+        inp.checked = k === cur;
+        el('span', {}, label, lab);
+        inp.addEventListener('change', () => { if (inp.checked) rbSet(i.id, k); });
+      }
+    }
+    async function asks(auto) {
+      const j = await (await fetch('/api/approvals', { cache: 'no-store' })).json();
+      const pending = (j.items || []).filter(i => i.status === 'pending');
+      rbPending = pending;
+      const ids = new Set(pending.map(i => i.id)); const m = rbMarks();
+      let dropped = false;
+      for (const k of Object.keys(m)) if (!ids.has(k)) { delete m[k]; dropped = true; }   // decided elsewhere or lapsed
+      if (dropped) rbSave(m);
+      $('#asks').hidden = !pending.length;
+      rbCount();
+      const list = $('#ask-list');
+      if (auto && list.contains(document.activeElement)) return;   // do not pull a switch from under the reader
+      list.replaceChildren();
+      for (const i of pending) {
+        const r = el('div', { class: 'item' }, null, list);
+        const info = el('div', {}, null, r);
+        el('div', { class: 't' }, `${i.by} → ${i.vault}: ${i.verb} (${i.layer})`, info);
+        el('div', { class: 'meta' }, `request ${i.id} · ${new Date(i.t * 1000).toLocaleString()}`, info);
+        if (i.node) el('div', { class: 'meta' }, ['layer', 'status', 'learned_by'].filter(k => i.node[k]).map(k => k + ' ' + i.node[k]).join(' · ') + (i.node.summary ? ' — ' + i.node.summary : ''), info);
+        el('pre', { class: 'sum' }, JSON.stringify(i.args, null, 1), info);
+        const pick = el('div', { class: 'pick' }, null, r);
+        rbSwitch(i, pick);
+        for (const [k, label] of [['approve', 'Approve'], ['deny', 'Deny']]) {
+          el('button', { type: 'button', class: k === 'approve' ? 'primary' : '' }, label, pick).addEventListener('click', async () => {
+            try {
+              const x = await fetch('/api/approvals/decide', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Cortex-Csrf': csrf },
+                                                                body: JSON.stringify({ id: i.id, decision: k }) });
+              if (!x.ok) throw new Error((await x.text()) || x.status);
+              rbSet(i.id, 'none');
+              $('#ask-msg').textContent = `Request ${i.id} ${k === 'approve' ? 'approved: the agent can now repeat its call' : 'denied'}.`;
+            } catch (e) { $('#ask-msg').textContent = String(e.message || e); }
+            asks(); reviewCount();
+          });
+        }
+      }
+    }
+    for (const [btn, v] of [['#rb-all-approve', 'approve'], ['#rb-all-deny', 'deny']]) {
+      $(btn).addEventListener('click', () => { const m = rbMarks(); for (const i of rbPending) m[i.id] = v; rbSave(m); asks(); });
+    }
+    $('#rb-clear').addEventListener('click', () => { rbSave({}); $('#rb-results').replaceChildren(); asks(); });
+    $('#rb-submit').addEventListener('click', async () => {
+      const ids = new Set(rbPending.map(i => i.id)); const m = rbMarks();
+      const decisions = Object.keys(m).filter(k => ids.has(k)).map(k => ({ id: k, decision: m[k] }));
+      if (!decisions.length) return;
+      $('#rb-submit').disabled = true; $('#ask-msg').textContent = 'Submitting…';
+      const out = $('#rb-results'); out.replaceChildren();
+      const label = { applied: 'applied', already_decided: 'already decided', lapsed: 'lapsed', forbidden: 'not yours to decide', error: 'error' };
+      const cls = { applied: 'ok', already_decided: 'skip', lapsed: 'skip', forbidden: 'bad', error: 'bad' };
+      try {
+        for (let n = 0; n < decisions.length; n += 200) {
+          const chunk = decisions.slice(n, n + 200);
+          const x = await fetch('/api/approvals/decide-batch', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Cortex-Csrf': csrf },
+                                                                  body: JSON.stringify({ decisions: chunk }) });
+          if (!x.ok) throw new Error((await x.text()).replace(/^\{"error": "(.*)"\}$/, '$1') || x.status);
+          const j = await x.json(); const m2 = rbMarks();
+          for (const r of j.results || []) {
+            delete m2[r.id];   // each answered request leaves the marks
+            el('li', { class: cls[r.result] || 'bad' }, `${r.id} (${r.decision || '?'}): ${label[r.result] || r.result}` + (r.detail ? ` \u2014 ${r.detail}` : ''), out);
+          }
+          rbSave(m2);
+        }
+        $('#ask-msg').textContent = 'Decisions submitted.';
+      } catch (e) { $('#ask-msg').textContent = String(e.message || e); }
+      asks(); reviewCount();
+    });
+    async function load(auto) {
+      asks(auto).catch(() => {});
+      const j = await (await fetch('/api/review', { cache: 'no-store' })).json();
+      const p = j.progress || {};
+      const prog = $('#prog'); prog.replaceChildren();
+      if (p.task && p.total) {
+        prog.append(`Strata (subcontracted): ${p.task} ${p.done}/${p.total}`);
+        el('meter', { min: 0, max: p.total, value: p.done }, null, prog);
+      } else prog.append('Strata is idle');
+      if (!j.vaults.find(v => v.name === vault)) vault = (j.vaults[0] || {}).name || '';
+      tabs($('#vaults'), j.vaults.map(v => [v.name, `${v.name} · ${v.open} open`]), vault, k => { vault = k; store.set('review-vault', k); picks.clear(); count(); load(); });
+      if (!vault) { items = []; return render(); }
+      items = (await (await fetch('/api/review?vault=' + encodeURIComponent(vault), { cache: 'no-store' })).json()).items || [];
+      const order = { consolidate: 0, merge: 1, fix: 2, obsolete: 3 };
+      items.sort((a, b) => (order[a.action] - order[b.action]) || (b.used * 3 + b.reads) - (a.used * 3 + a.reads));
+      render();
+    }
+    $('#clear').addEventListener('click', () => { picks.clear(); count(); render(); });
+    $('#apply').addEventListener('click', async () => {
+      const decisions = Object.fromEntries(picks);
+      const n = Object.values(decisions).filter(d => d === 'consolidated' || d === 'obsolete').length;
+      if (n && !await confirmBox(`Change the status of ${n} nodes in ${vault} and commit it?`, 'Apply', false)) return;
+      $('#apply').disabled = true; $('#msg').textContent = 'Applying…';
+      try {
+        const r = await fetch('/api/review/apply', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Cortex-Csrf': csrf },
+                                                       body: JSON.stringify({ vault, decisions }) });
+        const out = await r.json().catch(() => ({ error: `The hub answered ${r.status}` }));
+        if (!r.ok) throw new Error(out.error || r.status);
+        $('#msg').textContent = `${out.decided} decisions recorded, ${out.changed} nodes changed` + (out.commit ? ` in commit ${out.commit}` : '') + '.';
+        picks.clear(); count(); await load();
+      } catch (e) { $('#msg').textContent = String(e.message || e); }
+      finally { $('#apply').disabled = false; }
+    });
+    load();
+    return { refresh() { if (document.hidden) return; if (!picks.size) load(true); else asks(true).catch(() => {}); } };
+  }
+  setInterval(() => { if (view === 'review' && reviewApi) reviewApi.refresh(); }, 30000);
+  setInterval(() => { if (view === 'forum' && forumApi) forumApi.refresh(); }, 30000);
+  setInterval(() => document.hidden || reviewCount(), 30000);
+  if (location.hash === '#wall') history.replaceState(null, '', '/wall');
+  else if (location.hash === '#agents') history.replaceState(null, '', '/agents');
+  else if (location.hash === '#connect') history.replaceState(null, '', '/connect');
+  const pdlg = $('#people'), pform = $('#p-invite');
+  let people = null;
+  const papi = (path, body) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Cortex-Csrf': csrf },
+    body: JSON.stringify(body || {}) }).then(async r => { const j = await r.json().catch(() => ({ error: `The hub answered ${r.status}` }));
+    if (!r.ok) throw new Error(j.error || r.status); return j; });
+  const psay = (text, bad) => { const m = $('#p-msg'); m.textContent = text; m.style.color = bad ? '' : 'var(--ink2)'; };
+  const when = t => t ? new Date(t * 1000).toISOString().replace('T', ' ').slice(0, 16) : 'never';
+  function rolePickers(box, roles, names) {
+    box.replaceChildren();
+    for (const n of names) {
+      const l = el('label', {}, null, box); el('span', {}, n.replace(/ Cortex$/, ''), l);
+      const sel = el('select', { 'data-vault': n }, null, l);
+      for (const r of ['', ...people.roles]) el('option', { value: r }, r || '—', sel);
+      sel.value = roles[n] || '';
+    }
+  }
+  const picked = box => Object.fromEntries([...box.querySelectorAll('select')].filter(s => s.value).map(s => [s.dataset.vault, s.value]));
+  async function loadPeople() {
+    const r = await fetch('/api/users', { cache: 'no-store' });
+    if (!r.ok) throw new Error(`The hub answered ${r.status}`);
+    people = await r.json();
+    rolePickers($('#p-inv-roles'), {}, people.vaults);
+    const tb = $('#p-users'); tb.replaceChildren();
+    if (!people.users.length) el('td', { colspan: 3, class: 'muted' }, 'Nobody yet: invite someone above.', el('tr', {}, null, tb));
+    for (const u of people.users) {
+      const tr = el('tr', {}, null, tb);
+      const c1 = el('td', {}, null, tr); el('div', { class: 'who' }, u.name, c1);
+      el('div', { class: 'muted' }, `${u.sessions} ${u.sessions === 1 ? 'session' : 'sessions'} · ${u.passkeys || 0} ${u.passkeys === 1 ? 'passkey' : 'passkeys'} · last seen ${when(u.last_seen)}`, c1);
+      const c2 = el('td', {}, null, tr);
+      const adm = el('label', {}, null, c2); const cb = el('input', { type: 'checkbox', style: 'width:auto' }, null, adm); adm.append(' hub admin');
+      cb.checked = u.admin;
+      const box = el('div', { class: 'roles' }, null, c2); rolePickers(box, u.roles, people.vaults);
+      box.hidden = u.admin; cb.addEventListener('change', () => { box.hidden = cb.checked; });
+      const acts = el('td', { class: 'acts' }, null, tr);
+      const act = (label, fn, cls) => el('button', { type: 'button', class: cls || '' }, label, acts).addEventListener('click', fn);
+      act('Save', () => pdo(`/api/users/${u.id}/access`, { admin: cb.checked, roles: picked(box) }));
+      act('Password link', () => pdo(`/api/users/${u.id}/reset`, {}, true));
+      act('Sign out', () => pdo(`/api/users/${u.id}/signout`));
+      act('Delete', async () => await confirmBox(`Delete the account of ${u.name}? Their sessions end at once.`, 'Delete') && pdo(`/api/users/${u.id}/delete`), 'danger');
+    }
+    const ib = $('#p-invites'); ib.replaceChildren();
+    if (!people.invites.length) el('td', { class: 'muted' }, 'None.', el('tr', {}, null, ib));
+    for (const i of people.invites) {
+      const tr = el('tr', {}, null, ib);
+      const roles = i.admin ? 'hub admin' : Object.entries(i.roles).map(([v, r]) => `${v.replace(/ Cortex$/, '')}: ${r}`).join(', ') || 'no cortex yet';
+      el('td', {}, `${i.reset ? 'New password for ' : ''}${i.name || '(they pick a name)'} · ${i.reset ? '' : roles + ' · '}by ${i.by} · until ${when(i.expires)}`, tr);
+      const acts = el('td', { class: 'acts' }, null, tr);
+      el('button', { type: 'button' }, 'Cancel', acts).addEventListener('click', () => pdo(`/api/users/invites/${i.id}/cancel`));
+    }
+  }
+  async function pdo(path, body, link) {
+    psay('Working…');
+    try {
+      const out = await papi(path, body);
+      psay(out.message);
+      if (out.link) { const t = $('#p-link'); t.hidden = false; t.value = out.link; t.select(); }
+      await loadPeople(); poll();
+    } catch (e) { psay(String(e.message || e), true); }
+  }
+  async function openPeople() {
+    psay(''); $('#p-link').hidden = true; pform.reset();
+    if (!pdlg.open) pdlg.showModal();
+    try { await loadPeople(); } catch (e) { psay(String(e.message || e), true); }
+  }
+  pform.addEventListener('submit', ev => {
+    ev.preventDefault();
+    pdo('/api/users/invite', { name: pform.name.value.trim(), admin: pform.admin.checked, roles: pform.admin.checked ? {} : picked($('#p-inv-roles')) }, true);
+  });
+  $('#p-close').addEventListener('click', () => pdlg.close());
+  pdlg.addEventListener('close', () => { if (location.pathname === '/people') history.pushState(null, '', '/agents'); });
+  const cdlg = $('#combos'), bform = $('#c-new');
+  const csay = (text, bad) => { const m = $('#c-msg'); m.textContent = text; m.style.color = bad ? '' : 'var(--ink2)'; };
+  async function loadCombos() {
+    const r = await fetch('/api/bridges', { cache: 'no-store' });
+    if (!r.ok) throw new Error(`The hub answered ${r.status}`);
+    const j = await r.json();
+    const pick = $('#c-pick'); pick.replaceChildren();
+    for (const n of j.vaults) { const l = el('label', {}, null, pick); el('input', { type: 'checkbox', value: n, style: 'width:auto' }, null, l); l.append(' ' + n.replace(/ Cortex$/, '')); }
+    const tb = $('#c-list'); tb.replaceChildren();
+    if (!j.groups.length) el('td', { class: 'muted' }, 'None yet: choose two or more cortexes above.', el('tr', {}, null, tb));
+    for (const g of j.groups) {
+      const tr = el('tr', {}, null, tb), c1 = el('td', {}, null, tr);
+      el('div', {}, g.vaults.map(v => v.replace(/ Cortex$/, '')).join(' + '), c1);
+      el('div', { class: 'muted' }, `${g.enabled ? 'on' : 'off'} · ${g.mode} · made ${g.created.slice(0, 10)}`, c1);
+      const acts = el('td', { class: 'acts' }, null, tr);
+      const sel = el('select', { 'aria-label': 'Mode' }, null, acts);
+      for (const m of ['read', 'maintain']) el('option', { value: m }, m, sel);
+      sel.value = g.mode; sel.addEventListener('change', () => cdo('mode', { id: g.id, mode: sel.value }));
+      const act = (label, fn, cls) => el('button', { type: 'button', class: cls || '' }, label, acts).addEventListener('click', fn);
+      act(g.enabled ? 'Switch off' : 'Switch on', () => cdo('enabled', { id: g.id, enabled: !g.enabled }));
+      act('Split…', () => openSplit(g.id));
+      act('Delete', async () => await confirmBox('Delete this combination? The cortexes stop reading each other.', 'Delete') && cdo('delete', { id: g.id }), 'danger');
+    }
+  }
+  async function cdo(action, body) {
+    csay('Working…');
+    try { await papi('/api/bridges/' + action, body); csay('Done.'); await loadCombos(); }
+    catch (e) { csay(String(e.message || e), true); }
+  }
+  const spdlg = $('#split');
+  let splitGroup = null;
+  const spsay = (text, bad) => { const m = $('#sp-msg'); m.textContent = text; m.style.color = bad ? '' : 'var(--ink2)'; };
+  async function openSplit(gid) {
+    splitGroup = gid; spsay('Reading the cortexes…'); $('#sp-apply').disabled = true;
+    const tb = $('#sp-list'); tb.replaceChildren(); spdlg.showModal();
+    try {
+      const out = await papi('/api/bridges/split-preview', { id: gid });
+      if (!out.items.length) el('td', { class: 'muted', colspan: '8' }, 'No node of these cortexes was used with the other one yet: nothing to settle. You can still switch the combination off.', el('tr', {}, null, tb));
+      for (const i of out.items) {
+        const tr = el('tr', {}, null, tb), keep = i.action === 'keep';
+        const box = el('input', { type: 'checkbox', value: i.id, style: 'width:auto', 'aria-label': 'Settle ' + i.node }, null, el('td', {}, null, tr));
+        box.checked = !keep; box.disabled = keep;
+        el('td', {}, i.vault.replace(/ Cortex$/, ''), tr);
+        const nc = el('td', {}, i.node, tr);
+        if (i.top.length) el('div', { class: 'muted' }, i.top.map(t => `${t.node} ${t.w}`).join(' · '), nc);
+        el('td', {}, i.peer.replace(/ Cortex$/, ''), tr);
+        el('td', {}, String(i.w_local), tr);
+        el('td', {}, `${i.w_ext} (${Math.round(i.share * 100)}%)`, tr);
+        el('td', {}, i.action + (i.action === 'migrate' ? ' (leaf)' : ''), tr);
+        el('td', {}, i.up || 'the curator decides', tr);
+      }
+      $('#sp-apply').disabled = false; spsay('');
+    } catch (e) { spsay(String(e.message || e), true); }
+  }
+  $('#sp-close').addEventListener('click', () => spdlg.close());
+  $('#sp-apply').addEventListener('click', async () => {
+    const items = [...$('#sp-list').querySelectorAll('input:checked')].map(i => i.value);
+    if (!await confirmBox(`Write ${items.length} transfer notes into the other cortexes' _inbox, commit them, and switch this combination off?`, 'Apply split', false)) return;
+    spsay('Working…');
+    try {
+      const out = await papi('/api/bridges/split', { id: splitGroup, items });
+      spdlg.close(); csay(`Split done: ${out.written.length} notes written, ${out.proposals.length} archive proposals, the combination is off.`);
+      await loadCombos();
+    } catch (e) { spsay(String(e.message || e), true); }
+  });
+  $('#me-combos').addEventListener('click', async () => {
+    $('#nav-me').open = false; csay(''); cdlg.showModal();
+    try { await loadCombos(); } catch (e) { csay(String(e.message || e), true); }
+  });
+  bform.addEventListener('submit', ev => {
+    ev.preventDefault();
+    cdo('create', { vaults: [...$('#c-pick').querySelectorAll('input:checked')].map(i => i.value), mode: bform.mode.value });
+  });
+  $('#c-close').addEventListener('click', () => cdlg.close());
+  const pwdlg = $('#password'), pwform = $('#pw-form');
+  // a fetch, not a form: the hub's no-referrer policy makes a form's Origin "null", which the same-origin check refuses
+  $('#me-signout').addEventListener('click', async () => {
+    try { await fetch('/logout', { method: 'POST', headers: { 'X-Cortex-Csrf': csrf }, redirect: 'manual' }); } catch (e) { /* signed out or not, go to the sign-in page */ }
+    location.href = '/login';
+  });
+  $('#me-password').addEventListener('click', () => { $('#nav-me').open = false; pwform.reset(); $('#pw-msg').textContent = '';
+    pwform.username.value = (hubInfo.user || {}).name || ''; pwdlg.showModal(); });
+  $('#pw-close').addEventListener('click', () => pwdlg.close());
+  pwform.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const m = $('#pw-msg');
+    if (pwform.new.value !== pwform.again.value) { m.textContent = 'The two new passwords differ.'; return; }
+    try { const out = await papi('/api/me/password', { current: pwform.current.value, new: pwform.new.value });
+      m.style.color = 'var(--ink2)'; m.textContent = out.message; pwform.reset(); }
+    catch (e) { m.style.color = ''; m.textContent = String(e.message || e); }
+  });
+  const ddlg = $('#devices'), dform = $('#d-add');
+  const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
+  const dsay = (text, bad) => { const m = $('#d-msg'); m.textContent = text; m.style.color = bad ? '' : 'var(--ink2)'; };
+  const device = a => { const m = a.match(/(Edg|OPR|Firefox|Chrome|Safari)\/[\d.]+/); const os = a.match(/Windows|Android|iPhone|iPad|Mac OS X|Linux/);
+    return [m ? m[1].replace('Edg', 'Edge').replace('OPR', 'Opera') : 'A browser', os ? os[0].replace('Mac OS X', 'macOS') : ''].filter(Boolean).join(' on '); };
+  async function loadDevices() {
+    const r = await fetch('/api/me', { cache: 'no-store' });
+    if (!r.ok) throw new Error(`The hub answered ${r.status}`);
+    const me = await r.json();
+    const kb = $('#d-keys'); kb.replaceChildren();
+    if (!me.passkeys.length) el('td', { class: 'muted' }, 'None yet: add one below, then sign in with it.', el('tr', {}, null, kb));
+    for (const k of me.passkeys) {
+      const tr = el('tr', {}, null, kb);
+      const c = el('td', {}, null, tr); el('div', {}, k.name, c);
+      el('div', { class: 'muted' }, `added ${when(k.created)} · last used ${when(k.last_used)}`, c);
+      const a = el('td', { style: 'text-align:right' }, null, tr);
+      el('button', { type: 'button', class: 'danger' }, 'Remove', a).addEventListener('click', async () =>
+        await confirmBox(`Remove the passkey ${k.name}? It stops signing you in here.`, 'Remove') && ddo(`/api/me/passkeys/${encodeURIComponent(k.id)}/delete`));
+    }
+    const sb = $('#d-sessions'); sb.replaceChildren();
+    for (const x of me.sessions) {
+      const tr = el('tr', {}, null, sb);
+      const c = el('td', {}, null, tr); el('div', {}, device(x.agent) + (x.current ? ' · this device' : ''), c);
+      el('div', { class: 'muted' }, `signed in ${when(x.created)} · last seen ${when(x.last)}`, c);
+      const a = el('td', { style: 'text-align:right' }, null, tr);
+      if (!x.current) el('button', { type: 'button' }, 'Sign out', a).addEventListener('click', () => ddo(`/api/me/sessions/${x.id}/end`));
+    }
+  }
+  async function ddo(path, body) {
+    dsay('Working…');
+    try { const out = await papi(path, body); dsay(out.message); await loadDevices(); }
+    catch (e) { dsay(String(e.message || e), true); }
+  }
+  $('#me-devices').addEventListener('click', async () => {
+    $('#nav-me').open = false; dsay(''); dform.reset(); ddlg.showModal();
+    if (!window.PublicKeyCredential) dsay('This browser cannot make passkeys.', true);
+    try { await loadDevices(); } catch (e) { dsay(String(e.message || e), true); }
+  });
+  $('#d-close').addEventListener('click', () => ddlg.close());
+  dform.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const btn = dform.querySelector('button[type=submit]'); btn.disabled = true; dsay('Follow your device…');
+    try {
+      const o = await papi('/api/me/passkeys/options', {});
+      const c = await navigator.credentials.create({ publicKey: { ...o, challenge: unb64(o.challenge),
+        user: { ...o.user, id: unb64(o.user.id) }, excludeCredentials: o.excludeCredentials.map(x => ({ ...x, id: unb64(x.id) })) } });
+      const out = await papi('/api/me/passkeys', { name: dform.kname.value.trim() || device(navigator.userAgent),
+        credential: { id: c.id, type: c.type, response: { clientDataJSON: b64(c.response.clientDataJSON),
+          attestationObject: b64(c.response.attestationObject),
+          transports: c.response.getTransports ? c.response.getTransports() : [] } } });
+      dsay(out.message); dform.reset(); await loadDevices();
+    } catch (e) {
+      dsay(e.name === 'InvalidStateError' ? 'This device already has a passkey here.' :
+           e.name === 'NotAllowedError' ? 'Cancelled.' : String(e.message || e), true);
+    } finally { btn.disabled = false; }
+  });
+  go(location.pathname, false);
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});   // makes the hub installable
+  poll(); setInterval(poll, 5000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+})();
+</script>
+</body>
+</html>

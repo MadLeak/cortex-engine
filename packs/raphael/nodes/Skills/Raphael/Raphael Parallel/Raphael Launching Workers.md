@@ -1,0 +1,29 @@
+---
+layer: 3
+type: procedure
+summary: "Launch each delegated unit with the plan's call and handoff; what the three kinds of worker are called in a runtime"
+up: "[[Raphael Parallel]]"
+---
+
+## Content
+For each delegated unit of a wave, start one worker with the fields of `call` and with `handoff` as its whole prompt. Start a wave's workers together, so they run side by side.
+
+In Claude Code the tool is `Agent`:
+
+| Worker | How |
+|---|---|
+| fork | `subagent_type: "fork"`; it keeps the parent's model, and a fork cannot fork |
+| fresh, read-only | `subagent_type: "Explore"`, with `model` and `effort` |
+| fresh, writer | `subagent_type: "general-purpose"`, with `isolation: "worktree"` when the plan says so |
+| separate session | the application's own session tool, by its own rules |
+
+In another runtime use its closest tool for a fresh worker, with the model nearest to the tier the plan names. If it cannot limit a worker to reading, say so in the handoff's CONSTRAINTS. A runtime with no workers does every unit in the parent, in wave order.
+
+Take usage from the runtime's completion notice; when it reports none, leave it out.
+
+## Evidence
+`call_for` in `scripts/plan.py` writes these names.
+
+
+## Connections
+- depends_on:: [[Raphael Planner]] — the plan it launches

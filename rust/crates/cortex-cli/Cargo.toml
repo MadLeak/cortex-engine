@@ -1,0 +1,21 @@
+[package]
+name = "cortex-cli"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "cortex"
+path = "src/main.rs"
+
+[dependencies]
+cortex-core = { path = "../cortex-core" }
+cortex-index = { path = "../cortex-index" }
+cortex-graph = { path = "../cortex-graph" }
+cortex-stats = { path = "../cortex-stats" }
+cortex-growth = { path = "../cortex-growth" }
+cortex-viz = { path = "../cortex-viz" }
+serde_json = "1"
+
+[lints]
+workspace = true

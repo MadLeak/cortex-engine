@@ -870,6 +870,35 @@ class TaskSessionTests(unittest.TestCase):
         self.assertIn("_brain/state/bookkeeping.txt", files, "the engine's bookkeeping goes with the task")
         self.assertIn('?? "Garden/Owner note.md"', self.git("status", "--porcelain").stdout, "the owner's edit stays")
 
+    def test_nothing_is_committed_on_a_detached_head_or_mid_merge(self):
+        head = self.git("rev-parse", "HEAD").stdout.strip()
+        self.git("checkout", "-q", "--detach", head)
+        ok, got = cortex_mcp.curate(self.st, {"verb": "status", "args": {"title": "Water before 9 am", "status": "seed"}})
+        self.assertTrue(ok, got)
+        self.assertIn("no branch is checked out", got)
+        self.assertEqual(self.git("rev-parse", "HEAD").stdout.strip(), head)
+        self.assertIn("Water before 9 am", self.git("status", "--porcelain").stdout)   # the change stays on disk
+        self.git("checkout", "-q", "-")
+        self.git("checkout", "-q", "--", ".")   # drop the uncommitted change, so the next one is new
+        (self.v / ".git" / "MERGE_HEAD").write_text(head + "\n", encoding="utf-8")
+        ok, got = cortex_mcp.curate(self.st, {"verb": "status", "args": {"title": "Water before 9 am", "status": "seed"}})
+        self.assertIn("a merge is in progress", got)
+
+    def test_a_task_that_changed_hundreds_of_notes_is_committed(self):
+        before = git_dirty = cortex_mcp.git_dirty(self.v)
+        for i in range(400):
+            (self.v / "Garden" / f"Bulk note with a deliberately long file name to fill the command line {i:04d}.md").write_text("x\n", encoding="utf-8")
+        msg = cortex_mcp.agent_commit(self.v, "claude-code", ["bulk"], before)
+        self.assertRegex(msg, r"committed \w+ as claude-code")
+        self.assertEqual(self.git("status", "--porcelain").stdout.strip(), "")
+
+    def test_a_status_change_by_curate_is_committed(self):
+        ok, got = cortex_mcp.curate(self.st, {"verb": "status", "args": {"title": "Water before 9 am", "status": "seed"}})
+        self.assertTrue(ok, got)
+        self.assertRegex(got, r"committed \w+ as claude-code")
+        self.assertTrue(self.git("log", "-1", "--format=%s").stdout.startswith("status: Water before 9 am"))
+        self.assertEqual(self.git("status", "--porcelain").stdout.strip(), "")
+
     def test_the_owner_signs_the_commit_when_the_hub_knows_who_that_is(self):
         from unittest import mock
         with mock.patch.dict("os.environ", {"CORTEX_GIT_NAME": "Owner Name", "CORTEX_GIT_EMAIL": "owner@example.com"}):

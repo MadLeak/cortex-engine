@@ -22,6 +22,24 @@ def git(v, *a):
     return subprocess.run(["git", "-C", str(v), *a], capture_output=True, text=True, env={**os.environ, **OWNER}).stdout.strip()
 
 
+class DecodingTests(unittest.TestCase):
+    def test_output_is_read_as_utf8_whatever_the_console_code_page_is(self):
+        """On Windows text=True alone decodes with cp1252 and a reader thread died on a byte it cannot map."""
+        seen = []
+
+        def fake(cmd, **kw):
+            seen.append(kw)
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        with mock.patch.object(hub_update.subprocess, "run", fake):
+            hub_update.git(Path("."), "status")
+            hub_update.upgrade_one(Path("."), "9.9.9", "why")
+            hub_update.rebuild(Path("."))
+            hub_update.migrate_one(Path("."))
+        self.assertTrue(seen)
+        for kw in seen:
+            self.assertEqual((kw.get("encoding"), kw.get("errors")), ("utf-8", "replace"))
+
+
 class BringCurrentTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -86,6 +104,18 @@ class BringCurrentTests(unittest.TestCase):
             lines = hub_update.bring_current(self.v)
         self.assertIn("(the build failed: boom)", lines[0])
         self.assertIn(f'VERSION = "{self.want}"', self.core.read_text(encoding="utf-8"))
+
+    def test_an_engine_copy_that_stops_halfway_is_a_failure_and_commits_nothing(self):
+        self.age()
+        tests = self.v / "_brain/scripts/tests"
+        shutil.rmtree(tests)
+        tests.write_text("a file where the engine's tests folder goes: the copy raises after brain_core.py is in place\n", encoding="utf-8")
+        git(self.v, "add", "-A")
+        git(self.v, "commit", "-q", "-m", "obstacle")
+        lines = hub_update.bring_current(self.v)
+        self.assertIn("failed", lines[0], lines)
+        self.assertIn("only partly copied", lines[0])
+        self.assertNotIn("engine: v", git(self.v, "log", "--format=%s"))
 
     def test_a_newer_engine_is_left_alone_and_not_reported(self):
         self.age("99.0.0", schema=hub_update.current_schema())

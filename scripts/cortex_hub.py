@@ -2404,6 +2404,7 @@ Model server: ${rem.model}` : '');
         const info = el('div', {}, null, r);
         el('div', { class: 't' }, `${i.by} → ${i.vault}: ${i.verb} (${i.layer})`, info);
         el('div', { class: 'meta' }, `request ${i.id} · ${new Date(i.t * 1000).toLocaleString()}`, info);
+        if (i.node) el('div', { class: 'meta' }, ['layer', 'status', 'learned_by'].filter(k => i.node[k]).map(k => k + ' ' + i.node[k]).join(' · ') + (i.node.summary ? ' — ' + i.node.summary : ''), info);
         el('pre', { class: 'sum' }, JSON.stringify(i.args, null, 1), info);
         const pick = el('div', { class: 'pick' }, null, r);
         rbSwitch(i, pick);

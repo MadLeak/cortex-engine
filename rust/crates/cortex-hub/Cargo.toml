@@ -1,0 +1,23 @@
+[package]
+name = "cortex-hub"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+name = "cortex_hub"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+fancy-regex = "0.14"
+getrandom = "0.3"
+subtle = "2"
+num-bigint = "0.4"
+scrypt = { version = "0.12", default-features = false }
+p256 = { version = "0.14", default-features = false, features = ["ecdsa"] }
+
+[lints]
+workspace = true

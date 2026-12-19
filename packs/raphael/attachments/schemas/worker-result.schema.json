@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "raphael.result.v1",
+  "title": "RAPHAEL terse worker result",
+  "description": "The only thing a worker returns to the parent. No narrative, no logs.",
+  "type": "object",
+  "required": ["s", "r"],
+  "additionalProperties": false,
+  "properties": {
+    "s": {"enum": ["PASS", "FAIL", "INCONCLUSIVE", "BLOCKED", "DONE"]},
+    "r": {"type": "string", "minLength": 1, "maxLength": 600},
+    "refs": {"type": "array", "maxItems": 12, "items": {"type": "string", "maxLength": 300}}
+  }
+}

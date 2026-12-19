@@ -1,0 +1,1061 @@
+{
+ "now": "2026-11-20T10:30:00",
+ "cases": [
+  {
+   "name": "read_plain",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false
+      }
+     }
+    }
+   ],
+   "call": {
+    "title": "Water before 9 am",
+    "session": "s20261120-103000-aaaa"
+   },
+   "result": {
+    "out": "# [L2] Water before 9 am (Garden Plot/Water before 9 am.md) · ↑ Garden Plot · seed · 188 tok\nsummary: Beds are watered in the morning only, so leaves and soil surface dry before night.\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n\n## Connections\n# budget: 1/5 query · 1/20 session · 85 tok read\n",
+    "err": "",
+    "code": 0
+   },
+   "changed": {
+    "_brain/state/sessions/s20261120-103000-xxxx.json": "{\"mode\": \"normal\", \"created\": \"2026-11-20T10:30:00\", \"queries\": 1, \"query_bodies\": 1, \"total_bodies\": 1, \"visited\": [\"20261030-120949-f69f06d4\"], \"credited\": false, \"tokens_read\": 85}",
+    "_brain/state/tokens_read.json": "{\"20261030-120949-f69f06d4\": 85}",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s20261120-103000-xxxx\", \"e\": \"read\", \"k\": \"20261030-120949-f69f06d4\"}\n"
+   }
+  },
+  {
+   "name": "read_by_alias_and_case",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "Pests/Slugs are the main pest/Tape guide long.md",
+     "text": "---\nid: 20261101-090000-aaaaaaaa\nlayer: 3\ntype: fact\nsummary: \"Long note for excerpts.\"\nup: \"[[Slugs are the main pest]]\"\naliases: [Tape guide]\nstatus: provisional\nlearned_by: tester\nexternal: []\ncreated: 2026-11-01\nupdated: 2026-11-01\nreviewed:\n---\n\n## Idea\nLine 0 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 1 is about compost, mulch and the weather in early spring.\n\nLine 2 is about compost, mulch and the weather in early spring.\n\nLine 3 is about compost, mulch and the weather in early spring.\n\nLine 4 is about compost, mulch and the weather in early spring.\n\nLine 5 is about compost, mulch and the weather in early spring.\n\nLine 6 is about compost, mulch and the weather in early spring.\n\nLine 7 is about compost, mulch and the weather in early spring.\n\nLine 8 is about compost, mulch and the weather in early spring.\n\nLine 9 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 10 is about compost, mulch and the weather in early spring.\n\nLine 11 is about compost, mulch and the weather in early spring.\n\nLine 12 is about compost, mulch and the weather in early spring.\n\nLine 13 is about compost, mulch and the weather in early spring.\n\nLine 14 is about compost, mulch and the weather in early spring.\n\nLine 15 is about compost, mulch and the weather in early spring.\n\nLine 16 is about compost, mulch and the weather in early spring.\n\nLine 17 is about compost, mulch and the weather in early spring.\n\nLine 18 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 19 is about compost, mulch and the weather in early spring.\n\nLine 20 is about compost, mulch and the weather in early spring.\n\nLine 21 is about compost, mulch and the weather in early spring.\n\nLine 22 is about compost, mulch and the weather in early spring.\n\nLine 23 is about compost, mulch and the weather in early spring.\n\nLine 24 is about compost, mulch and the weather in early spring.\n\nLine 25 is about compost, mulch and the weather in early spring.\n\nLine 26 is about compost, mulch and the weather in early spring.\n\nLine 27 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 28 is about compost, mulch and the weather in early spring.\n\nLine 29 is about compost, mulch and the weather in early spring.\n\nLine 30 is about compost, mulch and the weather in early spring.\n\nLine 31 is about compost, mulch and the weather in early spring.\n\nLine 32 is about compost, mulch and the weather in early spring.\n\nLine 33 is about compost, mulch and the weather in early spring.\n\nLine 34 is about compost, mulch and the weather in early spring.\n\nLine 35 is about compost, mulch and the weather in early spring.\n\nLine 36 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 37 is about compost, mulch and the weather in early spring.\n\nLine 38 is about compost, mulch and the weather in early spring.\n\nLine 39 is about compost, mulch and the weather in early spring.\n\n"
+    },
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false
+      }
+     }
+    }
+   ],
+   "call": {
+    "title": "TAPE GUIDE",
+    "session": "s20261120-103000-aaaa"
+   },
+   "result": {
+    "out": "# [L3] Tape guide long (Pests/Slugs are the main pest/Tape guide long.md) · ↑ Slugs are the main pest · provisional · 710 tok\nsummary: Long note for excerpts.\n# provisional: learned by tester on 2026-11-01, not yet confirmed by use; verify before relying on it\n## Idea\nLine 0 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 1 is about compost, mulch and the weather in early spring.\n\nLine 2 is about compost, mulch and the weather in early spring.\n\nLine 3 is about compost, mulch and the weather in early spring.\n\nLine 4 is about compost, mulch and the weather in early spring.\n\nLine 5 is about compost, mulch and the weather in early spring.\n\nLine 6 is about compost, mulch and the weather in early spring.\n\nLine 7 is about compost, mulch and the weather in early spring.\n\nLine 8 is about compost, mulch and the weather in early spring.\n\nLine 9 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 10 is about compost, mulch and the weather in early spring.\n\nLine 11 is about compost, mulch and the weather in early spring.\n\nLine 12 is about compost, mulch and the weather in early spring.\n\nLine 13 is about compost, mulch and the weather in early spring.\n\nLine 14 is about compost, mulch and the weather in early spring.\n\nLine 15 is about compost, mulch and the weather in early spring.\n\nLine 16 is about compost, mulch and the weather in early spring.\n\nLine 17 is about compost, mulch and the weather in early spring.\n\nLine 18 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 19 is about compost, mulch and the weather in early spring.\n\nLine 20 is about compost, mulch and the weather in early spring.\n\nLine 21 is about compost, mulch and the weather in early spring.\n\nLine 22 is about compost, mulch and the weather in early spring.\n\nLine 23 is about compost, mulch and the weather in early spring.\n\nLine 24 is about compost, mulch and the weather in early spring.\n\nLine 25 is about compost, mulch and the weather in early spring.\n\nLine 26 is about compost, mulch and the weather in early spring.\n\nLine 27 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 28 is about compost, mulch and the weather in early spring.\n\nLine 29 is about compost, mulch and the weather in e\n[truncated: the node exceeds the atomic size — propose atomizing it]\n# budget: 1/5 query · 1/20 session · 529 tok read\n",
+    "err": "",
+    "code": 0
+   },
+   "changed": {
+    "_brain/state/sessions/s20261120-103000-xxxx.json": "{\"mode\": \"normal\", \"created\": \"2026-11-20T10:30:00\", \"queries\": 1, \"query_bodies\": 1, \"total_bodies\": 1, \"visited\": [\"20261101-090000-aaaaaaaa\"], \"credited\": false, \"tokens_read\": 529}",
+    "_brain/state/tokens_read.json": "{\"20261101-090000-aaaaaaaa\": 529}",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s20261120-103000-xxxx\", \"e\": \"read\", \"k\": \"20261101-090000-aaaaaaaa\"}\n"
+   }
+  },
+  {
+   "name": "read_with_query_excerpt",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "Pests/Slugs are the main pest/Tape guide long.md",
+     "text": "---\nid: 20261101-090000-aaaaaaaa\nlayer: 3\ntype: fact\nsummary: \"Long note for excerpts.\"\nup: \"[[Slugs are the main pest]]\"\naliases: [Tape guide]\nstatus: provisional\nlearned_by: tester\nexternal: []\ncreated: 2026-11-01\nupdated: 2026-11-01\nreviewed:\n---\n\n## Idea\nLine 0 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 1 is about compost, mulch and the weather in early spring.\n\nLine 2 is about compost, mulch and the weather in early spring.\n\nLine 3 is about compost, mulch and the weather in early spring.\n\nLine 4 is about compost, mulch and the weather in early spring.\n\nLine 5 is about compost, mulch and the weather in early spring.\n\nLine 6 is about compost, mulch and the weather in early spring.\n\nLine 7 is about compost, mulch and the weather in early spring.\n\nLine 8 is about compost, mulch and the weather in early spring.\n\nLine 9 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 10 is about compost, mulch and the weather in early spring.\n\nLine 11 is about compost, mulch and the weather in early spring.\n\nLine 12 is about compost, mulch and the weather in early spring.\n\nLine 13 is about compost, mulch and the weather in early spring.\n\nLine 14 is about compost, mulch and the weather in early spring.\n\nLine 15 is about compost, mulch and the weather in early spring.\n\nLine 16 is about compost, mulch and the weather in early spring.\n\nLine 17 is about compost, mulch and the weather in early spring.\n\nLine 18 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 19 is about compost, mulch and the weather in early spring.\n\nLine 20 is about compost, mulch and the weather in early spring.\n\nLine 21 is about compost, mulch and the weather in early spring.\n\nLine 22 is about compost, mulch and the weather in early spring.\n\nLine 23 is about compost, mulch and the weather in early spring.\n\nLine 24 is about compost, mulch and the weather in early spring.\n\nLine 25 is about compost, mulch and the weather in early spring.\n\nLine 26 is about compost, mulch and the weather in early spring.\n\nLine 27 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 28 is about compost, mulch and the weather in early spring.\n\nLine 29 is about compost, mulch and the weather in early spring.\n\nLine 30 is about compost, mulch and the weather in early spring.\n\nLine 31 is about compost, mulch and the weather in early spring.\n\nLine 32 is about compost, mulch and the weather in early spring.\n\nLine 33 is about compost, mulch and the weather in early spring.\n\nLine 34 is about compost, mulch and the weather in early spring.\n\nLine 35 is about compost, mulch and the weather in early spring.\n\nLine 36 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 37 is about compost, mulch and the weather in early spring.\n\nLine 38 is about compost, mulch and the weather in early spring.\n\nLine 39 is about compost, mulch and the weather in early spring.\n\n"
+    },
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false,
+       "query": "copper tape"
+      }
+     }
+    }
+   ],
+   "call": {
+    "title": "Tape guide long",
+    "session": "s20261120-103000-aaaa"
+   },
+   "result": {
+    "out": "# [L3] Tape guide long (Pests/Slugs are the main pest/Tape guide long.md) · ↑ Slugs are the main pest · provisional · 710 tok\nsummary: Long note for excerpts.\n# provisional: learned by tester on 2026-11-01, not yet confirmed by use; verify before relying on it\n## Idea\nLine 0 says copper tape on the bed edge keeps slugs off, checked weekly.\n…\nLine 9 says copper tape on the bed edge keeps slugs off, checked weekly.\n…\nLine 18 says copper tape on the bed edge keeps slugs off, checked weekly.\n…\nLine 27 says copper tape on the bed edge keeps slugs off, checked weekly.\n…\nLine 36 says copper tape on the bed edge keeps slugs off, checked weekly.\n…\n# excerpt: 6 of 41 lines · read --full for the rest\n# budget: 1/5 query · 1/20 session · 132 tok read\n",
+    "err": "",
+    "code": 0
+   },
+   "changed": {
+    "_brain/state/sessions/s20261120-103000-xxxx.json": "{\"mode\": \"normal\", \"created\": \"2026-11-20T10:30:00\", \"queries\": 1, \"query_bodies\": 1, \"total_bodies\": 1, \"visited\": [\"20261101-090000-aaaaaaaa\"], \"credited\": false, \"query\": \"copper tape\", \"excerpted\": [\"20261101-090000-aaaaaaaa\"], \"excerpt_tokens\": {\"20261101-090000-aaaaaaaa\": 132}, \"tokens_read\": 132}",
+    "_brain/state/tokens_read.json": "{\"20261101-090000-aaaaaaaa\": 132}",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s20261120-103000-xxxx\", \"e\": \"read\", \"k\": \"20261101-090000-aaaaaaaa\"}\n"
+   }
+  },
+  {
+   "name": "read_full_flag_ignores_query",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "Pests/Slugs are the main pest/Tape guide long.md",
+     "text": "---\nid: 20261101-090000-aaaaaaaa\nlayer: 3\ntype: fact\nsummary: \"Long note for excerpts.\"\nup: \"[[Slugs are the main pest]]\"\naliases: [Tape guide]\nstatus: provisional\nlearned_by: tester\nexternal: []\ncreated: 2026-11-01\nupdated: 2026-11-01\nreviewed:\n---\n\n## Idea\nLine 0 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 1 is about compost, mulch and the weather in early spring.\n\nLine 2 is about compost, mulch and the weather in early spring.\n\nLine 3 is about compost, mulch and the weather in early spring.\n\nLine 4 is about compost, mulch and the weather in early spring.\n\nLine 5 is about compost, mulch and the weather in early spring.\n\nLine 6 is about compost, mulch and the weather in early spring.\n\nLine 7 is about compost, mulch and the weather in early spring.\n\nLine 8 is about compost, mulch and the weather in early spring.\n\nLine 9 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 10 is about compost, mulch and the weather in early spring.\n\nLine 11 is about compost, mulch and the weather in early spring.\n\nLine 12 is about compost, mulch and the weather in early spring.\n\nLine 13 is about compost, mulch and the weather in early spring.\n\nLine 14 is about compost, mulch and the weather in early spring.\n\nLine 15 is about compost, mulch and the weather in early spring.\n\nLine 16 is about compost, mulch and the weather in early spring.\n\nLine 17 is about compost, mulch and the weather in early spring.\n\nLine 18 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 19 is about compost, mulch and the weather in early spring.\n\nLine 20 is about compost, mulch and the weather in early spring.\n\nLine 21 is about compost, mulch and the weather in early spring.\n\nLine 22 is about compost, mulch and the weather in early spring.\n\nLine 23 is about compost, mulch and the weather in early spring.\n\nLine 24 is about compost, mulch and the weather in early spring.\n\nLine 25 is about compost, mulch and the weather in early spring.\n\nLine 26 is about compost, mulch and the weather in early spring.\n\nLine 27 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 28 is about compost, mulch and the weather in early spring.\n\nLine 29 is about compost, mulch and the weather in early spring.\n\nLine 30 is about compost, mulch and the weather in early spring.\n\nLine 31 is about compost, mulch and the weather in early spring.\n\nLine 32 is about compost, mulch and the weather in early spring.\n\nLine 33 is about compost, mulch and the weather in early spring.\n\nLine 34 is about compost, mulch and the weather in early spring.\n\nLine 35 is about compost, mulch and the weather in early spring.\n\nLine 36 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 37 is about compost, mulch and the weather in early spring.\n\nLine 38 is about compost, mulch and the weather in early spring.\n\nLine 39 is about compost, mulch and the weather in early spring.\n\n"
+    },
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false,
+       "query": "copper tape"
+      }
+     }
+    }
+   ],
+   "call": {
+    "title": "Tape guide long",
+    "session": "s20261120-103000-aaaa",
+    "full": true
+   },
+   "result": {
+    "out": "# [L3] Tape guide long (Pests/Slugs are the main pest/Tape guide long.md) · ↑ Slugs are the main pest · provisional · 710 tok\nsummary: Long note for excerpts.\n# provisional: learned by tester on 2026-11-01, not yet confirmed by use; verify before relying on it\n## Idea\nLine 0 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 1 is about compost, mulch and the weather in early spring.\n\nLine 2 is about compost, mulch and the weather in early spring.\n\nLine 3 is about compost, mulch and the weather in early spring.\n\nLine 4 is about compost, mulch and the weather in early spring.\n\nLine 5 is about compost, mulch and the weather in early spring.\n\nLine 6 is about compost, mulch and the weather in early spring.\n\nLine 7 is about compost, mulch and the weather in early spring.\n\nLine 8 is about compost, mulch and the weather in early spring.\n\nLine 9 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 10 is about compost, mulch and the weather in early spring.\n\nLine 11 is about compost, mulch and the weather in early spring.\n\nLine 12 is about compost, mulch and the weather in early spring.\n\nLine 13 is about compost, mulch and the weather in early spring.\n\nLine 14 is about compost, mulch and the weather in early spring.\n\nLine 15 is about compost, mulch and the weather in early spring.\n\nLine 16 is about compost, mulch and the weather in early spring.\n\nLine 17 is about compost, mulch and the weather in early spring.\n\nLine 18 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 19 is about compost, mulch and the weather in early spring.\n\nLine 20 is about compost, mulch and the weather in early spring.\n\nLine 21 is about compost, mulch and the weather in early spring.\n\nLine 22 is about compost, mulch and the weather in early spring.\n\nLine 23 is about compost, mulch and the weather in early spring.\n\nLine 24 is about compost, mulch and the weather in early spring.\n\nLine 25 is about compost, mulch and the weather in early spring.\n\nLine 26 is about compost, mulch and the weather in early spring.\n\nLine 27 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 28 is about compost, mulch and the weather in early spring.\n\nLine 29 is about compost, mulch and the weather in e\n[truncated: the node exceeds the atomic size — propose atomizing it]\n# budget: 1/5 query · 1/20 session · 529 tok read\n",
+    "err": "",
+    "code": 0
+   },
+   "changed": {
+    "_brain/state/sessions/s20261120-103000-xxxx.json": "{\"mode\": \"normal\", \"created\": \"2026-11-20T10:30:00\", \"queries\": 1, \"query_bodies\": 1, \"total_bodies\": 1, \"visited\": [\"20261101-090000-aaaaaaaa\"], \"credited\": false, \"query\": \"copper tape\", \"tokens_read\": 529}",
+    "_brain/state/tokens_read.json": "{\"20261101-090000-aaaaaaaa\": 529}",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s20261120-103000-xxxx\", \"e\": \"read\", \"k\": \"20261101-090000-aaaaaaaa\"}\n"
+   }
+  },
+  {
+   "name": "read_again_is_refused",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "Pests/Slugs are the main pest/Tape guide long.md",
+     "text": "---\nid: 20261101-090000-aaaaaaaa\nlayer: 3\ntype: fact\nsummary: \"Long note for excerpts.\"\nup: \"[[Slugs are the main pest]]\"\naliases: [Tape guide]\nstatus: provisional\nlearned_by: tester\nexternal: []\ncreated: 2026-11-01\nupdated: 2026-11-01\nreviewed:\n---\n\n## Idea\nLine 0 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 1 is about compost, mulch and the weather in early spring.\n\nLine 2 is about compost, mulch and the weather in early spring.\n\nLine 3 is about compost, mulch and the weather in early spring.\n\nLine 4 is about compost, mulch and the weather in early spring.\n\nLine 5 is about compost, mulch and the weather in early spring.\n\nLine 6 is about compost, mulch and the weather in early spring.\n\nLine 7 is about compost, mulch and the weather in early spring.\n\nLine 8 is about compost, mulch and the weather in early spring.\n\nLine 9 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 10 is about compost, mulch and the weather in early spring.\n\nLine 11 is about compost, mulch and the weather in early spring.\n\nLine 12 is about compost, mulch and the weather in early spring.\n\nLine 13 is about compost, mulch and the weather in early spring.\n\nLine 14 is about compost, mulch and the weather in early spring.\n\nLine 15 is about compost, mulch and the weather in early spring.\n\nLine 16 is about compost, mulch and the weather in early spring.\n\nLine 17 is about compost, mulch and the weather in early spring.\n\nLine 18 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 19 is about compost, mulch and the weather in early spring.\n\nLine 20 is about compost, mulch and the weather in early spring.\n\nLine 21 is about compost, mulch and the weather in early spring.\n\nLine 22 is about compost, mulch and the weather in early spring.\n\nLine 23 is about compost, mulch and the weather in early spring.\n\nLine 24 is about compost, mulch and the weather in early spring.\n\nLine 25 is about compost, mulch and the weather in early spring.\n\nLine 26 is about compost, mulch and the weather in early spring.\n\nLine 27 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 28 is about compost, mulch and the weather in early spring.\n\nLine 29 is about compost, mulch and the weather in early spring.\n\nLine 30 is about compost, mulch and the weather in early spring.\n\nLine 31 is about compost, mulch and the weather in early spring.\n\nLine 32 is about compost, mulch and the weather in early spring.\n\nLine 33 is about compost, mulch and the weather in early spring.\n\nLine 34 is about compost, mulch and the weather in early spring.\n\nLine 35 is about compost, mulch and the weather in early spring.\n\nLine 36 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 37 is about compost, mulch and the weather in early spring.\n\nLine 38 is about compost, mulch and the weather in early spring.\n\nLine 39 is about compost, mulch and the weather in early spring.\n\n"
+    },
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false,
+       "query": "copper tape"
+      }
+     }
+    },
+    {
+     "read": {
+      "title": "Tape guide long",
+      "session": "s20261120-103000-aaaa"
+     }
+    }
+   ],
+   "call": {
+    "title": "Tape guide long",
+    "session": "s20261120-103000-aaaa"
+   },
+   "result": {
+    "out": "",
+    "err": "\"Tape guide long\" was already read in this session: it is already in your context",
+    "code": 2
+   },
+   "changed": {}
+  },
+  {
+   "name": "read_full_after_excerpt",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "Pests/Slugs are the main pest/Tape guide long.md",
+     "text": "---\nid: 20261101-090000-aaaaaaaa\nlayer: 3\ntype: fact\nsummary: \"Long note for excerpts.\"\nup: \"[[Slugs are the main pest]]\"\naliases: [Tape guide]\nstatus: provisional\nlearned_by: tester\nexternal: []\ncreated: 2026-11-01\nupdated: 2026-11-01\nreviewed:\n---\n\n## Idea\nLine 0 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 1 is about compost, mulch and the weather in early spring.\n\nLine 2 is about compost, mulch and the weather in early spring.\n\nLine 3 is about compost, mulch and the weather in early spring.\n\nLine 4 is about compost, mulch and the weather in early spring.\n\nLine 5 is about compost, mulch and the weather in early spring.\n\nLine 6 is about compost, mulch and the weather in early spring.\n\nLine 7 is about compost, mulch and the weather in early spring.\n\nLine 8 is about compost, mulch and the weather in early spring.\n\nLine 9 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 10 is about compost, mulch and the weather in early spring.\n\nLine 11 is about compost, mulch and the weather in early spring.\n\nLine 12 is about compost, mulch and the weather in early spring.\n\nLine 13 is about compost, mulch and the weather in early spring.\n\nLine 14 is about compost, mulch and the weather in early spring.\n\nLine 15 is about compost, mulch and the weather in early spring.\n\nLine 16 is about compost, mulch and the weather in early spring.\n\nLine 17 is about compost, mulch and the weather in early spring.\n\nLine 18 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 19 is about compost, mulch and the weather in early spring.\n\nLine 20 is about compost, mulch and the weather in early spring.\n\nLine 21 is about compost, mulch and the weather in early spring.\n\nLine 22 is about compost, mulch and the weather in early spring.\n\nLine 23 is about compost, mulch and the weather in early spring.\n\nLine 24 is about compost, mulch and the weather in early spring.\n\nLine 25 is about compost, mulch and the weather in early spring.\n\nLine 26 is about compost, mulch and the weather in early spring.\n\nLine 27 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 28 is about compost, mulch and the weather in early spring.\n\nLine 29 is about compost, mulch and the weather in early spring.\n\nLine 30 is about compost, mulch and the weather in early spring.\n\nLine 31 is about compost, mulch and the weather in early spring.\n\nLine 32 is about compost, mulch and the weather in early spring.\n\nLine 33 is about compost, mulch and the weather in early spring.\n\nLine 34 is about compost, mulch and the weather in early spring.\n\nLine 35 is about compost, mulch and the weather in early spring.\n\nLine 36 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 37 is about compost, mulch and the weather in early spring.\n\nLine 38 is about compost, mulch and the weather in early spring.\n\nLine 39 is about compost, mulch and the weather in early spring.\n\n"
+    },
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false,
+       "query": "copper tape"
+      }
+     }
+    },
+    {
+     "read": {
+      "title": "Tape guide long",
+      "session": "s20261120-103000-aaaa"
+     }
+    }
+   ],
+   "call": {
+    "title": "Tape guide long",
+    "session": "s20261120-103000-aaaa",
+    "full": true
+   },
+   "result": {
+    "out": "# [L3] Tape guide long (Pests/Slugs are the main pest/Tape guide long.md) · in full · 710 tok\n# provisional: learned by tester on 2026-11-01, not yet confirmed by use; verify before relying on it\n## Idea\nLine 0 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 1 is about compost, mulch and the weather in early spring.\n\nLine 2 is about compost, mulch and the weather in early spring.\n\nLine 3 is about compost, mulch and the weather in early spring.\n\nLine 4 is about compost, mulch and the weather in early spring.\n\nLine 5 is about compost, mulch and the weather in early spring.\n\nLine 6 is about compost, mulch and the weather in early spring.\n\nLine 7 is about compost, mulch and the weather in early spring.\n\nLine 8 is about compost, mulch and the weather in early spring.\n\nLine 9 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 10 is about compost, mulch and the weather in early spring.\n\nLine 11 is about compost, mulch and the weather in early spring.\n\nLine 12 is about compost, mulch and the weather in early spring.\n\nLine 13 is about compost, mulch and the weather in early spring.\n\nLine 14 is about compost, mulch and the weather in early spring.\n\nLine 15 is about compost, mulch and the weather in early spring.\n\nLine 16 is about compost, mulch and the weather in early spring.\n\nLine 17 is about compost, mulch and the weather in early spring.\n\nLine 18 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 19 is about compost, mulch and the weather in early spring.\n\nLine 20 is about compost, mulch and the weather in early spring.\n\nLine 21 is about compost, mulch and the weather in early spring.\n\nLine 22 is about compost, mulch and the weather in early spring.\n\nLine 23 is about compost, mulch and the weather in early spring.\n\nLine 24 is about compost, mulch and the weather in early spring.\n\nLine 25 is about compost, mulch and the weather in early spring.\n\nLine 26 is about compost, mulch and the weather in early spring.\n\nLine 27 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 28 is about compost, mulch and the weather in early spring.\n\nLine 29 is about compost, mulch and the weather in e\n[truncated: the node exceeds the atomic size — propose atomizing it]\n# budget: 1/5 query · 1/20 session · 529 tok read\n",
+    "err": "",
+    "code": 0
+   },
+   "changed": {
+    "_brain/state/sessions/s20261120-103000-xxxx.json": "{\"mode\": \"normal\", \"created\": \"2026-11-20T10:30:00\", \"queries\": 1, \"query_bodies\": 1, \"total_bodies\": 1, \"visited\": [\"20261101-090000-aaaaaaaa\"], \"credited\": false, \"query\": \"copper tape\", \"excerpted\": [], \"excerpt_tokens\": {}, \"tokens_read\": 529}",
+    "_brain/state/tokens_read.json": "{\"20261101-090000-aaaaaaaa\": 529}"
+   }
+  },
+  {
+   "name": "read_full_after_full_is_refused",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "Pests/Slugs are the main pest/Tape guide long.md",
+     "text": "---\nid: 20261101-090000-aaaaaaaa\nlayer: 3\ntype: fact\nsummary: \"Long note for excerpts.\"\nup: \"[[Slugs are the main pest]]\"\naliases: [Tape guide]\nstatus: provisional\nlearned_by: tester\nexternal: []\ncreated: 2026-11-01\nupdated: 2026-11-01\nreviewed:\n---\n\n## Idea\nLine 0 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 1 is about compost, mulch and the weather in early spring.\n\nLine 2 is about compost, mulch and the weather in early spring.\n\nLine 3 is about compost, mulch and the weather in early spring.\n\nLine 4 is about compost, mulch and the weather in early spring.\n\nLine 5 is about compost, mulch and the weather in early spring.\n\nLine 6 is about compost, mulch and the weather in early spring.\n\nLine 7 is about compost, mulch and the weather in early spring.\n\nLine 8 is about compost, mulch and the weather in early spring.\n\nLine 9 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 10 is about compost, mulch and the weather in early spring.\n\nLine 11 is about compost, mulch and the weather in early spring.\n\nLine 12 is about compost, mulch and the weather in early spring.\n\nLine 13 is about compost, mulch and the weather in early spring.\n\nLine 14 is about compost, mulch and the weather in early spring.\n\nLine 15 is about compost, mulch and the weather in early spring.\n\nLine 16 is about compost, mulch and the weather in early spring.\n\nLine 17 is about compost, mulch and the weather in early spring.\n\nLine 18 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 19 is about compost, mulch and the weather in early spring.\n\nLine 20 is about compost, mulch and the weather in early spring.\n\nLine 21 is about compost, mulch and the weather in early spring.\n\nLine 22 is about compost, mulch and the weather in early spring.\n\nLine 23 is about compost, mulch and the weather in early spring.\n\nLine 24 is about compost, mulch and the weather in early spring.\n\nLine 25 is about compost, mulch and the weather in early spring.\n\nLine 26 is about compost, mulch and the weather in early spring.\n\nLine 27 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 28 is about compost, mulch and the weather in early spring.\n\nLine 29 is about compost, mulch and the weather in early spring.\n\nLine 30 is about compost, mulch and the weather in early spring.\n\nLine 31 is about compost, mulch and the weather in early spring.\n\nLine 32 is about compost, mulch and the weather in early spring.\n\nLine 33 is about compost, mulch and the weather in early spring.\n\nLine 34 is about compost, mulch and the weather in early spring.\n\nLine 35 is about compost, mulch and the weather in early spring.\n\nLine 36 says copper tape on the bed edge keeps slugs off, checked weekly.\n\nLine 37 is about compost, mulch and the weather in early spring.\n\nLine 38 is about compost, mulch and the weather in early spring.\n\nLine 39 is about compost, mulch and the weather in early spring.\n\n"
+    },
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false
+      }
+     }
+    },
+    {
+     "read": {
+      "title": "Tape guide long",
+      "session": "s20261120-103000-aaaa",
+      "full": true
+     }
+    }
+   ],
+   "call": {
+    "title": "Tape guide long",
+    "session": "s20261120-103000-aaaa",
+    "full": true
+   },
+   "result": {
+    "out": "",
+    "err": "\"Tape guide long\" was already read in this session: it is already in your context",
+    "code": 2
+   },
+   "changed": {}
+  },
+  {
+   "name": "read_query_budget_spent",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 5,
+       "total_bodies": 5,
+       "visited": [],
+       "credited": false
+      }
+     }
+    }
+   ],
+   "call": {
+    "title": "Soil pH is 6.4",
+    "session": "s20261120-103000-aaaa"
+   },
+   "result": {
+    "out": "",
+    "err": "query budget exhausted (5 bodies): answer with what you have or run a new recall if the question changed",
+    "code": 2
+   },
+   "changed": {}
+  },
+  {
+   "name": "read_session_budget_spent",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 20,
+       "visited": [],
+       "credited": false
+      }
+     }
+    }
+   ],
+   "call": {
+    "title": "Soil pH is 6.4",
+    "session": "s20261120-103000-aaaa"
+   },
+   "result": {
+    "out": "",
+    "err": "session budget exhausted (20 bodies): answer with what you have or delegate to a subagent in deep mode",
+    "code": 2
+   },
+   "changed": {}
+  },
+  {
+   "name": "read_quick_mode_budget",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "quick",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false
+      }
+     }
+    },
+    {
+     "read": {
+      "title": "Water before 9 am",
+      "session": "s20261120-103000-aaaa"
+     }
+    }
+   ],
+   "call": {
+    "title": "Soil pH is 6.4",
+    "session": "s20261120-103000-aaaa"
+   },
+   "result": {
+    "out": "",
+    "err": "query budget exhausted (1 bodies): answer with what you have or run a new recall if the question changed",
+    "code": 2
+   },
+   "changed": {}
+  },
+  {
+   "name": "read_unknown_session",
+   "vault": "fern-cortex",
+   "steps": [],
+   "call": {
+    "title": "Soil pH is 6.4",
+    "session": "s00000000-000000-0000"
+   },
+   "result": {
+    "out": "",
+    "err": "unknown session \"s00000000-000000-0000\": create one with `brain.py session new`",
+    "code": 1
+   },
+   "changed": {}
+  },
+  {
+   "name": "read_bad_session_name",
+   "vault": "fern-cortex",
+   "steps": [],
+   "call": {
+    "title": "Soil pH is 6.4",
+    "session": "../x"
+   },
+   "result": {
+    "out": "",
+    "err": "unknown session \"../x\": create one with `brain.py session new`",
+    "code": 1
+   },
+   "changed": {}
+  },
+  {
+   "name": "read_no_such_node",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false
+      }
+     }
+    }
+   ],
+   "call": {
+    "title": "Nothing here",
+    "session": "s20261120-103000-aaaa"
+   },
+   "result": {
+    "out": "",
+    "err": "no node named \"Nothing here\"",
+    "code": 1
+   },
+   "changed": {}
+  },
+  {
+   "name": "read_typo_hint",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false
+      }
+     }
+    }
+   ],
+   "call": {
+    "title": "Soil pH is 6.5",
+    "session": "s20261120-103000-aaaa"
+   },
+   "result": {
+    "out": "",
+    "err": "no node named \"Soil pH is 6.5\"; did you mean: Soil pH is 6.4?",
+    "code": 1
+   },
+   "changed": {}
+  },
+  {
+   "name": "read_domain_note",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false
+      }
+     }
+    }
+   ],
+   "call": {
+    "title": "Pests",
+    "session": "s20261120-103000-aaaa"
+   },
+   "result": {
+    "out": "# [L1] Pests (Pests/Pests.md) · ↑ MAP · seed · 167 tok\nsummary: What attacks the plot, when, and what has worked against it.\n## Synthesis\nSlugs are the only pest that has cost whole sowings. Control relies on morning watering and physical barriers; no pellets are used on the plot (community-garden rule).\n\n## Branches\n\n- [[Slugs are the main pest]] — Slugs cause most losses, on lettuce and seedlings, on damp nights from April to June.\n\n## Connections\n# budget: 1/5 query · 1/20 session · 75 tok read\n",
+    "err": "",
+    "code": 0
+   },
+   "changed": {
+    "_brain/state/sessions/s20261120-103000-xxxx.json": "{\"mode\": \"normal\", \"created\": \"2026-11-20T10:30:00\", \"queries\": 1, \"query_bodies\": 1, \"total_bodies\": 1, \"visited\": [\"20261030-120949-390c3292\"], \"credited\": false, \"tokens_read\": 75}",
+    "_brain/state/tokens_read.json": "{\"20261030-120949-390c3292\": 75}",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s20261120-103000-xxxx\", \"e\": \"read\", \"k\": \"20261030-120949-390c3292\"}\n"
+   }
+  },
+  {
+   "name": "read_kitchen",
+   "vault": "kitchen-cortex",
+   "steps": [
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false
+      }
+     }
+    }
+   ],
+   "call": {
+    "title": "Green tomatoes become chutney",
+    "session": "s20261120-103000-aaaa"
+   },
+   "result": {
+    "out": "# [L2] Green tomatoes become chutney (Preserving/Green tomatoes become chutney.md) · ↑ Preserving · seed · 219 tok\nsummary: Unripe tomatoes left at the first frost are cooked into chutney, not discarded.\nexternal: Fern Cortex::Surplus harvest goes to the kitchen\n## Idea\nWhen the first frost is forecast, every tomato still green is picked. Ripe ones are eaten fresh; green ones are cooked into chutney within three days.\n\n## Why it matters\nBasil plans one chutney session per autumn and asks Fern for the expected green-tomato weight a week ahead.\n\n## Details\n\n- [[Green tomato chutney recipe]] — 1 kg green tomatoes, 2 onions, 250 g brown sugar, 250 ml cider vinegar; simmer 90 minutes.\n\n## Connections\n# budget: 1/5 query · 1/20 session · 116 tok read\n",
+    "err": "",
+    "code": 0
+   },
+   "changed": {
+    "_brain/state/sessions/s20261120-103000-xxxx.json": "{\"mode\": \"normal\", \"created\": \"2026-11-20T10:30:00\", \"queries\": 1, \"query_bodies\": 1, \"total_bodies\": 1, \"visited\": [\"20261030-120949-71f04c87\"], \"credited\": false, \"tokens_read\": 116}",
+    "_brain/state/tokens_read.json": "{\"20261030-120949-71f04c87\": 116}",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s20261120-103000-xxxx\", \"e\": \"read\", \"k\": \"20261030-120949-71f04c87\"}\n"
+   }
+  },
+  {
+   "name": "read_auto_session",
+   "vault": "fern-cortex",
+   "steps": [],
+   "call": {
+    "title": "Water before 9 am",
+    "by": "tester"
+   },
+   "result": {
+    "out": "# [L2] Water before 9 am (Garden Plot/Water before 9 am.md) · ↑ Garden Plot · seed · 188 tok\nsummary: Beds are watered in the morning only, so leaves and soil surface dry before night.\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n\n## Connections\n# budget: 1/5 query · 1/20 session · 85 tok read\n",
+    "err": "",
+    "code": 0
+   },
+   "changed": {
+    "_brain/state/sessions/auto-tester.json": "{\"sid\": \"s20261120-103000-xxxx\", \"touched\": 1795185000.0}",
+    "_brain/state/sessions/s20261120-103000-xxxx.json": "{\"mode\": \"normal\", \"created\": \"2026-11-20T10:30:00\", \"queries\": 0, \"query_bodies\": 1, \"total_bodies\": 1, \"visited\": [\"20261030-120949-f69f06d4\"], \"credited\": false, \"tokens_read\": 85}",
+    "_brain/state/tokens_read.json": "{\"20261030-120949-f69f06d4\": 85}",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s20261120-103000-xxxx\", \"e\": \"read\", \"k\": \"20261030-120949-f69f06d4\"}\n"
+   }
+  },
+  {
+   "name": "read_auto_session_twice",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "read": {
+      "title": "Water before 9 am",
+      "by": "tester"
+     }
+    }
+   ],
+   "call": {
+    "title": "Soil pH is 6.4",
+    "by": "tester"
+   },
+   "result": {
+    "out": "# [L2] Soil pH is 6.4 (Garden Plot/Soil pH is 6.4.md) · ↑ Garden Plot · seed · 185 tok\nsummary: Both beds test at pH 6.4 since the spring lime: right for most vegetables, no more lime needed.\n## Idea\nA home test kit read pH 6.4 in both beds in April 2026, after lime was dug in during March.\n\n## Why it matters\nNo lime this year. Re-test every spring before sowing brassicas.\n\n## Details\n\n- [[The 2025 soil test read pH 5.8]] — Superseded: before liming the beds read pH 5.8, too acid for brassicas.\n\n## Connections\n# budget: 2/5 query · 2/20 session · 164 tok read\n",
+    "err": "",
+    "code": 0
+   },
+   "changed": {
+    "_brain/state/sessions/s20261120-103000-xxxx.json": "{\"mode\": \"normal\", \"created\": \"2026-11-20T10:30:00\", \"queries\": 0, \"query_bodies\": 2, \"total_bodies\": 2, \"visited\": [\"20261030-120949-f69f06d4\", \"20261030-120949-f771a75a\"], \"credited\": false, \"tokens_read\": 164}",
+    "_brain/state/tokens_read.json": "{\"20261030-120949-f69f06d4\": 85, \"20261030-120949-f771a75a\": 79}",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s20261120-103000-xxxx\", \"e\": \"read\", \"k\": \"20261030-120949-f69f06d4\"}\n{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s20261120-103000-xxxx\", \"e\": \"read\", \"k\": \"20261030-120949-f771a75a\"}\n"
+   }
+  },
+  {
+   "name": "read_auto_session_no_by",
+   "vault": "fern-cortex",
+   "steps": [],
+   "call": {
+    "title": "Water before 9 am"
+   },
+   "result": {
+    "out": "# [L2] Water before 9 am (Garden Plot/Water before 9 am.md) · ↑ Garden Plot · seed · 188 tok\nsummary: Beds are watered in the morning only, so leaves and soil surface dry before night.\n## Idea\nThe beds are watered between 6 and 9 am, never in the evening.\n\n## Why it matters\nWet soil at night feeds slugs and mildew; Fern never suggests evening watering, even in a heat wave.\n\n## Details\n\n- [[The drip timer runs 20 minutes at 7 am]] — Procedure: drip line on a timer, 20 minutes daily at 07:00, 30 minutes above 30 °C.\n\n## Connections\n# budget: 1/5 query · 1/20 session · 85 tok read\n",
+    "err": "",
+    "code": 0
+   },
+   "changed": {
+    "_brain/state/sessions/auto.json": "{\"sid\": \"s20261120-103000-xxxx\", \"touched\": 1795185000.0}",
+    "_brain/state/sessions/s20261120-103000-xxxx.json": "{\"mode\": \"normal\", \"created\": \"2026-11-20T10:30:00\", \"queries\": 0, \"query_bodies\": 1, \"total_bodies\": 1, \"visited\": [\"20261030-120949-f69f06d4\"], \"credited\": false, \"tokens_read\": 85}",
+    "_brain/state/tokens_read.json": "{\"20261030-120949-f69f06d4\": 85}",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s20261120-103000-xxxx\", \"e\": \"read\", \"k\": \"20261030-120949-f69f06d4\"}\n"
+   }
+  },
+  {
+   "name": "read_cold_without_reason",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "_inbox/Stray idea.md",
+     "text": "A loose thought about hose washers.\n"
+    },
+    {
+     "write": "_archive/Old frost note.md",
+     "text": "---\nsummary: an archived frost note\nup: \"[[Garden Plot]]\"\nstatus: obsolete\n---\n\nFrost came early in 2019.\n"
+    },
+    {
+     "write": "_log/2026-11.md",
+     "text": "log line\n"
+    },
+    {
+     "write": "_sources/Paper.md",
+     "text": "---\nlayer: 2\nsummary: a source\n---\n\ntext\n"
+    },
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false
+      }
+     }
+    }
+   ],
+   "call": {
+    "title": "Stray idea",
+    "session": "s20261120-103000-aaaa"
+   },
+   "result": {
+    "out": "",
+    "err": "it is a cold-ring note: read it only with --cold \"<reason>\"",
+    "code": 1
+   },
+   "changed": {}
+  },
+  {
+   "name": "read_cold_empty_reason",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "_inbox/Stray idea.md",
+     "text": "A loose thought about hose washers.\n"
+    },
+    {
+     "write": "_archive/Old frost note.md",
+     "text": "---\nsummary: an archived frost note\nup: \"[[Garden Plot]]\"\nstatus: obsolete\n---\n\nFrost came early in 2019.\n"
+    },
+    {
+     "write": "_log/2026-11.md",
+     "text": "log line\n"
+    },
+    {
+     "write": "_sources/Paper.md",
+     "text": "---\nlayer: 2\nsummary: a source\n---\n\ntext\n"
+    },
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false
+      }
+     }
+    }
+   ],
+   "call": {
+    "title": "Stray idea",
+    "session": "s20261120-103000-aaaa",
+    "cold": ""
+   },
+   "result": {
+    "out": "",
+    "err": "it is a cold-ring note: read it only with --cold \"<reason>\"",
+    "code": 1
+   },
+   "changed": {}
+  },
+  {
+   "name": "read_cold_inbox",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "_inbox/Stray idea.md",
+     "text": "A loose thought about hose washers.\n"
+    },
+    {
+     "write": "_archive/Old frost note.md",
+     "text": "---\nsummary: an archived frost note\nup: \"[[Garden Plot]]\"\nstatus: obsolete\n---\n\nFrost came early in 2019.\n"
+    },
+    {
+     "write": "_log/2026-11.md",
+     "text": "log line\n"
+    },
+    {
+     "write": "_sources/Paper.md",
+     "text": "---\nlayer: 2\nsummary: a source\n---\n\ntext\n"
+    },
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false
+      }
+     }
+    }
+   ],
+   "call": {
+    "title": "Stray idea",
+    "session": "s20261120-103000-aaaa",
+    "cold": "old capture"
+   },
+   "result": {
+    "out": "# [cold] Stray idea (_inbox/Stray idea.md) · seed · 9 tok\nA loose thought about hose washers.\n# budget: 1/5 query · 1/20 session · 9 tok read\n",
+    "err": "",
+    "code": 0
+   },
+   "changed": {
+    "_brain/state/sessions/s20261120-103000-xxxx.json": "{\"mode\": \"normal\", \"created\": \"2026-11-20T10:30:00\", \"queries\": 1, \"query_bodies\": 1, \"total_bodies\": 1, \"visited\": [\"t:stray idea\"], \"credited\": false, \"tokens_read\": 9}",
+    "_brain/state/tokens_read.json": "{\"t:stray idea\": 9}",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s20261120-103000-xxxx\", \"e\": \"read\", \"k\": \"t:stray idea\"}\n"
+   }
+  },
+  {
+   "name": "read_cold_archive_with_up",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "_inbox/Stray idea.md",
+     "text": "A loose thought about hose washers.\n"
+    },
+    {
+     "write": "_archive/Old frost note.md",
+     "text": "---\nsummary: an archived frost note\nup: \"[[Garden Plot]]\"\nstatus: obsolete\n---\n\nFrost came early in 2019.\n"
+    },
+    {
+     "write": "_log/2026-11.md",
+     "text": "log line\n"
+    },
+    {
+     "write": "_sources/Paper.md",
+     "text": "---\nlayer: 2\nsummary: a source\n---\n\ntext\n"
+    },
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false
+      }
+     }
+    }
+   ],
+   "call": {
+    "title": "Old frost note",
+    "session": "s20261120-103000-aaaa",
+    "cold": "history"
+   },
+   "result": {
+    "out": "# [cold] Old frost note (_archive/Old frost note.md) · ↑ Garden Plot · obsolete · 24 tok\nsummary: an archived frost note\nFrost came early in 2019.\n# budget: 1/5 query · 1/20 session · 7 tok read\n",
+    "err": "",
+    "code": 0
+   },
+   "changed": {
+    "_brain/state/sessions/s20261120-103000-xxxx.json": "{\"mode\": \"normal\", \"created\": \"2026-11-20T10:30:00\", \"queries\": 1, \"query_bodies\": 1, \"total_bodies\": 1, \"visited\": [\"t:old frost note\"], \"credited\": false, \"tokens_read\": 7}",
+    "_brain/state/tokens_read.json": "{\"t:old frost note\": 7}",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s20261120-103000-xxxx\", \"e\": \"read\", \"k\": \"t:old frost note\"}\n"
+   }
+  },
+  {
+   "name": "read_cold_log",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "_inbox/Stray idea.md",
+     "text": "A loose thought about hose washers.\n"
+    },
+    {
+     "write": "_archive/Old frost note.md",
+     "text": "---\nsummary: an archived frost note\nup: \"[[Garden Plot]]\"\nstatus: obsolete\n---\n\nFrost came early in 2019.\n"
+    },
+    {
+     "write": "_log/2026-11.md",
+     "text": "log line\n"
+    },
+    {
+     "write": "_sources/Paper.md",
+     "text": "---\nlayer: 2\nsummary: a source\n---\n\ntext\n"
+    },
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false
+      }
+     }
+    }
+   ],
+   "call": {
+    "title": "2026-11",
+    "session": "s20261120-103000-aaaa",
+    "cold": "x"
+   },
+   "result": {
+    "out": "# [cold] 2026-11 (_log/2026-11.md) · seed · 3 tok\nlog line\n# budget: 1/5 query · 1/20 session · 3 tok read\n",
+    "err": "",
+    "code": 0
+   },
+   "changed": {
+    "_brain/state/sessions/s20261120-103000-xxxx.json": "{\"mode\": \"normal\", \"created\": \"2026-11-20T10:30:00\", \"queries\": 1, \"query_bodies\": 1, \"total_bodies\": 1, \"visited\": [\"t:2026-11\"], \"credited\": false, \"tokens_read\": 3}",
+    "_brain/state/tokens_read.json": "{\"t:2026-11\": 3}",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s20261120-103000-xxxx\", \"e\": \"read\", \"k\": \"t:2026-11\"}\n"
+   }
+  },
+  {
+   "name": "read_cold_source_keeps_its_layer",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "_inbox/Stray idea.md",
+     "text": "A loose thought about hose washers.\n"
+    },
+    {
+     "write": "_archive/Old frost note.md",
+     "text": "---\nsummary: an archived frost note\nup: \"[[Garden Plot]]\"\nstatus: obsolete\n---\n\nFrost came early in 2019.\n"
+    },
+    {
+     "write": "_log/2026-11.md",
+     "text": "log line\n"
+    },
+    {
+     "write": "_sources/Paper.md",
+     "text": "---\nlayer: 2\nsummary: a source\n---\n\ntext\n"
+    },
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false
+      }
+     }
+    }
+   ],
+   "call": {
+    "title": "Paper",
+    "session": "s20261120-103000-aaaa",
+    "cold": "x"
+   },
+   "result": {
+    "out": "# [L2] Paper (_sources/Paper.md) · seed · 10 tok\nsummary: a source\ntext\n# budget: 1/5 query · 1/20 session · 2 tok read\n",
+    "err": "",
+    "code": 0
+   },
+   "changed": {
+    "_brain/state/sessions/s20261120-103000-xxxx.json": "{\"mode\": \"normal\", \"created\": \"2026-11-20T10:30:00\", \"queries\": 1, \"query_bodies\": 1, \"total_bodies\": 1, \"visited\": [\"t:paper\"], \"credited\": false, \"tokens_read\": 2}",
+    "_brain/state/tokens_read.json": "{\"t:paper\": 2}",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s20261120-103000-xxxx\", \"e\": \"read\", \"k\": \"t:paper\"}\n"
+   }
+  },
+  {
+   "name": "read_cold_twice",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "_inbox/Stray idea.md",
+     "text": "A loose thought about hose washers.\n"
+    },
+    {
+     "write": "_archive/Old frost note.md",
+     "text": "---\nsummary: an archived frost note\nup: \"[[Garden Plot]]\"\nstatus: obsolete\n---\n\nFrost came early in 2019.\n"
+    },
+    {
+     "write": "_log/2026-11.md",
+     "text": "log line\n"
+    },
+    {
+     "write": "_sources/Paper.md",
+     "text": "---\nlayer: 2\nsummary: a source\n---\n\ntext\n"
+    },
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false
+      }
+     }
+    },
+    {
+     "read": {
+      "title": "Stray idea",
+      "session": "s20261120-103000-aaaa",
+      "cold": "x"
+     }
+    }
+   ],
+   "call": {
+    "title": "Stray idea",
+    "session": "s20261120-103000-aaaa",
+    "cold": "x"
+   },
+   "result": {
+    "out": "",
+    "err": "\"Stray idea\" was already read in this session: it is already in your context",
+    "code": 2
+   },
+   "changed": {}
+  },
+  {
+   "name": "read_root_file_by_title",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false
+      }
+     }
+    }
+   ],
+   "call": {
+    "title": "MAP",
+    "session": "s20261120-103000-aaaa",
+    "cold": "x"
+   },
+   "result": {
+    "out": "# [cold] MAP (MAP.md) · seed · 134 tok\n# MAP\n\nVault **Fern Cortex** · 3 domains · 7 concepts · 6 details · updated 2026-10-30\n\n## Domains\n- [[Fern Procedures]] — How Fern plans the season and when it must ask Sam first. · 2 branches\n- [[Garden Plot]] — Sam's community-garden plot: two raised beds, their light, soil and watering. · 4 branches\n- [[Pests]] — What attacks the plot, when, and what has worked against it. · 1 branches\n\n## How to read\nUse `brain.py recall \"<query>\"`; go down from L1 to L2 to L3 only along the relevant branch.\n# budget: 1/5 query · 1/20 session · 117 tok read\n",
+    "err": "",
+    "code": 0
+   },
+   "changed": {
+    "_brain/state/sessions/s20261120-103000-xxxx.json": "{\"mode\": \"normal\", \"created\": \"2026-11-20T10:30:00\", \"queries\": 1, \"query_bodies\": 1, \"total_bodies\": 1, \"visited\": [\"t:map\"], \"credited\": false, \"tokens_read\": 117}",
+    "_brain/state/tokens_read.json": "{\"t:map\": 117}",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s20261120-103000-xxxx\", \"e\": \"read\", \"k\": \"t:map\"}\n"
+   }
+  },
+  {
+   "name": "read_root_file_without_reason",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false
+      }
+     }
+    }
+   ],
+   "call": {
+    "title": "MAP",
+    "session": "s20261120-103000-aaaa"
+   },
+   "result": {
+    "out": "# [cold] MAP (MAP.md) · seed · 134 tok\n# MAP\n\nVault **Fern Cortex** · 3 domains · 7 concepts · 6 details · updated 2026-10-30\n\n## Domains\n- [[Fern Procedures]] — How Fern plans the season and when it must ask Sam first. · 2 branches\n- [[Garden Plot]] — Sam's community-garden plot: two raised beds, their light, soil and watering. · 4 branches\n- [[Pests]] — What attacks the plot, when, and what has worked against it. · 1 branches\n\n## How to read\nUse `brain.py recall \"<query>\"`; go down from L1 to L2 to L3 only along the relevant branch.\n# budget: 1/5 query · 1/20 session · 117 tok read\n",
+    "err": "",
+    "code": 0
+   },
+   "changed": {
+    "_brain/state/sessions/s20261120-103000-xxxx.json": "{\"mode\": \"normal\", \"created\": \"2026-11-20T10:30:00\", \"queries\": 1, \"query_bodies\": 1, \"total_bodies\": 1, \"visited\": [\"t:map\"], \"credited\": false, \"tokens_read\": 117}",
+    "_brain/state/tokens_read.json": "{\"t:map\": 117}",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s20261120-103000-xxxx\", \"e\": \"read\", \"k\": \"t:map\"}\n"
+   }
+  },
+  {
+   "name": "read_cold_and_net_same_title_prefers_net",
+   "vault": "fern-cortex",
+   "steps": [
+    {
+     "write": "_inbox/Soil pH is 6.4.md",
+     "text": "x\n"
+    },
+    {
+     "session": {
+      "sid": "s20261120-103000-aaaa",
+      "data": {
+       "mode": "normal",
+       "created": "2026-11-20T10:30:00",
+       "queries": 1,
+       "query_bodies": 0,
+       "total_bodies": 0,
+       "visited": [],
+       "credited": false
+      }
+     }
+    }
+   ],
+   "call": {
+    "title": "Soil pH is 6.4",
+    "session": "s20261120-103000-aaaa"
+   },
+   "result": {
+    "out": "# [L2] Soil pH is 6.4 (Garden Plot/Soil pH is 6.4.md) · ↑ Garden Plot · seed · 185 tok\nsummary: Both beds test at pH 6.4 since the spring lime: right for most vegetables, no more lime needed.\n## Idea\nA home test kit read pH 6.4 in both beds in April 2026, after lime was dug in during March.\n\n## Why it matters\nNo lime this year. Re-test every spring before sowing brassicas.\n\n## Details\n\n- [[The 2025 soil test read pH 5.8]] — Superseded: before liming the beds read pH 5.8, too acid for brassicas.\n\n## Connections\n# budget: 1/5 query · 1/20 session · 79 tok read\n",
+    "err": "",
+    "code": 0
+   },
+   "changed": {
+    "_brain/state/sessions/s20261120-103000-xxxx.json": "{\"mode\": \"normal\", \"created\": \"2026-11-20T10:30:00\", \"queries\": 1, \"query_bodies\": 1, \"total_bodies\": 1, \"visited\": [\"20261030-120949-f771a75a\"], \"credited\": false, \"tokens_read\": 79}",
+    "_brain/state/tokens_read.json": "{\"20261030-120949-f771a75a\": 79}",
+    "_brain/state/usage.jsonl": "{\"t\": \"2026-11-20T10:30:00\", \"s\": \"s20261120-103000-xxxx\", \"e\": \"read\", \"k\": \"20261030-120949-f771a75a\"}\n"
+   }
+  }
+ ]
+}

@@ -150,6 +150,17 @@ class SafetyTests(SyncBase):
         self.assertEqual(git(self.v, "diff", "--cached", "--name-only"), "")
         self.assertEqual(git(self.remote, "log", "--oneline").count("\n"), 0)
 
+    def test_a_refused_commit_still_pulls_what_the_remote_moved(self):
+        git(self.v, "config", "commit.gpgsign", "true")
+        git(self.v, "config", "gpg.program", "/nonexistent-gpg")
+        (self.v / "Garden.md").write_text("edited here\n", encoding="utf-8")
+        self.elsewhere("Pests.md", "pests from the other machine\n")
+        res = hub_sync.cycle(self.v)
+        self.assertIn("commit refused", res["result"])
+        self.assertEqual(res["pulled"], 1)
+        self.assertEqual((self.v / "Pests.md").read_text(encoding="utf-8"), "pests from the other machine\n")
+        self.assertEqual((self.v / "Garden.md").read_text(encoding="utf-8"), "edited here\n")
+
     def test_the_token_never_comes_back_in_a_message(self):
         fake = subprocess.CompletedProcess([], 1, stdout="", stderr="fatal: bad header Authorization: Basic ABC secret-tok")
         with mock.patch.object(hub_settings, "git", return_value=fake):

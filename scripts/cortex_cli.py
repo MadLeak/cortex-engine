@@ -14,6 +14,12 @@
     token <vault> [--rotate]          the vault's MCP token (a new one with --rotate: the old one stops working)
     commit <vault> -m MESSAGE         a commit of everything changed, as you (CORTEX_GIT_NAME / CORTEX_GIT_EMAIL)
     precommit <vault>                 the vault's pre-commit check (what its git hook runs)
+    pack list | status|install|update|seal <vault> ...
+                                      skill packs (scripts/packs.py): what ships, what a vault has, install and update;
+                                      it does not commit: review the change, then commit <vault>
+    skill list|check <vault> [<skill>] · skill build <vault> <skill> --target T · skill export <pack> --target T
+                                      a skill as the folder an agent installs (scripts/skills.py), written to
+                                      .cortex-skills/<target>/ in the vaults folder unless --out says otherwise
     ideas <vault> [--min-count N]     the ideas miner: candidate concepts and links as notes in the vault's _inbox for the
                                       curator (no model, nothing enters the graph), committed as you; also in Settings
     rem <vault> [--minutes N]         REM dreaming now: the questions each note answers, written by the local model
@@ -154,6 +160,18 @@ def main(argv=None) -> int:
     p.add_argument("-m", "--message", required=True)
     p = sub.add_parser("precommit")
     p.add_argument("vault")
+    p = sub.add_parser("pack")
+    p.add_argument("action", choices=["list", "status", "install", "update", "seal"])
+    p.add_argument("vault", nargs="?")
+    p.add_argument("args", nargs=argparse.REMAINDER)
+    p = sub.add_parser("skill")
+    p.add_argument("action", choices=["list", "check", "build", "export"])
+    p.add_argument("name", help="the vault, or for export the pack")
+    p.add_argument("skill", nargs="?")
+    p.add_argument("--target", choices=["claude-code", "codex", "hermes", "agents-md"])
+    p.add_argument("--out")
+    p.add_argument("--split", action="store_true")
+    p.add_argument("--dry-run", action="store_true")
     p = sub.add_parser("ideas")
     p.add_argument("vault")
     p.add_argument("--min-count", type=int, default=None)
@@ -238,6 +256,22 @@ def main(argv=None) -> int:
         return subprocess.run(["git", "-C", str(v), "commit", "-m", a.message], env=env).returncode
     if a.cmd == "precommit":
         return engine(vault(a.vault), "precommit")
+    if a.cmd == "pack":
+        import packs
+        if a.action == "list":
+            return packs.main(["list"])
+        if not a.vault:
+            sys.exit(f"pack {a.action} <vault>")
+        return packs.main([a.action, str(vault(a.vault)), *a.args])
+    if a.cmd == "skill":
+        import skills
+        args = [a.action, a.name if a.action == "export" else str(vault(a.name)), *([a.skill] if a.skill else [])]
+        if a.action in ("build", "export"):
+            if not a.target:
+                sys.exit(f"skill {a.action} needs --target")
+            args += ["--target", a.target, "--out", a.out or str(ROOT / ".cortex-skills" / a.target)]
+            args += ["--split"] * a.split + ["--dry-run"] * a.dry_run
+        return skills.main(args)
     if a.cmd == "memories":
         import cortex_hub
         found = cortex_hub.memory_folders()

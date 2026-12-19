@@ -1,0 +1,56 @@
+# Copyright (c) 2026 Adhonys Diaz · By MadLeak · PolyForm Noncommercial 1.0.0 (see LICENSE.md)
+# Cortex hub, Rust engine: the same image contract as ./Dockerfile (ports, /vaults, HOME, user, healthcheck, env vars),
+# the hub itself is rust/'s `cortex-mcp serve` instead of scripts/cortex_hub.py. Build from the repository root:
+#   docker build -f Dockerfile.rust -t cortex-hub-rust:dev .
+# What differs, and what is not equivalent yet: rust/docs/deploy-rehearsal.md.
+
+# --- build: both binaries of the workspace, `cortex` (the CLI) and `cortex-mcp` (the hub) ---
+FROM rust:1-bookworm AS build
+WORKDIR /src/rust
+COPY rust/ ./
+# three files are compiled in from the engine's template (panel.html, the lexicons): ../template-vault from rust/
+COPY template-vault/_brain/scripts/panel.html template-vault/_brain/scripts/lexicon_es.tsv template-vault/_brain/scripts/synonyms_en.tsv /src/template-vault/_brain/scripts/
+# the pinned toolchain file asks rustup for components this stage does not need; the image's own stable is the one
+RUN rm -f rust-toolchain.toml
+# locked: two builds on one machine take turns, or one finds the other's half-unpacked crates ("File exists") and fails
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,target=/src/rust/target,sharing=locked \
+    cargo build --release --locked -p cortex-cli -p cortex-hub-http \
+ && mkdir /out && cp target/release/cortex target/release/cortex-mcp /out/
+
+# --- runtime: the Python image's own base, so what the hub still shells out to is there: git (auto-commit, push), curl
+# (update check, prepush), python3 with the vaults' _brain/scripts/brain.py, new_vault.py, review_apply.py, upgrade_engine.py
+# and the stdio MCP bridge (`docker exec -i ... python3 /opt/cortex/scripts/cortex_mcp.py`) ---
+FROM python:3.13-slim
+LABEL org.opencontainers.image.title="Cortex hub (Rust)" \
+      org.opencontainers.image.authors="Adhonys Diaz" \
+      org.opencontainers.image.vendor="MadLeak" \
+      org.opencontainers.image.licenses="LicenseRef-PolyForm-Noncommercial-1.0.0" \
+      org.opencontainers.image.description="Every agent's Cortex panel on one page, Rust engine. By MadLeak."
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git openssl curl \
+ && rm -rf /var/lib/apt/lists/* \
+ && git config --system safe.directory '*'   # on Docker Desktop the vaults' owner differs from ours
+
+WORKDIR /opt/cortex
+COPY template-vault/ template-vault/
+COPY skills/ skills/
+COPY packs/ packs/
+COPY examples/ examples/
+COPY installers/ installers/
+COPY whats-new/ whats-new/
+COPY scripts/ scripts/
+COPY --from=build /out/cortex /out/cortex-mcp /usr/local/bin/
+COPY rust/docker/entrypoint.sh /usr/local/bin/cortex-hub-entry
+
+ENV HOME=/tmp PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 CORTEX_ENGINE=/opt/cortex
+RUN mkdir /vaults && chown 1000:1000 /vaults && chmod 755 /usr/local/bin/cortex-hub-entry
+
+USER 1000:1000
+EXPOSE 8443 9443
+# whichever of the two listeners this container serves: 8443 (this machine's scope) or 9443 (the names a proxy forwards)
+HEALTHCHECK --interval=60s --timeout=5s CMD ["python3", "-c", "import socket\nfor p in (8443, 9443):\n    try:\n        socket.create_connection(('127.0.0.1', p), 3).close(); raise SystemExit(0)\n    except OSError: pass\nraise SystemExit(1)"]
+ENTRYPOINT ["/usr/local/bin/cortex-hub-entry"]
+# the Python image's CMD, accepted as it is (the entrypoint reads these flags); compose passes its own
+CMD ["--address=127.0.0.1", "--domain=cortex.localhost", "--mcp", "--local-http", "--lan-port=9443"]

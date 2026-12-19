@@ -27,7 +27,7 @@ TICK = 60.0                  # seconds between looks at the schedule
 RETRY_MINUTES = 2            # a failed cycle is tried again this soon, not after the whole interval
 REQUIRE_HTTPS = True         # tests turn it off to use a local bare repository as the remote
 GLOBAL_TOKEN = (".cortex-hub", "push.token")
-EXCLUDE = (":(exclude).claude",)   # an agent's own folder inside the vault is never a note
+EXCLUDE = (":(exclude).claude", ":(exclude)_brain/state/*.token")   # an agent's own folder is never a note; a token is never committed, whatever .gitignore says
 
 
 def now() -> str:
@@ -130,7 +130,8 @@ def cycle(v: Path, push: bool = True) -> dict:
             res["result"] = "not synced: needs a push token (Settings, or <vaults>/.cortex-hub/push.token)"
             return res
         res["committed"], problem = _commit_local(v)
-        if problem:
+        refused = problem if problem.startswith("commit refused") else ""
+        if problem and not refused:
             res["result"] = problem
             return res
         branch = hub_settings.git(v, "branch", "--show-current").stdout.strip()
@@ -146,11 +147,15 @@ def cycle(v: Path, push: bool = True) -> dict:
             ahead, behind = (int(x) for x in hub_settings.git(v, "rev-list", "--left-right", "--count", f"HEAD...{up}").stdout.split())
             if behind and not ahead:
                 code, text = run(v, ["merge", "--ff-only", "-q", up])
+            elif behind and refused:   # a rebase needs a clean tree: the refused note comes first
+                res["result"] = f"{refused} (not pulled: the remote has changes and this cortex has an uncommitted one)"
+                return res
             elif behind:
                 code, text = run(v, ["rebase", up], env={**os.environ, "GIT_TERMINAL_PROMPT": "0", **(hub_settings.owner_env() or {})})
                 if code:
                     run(v, ["rebase", "--abort"])
-                    res["result"] = f"diverged: this cortex and the remote both changed, left for you ({text[-160:]})"
+                    res["result"] = (f"diverged: this cortex and the remote both changed, left for you; nothing was lost "
+                                     f"(RUNBOOK §9, When a cortex and its remote diverge) ({text[-160:]})")
                     return res
             else:
                 code, text = 0, ""
@@ -167,6 +172,8 @@ def cycle(v: Path, push: bool = True) -> dict:
                     res["result"] = f"push failed: {text[-200:]}"
                     return res
                 res["pushed"] = to_push
+        if refused:
+            res["result"] = refused   # what the hub could do was done; the note that blocks the commit is named
         return res
     except Exception as e:   # noqa: BLE001 — a failed cycle is a line in Settings, never the end of the hub
         res["result"] = f"failed: {e}"

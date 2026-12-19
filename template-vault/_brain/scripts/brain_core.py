@@ -25,7 +25,7 @@ import unicodedata
 # a recall needs none of them, and each import costs a call several milliseconds on Windows
 from pathlib import Path
 
-VERSION = "2.38.3"
+VERSION = "2.40.1"
 
 # --------------------------------------------------------------------------- rules
 SYSTEM_FOLDERS = {"_brain", "_inbox", "_sources", "_log", "_archive", "_templates", "_attachments"}
@@ -114,6 +114,8 @@ STATUS_FACTOR = {"provisional": 0.6, "seed": 0.8, "consolidated": 1.0, "obsolete
 # superseded whatever its own tag says. A historical node is still true about its date, and questions about the past
 # need it: weighing it down at 0.75 cost five top answers on the 2026-10-30 bench (120 questions, 4 vaults)
 TRUTH_FACTOR = {"current": 1.0, "historical": 1.0, "superseded": 0.4}
+PROVISIONAL_STALE_DAYS = 30   # config: provisional_stale_days; lint warns past it
+LOCK_STALE_SECONDS = 120   # a lock older than this is taken as abandoned by a dead process
 CONFIRM_SESSIONS, CONFIRM_MIN_DAYS, MAX_PROVISIONAL = 3, 2, 50  # config: confirm_sessions, confirm_min_days, max_provisional
 SYNAPSES = {"depends_on": 1, "contradicts": 1, "supersedes": 1, "causes": 2, "example_of": 3, "related": 4}
 HEBB_THRESHOLD = 2.9  # ≈3 recent joint uses (decay takes off a few tenths)
@@ -217,6 +219,22 @@ solo son soy su sus tambien tan te tener tengo tiene tienen todo todos tu un una
 SPANISH_WORDS = frozenset("""el la los las del que para por con una es son y en se su sus como cuando donde pero mas
 sin sobre al""".split())
 
+def read_note_text(path: Path) -> tuple[str, bool]:
+    """A note's text and whether its bytes were valid UTF-8. A BOM is dropped (Notepad and PowerShell write one), and
+    bytes that are not UTF-8 are replaced, so one badly saved note shows up as a lint error instead of stopping the vault."""
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8-sig"), True
+    except UnicodeDecodeError:
+        return raw.decode("utf-8-sig", errors="replace"), False
+
+
+def read_state_text(path: Path) -> str:
+    """A bookkeeping file's text; bytes that are not UTF-8 never stop the engine (its readers skip lines they cannot parse)."""
+    return path.read_text(encoding="utf-8", errors="replace")
+
+
+CONFLICT_MARK = re.compile(r"^(<{7}|>{7})(?: |$)", re.M)   # a merge conflict left in a note (======= alone is a valid heading underline)
 FM_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)", re.S)
 COMMENT_RE = re.compile(r"%%.*?%%", re.S)
 LINK_RE = re.compile(r"!?\[\[([^\[\]|#^]+)(?:[#^][^\[\]|]*)?(?:\|[^\[\]]*)?\]\]")
@@ -332,8 +350,9 @@ def stamp_of(path: Path) -> tuple | None:
         return None
 
 
-def write_atomic(path: Path, text: str) -> None:
-    """A name unique to this write, not one shared by every writer of the path: the lock-free state files (the
+def write_atomic(path: Path, text: str, durable: bool = False) -> None:
+    """durable=True also forces the bytes to disk before the swap, so a power cut cannot leave an empty file under the
+    final name (notes and config; the lock-free caches skip it, they rebuild). A name unique to this write, not one shared by every writer of the path: the lock-free state files (the
     automatic session pointer, telemetry, the cache) are written by any read call, so two agents reading the same
     vault at the same moment would otherwise truncate each other's tmp and the loser's os.replace raised."""
     tmp = path.with_name(f".{path.name}.{os.urandom(2).hex()}.tmp")
@@ -344,6 +363,9 @@ def write_atomic(path: Path, text: str) -> None:
         f = open(tmp, "w", encoding="utf-8", newline="\n")
     with f:
         f.write(text)
+        if durable:
+            f.flush()
+            os.fsync(f.fileno())
     replace_retry(tmp, path)
 
 
@@ -358,6 +380,23 @@ def replace_retry(src: Path, dest: Path) -> None:
             if os.name != "nt" or attempt == 39:
                 raise
             time.sleep(0.005 * (attempt + 1))
+
+
+def replace_together(steps: list[tuple[Path, Path]]) -> None:
+    """Several renames that make one change (a note and its details folder, a folder and the note inside it): when one
+    fails, the ones already done are put back, so a refused rename never leaves a note apart from its details."""
+    done: list[tuple[Path, Path]] = []
+    try:
+        for src, dest in steps:
+            replace_retry(src, dest)
+            done.append((src, dest))
+    except OSError:
+        for src, dest in reversed(done):
+            try:
+                os.replace(dest, src)
+            except OSError:
+                pass
+        raise
 
 
 def link_target(raw: str) -> str | None:
@@ -390,33 +429,55 @@ def parse_uri(uri: str) -> tuple[str, str] | None:
 
 
 class Lock:
-    """Simple inter-process lock (concurrent agent sessions)."""
+    """Simple inter-process lock (concurrent agent sessions). The lock file holds its owner's token: a holder that was
+    slow enough to have its lock broken never deletes the lock of whoever took over, and two waiters breaking the same
+    stale lock cannot both succeed (the break is a rename, which only one of them wins)."""
 
     def __init__(self, path: Path):
         self.path = path
+        self.token = f"{os.getpid()}-{os.urandom(6).hex()}"
 
     def __enter__(self):
         for _ in range(100):
             try:
-                os.close(os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+                fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                try:
+                    os.write(fd, self.token.encode("ascii"))
+                finally:
+                    os.close(fd)
                 return self
             except FileNotFoundError:
                 self.path.parent.mkdir(parents=True, exist_ok=True)
             except FileExistsError:
                 try:
-                    if time.time() - self.path.stat().st_mtime > 30:
-                        self.path.unlink()
+                    if time.time() - self.path.stat().st_mtime > LOCK_STALE_SECONDS:
+                        broken = self.path.with_name(f"{self.path.name}.{self.token}.broken")
+                        os.replace(self.path, broken)   # atomic: of two waiters only one gets the stale file
+                        broken.unlink(missing_ok=True)
                         continue
                 except FileNotFoundError:
                     continue
+                except OSError:
+                    pass
                 time.sleep(0.1)
         raise BrainError("could not acquire the vault lock (another session writing?)")
 
     def __exit__(self, *exc):
         try:
-            self.path.unlink()
+            if self.path.read_text(encoding="ascii", errors="replace") == self.token:   # only our own lock
+                self.path.unlink()
         except FileNotFoundError:
             pass
+        except OSError:
+            pass
+
+
+def refresh(v: Vault, n: Node) -> Node:
+    """Re-reads a node's text from disk, inside the lock that is about to write it: a note another process changed
+    since this one loaded it keeps that change (the last writer would otherwise erase it)."""
+    fresh = read_node(v.root, n.path)
+    n.fm, n.body = fresh.fm, fresh.body
+    return n
 
 
 # --------------------------------------------------------------------------- frontmatter
@@ -659,7 +720,7 @@ def save_state(path: Path, items: dict) -> None:
 
 def read_node(root: Path, rel: Path, cold: bool = False, text: str | None = None) -> Node:
     if text is None:
-        text = (root / rel).read_text(encoding="utf-8")
+        text = read_note_text(root / rel)[0]
     raw, body = split_fm(text)
     fm, errors = parse_fm(raw) if raw is not None else ({}, [])
     s, bad, lnk, words = parse_body(body)
@@ -671,7 +732,7 @@ def read_node(root: Path, rel: Path, cold: bool = False, text: str | None = None
 def save_node(root: Path, n: Node, touch: bool = True) -> None:
     if touch:
         n.fm["updated"] = today()
-    write_atomic(root / n.path, n.text())
+    write_atomic(root / n.path, n.text(), durable=True)
 
 
 # --------------------------------------------------------------------------- vault
@@ -749,21 +810,25 @@ class Vault:
             return self._texts[key]
         meta = self._meta.get(key)
         prev = self._cache.get(key)
+        valid = True
         if meta and prev and prev[0] == meta[0] and prev[1] == meta[1]:
             text = prev[2]
         else:
-            text = (self.root / rel).read_text(encoding="utf-8")
+            text, valid = read_note_text(self.root / rel)
+            if not valid:
+                self.bad_utf8.add(key)
             self._cache_dirty = True
         self._texts[key] = text
-        if meta:
+        if meta and valid:   # a note with bad bytes is never cached, so its lint error stays until it is re-saved
             self._cache[key] = [meta[0], meta[1], text]
         return text
 
-    LOADED = ("net", "archive", "titles", "cold", "loose", "children", "incoming", "mentions")
+    LOADED = ("net", "archive", "titles", "cold", "loose", "children", "incoming", "mentions", "bad_utf8")
 
     def _load(self) -> None:
         self._text_cache = None
         self._texts: dict[str, str] = {}
+        self.bad_utf8: set[str] = set()
         self._cache_dirty = False
         scan = self._scan()
         self._meta = {rel: (mt, sz) for rel, mt, sz in scan}
@@ -809,7 +874,8 @@ class Vault:
                 n = pickle.loads(prev[2])
             else:
                 n = read_node(self.root, rel, text=self.text(rel))
-                fresh[key] = (mt, sz, pickle.dumps(n, pickle.HIGHEST_PROTOCOL))
+                if key not in self.bad_utf8:   # a note with bad bytes is read again every call until it is re-saved
+                    fresh[key] = (mt, sz, pickle.dumps(n, pickle.HIGHEST_PROTOCOL))
             n.rel = key
             self.net.setdefault(n.k, n)
         current = set(self._meta)
@@ -889,7 +955,7 @@ class Vault:
         return Vault(path)
 
     def save_cfg(self) -> None:
-        write_atomic(self.cfg_path, json.dumps(self.cfg, ensure_ascii=False, indent=2) + "\n")
+        write_atomic(self.cfg_path, json.dumps(self.cfg, ensure_ascii=False, indent=2) + "\n", durable=True)
 
     def lock(self) -> Lock:
         return Lock(self.state_dir / ".lock")
@@ -930,7 +996,7 @@ class Telemetry:
         if self._events is None:
             self._events = []
             if self.path.exists():
-                for line in self.path.read_text(encoding="utf-8").splitlines():
+                for line in read_state_text(self.path).splitlines():
                     try:
                         e = json.loads(line)
                         e["_t"] = parse_instant(e.get("t"))
@@ -1323,6 +1389,59 @@ def contract_errors(intent, keywords, checks) -> list[str]:
     return errs
 
 
+# skills kept as nodes (docs/DESIGN-SKILLS.md): flat keys, since the front matter holds scalars and lists only. The code a
+# skill needs is a file here, named with its sha256 by the L3 that specifies it
+SKILL_FILES = "_attachments/skills"
+SKILL_INVOCATION, SKILL_LOAD = ("auto", "hidden", "user"), ("core", "on-demand")
+
+
+def artifact_digest(path: Path) -> str:
+    """The sha256 of a skill's file with LF line endings, so a Windows checkout seals the same as a Linux one."""
+    import hashlib
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def skill_errors(v: Vault, n: Node) -> list[str]:
+    """What is wrong with a note's skill keys and with the files it specifies; empty for a note that has none."""
+    fm, errs = n.fm, []
+    if "skill" in fm:
+        if n.role != DOMAIN or not n.up or norm(n.up) == "map":
+            errs.append("`skill` belongs on a subdomain (an L1 under another L1)")
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", str(fm["skill"])):
+            errs.append("`skill` is a lowercase name, such as raphael")
+        if fm.get("skill_invocation") not in SKILL_INVOCATION:
+            errs.append("skill_invocation must be " + ", ".join(SKILL_INVOCATION))
+        for key in ("skill_version", "skill_description"):
+            if not fm.get(key):
+                errs.append(f"a skill needs {key}")
+    if "skill_load" in fm:
+        if n.role != CONCEPT:
+            errs.append("`skill_load` belongs on an L2, a part of a skill")
+        if fm["skill_load"] not in SKILL_LOAD:
+            errs.append("skill_load must be " + " or ".join(SKILL_LOAD))
+    allowed = {a.lower() for a in v.cfg.get("allowed_addresses", {})}
+    for key in ("artifacts", "artifact_tests"):
+        if key not in fm:
+            continue
+        if n.role != LEAF:
+            errs.append(f"`{key}` belongs on an L3, the note that specifies the file")
+        for item in fm[key] if isinstance(fm[key], list) else [fm[key]]:
+            m = re.fullmatch(re.escape(SKILL_FILES) + r"/([\w.-]+(?:/[\w.-]+)+) ([0-9a-f]{64})", str(item))
+            if not m or ".." in m.group(1).split("/"):
+                errs.append(f"{key}: write `{SKILL_FILES}/<skill>/<file> <sha256>`, not {str(item)[:80]}")
+                continue
+            path = v.root / SKILL_FILES / m.group(1)
+            if not path.is_file():
+                errs.append(f"{key}: {m.group(1)} is missing (write it again from this note, then seal it)")
+            elif artifact_digest(path) != m.group(2):
+                errs.append(f"{key}: {m.group(1)} is not the file this note sealed (run its tests, then seal it)")
+            else:
+                found = sensitive(path.read_text(encoding="utf-8", errors="replace"), allowed)
+                if found:
+                    errs.append(f"{key}: possible {found} in {m.group(1)}; never store credentials or personal data")
+    return errs
+
+
 def audit(v: Vault, warnings: bool = True) -> list[tuple[str, str, str]]:
     out: list[tuple[str, str, str]] = []
 
@@ -1335,9 +1454,23 @@ def audit(v: Vault, warnings: bool = True) -> list[tuple[str, str, str]]:
 
     for rel in v.loose:
         E(rel, "note outside a domain folder (the root only allows CLAUDE.md and MAP.md)")
+    for rel in sorted(v.bad_utf8):
+        E(rel, "the file is not valid UTF-8 (saved in another encoding?): re-save it as UTF-8; its text is read with replacement characters meanwhile")
+    for n in v.net.values():
+        if n.has_fm and CONFLICT_MARK.search(v.text(n.path)):
+            E(n.path, "git merge conflict markers (<<<<<<< / >>>>>>>) are left in this note: resolve the conflict before committing")
     for paths in v.titles.values():
         if len(paths) > 1:
             E(paths[0], "duplicate title: " + ", ".join(r.as_posix() for r in paths))
+
+    stale_days = int(v.cfg.get("provisional_stale_days", PROVISIONAL_STALE_DAYS))
+    held = [n for n in v.net.values() if n.status == "provisional" and age_days(v, n) > stale_days] if warnings else []
+    if held:   # a provisional note nobody settles keeps a place of the cap for ever: say so
+        events = Telemetry(v).events()
+        for n in held:
+            W(n.path, f"provisional for {age_days(v, n)} days (learned by {n.fm.get('learned_by') or 'unknown'}), helped in "
+                      f"{len(confirm_sessions_of(events, n.key))}/{int(v.cfg.get('confirm_sessions', CONFIRM_SESSIONS))} "
+                      "sessions: credit it if it holds, contradict it if it is wrong, or archive it")
 
     ids: dict[str, Path] = {}
     for k, n in v.net.items():
@@ -1365,6 +1498,8 @@ def audit(v: Vault, warnings: bool = True) -> list[tuple[str, str, str]]:
             E(r, "layer must be " + number_list(sorted(v.layer_set)))
             continue
         for e in contract_errors(n.fm.get("verify_intent"), n.fm.get("verify_keywords"), n.fm.get("verify")):
+            E(r, e)
+        for e in skill_errors(v, n):
             E(r, e)
         for x in node_systems(n):
             if not re.fullmatch(r"[a-z][a-z0-9-]*", x):
@@ -2196,7 +2331,7 @@ def handed_text(lines: list[str]) -> str:
 def add_tokens_read(v: Vault, key: str, amount: int) -> None:
     path = v.state_dir / "tokens_read.json"
     try:
-        totals = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        totals = json.loads(read_state_text(path)) if path.exists() else {}
     except (OSError, json.JSONDecodeError):
         totals = {}
     totals[key] = totals.get(key, 0) + amount
@@ -2209,12 +2344,23 @@ def cmd_stats(v: Vault, a) -> int:
     total = sum(counts)
     mean = total / len(counts) if counts else 0
     print(f"tokens: {total} vault · {mean:.1f} mean · {max(counts, default=0)} max · {len(nodes)} nodes")
+    by_status: dict[str, int] = {}
+    for n in nodes:
+        by_status[n.status] = by_status.get(n.status, 0) + 1
+    print("status: " + " · ".join(f"{k} {c}" for k, c in sorted(by_status.items())))
+    agents: dict[str, list] = {}
+    for n in nodes:
+        if n.fm.get("learned_by"):
+            agents.setdefault(str(n.fm["learned_by"]), []).append(n)
+    for who, ns in sorted(agents.items()):
+        print(f"learned by {who}: {len(ns)} · provisional {sum(n.status == 'provisional' for n in ns)} · "
+              f"confirmed, not reviewed {sum(bool(n.fm.get('confirmed')) and not n.fm.get('reviewed') for n in ns)}")
     print("heaviest nodes:")
     for n in sorted(nodes, key=lambda x: (-x.tokens, x.k))[:10]:
         print(f"  {n.tokens:>5} tok · {n.title}")
     try:
-        reads = json.loads((v.state_dir / "tokens_read.json").read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        reads = json.loads(read_state_text(v.state_dir / "tokens_read.json"))
+    except (OSError, ValueError):
         reads = {}
     print("most tokens read:")
     by_key = v.by_key()
@@ -2328,13 +2474,59 @@ def cmd_credit(v: Vault, a) -> int:
     except BrainError:
         pass
     tel = Telemetry(v)
-    tel.record("used", keys, a.session, group=os.urandom(4).hex())
+    counted, ignored = credit_counts(v, tel, keys, a.session)
+    group = os.urandom(4).hex()
+    tel.record("used", counted, a.session, group=group)
+    tel.record("used", ignored, a.session, group=group, extra={"ok": False})   # recorded for the ranking, never toward confirming
     with v.lock():
         write_hot(v, tel)
     print(f"credited {len(keys)} nodes" + (f" · not found: {', '.join(missing)}" if missing else ""))
-    for title in confirm_provisional(v, keys):
+    done = confirm_provisional(v, keys)
+    for title in done:
         print(f'confirmed "{title}": provisional → seed')
+    by_key = v.by_key()
+    for k in keys:
+        n = by_key.get(k)
+        if n and n.status == "provisional" and n.title not in done:
+            print(f'"{n.title}": {confirm_progress(v, n, k in ignored)}')
     return 0
+
+
+def credit_counts(v: Vault, tel: Telemetry, keys, sid: str) -> tuple[list, list]:
+    """Splits the credited keys into those that count toward confirming a provisional note and those that do not: the
+    credit must come from a session that exists and that opened after the note was planted, so a learner cannot
+    confirm its own learning from the session that wrote it, or from a session id it made up."""
+    try:
+        opened = Sessions(v).load(sid).get("created") or ""
+    except BrainError:
+        return [], list(keys)
+    planted = {}
+    for e in tel.events():
+        if e.get("e") == "planted" and e.get("t"):
+            planted[e.get("k")] = max(planted.get(e.get("k"), ""), e["t"])
+    counted = [k for k in keys if not planted.get(k) or opened > planted[k]]
+    return counted, [k for k in keys if k not in counted]
+
+
+def confirm_sessions_of(events, k: str) -> list:
+    """The distinct sessions whose credit counts toward confirming a node."""
+    return sorted({e["s"] for e in events if e.get("e") == "used" and e.get("k") == k and e.get("s")
+                   and e.get("ok") is not False})
+
+
+def confirm_progress(v: Vault, n: Node, ignored: bool = False) -> str:
+    """Why a provisional note is not a seed yet, in one line."""
+    need = int(v.cfg.get("confirm_sessions", CONFIRM_SESSIONS))
+    min_days = int(v.cfg.get("confirm_min_days", CONFIRM_MIN_DAYS))
+    have = len(confirm_sessions_of(Telemetry(v).events(), n.key))
+    parts = [f"helped in {have}/{need} sessions"]
+    if ignored:
+        parts.append("this credit did not count: it came from a session opened before the note was learned, or an unknown session")
+    if age_days(v, n) < min_days:
+        parts.append(f"waits until it is {min_days} days old")
+    if any(s.type == "contradicts" for s in n.synapses) or any(t == "contradicts" for t, _ in v.incoming.get(n.k, [])):
+        parts.append("blocked: it is in a contradiction the curator must settle")
+    return " · ".join(parts)
 
 
 def confirm_provisional(v: Vault, keys) -> list[str]:
@@ -2349,9 +2541,11 @@ def confirm_provisional(v: Vault, keys) -> list[str]:
             continue
         if any(s.type == "contradicts" for s in n.synapses) or any(t == "contradicts" for t, _ in v.incoming.get(n.k, [])):
             continue
-        if len({e.get("s") for e in events if e.get("e") == "used" and e.get("k") == k and e.get("s")}) < need:
+        sessions = confirm_sessions_of(events, k)
+        if len(sessions) < need:
             continue
         n.fm["status"], n.fm["confirmed"] = "seed", today()
+        n.fm["confirmed_sessions"] = sessions[-need:]   # what made it a seed, kept in the note: state/ is local and pruned
         with v.lock():
             save_node(v.root, n, touch=False)
         done.append(n.title)
@@ -2383,8 +2577,12 @@ def cmd_learn(v: Vault, a) -> int:
     by = a.by or v.cfg.get("learner") or "agent"
     if not re.fullmatch(r"[\w-]{1,32}", by):
         raise BrainError("--by is a short agent name")
-    validate_title(v, a.title)
-    validate_summary(a.summary)
+    problems = []   # every independent fault in one report, so one fix pass is enough
+    for check in (lambda: validate_title(v, a.title), lambda: validate_summary(a.summary)):
+        try:
+            check()
+        except BrainError as e:
+            problems.append(str(e))
     try:
         parent = v.node(a.up)
         validate_parent(layer_of(LEAF), parent)
@@ -2393,23 +2591,25 @@ def cmd_learn(v: Vault, a) -> int:
         parent, missing = None, str(e)
     content, evidence = (a.content or "").strip(), (a.evidence or "").strip()
     if not content or not evidence:
-        raise BrainError("--content and --evidence must not be empty: say what happened and how it is known")
+        problems.append("--content and --evidence must not be empty: say what happened and how it is known")
     if "[[" in content + evidence:
-        raise BrainError("no links in a learning: the curator links nodes (use --contradicts for a node it corrects)")
+        problems.append("no links in a learning: the curator links nodes (use --contradicts for a node it corrects)")
     words = len(re.findall(r"\w+", content + "\n" + evidence))
     if words > MAX_WORDS[3]:
-        raise BrainError(f"{words} words (max {MAX_WORDS[3]}): one fact per learning")
+        problems.append(f"{words} words (max {MAX_WORDS[3]}): one fact per learning")
     spanish = looks_spanish(f"{a.title}\n{a.summary}")
     if spanish:
-        raise BrainError(f"title or summary looks Spanish ({spanish}): the vault is written in English")
+        problems.append(f"title or summary looks Spanish ({spanish}): the vault is written in English")
     if a.truth == "current" and not a.verify_intent:
-        raise BrainError("a current learning needs its verify contract: --verify-intent (" + ", ".join(VERIFY_INTENTS)
-                         + "), --verify-keywords and, when something can be checked, --verify lines such as "
-                         '"key a.b in <file> = <value>", "path <path>" or "grep <regex> in <file>" '
-                         "(use --truth historical for a dated record)")
-    contract = contract_errors(a.verify_intent, a.verify_keywords or [], a.verify or [])
-    if contract:
-        raise BrainError("; ".join(contract))
+        problems.append("a current learning needs its verify contract: --verify-intent (" + ", ".join(VERIFY_INTENTS)
+                        + "), --verify-keywords and, when something can be checked, --verify lines such as "
+                        '"key a.b in <file> = <value>", "path <path>" or "grep <regex> in <file>" '
+                        "(use --truth historical for a dated record)")
+    else:
+        problems += contract_errors(a.verify_intent, a.verify_keywords or [], a.verify or [])
+    if problems:
+        raise BrainError(problems[0] if len(problems) == 1 else
+                         f"{len(problems)} problems, fix them all in one pass: " + " | ".join(problems))
     found = sensitive("\n".join((a.title, a.summary, content, evidence, *(a.verify or []))),
                       {x.lower() for x in v.cfg.get("allowed_addresses", {})})
     if found:
@@ -2418,8 +2618,10 @@ def cmd_learn(v: Vault, a) -> int:
         return capture_learning(v, a, by, content, evidence, missing)
     target = v.node(a.contradicts) if a.contradicts else None
     cap = int(v.cfg.get("max_provisional", MAX_PROVISIONAL))
-    if sum(n.status == "provisional" for n in v.net.values()) >= cap:
-        raise BrainError(f"{cap} provisional nodes await confirmation: write this one to _inbox instead", 2)
+    if target is None and sum(n.status == "provisional" for n in v.net.values()) >= cap:   # a correction is never turned away
+        return capture_learning(v, a, by, content, evidence,
+                                f"{cap} provisional nodes already await confirmation (credit or settle some to free room)",
+                                "it waits there for the curator, so the learning is not lost")
     sig = tokens(a.title) | tokens(a.summary)
     for m in v.net.values():
         other = tokens(m.title) | tokens(m.summary)
@@ -2452,7 +2654,7 @@ def cmd_learn(v: Vault, a) -> int:
     return 0
 
 
-def capture_learning(v: Vault, a, by: str, content: str, evidence: str, why: str) -> int:
+def capture_learning(v: Vault, a, by: str, content: str, evidence: str, why: str, tail: str | None = None) -> int:
     """A learning with no L2 concept to hang from (a new vault has none yet) is not lost: it is captured in _inbox,
     already checked, for the curator to place (the atomize skill), the way a capture is."""
     rel = Path("_inbox") / f"{now().strftime('%Y-%m-%d %H%M')} {a.title}.md"
@@ -2465,9 +2667,10 @@ def capture_learning(v: Vault, a, by: str, content: str, evidence: str, why: str
     with v.lock():
         (v.root / rel).parent.mkdir(parents=True, exist_ok=True)
         (v.root / rel).write_text("\n".join(lines), encoding="utf-8")
-    print(f"captured {rel.as_posix()} in _inbox: {why.rstrip('.')}, so there is no concept to hang it from yet. "
+    print(f"captured {rel.as_posix()} in _inbox: {why.rstrip('.')}" + (f": {tail}" if tail else
+          ", so there is no concept to hang it from yet. "
           "The curator places it (atomize); to learn straight into the graph next time, create the L1 domain and "
-          "the L2 concept first (cortex_curate verb=create, or `new --layer 1/2`)")
+          "the L2 concept first (cortex_curate verb=create, or `new --layer 1/2`)"))
     return 0
 
 
@@ -2503,8 +2706,11 @@ def cmd_new(v: Vault, a) -> int:
         fm["system"] = [x.strip().lower() for x in a.system]
     n = Node(rel, a.title, fm, template_body(v, layer, a.title), [])
     with v.lock():
+        if (v.root / rel).exists():
+            raise BrainError(f"{rel.as_posix()} already exists")
         save_node(v.root, n, touch=False)
         if parent:
+            refresh(v, parent)
             parent.body = add_to_section(parent.body, child_section(parent.layer), f"- [[{a.title}]] — {a.summary.strip()}")
             save_node(v.root, parent)
     Telemetry(v).record("planted", [n.key], extra={"st": "seed"})
@@ -2522,8 +2728,9 @@ def cmd_link(v: Vault, a) -> int:
         raise BrainError("a node cannot be connected to itself")
     if any(norm(s.target) == m.k for s in n.synapses):
         raise BrainError(f'"{n.title}" already has a synapse to "{m.title}"')
-    n.body = add_to_section(n.body, "Connections", f"- {a.type}:: [[{m.title}]] — {a.reason.strip()}")
     with v.lock():
+        refresh(v, n)
+        n.body = add_to_section(n.body, "Connections", f"- {a.type}:: [[{m.title}]] — {a.reason.strip()}")
         save_node(v.root, n)
     print(f"synapse {a.type}: {n.title} → {m.title}")
     return 0
@@ -2534,8 +2741,9 @@ def cmd_unlink(v: Vault, a) -> int:
     new = remove_from_section(n.body, "Connections", m)
     if new == n.body:
         raise BrainError(f'"{n.title}" has no synapse to "{m}"')
-    n.body = new
     with v.lock():
+        refresh(v, n)
+        n.body = remove_from_section(n.body, "Connections", m)
         save_node(v.root, n)
     print(f"synapse removed: {n.title} → {m}")
     return 0
@@ -2549,18 +2757,17 @@ def _move_paths(v: Vault, n: Node, target: Path) -> None:
         if dest_folder.exists() and dest_folder != src.parent:
             raise BrainError(f"folder {target.parent.as_posix()} already exists")
         dest_folder.parent.mkdir(parents=True, exist_ok=True)
-        os.replace(src.parent, dest_folder)
         current_name = dest_folder / src.name
-        if current_name != dest:
-            os.replace(current_name, dest)
+        replace_together([(src.parent, dest_folder)] + ([(current_name, dest)] if current_name != dest else []))
         return
     if dest.exists() and dest != src:
         raise BrainError(f"{target.as_posix()} already exists")
     dest.parent.mkdir(parents=True, exist_ok=True)
-    os.replace(src, dest)
     details = src.parent / n.title
+    steps = [(src, dest)]
     if n.role in (CONCEPT, LEAF) and details.is_dir():
-        os.replace(details, dest.parent / dest.stem)
+        steps.append((details, dest.parent / dest.stem))
+    replace_together(steps)
     try:
         if not any(src.parent.iterdir()):
             src.parent.rmdir()
@@ -2689,13 +2896,13 @@ def cmd_rename(v: Vault, a) -> int:
         src = v.root / n.path
         if n.role == DOMAIN and n.path.parent.name == old_t and not n.cold:
             folder = src.parent.with_name(a.new)
-            os.replace(src.parent, folder)
-            os.replace(folder / src.name, folder / f"{a.new}.md")
+            replace_together([(src.parent, folder), (folder / src.name, folder / f"{a.new}.md")])
         else:
-            os.replace(src, src.with_name(f"{a.new}.md"))
+            steps = [(src, src.with_name(f"{a.new}.md"))]
             details = src.parent / old_t
             if n.role in (CONCEPT, LEAF) and details.is_dir():
-                os.replace(details, details.with_name(a.new))
+                steps.append((details, details.with_name(a.new)))
+            replace_together(steps)
         changed = 0
         for rel in v.md_files(include_brain=True):
             path = v.root / rel
@@ -2732,10 +2939,11 @@ def cmd_rename(v: Vault, a) -> int:
 
 def cmd_status(v: Vault, a) -> int:
     n = v.node(a.title)
-    n.fm["status"] = a.status
-    if a.status == "consolidated":
-        n.fm["reviewed"] = today()
     with v.lock():
+        refresh(v, n)
+        n.fm["status"], n.fm["status_changed"] = a.status, today()
+        if a.status == "consolidated":
+            n.fm["reviewed"] = today()
         save_node(v.root, n)
     if a.status == "consolidated":
         Telemetry(v).record("validated", [n.key])
@@ -3466,8 +3674,12 @@ def record_hot(v: Vault, hot: list[Node]) -> None:
     path, keys = v.state_dir / "hot.jsonl", [n.key for n in hot]
     last = None
     if path.exists():
-        lines = path.read_text(encoding="utf-8").splitlines()
-        last = json.loads(lines[-1])["keys"] if lines else None
+        for line in reversed(read_state_text(path).splitlines()):   # the last line that parses: a conflict marker is skipped
+            try:
+                last = json.loads(line)["keys"]
+                break
+            except (ValueError, KeyError, TypeError):
+                continue
     if keys != last:
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "a", encoding="utf-8", newline="\n") as f:
@@ -3480,7 +3692,13 @@ def hot_stats(v: Vault, tel: Telemetry) -> tuple[str, int, int, int] | None:
     path = v.state_dir / "hot.jsonl"
     if not path.exists():
         return None
-    sets = [(parse_instant(x["t"]), set(x["keys"])) for x in map(json.loads, path.read_text(encoding="utf-8").splitlines())]
+    sets = []
+    for line in read_state_text(path).splitlines():
+        try:
+            x = json.loads(line)
+            sets.append((parse_instant(x["t"]), set(x["keys"])))
+        except (ValueError, KeyError, TypeError):
+            continue
     sets = [(t, ks) for t, ks in sets if t]
     if not sets:
         return None
@@ -3739,10 +3957,24 @@ def render_panel_html(v: Vault, weights: dict, history: list[dict], findings: li
     return PANEL_TEMPLATE.read_text(encoding="utf-8").replace("__BRAIN_DATA__", payload, 1)
 
 
+def tracked_tokens(v: Vault) -> list[str]:
+    """The _brain/state/*.token files that git tracks or has staged (a token must never reach a commit)."""
+    import subprocess
+    try:
+        r = subprocess.run(["git", "-C", str(v.root), "ls-files", "--cached", "-z", "--", "_brain/state/*.token"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [x for x in r.stdout.split("\0") if x] if r.returncode == 0 else []
+
+
 def cmd_precommit(v: Vault, a) -> int:
     """Lint (blocking) + build on a single vault load: run by the Git hook."""
     findings = audit(v)
     errors = [h for h in findings if h[0] == "ERROR"]
+    for tok in tracked_tokens(v):
+        errors.append(("ERROR", tok, "a token is tracked by git: run `git rm --cached` on it and add it to .gitignore "
+                                     "(it is a secret; rotate it if it was ever pushed)"))
     if errors:
         for level, path, msg in errors[:50]:
             print(f"{level:<5}  {path}: {msg}")
@@ -4324,7 +4556,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--up", required=True, help="the L2 concept it belongs under")
     p.add_argument("--title", required=True)
     p.add_argument("--summary", required=True)
-    p.add_argument("--type", choices=sorted(TYPES_BY_LAYER[layer_of(LEAF)]))
+    p.add_argument("--type", help="one of: " + ", ".join(sorted(TYPES_BY_LAYER[layer_of(LEAF)])))   # cmd_learn checks it and names the valid ones
     p.add_argument("--content", required=True)
     p.add_argument("--evidence", required=True)
     p.add_argument("--truth", choices=["current", "historical"], default="current")

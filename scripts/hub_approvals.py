@@ -29,6 +29,7 @@ from pathlib import Path
 PENDING_LIFE = 7 * 86400     # a request nobody decided is dropped after a week
 APPROVED_LIFE = 24 * 3600    # an approval not used within a day lapses: the agent asks again
 DECIDED_KEEP = 30 * 86400    # decided requests stay listed (as history) this long
+DENIED_COOLDOWN = 24 * 3600  # asking again for a write the owner denied returns that denial this long, not a new request
 MAX_BATCH = 200              # decisions in one bulk call
 MAX_PENDING = 50             # per cortex: an agent cannot flood the owner's queue
 
@@ -72,7 +73,8 @@ class Store:
             elif st in ("denied", "used", "lapsed") and now - r.get("decided_t", r.get("t", 0)) > DECIDED_KEEP:
                 del self.items[k]
 
-    def ask(self, vault: str, by: str | None, verb: str, args: dict, layer: str, origin: str | None = None) -> dict:
+    def ask(self, vault: str, by: str | None, verb: str, args: dict, layer: str, origin: str | None = None,
+            state: str = "", node: dict | None = None) -> dict:
         """A pending request for this write; asking again for the same write returns the same request. origin: the
         asking agent's own cortex when it writes to another one (a combination in maintain mode)."""
         fp = fingerprint(vault, verb, args)
@@ -80,8 +82,11 @@ class Store:
             now = time.time()
             self._prune(now)
             for r in self.items.values():
-                if r["fp"] == fp and r["status"] in ("pending", "approved"):
+                if r["fp"] == fp and r["status"] in ("pending", "approved") and r.get("state", "") == state:
                     return dict(r)
+                if (r["fp"] == fp and r["status"] == "denied" and r.get("state", "") == state
+                        and now - r.get("decided_t", 0) < DENIED_COOLDOWN):
+                    return dict(r)   # the owner already said no to exactly this: no new request to decide again
             if sum(r["vault"] == vault and r["status"] == "pending" for r in self.items.values()) >= MAX_PENDING:
                 raise OverflowError(f"{vault} already has {MAX_PENDING} write requests waiting for its owner")
             rid = secrets.token_hex(4)
@@ -91,6 +96,10 @@ class Store:
                                "layer": layer, "fp": fp, "status": "pending", "t": now}
             if origin:
                 self.items[rid]["origin"] = origin
+            if state:   # the node's content when the write was asked for: an approval holds only while it is unchanged
+                self.items[rid]["state"] = state
+            if node:    # what the owner needs to see to decide: the node's summary, status and who wrote it
+                self.items[rid]["node"] = node
             self._save()
             return dict(self.items[rid])
 
@@ -100,7 +109,7 @@ class Store:
             r = self.items.get(rid)
             return dict(r) if r else None
 
-    def use(self, rid: str, vault: str, verb: str, args: dict) -> tuple[bool, str]:
+    def use(self, rid: str, vault: str, verb: str, args: dict, state: str = "") -> tuple[bool, str]:
         """-> (True, "") and the approval is spent, or (False, why) and nothing is."""
         with self.lock:
             self._prune(time.time())
@@ -110,13 +119,28 @@ class Store:
             if r["fp"] != fingerprint(vault, verb, args):
                 return False, (f"approval {rid} is for another write ({r['verb']}): repeat exactly the verb and args "
                                "that were approved, or leave approval out to ask for this one")
+            if "state" in r and r["state"] != state:   # requests made before this field existed skip the check
+                return False, (f"the node changed after the owner approved request {rid}: ask again with the same verb "
+                               "and args and no approval, so the owner decides on what it says now")
             if r["status"] == "pending":
                 return False, f"write request {rid} is still waiting for the owner's decision"
             if r["status"] != "approved":
-                return False, f"write request {rid} is {r['status']}: it cannot be used"
+                if r["status"] == "denied":
+                    return False, f"write request {rid} was denied by the owner: it cannot be used; do not ask for it again unchanged"
+                again = " ask for it again" if r["status"] == "lapsed" else ""
+                return False, f"write request {rid} is {r['status']}: it cannot be used" + (f";{again}" if again else "")
             r["status"], r["used_t"] = "used", time.time()
             self._save()
             return True, ""
+
+    def refund(self, rid: str) -> None:
+        """Gives back an approval spent on a write the engine then refused, so the owner does not decide twice."""
+        with self.lock:
+            r = self.items.get(rid) if isinstance(rid, str) else None
+            if r and r.get("status") == "used":
+                r["status"] = "approved"
+                r.pop("used_t", None)
+                self._save()
 
     def decide(self, rid: str, decision: str, who: str) -> dict:
         if decision not in ("approve", "deny"):

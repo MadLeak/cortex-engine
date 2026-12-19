@@ -1,0 +1,9 @@
+.git
+**/__pycache__
+**/*.pyc
+docs
+.env
+rust/target
+rust/bench
+rust/spikes
+rust/fixtures

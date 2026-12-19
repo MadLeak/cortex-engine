@@ -1,0 +1,17 @@
+[package]
+name = "cortex-core"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+unicode-normalization = "0.1"
+rust-stemmers = "1"
+regex = "1"
+indexmap = "2"
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints]
+workspace = true

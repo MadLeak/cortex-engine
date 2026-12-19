@@ -1,0 +1,862 @@
+{
+ "vaults": {
+  "Fern Cortex": {
+   "vault": "Fern",
+   "siblings": {
+    "own": "../Other Cortex"
+   },
+   "n": 1.0
+  },
+  "Kale Cortex": {},
+  "Mint Cortex": {
+   "x": [
+    "ñ",
+    2
+   ]
+  },
+  "Odd": "not an object"
+ },
+ "steps": [
+  {
+   "call": [
+    "list"
+   ],
+   "res": {
+    "ok": []
+   },
+   "files": {
+    "bridges": null,
+    "configs": {
+     "Fern Cortex": "{\"vault\": \"Fern\", \"siblings\": {\"own\": \"../Other Cortex\"}, \"n\": 1.0}",
+     "Kale Cortex": "{}",
+     "Mint Cortex": "{\"x\": [\"ñ\", 2]}",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "create",
+    "nope",
+    "read",
+    null
+   ],
+   "res": {
+    "error": "ValueError",
+    "message": "name the cortexes to combine"
+   },
+   "files": {
+    "bridges": null,
+    "configs": {
+     "Fern Cortex": "{\"vault\": \"Fern\", \"siblings\": {\"own\": \"../Other Cortex\"}, \"n\": 1.0}",
+     "Kale Cortex": "{}",
+     "Mint Cortex": "{\"x\": [\"ñ\", 2]}",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "create",
+    [
+     "Fern Cortex"
+    ],
+    "read",
+    null
+   ],
+   "res": {
+    "error": "ValueError",
+    "message": "a combination takes at least two different cortexes"
+   },
+   "files": {
+    "bridges": null,
+    "configs": {
+     "Fern Cortex": "{\"vault\": \"Fern\", \"siblings\": {\"own\": \"../Other Cortex\"}, \"n\": 1.0}",
+     "Kale Cortex": "{}",
+     "Mint Cortex": "{\"x\": [\"ñ\", 2]}",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "create",
+    [
+     "Fern Cortex",
+     "  "
+    ],
+    "read",
+    null
+   ],
+   "res": {
+    "error": "ValueError",
+    "message": "name the cortexes to combine"
+   },
+   "files": {
+    "bridges": null,
+    "configs": {
+     "Fern Cortex": "{\"vault\": \"Fern\", \"siblings\": {\"own\": \"../Other Cortex\"}, \"n\": 1.0}",
+     "Kale Cortex": "{}",
+     "Mint Cortex": "{\"x\": [\"ñ\", 2]}",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "create",
+    [
+     "Fern Cortex",
+     "Fern Cortex"
+    ],
+    "read",
+    null
+   ],
+   "res": {
+    "error": "ValueError",
+    "message": "a combination takes at least two different cortexes"
+   },
+   "files": {
+    "bridges": null,
+    "configs": {
+     "Fern Cortex": "{\"vault\": \"Fern\", \"siblings\": {\"own\": \"../Other Cortex\"}, \"n\": 1.0}",
+     "Kale Cortex": "{}",
+     "Mint Cortex": "{\"x\": [\"ñ\", 2]}",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "create",
+    [
+     "Fern Cortex",
+     "Ghost"
+    ],
+    "read",
+    null
+   ],
+   "res": {
+    "error": "ValueError",
+    "message": "no such cortex in the list"
+   },
+   "files": {
+    "bridges": null,
+    "configs": {
+     "Fern Cortex": "{\"vault\": \"Fern\", \"siblings\": {\"own\": \"../Other Cortex\"}, \"n\": 1.0}",
+     "Kale Cortex": "{}",
+     "Mint Cortex": "{\"x\": [\"ñ\", 2]}",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "create",
+    [
+     "Fern Cortex",
+     "Kale Cortex"
+    ],
+    "write",
+    null
+   ],
+   "res": {
+    "error": "ValueError",
+    "message": "mode is read or maintain"
+   },
+   "files": {
+    "bridges": null,
+    "configs": {
+     "Fern Cortex": "{\"vault\": \"Fern\", \"siblings\": {\"own\": \"../Other Cortex\"}, \"n\": 1.0}",
+     "Kale Cortex": "{}",
+     "Mint Cortex": "{\"x\": [\"ñ\", 2]}",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "create",
+    [
+     "Fern Cortex",
+     5
+    ],
+    "read",
+    null
+   ],
+   "res": {
+    "error": "ValueError",
+    "message": "name the cortexes to combine"
+   },
+   "files": {
+    "bridges": null,
+    "configs": {
+     "Fern Cortex": "{\"vault\": \"Fern\", \"siblings\": {\"own\": \"../Other Cortex\"}, \"n\": 1.0}",
+     "Kale Cortex": "{}",
+     "Mint Cortex": "{\"x\": [\"ñ\", 2]}",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "create",
+    [
+     "Fern Cortex",
+     "Kale Cortex"
+    ],
+    "read",
+    "  Garden and kale  "
+   ],
+   "res": {
+    "ok": {
+     "id": "$G1",
+     "name": "Garden and kale",
+     "vaults": [
+      "Fern Cortex",
+      "Kale Cortex"
+     ],
+     "mode": "read",
+     "enabled": false,
+     "created": "<T>",
+     "updated": "<T>"
+    }
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"read\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {}\n}\n",
+    "configs": {
+     "Fern Cortex": "{\"vault\": \"Fern\", \"siblings\": {\"own\": \"../Other Cortex\"}, \"n\": 1.0}",
+     "Kale Cortex": "{}",
+     "Mint Cortex": "{\"x\": [\"ñ\", 2]}",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "create",
+    [
+     "Kale Cortex",
+     "Fern Cortex"
+    ],
+    "read",
+    null
+   ],
+   "res": {
+    "error": "ValueError",
+    "message": "these cortexes are already combined"
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"read\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {}\n}\n",
+    "configs": {
+     "Fern Cortex": "{\"vault\": \"Fern\", \"siblings\": {\"own\": \"../Other Cortex\"}, \"n\": 1.0}",
+     "Kale Cortex": "{}",
+     "Mint Cortex": "{\"x\": [\"ñ\", 2]}",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "create",
+    [
+     "Fern Cortex",
+     "Mint Cortex"
+    ],
+    "maintain",
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   ],
+   "res": {
+    "ok": {
+     "id": "$G2",
+     "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "vaults": [
+      "Fern Cortex",
+      "Mint Cortex"
+     ],
+     "mode": "maintain",
+     "enabled": false,
+     "created": "<T>",
+     "updated": "<T>"
+    }
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"read\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {}\n}\n",
+    "configs": {
+     "Fern Cortex": "{\"vault\": \"Fern\", \"siblings\": {\"own\": \"../Other Cortex\"}, \"n\": 1.0}",
+     "Kale Cortex": "{}",
+     "Mint Cortex": "{\"x\": [\"ñ\", 2]}",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "create",
+    [
+     "V0",
+     "V1",
+     "V2",
+     "V3",
+     "V4",
+     "V5",
+     "V6",
+     "V7",
+     "V8",
+     "V9",
+     "V10",
+     "V11",
+     "V12"
+    ],
+    "read",
+    null
+   ],
+   "res": {
+    "error": "ValueError",
+    "message": "a combination takes at most 12 cortexes"
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"read\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {}\n}\n",
+    "configs": {
+     "Fern Cortex": "{\"vault\": \"Fern\", \"siblings\": {\"own\": \"../Other Cortex\"}, \"n\": 1.0}",
+     "Kale Cortex": "{}",
+     "Mint Cortex": "{\"x\": [\"ñ\", 2]}",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "list"
+   ],
+   "res": {
+    "ok": [
+     {
+      "id": "$G1",
+      "name": "Garden and kale",
+      "vaults": [
+       "Fern Cortex",
+       "Kale Cortex"
+      ],
+      "mode": "read",
+      "enabled": false,
+      "created": "<T>",
+      "updated": "<T>"
+     },
+     {
+      "id": "$G2",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "vaults": [
+       "Fern Cortex",
+       "Mint Cortex"
+      ],
+      "mode": "maintain",
+      "enabled": false,
+      "created": "<T>",
+      "updated": "<T>"
+     }
+    ]
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"read\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {}\n}\n",
+    "configs": {
+     "Fern Cortex": "{\"vault\": \"Fern\", \"siblings\": {\"own\": \"../Other Cortex\"}, \"n\": 1.0}",
+     "Kale Cortex": "{}",
+     "Mint Cortex": "{\"x\": [\"ñ\", 2]}",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "peers",
+    "Fern Cortex"
+   ],
+   "res": {
+    "ok": {}
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"read\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {}\n}\n",
+    "configs": {
+     "Fern Cortex": "{\"vault\": \"Fern\", \"siblings\": {\"own\": \"../Other Cortex\"}, \"n\": 1.0}",
+     "Kale Cortex": "{}",
+     "Mint Cortex": "{\"x\": [\"ñ\", 2]}",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "set_enabled",
+    "$G1",
+    true
+   ],
+   "res": {
+    "ok": {
+     "id": "$G1",
+     "name": "Garden and kale",
+     "vaults": [
+      "Fern Cortex",
+      "Kale Cortex"
+     ],
+     "mode": "read",
+     "enabled": true,
+     "created": "<T>",
+     "updated": "<T>"
+    }
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"read\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {}\n}\n",
+    "configs": {
+     "Fern Cortex": "{\"vault\": \"Fern\", \"siblings\": {\"own\": \"../Other Cortex\"}, \"n\": 1.0}",
+     "Kale Cortex": "{}",
+     "Mint Cortex": "{\"x\": [\"ñ\", 2]}",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "peers",
+    "Fern Cortex"
+   ],
+   "res": {
+    "ok": {
+     "Kale Cortex": "read"
+    }
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"read\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {}\n}\n",
+    "configs": {
+     "Fern Cortex": "{\"vault\": \"Fern\", \"siblings\": {\"own\": \"../Other Cortex\"}, \"n\": 1.0}",
+     "Kale Cortex": "{}",
+     "Mint Cortex": "{\"x\": [\"ñ\", 2]}",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "peers",
+    "Kale Cortex"
+   ],
+   "res": {
+    "ok": {
+     "Fern Cortex": "read"
+    }
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"read\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {}\n}\n",
+    "configs": {
+     "Fern Cortex": "{\"vault\": \"Fern\", \"siblings\": {\"own\": \"../Other Cortex\"}, \"n\": 1.0}",
+     "Kale Cortex": "{}",
+     "Mint Cortex": "{\"x\": [\"ñ\", 2]}",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "sync"
+   ],
+   "res": {
+    "ok": [
+     "Fern Cortex",
+     "Kale Cortex"
+    ]
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"read\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {\n  \"Fern Cortex\": [\n   \"Kale Cortex\"\n  ],\n  \"Kale Cortex\": [\n   \"Fern Cortex\"\n  ]\n }\n}\n",
+    "configs": {
+     "Fern Cortex": "{\n  \"vault\": \"Fern\",\n  \"siblings\": {\n    \"own\": \"../Other Cortex\",\n    \"Kale Cortex\": \"../Kale Cortex\"\n  },\n  \"n\": 1.0\n}\n",
+     "Kale Cortex": "{\n  \"siblings\": {\n    \"Fern Cortex\": \"../Fern Cortex\"\n  }\n}\n",
+     "Mint Cortex": "{\"x\": [\"ñ\", 2]}",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "set_enabled",
+    "$G2",
+    true
+   ],
+   "res": {
+    "ok": {
+     "id": "$G2",
+     "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "vaults": [
+      "Fern Cortex",
+      "Mint Cortex"
+     ],
+     "mode": "maintain",
+     "enabled": true,
+     "created": "<T>",
+     "updated": "<T>"
+    }
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"read\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {\n  \"Fern Cortex\": [\n   \"Kale Cortex\"\n  ],\n  \"Kale Cortex\": [\n   \"Fern Cortex\"\n  ]\n }\n}\n",
+    "configs": {
+     "Fern Cortex": "{\n  \"vault\": \"Fern\",\n  \"siblings\": {\n    \"own\": \"../Other Cortex\",\n    \"Kale Cortex\": \"../Kale Cortex\"\n  },\n  \"n\": 1.0\n}\n",
+     "Kale Cortex": "{\n  \"siblings\": {\n    \"Fern Cortex\": \"../Fern Cortex\"\n  }\n}\n",
+     "Mint Cortex": "{\"x\": [\"ñ\", 2]}",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "peers",
+    "Fern Cortex"
+   ],
+   "res": {
+    "ok": {
+     "Kale Cortex": "read",
+     "Mint Cortex": "maintain"
+    }
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"read\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {\n  \"Fern Cortex\": [\n   \"Kale Cortex\"\n  ],\n  \"Kale Cortex\": [\n   \"Fern Cortex\"\n  ]\n }\n}\n",
+    "configs": {
+     "Fern Cortex": "{\n  \"vault\": \"Fern\",\n  \"siblings\": {\n    \"own\": \"../Other Cortex\",\n    \"Kale Cortex\": \"../Kale Cortex\"\n  },\n  \"n\": 1.0\n}\n",
+     "Kale Cortex": "{\n  \"siblings\": {\n    \"Fern Cortex\": \"../Fern Cortex\"\n  }\n}\n",
+     "Mint Cortex": "{\"x\": [\"ñ\", 2]}",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "sync"
+   ],
+   "res": {
+    "ok": [
+     "Fern Cortex",
+     "Mint Cortex"
+    ]
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"read\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {\n  \"Fern Cortex\": [\n   \"Kale Cortex\",\n   \"Mint Cortex\"\n  ],\n  \"Kale Cortex\": [\n   \"Fern Cortex\"\n  ],\n  \"Mint Cortex\": [\n   \"Fern Cortex\"\n  ]\n }\n}\n",
+    "configs": {
+     "Fern Cortex": "{\n  \"vault\": \"Fern\",\n  \"siblings\": {\n    \"own\": \"../Other Cortex\",\n    \"Kale Cortex\": \"../Kale Cortex\",\n    \"Mint Cortex\": \"../Mint Cortex\"\n  },\n  \"n\": 1.0\n}\n",
+     "Kale Cortex": "{\n  \"siblings\": {\n    \"Fern Cortex\": \"../Fern Cortex\"\n  }\n}\n",
+     "Mint Cortex": "{\n  \"x\": [\n    \"ñ\",\n    2\n  ],\n  \"siblings\": {\n    \"Fern Cortex\": \"../Fern Cortex\"\n  }\n}\n",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "set_enabled",
+    "$G2",
+    "yes"
+   ],
+   "res": {
+    "error": "ValueError",
+    "message": "enabled is true or false"
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"read\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {\n  \"Fern Cortex\": [\n   \"Kale Cortex\",\n   \"Mint Cortex\"\n  ],\n  \"Kale Cortex\": [\n   \"Fern Cortex\"\n  ],\n  \"Mint Cortex\": [\n   \"Fern Cortex\"\n  ]\n }\n}\n",
+    "configs": {
+     "Fern Cortex": "{\n  \"vault\": \"Fern\",\n  \"siblings\": {\n    \"own\": \"../Other Cortex\",\n    \"Kale Cortex\": \"../Kale Cortex\",\n    \"Mint Cortex\": \"../Mint Cortex\"\n  },\n  \"n\": 1.0\n}\n",
+     "Kale Cortex": "{\n  \"siblings\": {\n    \"Fern Cortex\": \"../Fern Cortex\"\n  }\n}\n",
+     "Mint Cortex": "{\n  \"x\": [\n    \"ñ\",\n    2\n  ],\n  \"siblings\": {\n    \"Fern Cortex\": \"../Fern Cortex\"\n  }\n}\n",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "set_mode",
+    "$G1",
+    "maintain"
+   ],
+   "res": {
+    "ok": {
+     "id": "$G1",
+     "name": "Garden and kale",
+     "vaults": [
+      "Fern Cortex",
+      "Kale Cortex"
+     ],
+     "mode": "maintain",
+     "enabled": true,
+     "created": "<T>",
+     "updated": "<T>"
+    }
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {\n  \"Fern Cortex\": [\n   \"Kale Cortex\",\n   \"Mint Cortex\"\n  ],\n  \"Kale Cortex\": [\n   \"Fern Cortex\"\n  ],\n  \"Mint Cortex\": [\n   \"Fern Cortex\"\n  ]\n }\n}\n",
+    "configs": {
+     "Fern Cortex": "{\n  \"vault\": \"Fern\",\n  \"siblings\": {\n    \"own\": \"../Other Cortex\",\n    \"Kale Cortex\": \"../Kale Cortex\",\n    \"Mint Cortex\": \"../Mint Cortex\"\n  },\n  \"n\": 1.0\n}\n",
+     "Kale Cortex": "{\n  \"siblings\": {\n    \"Fern Cortex\": \"../Fern Cortex\"\n  }\n}\n",
+     "Mint Cortex": "{\n  \"x\": [\n    \"ñ\",\n    2\n  ],\n  \"siblings\": {\n    \"Fern Cortex\": \"../Fern Cortex\"\n  }\n}\n",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "set_mode",
+    "$G1",
+    "root"
+   ],
+   "res": {
+    "error": "ValueError",
+    "message": "mode is read or maintain"
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {\n  \"Fern Cortex\": [\n   \"Kale Cortex\",\n   \"Mint Cortex\"\n  ],\n  \"Kale Cortex\": [\n   \"Fern Cortex\"\n  ],\n  \"Mint Cortex\": [\n   \"Fern Cortex\"\n  ]\n }\n}\n",
+    "configs": {
+     "Fern Cortex": "{\n  \"vault\": \"Fern\",\n  \"siblings\": {\n    \"own\": \"../Other Cortex\",\n    \"Kale Cortex\": \"../Kale Cortex\",\n    \"Mint Cortex\": \"../Mint Cortex\"\n  },\n  \"n\": 1.0\n}\n",
+     "Kale Cortex": "{\n  \"siblings\": {\n    \"Fern Cortex\": \"../Fern Cortex\"\n  }\n}\n",
+     "Mint Cortex": "{\n  \"x\": [\n    \"ñ\",\n    2\n  ],\n  \"siblings\": {\n    \"Fern Cortex\": \"../Fern Cortex\"\n  }\n}\n",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "peers",
+    "Fern Cortex"
+   ],
+   "res": {
+    "ok": {
+     "Kale Cortex": "maintain",
+     "Mint Cortex": "maintain"
+    }
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {\n  \"Fern Cortex\": [\n   \"Kale Cortex\",\n   \"Mint Cortex\"\n  ],\n  \"Kale Cortex\": [\n   \"Fern Cortex\"\n  ],\n  \"Mint Cortex\": [\n   \"Fern Cortex\"\n  ]\n }\n}\n",
+    "configs": {
+     "Fern Cortex": "{\n  \"vault\": \"Fern\",\n  \"siblings\": {\n    \"own\": \"../Other Cortex\",\n    \"Kale Cortex\": \"../Kale Cortex\",\n    \"Mint Cortex\": \"../Mint Cortex\"\n  },\n  \"n\": 1.0\n}\n",
+     "Kale Cortex": "{\n  \"siblings\": {\n    \"Fern Cortex\": \"../Fern Cortex\"\n  }\n}\n",
+     "Mint Cortex": "{\n  \"x\": [\n    \"ñ\",\n    2\n  ],\n  \"siblings\": {\n    \"Fern Cortex\": \"../Fern Cortex\"\n  }\n}\n",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "sync"
+   ],
+   "res": {
+    "ok": []
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {\n  \"Fern Cortex\": [\n   \"Kale Cortex\",\n   \"Mint Cortex\"\n  ],\n  \"Kale Cortex\": [\n   \"Fern Cortex\"\n  ],\n  \"Mint Cortex\": [\n   \"Fern Cortex\"\n  ]\n }\n}\n",
+    "configs": {
+     "Fern Cortex": "{\n  \"vault\": \"Fern\",\n  \"siblings\": {\n    \"own\": \"../Other Cortex\",\n    \"Kale Cortex\": \"../Kale Cortex\",\n    \"Mint Cortex\": \"../Mint Cortex\"\n  },\n  \"n\": 1.0\n}\n",
+     "Kale Cortex": "{\n  \"siblings\": {\n    \"Fern Cortex\": \"../Fern Cortex\"\n  }\n}\n",
+     "Mint Cortex": "{\n  \"x\": [\n    \"ñ\",\n    2\n  ],\n  \"siblings\": {\n    \"Fern Cortex\": \"../Fern Cortex\"\n  }\n}\n",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "set_enabled",
+    "$G1",
+    false
+   ],
+   "res": {
+    "ok": {
+     "id": "$G1",
+     "name": "Garden and kale",
+     "vaults": [
+      "Fern Cortex",
+      "Kale Cortex"
+     ],
+     "mode": "maintain",
+     "enabled": false,
+     "created": "<T>",
+     "updated": "<T>"
+    }
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {\n  \"Fern Cortex\": [\n   \"Kale Cortex\",\n   \"Mint Cortex\"\n  ],\n  \"Kale Cortex\": [\n   \"Fern Cortex\"\n  ],\n  \"Mint Cortex\": [\n   \"Fern Cortex\"\n  ]\n }\n}\n",
+    "configs": {
+     "Fern Cortex": "{\n  \"vault\": \"Fern\",\n  \"siblings\": {\n    \"own\": \"../Other Cortex\",\n    \"Kale Cortex\": \"../Kale Cortex\",\n    \"Mint Cortex\": \"../Mint Cortex\"\n  },\n  \"n\": 1.0\n}\n",
+     "Kale Cortex": "{\n  \"siblings\": {\n    \"Fern Cortex\": \"../Fern Cortex\"\n  }\n}\n",
+     "Mint Cortex": "{\n  \"x\": [\n    \"ñ\",\n    2\n  ],\n  \"siblings\": {\n    \"Fern Cortex\": \"../Fern Cortex\"\n  }\n}\n",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "sync"
+   ],
+   "res": {
+    "ok": [
+     "Fern Cortex",
+     "Kale Cortex"
+    ]
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": true,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {\n  \"Fern Cortex\": [\n   \"Mint Cortex\"\n  ],\n  \"Mint Cortex\": [\n   \"Fern Cortex\"\n  ]\n }\n}\n",
+    "configs": {
+     "Fern Cortex": "{\n  \"vault\": \"Fern\",\n  \"siblings\": {\n    \"own\": \"../Other Cortex\",\n    \"Mint Cortex\": \"../Mint Cortex\"\n  },\n  \"n\": 1.0\n}\n",
+     "Kale Cortex": "{\n  \"siblings\": {}\n}\n",
+     "Mint Cortex": "{\n  \"x\": [\n    \"ñ\",\n    2\n  ],\n  \"siblings\": {\n    \"Fern Cortex\": \"../Fern Cortex\"\n  }\n}\n",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "set_enabled",
+    "$G2",
+    false
+   ],
+   "res": {
+    "ok": {
+     "id": "$G2",
+     "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "vaults": [
+      "Fern Cortex",
+      "Mint Cortex"
+     ],
+     "mode": "maintain",
+     "enabled": false,
+     "created": "<T>",
+     "updated": "<T>"
+    }
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {\n  \"Fern Cortex\": [\n   \"Mint Cortex\"\n  ],\n  \"Mint Cortex\": [\n   \"Fern Cortex\"\n  ]\n }\n}\n",
+    "configs": {
+     "Fern Cortex": "{\n  \"vault\": \"Fern\",\n  \"siblings\": {\n    \"own\": \"../Other Cortex\",\n    \"Mint Cortex\": \"../Mint Cortex\"\n  },\n  \"n\": 1.0\n}\n",
+     "Kale Cortex": "{\n  \"siblings\": {}\n}\n",
+     "Mint Cortex": "{\n  \"x\": [\n    \"ñ\",\n    2\n  ],\n  \"siblings\": {\n    \"Fern Cortex\": \"../Fern Cortex\"\n  }\n}\n",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "sync"
+   ],
+   "res": {
+    "ok": [
+     "Fern Cortex",
+     "Mint Cortex"
+    ]
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {}\n}\n",
+    "configs": {
+     "Fern Cortex": "{\n  \"vault\": \"Fern\",\n  \"siblings\": {\n    \"own\": \"../Other Cortex\"\n  },\n  \"n\": 1.0\n}\n",
+     "Kale Cortex": "{\n  \"siblings\": {}\n}\n",
+     "Mint Cortex": "{\n  \"x\": [\n    \"ñ\",\n    2\n  ],\n  \"siblings\": {}\n}\n",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "set_enabled",
+    "$NOPE",
+    true
+   ],
+   "res": {
+    "error": "KeyError",
+    "message": "'$G3'"
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {}\n}\n",
+    "configs": {
+     "Fern Cortex": "{\n  \"vault\": \"Fern\",\n  \"siblings\": {\n    \"own\": \"../Other Cortex\"\n  },\n  \"n\": 1.0\n}\n",
+     "Kale Cortex": "{\n  \"siblings\": {}\n}\n",
+     "Mint Cortex": "{\n  \"x\": [\n    \"ñ\",\n    2\n  ],\n  \"siblings\": {}\n}\n",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "delete",
+    "$NOPE"
+   ],
+   "res": {
+    "error": "KeyError",
+    "message": "'$G3'"
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G1\",\n   \"name\": \"Garden and kale\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Kale Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  },\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {}\n}\n",
+    "configs": {
+     "Fern Cortex": "{\n  \"vault\": \"Fern\",\n  \"siblings\": {\n    \"own\": \"../Other Cortex\"\n  },\n  \"n\": 1.0\n}\n",
+     "Kale Cortex": "{\n  \"siblings\": {}\n}\n",
+     "Mint Cortex": "{\n  \"x\": [\n    \"ñ\",\n    2\n  ],\n  \"siblings\": {}\n}\n",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "delete",
+    "$G1"
+   ],
+   "res": {
+    "ok": null
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {}\n}\n",
+    "configs": {
+     "Fern Cortex": "{\n  \"vault\": \"Fern\",\n  \"siblings\": {\n    \"own\": \"../Other Cortex\"\n  },\n  \"n\": 1.0\n}\n",
+     "Kale Cortex": "{\n  \"siblings\": {}\n}\n",
+     "Mint Cortex": "{\n  \"x\": [\n    \"ñ\",\n    2\n  ],\n  \"siblings\": {}\n}\n",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "list"
+   ],
+   "res": {
+    "ok": [
+     {
+      "id": "$G2",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "vaults": [
+       "Fern Cortex",
+       "Mint Cortex"
+      ],
+      "mode": "maintain",
+      "enabled": false,
+      "created": "<T>",
+      "updated": "<T>"
+     }
+    ]
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {}\n}\n",
+    "configs": {
+     "Fern Cortex": "{\n  \"vault\": \"Fern\",\n  \"siblings\": {\n    \"own\": \"../Other Cortex\"\n  },\n  \"n\": 1.0\n}\n",
+     "Kale Cortex": "{\n  \"siblings\": {}\n}\n",
+     "Mint Cortex": "{\n  \"x\": [\n    \"ñ\",\n    2\n  ],\n  \"siblings\": {}\n}\n",
+     "Odd": "\"not an object\""
+    }
+   }
+  },
+  {
+   "call": [
+    "sync"
+   ],
+   "res": {
+    "ok": []
+   },
+   "files": {
+    "bridges": "{\n \"groups\": [\n  {\n   \"id\": \"$G2\",\n   \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n   \"vaults\": [\n    \"Fern Cortex\",\n    \"Mint Cortex\"\n   ],\n   \"mode\": \"maintain\",\n   \"enabled\": false,\n   \"created\": \"<T>\",\n   \"updated\": \"<T>\"\n  }\n ],\n \"managed\": {}\n}\n",
+    "configs": {
+     "Fern Cortex": "{\n  \"vault\": \"Fern\",\n  \"siblings\": {\n    \"own\": \"../Other Cortex\"\n  },\n  \"n\": 1.0\n}\n",
+     "Kale Cortex": "{\n  \"siblings\": {}\n}\n",
+     "Mint Cortex": "{\n  \"x\": [\n    \"ñ\",\n    2\n  ],\n  \"siblings\": {}\n}\n",
+     "Odd": "\"not an object\""
+    }
+   }
+  }
+ ]
+}

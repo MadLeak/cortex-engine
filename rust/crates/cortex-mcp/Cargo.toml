@@ -1,0 +1,25 @@
+[package]
+name = "cortex-mcp"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+name = "cortex_mcp"
+path = "src/lib.rs"
+
+[dependencies]
+cortex-core = { path = "../cortex-core" }
+cortex-index = { path = "../cortex-index" }
+cortex-hub = { path = "../cortex-hub" }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+regex = "1"
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync"] }
+subtle = "2"
+sha2 = "0.10"
+getrandom = "0.3"
+
+[lints]
+workspace = true

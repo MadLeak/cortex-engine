@@ -32,10 +32,11 @@ device accepts it once), `--trusted` / `-Trusted` (administrator: `https://corte
 - **No `.env` needed:** every setting has its default in `compose.yaml`, so `docker compose up -d --build` alone runs
   the hub. Set `CORTEX_GIT_NAME` / `CORTEX_GIT_EMAIL` anyway (without them nothing learned is committed), and on Linux
   `CORTEX_UID` / `CORTEX_GID` when your ids are not 1000. A missing `~/.cortex-secrets/push.token` or
-  `~/.claude/projects` is made by Docker as an empty folder; the hub then has no shared push token or memories to import.
+  `~/.claude/projects` is made by Docker as an empty folder (the installers create the token file first, empty); if
+  it is already a folder, remove it (`rmdir`) and `touch` the file, or setting a push token fails with "Is a directory".
 
 - **Command line:** `./cortex.sh <command>` (Windows `.\cortex.ps1`) runs `scripts/cortex_cli.py` in the container:
-  `list`, `new`, `brain <vault> <engine args>`, `doctor`, `upgrade`, `rem <vault>`, `ideas <vault>`, `token <vault> [--rotate]`, `commit <vault> -m`
+  `list`, `new`, `brain <vault> <engine args>`, `doctor`, `upgrade`, `rem <vault>`, `ideas <vault>`, `pack ...` and `skill ...` (§2b), `token <vault> [--rotate]`, `commit <vault> -m`
   (as `CORTEX_GIT_NAME` / `CORTEX_GIT_EMAIL`), `precommit`.
 - **Engine versions:** on start the hub upgrades every vault with an older engine and commits it as
   `Cortex hub <hub@cortex.local>`.
@@ -73,7 +74,8 @@ What it does:
 2. Copies `skills/` into the vault's `.claude/skills/` (Claude Code project skills for the curator).
 3. Optional `--from DIR`: overlays a content folder, such as an example vault, on top.
 4. Writes `_brain/config.json`: the vault name, siblings, and the `learner` default for `learn --by`. It fills the `{{VAULT}}`, `{{AGENT}}`, `{{OWNER}}` and `{{CURATOR}}` placeholders in `AGENTS.md`.
-5. Makes the hook executable, runs `git init -b main`, sets `core.hooksPath .githooks`, builds, makes the first commit (through the hook) and runs `doctor`.
+5. Installs the starter skill packs (§2b), unless `--from`, `--no-packs` or `CORTEX_STARTER_PACKS=0`.
+6. Makes the hook executable, runs `git init -b main`, sets `core.hooksPath .githooks`, builds, makes the first commit (through the hook) and runs `doctor`.
 
 Without a git identity (no global one, and no `--git-name` / `--git-email`), it stops before the commit and says so. `--no-git` writes the files only.
 
@@ -92,6 +94,58 @@ Without a git identity (no global one, and no `--git-name` / `--git-email`), it 
 | `_inbox/` `_sources/` `_log/` `_archive/` | the cold ring: not searched by recall | curator |
 
 Optional `config.json` keys: `half_life_days` (30), `confirm_sessions` (3), `confirm_min_days` (2), `max_provisional` (50), `learner`, `warn_dependency_on` (a list of sibling names to warn on), and `allowed_addresses` (`{"address": "why it is kept"}`, for email addresses kept on purpose).
+
+## 2b. Skill packs
+
+A skill can live in the graph: its gate, parts, steps and the specification of its code are notes under the `Skills`
+domain, and its code is in `_attachments/skills/<skill>/`, sealed by sha256 in the note that specifies it. A **pack** is
+such a skill shipped in `packs/`. `skills-core` (the region and its procedures) and `raphael` (orchestration of complex
+work) go into every new vault. An existing vault gets them only when its owner or curator installs them.
+
+```bash
+python3 scripts/packs.py list
+python3 scripts/packs.py install ~/vaults/fern-cortex raphael      # with the packs it requires
+python3 scripts/packs.py status  ~/vaults/fern-cortex              # edited here, missing, or behind
+python3 scripts/packs.py update  ~/vaults/fern-cortex --dry-run    # then without --dry-run
+python3 scripts/packs.py seal    ~/vaults/fern-cortex _attachments/skills/raphael/scripts/route.py
+```
+
+In the container: `./cortex.sh pack install fern-cortex raphael`, and so on. **None of them commits**: review the change
+and commit it (`./cortex.sh commit <vault> -m "..."`).
+
+- The vault must run the engine the pack asks for (§10 first). An install that clashes with a title or a file the vault
+  has, or that would leave a lint error, writes nothing.
+- `_brain/packs.json` records what was installed. Upgrading the engine does not update packs: run `update`.
+- `update` replaces a note or a file nobody changed. One edited in the vault is kept, and the newer text waits in `_inbox`
+  for the curator. Learnings, synapses, renames and use counts survive; a note removed here is not brought back.
+- `seal` runs the tests the note names and records the new hash only if they pass. It runs code kept in the vault: look
+  at the file first.
+- To change a pack, edit it under `packs/`, raise `version` in its `pack.json` (and `skill_version` in its L1), and run
+  `python3 -m unittest scripts/test_packs.py scripts/test_skills.py`. Packs are public: no names, hosts, private routes or personal data.
+
+**A skill as a folder.** An agent that loads skills from folders gets a copy written from the notes:
+
+```bash
+python3 scripts/skills.py check  ~/vaults/fern-cortex raphael      # notes, hashes and tests
+python3 scripts/skills.py build  ~/vaults/fern-cortex raphael --target claude-code --out ~/.claude/skills
+python3 scripts/skills.py export raphael --target codex --out ~/.agents/skills     # the pack alone, no vault
+```
+
+In the container: `./cortex.sh skill build fern-cortex raphael --target codex`, which writes to
+`.cortex-skills/codex/` in the vaults folder, since the container sees no other folder.
+
+| Target | The agent reads it from | What differs |
+|---|---|---|
+| `claude-code` | `~/.claude/skills` | `user-invocable` or `disable-model-invocation`, from `skill_invocation` |
+| `codex` | `~/.agents/skills` | `agents/openai.yaml` when only the user may start it |
+| `hermes` | `~/.hermes/skills` | `version` in the front matter |
+| `agents-md` | anywhere | `AGENTS-section.md`, to paste into the agent's instruction file |
+
+- `build` carries what the vault edited or learned and says which notes those are. To give a skill to someone else, use
+  `export`. Provisional notes are never built.
+- A folder is replaced only when `BUILD.json` shows this builder wrote it and nobody changed its files. Files it did not
+  write stay. `--dry-run` says what would change.
+- `--split` writes each on-demand part as a hidden skill of its own.
 
 ## 3. Git and the hook
 
@@ -565,12 +619,15 @@ The machine's name in the LAN host tells several hubs apart and shows whether th
 **In Docker, the same on Linux, macOS and Windows.** At the repository root:
 
 ```bash
-./install.sh                  # Linux, macOS; Windows (admin PowerShell): install.ps1
+./install.sh                  # this machine, no sudo: http://cortex.localhost:8790. Windows (normal PowerShell): install.ps1
+./install.sh --lan            # also the local network, HTTPS by the hub's own CA (each device accepts it once)
+./install.sh --trusted        # https://cortex.local with no warning: one sudo (Windows: an administrator PowerShell, -Trusted)
+./install.sh --remove         # takes the --trusted DNS route and CA off this machine
 ```
 
-One command, one password prompt, then nothing else on this machine: it writes `.env` from what it finds (your ids and git identity; this machine's name and private address for the LAN listener, unless `--no-lan`), creates the vault folder, starts the container and runs `installers/setup_host.sh` (DNS route and CA trust). Run it again at any time; it keeps `.env` and the CA. From then on a new agent is the hub's form alone: its host (`<agent>.cortex.local` or `<agent>.<machine>.cortex.home`) resolves and has a valid certificate the moment its cortex exists, and the person only pastes the prompt. The CA's name constraint names the hub's domains and private address ranges, not this machine, so a new address or machine name renews only the server certificate and every machine keeps trusting the CA. `install.ps1` and the macOS branch are written but not yet tried on those systems.
+The default is one command and no password: it writes `.env` from what it finds (your ids and git identity; a name with `&` or `/` is fine, and it warns when git has no identity, because the hub then commits nothing), creates the vault folder and the sync token file, starts the container and waits for the hub (up to 5 minutes: it first upgrades the vaults' engine and migrates their data). `--lan` and `--trusted` are applied when `.env` is written; with a `.env` that already exists they stop with a message unless `COMPOSE_FILE` already names `compose.lan.yaml` or `compose.trusted.yaml` (edit it, or remove `.env` and run again). Only `--trusted` runs `installers/setup_host.sh` (DNS route and CA trust, Debian-family Linux with NetworkManager). Run it again at any time; it keeps `.env`. From then on a new agent is the hub's form alone: its host (`<agent>.cortex.local` or `<agent>.<machine>.cortex.home`) resolves and has a valid certificate the moment its cortex exists, and the person only pastes the prompt. The CA's name constraint names the hub's domains and private address ranges, not this machine, so a new address or machine name renews only the server certificate and every machine keeps trusting the CA. `install.ps1` and the macOS branch are written but not yet tried on those systems.
 
-The container mounts `~/Vaults` (`%USERPROFILE%\Vaults` on Windows; `CORTEX_VAULTS` moves it) at `/vaults` and keeps its own data beside the vaults in `.cortex-hub/` (`tls/ca.crt`, `access.key`). It publishes 443 (HTTPS), 80 (redirect only) and the DNS on `CORTEX_ADDRESS` and `CORTEX_DNS_ADDRESS` alone, so no port shows in the address bar; the LAN listener is published only when `COMPOSE_FILE` adds `compose.lan.yaml`, on `CORTEX_LAN_ADDRESS` alone. It runs as `CORTEX_UID:CORTEX_GID` with a read-only root, no capabilities and no new privileges. The engine runs with each agent, on its machine: the agents still need Python 3.10+ and git there. REM runs from the container (§6); the rest of the life cycle (nap, night) stays a host service for now.
+The container mounts `~/Vaults` (`%USERPROFILE%\Vaults` on Windows; `CORTEX_VAULTS` moves it) at `/vaults` and keeps its own data beside the vaults in `.cortex-hub/` (`tls/ca.crt`, `access.key`). By default it publishes plain HTTP on `CORTEX_ADDRESS:CORTEX_PORT` (127.0.0.1:8790) alone, and every cortex answers at `http://<agent>.cortex.localhost:8790`. With `compose.trusted.yaml` it publishes 443 (HTTPS), 80 (redirect only) and the DNS on `CORTEX_ADDRESS` and `CORTEX_DNS_ADDRESS` alone, so no port shows in the address bar; the LAN listener is published only when `COMPOSE_FILE` adds `compose.lan.yaml`, on `CORTEX_LAN_ADDRESS` alone. `tls/ca.crt` and `access.key` exist only in those two modes. It runs as `CORTEX_UID:CORTEX_GID` with a read-only root, no capabilities and no new privileges. The engine runs with each agent, on its machine: the agents still need Python 3.10+ and git there. REM runs from the container (§6); the rest of the life cycle (nap, night) stays a host service for now.
 
 Trust the CA by hand, where `setup_host.sh` does not reach (download it from the hub's footer, or take `~/Vaults/.cortex-hub/tls/ca.crt`):
 
@@ -582,7 +639,7 @@ Trust the CA by hand, where `setup_host.sh` does not reach (download it from the
 | macOS | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain ca.crt` |
 | Firefox | Settings → Privacy & Security → Certificates → View Certificates → Authorities → Import |
 
-The LAN access key: `cat ~/Vaults/.cortex-hub/access.key` on the hub's machine (PowerShell: `Get-Content`). Delete the file and restart to change it; browsers then sign in again.
+The LAN access key (LAN or trusted mode): `cat ~/Vaults/.cortex-hub/access.key` on the hub's machine (PowerShell: `Get-Content`). Delete the file and restart to change it; browsers then sign in again.
 
 **People on the LAN.** Each person signs in with a name and a password (scrypt) and sees only the cortexes they were given a role on: *viewer* (the panel), *reviewer* (and its review, signed with their name), *editor* (and its settings, sync, dreaming and push), *admin* (and its MCP token and deleting it). A *hub admin* may do everything: connect and approve agents, change a cortex's scope and manage people. The access key signs in as a hub admin with no account (leave the name empty): the way in when nobody else can.
 
@@ -626,6 +683,26 @@ A vault is a git repository with no remote by default. Choose one:
 
 Restore by cloning or copying, then follow §3 (hooksPath, `chmod +x`, identity) and run `B doctor`. The vault contains no secrets by construction: the hook blocks them.
 
+**When a cortex and its remote diverge.** The hub never forces: a sync that cannot rebase aborts it and Settings shows
+`diverged: ... left for you`; nothing is lost on either side. Look first (in the vault):
+
+```bash
+git fetch origin
+git log --oneline --left-right HEAD...origin/main     # `<` only here, `>` only on the remote
+```
+
+- **Both sides have work you want** (two machines wrote the same cortex): `git rebase origin/main`. A conflict names the
+  files; keep both versions of a note's text, `git add` it and `git rebase --continue`. If it is a mess,
+  `git rebase --abort` and ask which side is right before going on. Then `B lint` and `B build`.
+- **Only the remote is right** (this copy has nothing worth keeping): `git branch rescue/<date>` to keep a pointer to what
+  is here, then `git reset --hard origin/main`. The rescue branch holds the old commits until you delete it.
+- **Only this copy is right**: push it deliberately, `git push --force-with-lease origin HEAD`, only when you are sure no
+  other machine holds commits you have not seen.
+
+The hub's next sync (or `brief`) carries on by itself once the two histories line up. The read-only mirror
+(`mirror_vaults.py`) reports `diverged` when the remote was rewritten; its copy holds nothing of its own, so
+`git reset --hard @{u}` in that folder is safe.
+
 ## 10. Upgrading the engine
 
 **With the container, it is automatic** (`scripts/hub_update.py`). Each time an agent starts a task (`brief`):
@@ -642,6 +719,32 @@ Restore by cloning or copying, then follow §3 (hooksPath, `chmod +x`, identity)
    `CORTEX_UPDATE_CHECK=0` in `.env` turns the check off.
 
 No image registry is involved: the image is built from this folder, so `git pull` is how a new version arrives.
+
+**Rolling back an update.** There are no downgrades built in, and no registry to pull an old image from: the `image:`
+name in `compose.yaml` (`cortex-hub:2.29.0`) is only a label, every `--build` replaces what it points at, so going
+back means rebuilding the old commit and putting the vaults back by hand. Order matters: the new hub brings every
+vault up to itself on each start, so roll the hub back **first**, or it redoes what you undo.
+
+1. Before an update, write down where you are: `git rev-parse --short HEAD` in the engine folder.
+2. Roll the hub back: `git checkout <that commit>`, then `docker compose up -d --build`. Put `CORTEX_UPDATE_CHECK=0` in
+   `.env` while you stay there (the hub would otherwise announce the newer version in every `brief`). To move forward
+   again: remove that line, `git checkout main && git pull`, `docker compose up -d --build`.
+3. For each vault the hub upgraded, take its changes back. The hub commits them as `Cortex hub`: one `engine: v<version>`
+   and, when the data was behind, one `migration: <id>` per migration. In the vault (newest first):
+
+   ```bash
+   git log --author="Cortex hub" --format='%h %s'      # the hub's commits, newest first
+   git revert --no-edit <migration commits...> <engine commit>
+   ```
+
+   Reverting restores the old engine files and the old `schema` in `_brain/config.json` (checked on a vault taken
+   from engine 2.19.0 to 2.38.2 and back: engine and schema returned, `doctor` ran on the old engine). Notes written
+   after the update are not touched. If git reports a conflict, a note changed after the migration: `git revert --abort`
+   and reapply the change by hand.
+4. Check: `docker compose logs hub` shows the old version and no `upgrade ... failed`; `./cortex.sh doctor` per vault.
+
+A vault on a newer schema than the engine is refused by `migrate` with a clear message and left untouched; step 3 puts
+it back on a schema the old engine knows. A cortex the new hub never upgraded needs nothing.
 
 **With Python on the host**, by hand:
 
@@ -710,9 +813,11 @@ the review. The digest is the same on Windows and in the container.
 | `learn` → `summary of 141 characters (max 140)` | summaries are signatures | shorten it |
 | `learn` → `possible email address` | an address with a real TLD (anything but `.local`) | replace the person with a role. Keep a deliberate sender in `allowed_addresses` |
 | lint `possible secret (password)` blocks a commit | `password:`/`pwd=`/`contraseña:` followed by a value with a digit or symbol, or a token pattern (`sk-`, `ghp_`, `AKIA`, `xox`, private key) | remove it. Store where the secret lives, never its value |
-| `learn` → exit 2, `50 provisional nodes await confirmation` | backlog cap | write to `_inbox/`. The curator places it |
+| `learn` → `captured _inbox/… 50 provisional nodes already await confirmation` | backlog cap | nothing to do: the learning waits in `_inbox/` for the curator. A learning with `--contradicts` is never held back. `lint` warns about provisional notes older than `provisional_stale_days` (30) |
 | recall finds nothing for an obvious word | the vault never uses that word or any Snowball stem of it | add an alias to the node, a line to `synonyms_en.tsv`, or regenerate the node's questions (`B questions todo`) |
-| `could not acquire the vault lock` | another process is writing, or a stale `_brain/state/.lock` | wait. Locks older than 30 seconds are broken automatically |
+| `could not acquire the vault lock` | another process is writing, or a stale `_brain/state/.lock` | wait. A lock nobody has refreshed for 2 minutes is broken automatically |
+| Settings shows `diverged: this cortex and the remote both changed` | two machines wrote the same cortex, or the remote was rewritten | §9, When a cortex and its remote diverge |
+| a rename or move fails with a permission error on Windows | a file in the note's folder is open in another program | close it and run the command again: the files already renamed are put back, so nothing is left half-moved |
 | `doctor`: `sibling vault "X" not found` | the relative path in `config.json` is wrong, or the sibling does not exist yet | fix the path or create the sibling |
 | `doctor`: `"X" runs vX with different files` | engine copies diverged | run `scripts/upgrade_engine.py` on every sibling |
 | lint `expected location: ...` | a node's folder does not match its `up` | `B move "<title>" --up "<parent>"`, never by hand |
@@ -728,7 +833,8 @@ the review. The digest is the same on Windows and in the container.
 
 Each one is parked on purpose, with what to do later and how to know it worked, in [PENDING.md](PENDING.md).
 
-- `install.ps1` and `install.sh` were only syntax-checked; the manual path (`docker compose up -d hub`) is the tested one.
+- `install.sh` is tested against a stand-in `docker`; `install.ps1` is only parse-checked. Neither was run with a real
+  `docker compose up --build`; the manual path (`docker compose up -d hub`) is the tested one.
 - MCP configs for Codex, Gemini and OpenCode are generated but were not tried against those clients; Claude Code is.
 - *Save to remote* was tested only with a stubbed git; try it on a throwaway private repository first.
 - Configurable layers (3 to 5, [DESIGN-LAYERS.md](DESIGN-LAYERS.md)) are built but have been tried only on throwaway vaults: add

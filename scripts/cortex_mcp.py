@@ -43,6 +43,7 @@ import hmac
 import io
 import json
 import os
+import hashlib
 import re
 import secrets
 import subprocess
@@ -1065,9 +1066,9 @@ def finish(st, a: dict) -> tuple[bool, str]:
             raise BadCall(f"learning {i}: the title contains forbidden characters ({' '.join(bad)}); nothing was stored")
     groups = credit_groups(st, words(a, "used")) if a.get("used") else []
     targets = [write_target(st, (l.get("vault") if isinstance(l, dict) else None) or a.get("vault")) for l in ls[:5]]
-    own_before = git_dirty(st.vault) if st.commit and ls else None
+    own_before = git_dirty(st.vault) if st.commit and (ls or a.get("used")) else None
     other_before = {v: git_dirty(v) for v in dict.fromkeys(targets) if v != st.vault} if st.commit else {}
-    parts, ok, learned, learned_in = [], True, [], {}
+    parts, ok, learned, learned_in, failed = [], True, [], {}, []
     sid = {"session": a["session"]} if a.get("session") else {}
     if groups:
         ok, got = credit_all(st, groups, sid)
@@ -1081,15 +1082,23 @@ def finish(st, a: dict) -> tuple[bool, str]:
         ok = ok and okl
         if okl:
             (learned if where == st.vault else learned_in.setdefault(where, [])).append(str(l.get("title") or "?"))
+        if not okl:
+            failed.append(str(l.get("title") or "?"))
         if not okl and "stop" in got.lower():
             break
+    if ls and failed:   # one line that says what landed and what did not, so a partial result is never a surprise
+        stored = len(learned) + sum(len(t) for t in learned_in.values())
+        parts.append(f"## learnings\nstored {stored} of {len(ls[:5])}; not stored (fix and send again): " + "; ".join(failed))
     if has_sessions(st.vault) and (a.get("session") or st.by):
         close = ["session", "close"] + (["--session", text(a, "session")] if a.get("session") else []) + \
                 (["--by", st.by] if st.by else [])
         _, got = run_engine(st.brain, st.vault, close, st.timeout)
         parts.append(f"## session\n{got}")
+    confirmed = re.findall(r'^confirmed "(.+?)": provisional', "\n".join(parts), re.M)   # what credit promoted to seed
     if own_before is not None and learned:
         parts.append(f"## commit\n{agent_commit(st.vault, st.by, learned, own_before)}")
+    elif own_before is not None and confirmed:
+        parts.append(f"## commit\n{agent_commit(st.vault, st.by, confirmed, own_before, 'confirmed')}")
     for v, titles in learned_in.items():   # a learning in another cortex is committed there, as that cortex's owner
         if other_before.get(v) is not None:
             with peer_gate(st, v):
@@ -1098,9 +1107,30 @@ def finish(st, a: dict) -> tuple[bool, str]:
     return ok, "\n\n".join(parts)
 
 
-def git(vault: Path, *args: str, env: dict | None = None) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", str(vault), *args], capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", timeout=120, env=env)
+def git(vault: Path, *args: str, env: dict | None = None, paths: list[str] | None = None) -> subprocess.CompletedProcess:
+    """git in the vault. paths: the pathspecs go on stdin (NUL-separated), not on the command line, which Windows
+    caps at about 32,000 characters: a task that changed hundreds of notes would otherwise never be committed."""
+    extra = ["--pathspec-from-file=-", "--pathspec-file-nul"] if paths is not None else []
+    try:
+        return subprocess.run(["git", "-C", str(vault), *args, *extra], capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", timeout=120, env=env,
+                              input="\0".join(paths) + "\0" if paths is not None else None)
+    except OSError as e:   # git missing or unusable: an answer, not a traceback after the write succeeded
+        return subprocess.CompletedProcess(["git", *args], 127, "", str(e))
+
+
+def head_problem(vault: Path) -> str:
+    """Why a commit must not be made now (a merge, rebase, cherry-pick or revert in progress, or no branch checked
+    out), or '': a commit there would land mid-operation or on a commit nothing points at."""
+    gd = git(vault, "rev-parse", "--git-dir").stdout.strip()
+    base = (vault / gd) if gd else vault / ".git"
+    for marker, what in (("MERGE_HEAD", "a merge"), ("rebase-merge", "a rebase"), ("rebase-apply", "a rebase"),
+                         ("CHERRY_PICK_HEAD", "a cherry-pick"), ("REVERT_HEAD", "a revert")):
+        if (base / marker).exists():
+            return f"{what} is in progress in this vault: finish or abort it; the changes stay on disk, uncommitted"
+    if git(vault, "symbolic-ref", "-q", "HEAD").returncode != 0:
+        return "no branch is checked out (detached HEAD): check one out; the changes stay on disk, uncommitted"
+    return ""
 
 
 def git_dirty(vault: Path) -> set[str] | None:
@@ -1144,7 +1174,7 @@ def fix_filemode(vault: Path) -> None:
         git(vault, "config", "core.fileMode", "false")
 
 
-def agent_commit(vault: Path, by: str | None, titles: list[str], before: set[str]) -> str:
+def agent_commit(vault: Path, by: str | None, titles: list[str], before: set[str], kind: str = "learning") -> str:
     """Commits what this task changed, and only that: paths that were already changed before it (the owner's own
     edits, say) are left alone, and nothing is committed while something else is staged. The author and committer
     are the owner when the hub knows who that is, else the agent, by name; the vault's pre-commit hook validates the commit as it does any other."""
@@ -1152,11 +1182,15 @@ def agent_commit(vault: Path, by: str | None, titles: list[str], before: set[str
     if after is None:
         return "not a git repository: nothing committed"
     # the engine's own bookkeeping (_brain/state/) is never the owner's edit: it goes with the task that read
-    mine = sorted((after - before) | {p for p in before & after if p.startswith(ENGINE_STATE)})
+    mine = sorted(p for p in (after - before) | {p for p in before & after if p.startswith(ENGINE_STATE)}
+                  if not (p.startswith(ENGINE_STATE) and p.endswith(".token")))   # a token is never committed
     if not mine:
         return "nothing changed on disk: nothing committed"
     if git(vault, "diff", "--cached", "--name-only").stdout.strip():
         return "something else is already staged in this vault: left uncommitted for its owner"
+    why = head_problem(vault)
+    if why:
+        return why
     fix_filemode(vault)
     name = by or "cortex-agent"
     # the owner's identity signs the commit when the hub knows it (CORTEX_GIT_NAME / CORTEX_GIT_EMAIL): the agent
@@ -1168,13 +1202,13 @@ def agent_commit(vault: Path, by: str | None, titles: list[str], before: set[str
     env = {**os.environ, "GIT_AUTHOR_NAME": sign, "GIT_COMMITTER_NAME": sign,
            "GIT_AUTHOR_EMAIL": email, "GIT_COMMITTER_EMAIL": email}
     left = sorted(p for p in before & after if not p.startswith(ENGINE_STATE))
-    if git(vault, "add", "--", *mine).returncode != 0:
+    if git(vault, "add", paths=mine).returncode != 0:
         return "git add failed: nothing committed"
-    subject = "learning: " + "; ".join(titles)
+    subject = f"{kind}: " + "; ".join(titles)
     subject = subject if len(subject) <= 72 else subject[:69] + "..."
     r = git(vault, "commit", "-q", "-m", subject, "-m", f"by {name} through the Cortex MCP", env=env)
     if r.returncode != 0:
-        git(vault, "reset", "-q", "--", *mine)
+        git(vault, "reset", "-q", paths=mine)
         return "the commit was refused, the changes stay on disk: " + (r.stderr or r.stdout).strip()[-600:]
     head = git(vault, "log", "-1", "--format=%h").stdout.strip()
     return (f"committed {head} as {sign} <{email}> (learned by {name}): {len(mine)} files" +
@@ -1267,6 +1301,34 @@ def curates(st) -> bool:
     return bool(st.spec) and (st.role == "curator" or getattr(st, "approvals", None) is not None)
 
 
+def node_file(vault: Path, title) -> Path | None:
+    """The file of the node with this exact title, or None."""
+    if not isinstance(title, str) or not title.strip() or any(c in title for c in '/\\*?[]'):
+        return None
+    for f in vault.rglob(f"{title}.md"):
+        if not any(part.startswith(("_", ".")) for part in f.relative_to(vault).parts[:-1]):
+            return f
+    return None
+
+
+def node_state(vault: Path, verb: str, args: dict) -> tuple[str, dict]:
+    """What an approval of a write to an existing node is bound to: a hash of the node's text now, and a small
+    snapshot (layer, status, author, summary) for the owner's Review view. ('', {}) when the verb makes a new node."""
+    if verb in ("new", "create", "layers", "consolidate"):
+        return "", {}
+    f = node_file(vault, args.get({"rename": "old", "link": "source", "unlink": "source"}.get(verb, "title")))
+    if f is None:
+        return "", {}
+    try:
+        text = f.read_text(encoding="utf-8")
+    except OSError:
+        return "", {}
+    head = text[:1500]
+    snap = {k: m.group(1).strip().strip('"') for k, m in
+            ((k, re.search(rf"^{k}:\s*(.+)$", head, re.M)) for k in ("layer", "status", "learned_by", "summary")) if m}
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16], snap
+
+
 def node_layer(vault: Path, title) -> str:
     """The layer of the node with this exact title, as its front matter says (L1..L5), or '' when it is not found."""
     if not isinstance(title, str) or not title.strip() or any(c in title for c in '/\\*?[]'):
@@ -1318,12 +1380,16 @@ def approved(st, verb: str, args: dict, approval, target: Path | None = None) ->
     if approval:
         if not isinstance(approval, str):
             raise BadCall("approval is the request id the refusal gave, as a string")
-        ok, why = store.use(approval, vault, verb, args)
+        ok, why = store.use(approval, vault, verb, args, node_state(target or st.vault, verb, args)[0])
         return (True, "") if ok else (False, f"error: {why}. Nothing was written.")
+    state, snap = node_state(target or st.vault, verb, args)
     try:
-        r = store.ask(vault, st.by, verb, args, layer, st.vault.name if away else None)
+        r = store.ask(vault, st.by, verb, args, layer, st.vault.name if away else None, state, snap)
     except OverflowError as e:
         return False, f"error: {e}. Nothing was written: wait for the owner to decide them."
+    if r["status"] == "denied":
+        return False, (f"error: the owner denied this write (request {r['id']}). Do not ask for it again unchanged: "
+                       "tell the human, or propose something different. Nothing was written.")
     if r["status"] == "approved":
         return False, (f"error: the owner already approved this write as request {r['id']}: call again with the same "
                        f'verb and args and approval="{r["id"]}". Nothing was written.')
@@ -1358,8 +1424,11 @@ def curate(st, a: dict) -> tuple[bool, str]:
             ok, why = approved(st, verb, args, a.get("approval"), target)
             if not ok:
                 return False, why
+            before = git_dirty(target) if st.commit and target == st.vault else None
             with peer_gate(st, target):
                 ok, got = run_engine(brain, target, argv, st.timeout)
+                if not ok and a.get("approval") and getattr(st, "approvals", None):
+                    st.approvals.refund(a["approval"])   # nothing was written: the owner's approval is not spent
                 parts = [f"## new\n{got}"]
                 for la in link_argv:
                     if not ok:
@@ -1368,15 +1437,22 @@ def curate(st, a: dict) -> tuple[bool, str]:
                     parts.append(f"## link {la[2]}\n{got}")
             if target != st.vault:
                 touch(st, "wrote", target, [new.get("title") or verb], verb=verb)
+            elif before is not None:
+                parts.append(f"## commit\n{agent_commit(target, st.by, [str(new.get('title') or verb)], before, verb)}")
             return ok, "\n\n".join(parts)
         argv = curate_argv(st.spec, verb, args, st.allow_consolidate)
         ok, why = approved(st, verb, args, a.get("approval"), target)
         if not ok:
             return False, why
+        before = git_dirty(target) if st.commit and target == st.vault and verb in WRITES else None
         with peer_gate(st, target):
             ok, got = run_engine(brain, target, argv, st.timeout)
+        if not ok and a.get("approval") and getattr(st, "approvals", None):
+            st.approvals.refund(a["approval"])   # the engine refused it: the owner's approval is not spent
         if ok and target != st.vault:
             touch(st, "wrote", target, [args.get("title") or args.get("source") or args.get("old") or verb], verb=verb)
+        elif ok and before is not None:
+            got += f"\n\n## commit\n{agent_commit(target, st.by, [str(args.get('title') or args.get('source') or args.get('old') or verb)], before, verb)}"
         return ok, got
     except BadCall as e:
         return False, f"error: {e}"

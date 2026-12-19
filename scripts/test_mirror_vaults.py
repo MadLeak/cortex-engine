@@ -51,6 +51,18 @@ class MirrorTest(unittest.TestCase):
         self.assertIn("1 local commit", mirror_vaults.mirror(self.copy))
         self.assertTrue((self.copy / "c.md").is_file())
 
+    def test_a_rewritten_remote_is_reported_with_the_command_that_fixes_it(self):
+        self.commit(self.server, "b.md", "two")
+        run(self.server, "push", "--quiet", "origin", "main")
+        mirror_vaults.mirror(self.copy)                       # the copy follows
+        run(self.server, "reset", "--quiet", "--hard", "HEAD~1")   # the server's history is rewritten
+        self.commit(self.server, "d.md", "other")
+        run(self.server, "push", "--quiet", "--force", "origin", "main")
+        said = mirror_vaults.mirror(self.copy)
+        self.assertIn("diverged", said)
+        self.assertIn("reset --hard @{u}", said)
+        self.assertTrue((self.copy / "b.md").is_file(), "reported, never reset by itself")
+
 
 if __name__ == "__main__":
     unittest.main()

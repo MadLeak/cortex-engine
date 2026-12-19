@@ -1,0 +1,33 @@
+{
+ "seed": 1,
+ "vault": {
+  "notes_files": 544,
+  "sha256": "1ef72eb1037e5d092a3133793f2cedbaec01d3bfefceae3aa88c7386e2e1b5d0"
+ },
+ "deterministic": true,
+ "counts": {
+  "held_out": 154,
+  "links": 771,
+  "notes": 479,
+  "queries": {
+   "summary": 177,
+   "title": 177
+  },
+  "train_links": 617
+ },
+ "params": {
+  "cycles": 60,
+  "edge_floor": 0.5,
+  "holdout": 0.2,
+  "ks": [
+   5,
+   10,
+   20
+  ],
+  "lambda": 1.0,
+  "reads_per_session": 8,
+  "seed": 1,
+  "sessions_per_cycle": 6
+ },
+ "json_sha256": "02f69d1ae666b9f6388231c7fb8d6fab03bf7c3dc4ae9217d7e06e40bbca9990"
+}

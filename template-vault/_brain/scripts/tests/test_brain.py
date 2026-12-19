@@ -100,6 +100,172 @@ class StructureTests(Base):
         self.assertIn("- [[Order cutoff is at 2pm EST]] — ", parent)
         self.assertEqual(self.code("lint"), 0)
 
+    def test_learn_bad_type_names_the_valid_ones(self):
+        self.seed()
+        c, o, e = run(self.v, "learn", "--up", "Order cutoff is at 2pm EST", "--title", "Bad type case",
+                      "--summary", "A summary.", "--content", "c", "--evidence", "e", "--truth", "historical", "--type", "note")
+        self.assertEqual(c, 1)
+        self.assertIn("not valid: decision, error, example, fact, procedure", o + e)
+        self.assertNotIn("usage:", o + e)
+
+    def _learned(self):
+        self.seed()
+        cfg = self.v / "_brain" / "config.json"
+        d = json.loads(cfg.read_text(encoding="utf-8"))
+        d["confirm_min_days"] = 0
+        cfg.write_text(json.dumps(d), encoding="utf-8")
+        self.ok("learn", "--up", "Order cutoff is at 2pm EST", "--title", "Friday cutoff moved to 3pm",
+                "--summary", "Friday orders close one hour later.", "--content", "On Fridays the cutoff is 3pm.",
+                "--evidence", "Seen in the wave config.", "--truth", "historical")
+        return "Friday cutoff moved to 3pm"
+
+    def _session(self):
+        out = self.ok("session", "new")
+        return re.search(r"\bs\d{8}-\d{6}-[0-9a-f]+", out).group(0)
+
+    def test_credit_from_invented_sessions_never_confirms(self):
+        title = self._learned()
+        for sid in ("sfake1", "sfake2", "sfake3"):
+            out = self.ok("credit", "--used", title, "--session", sid)
+            self.assertNotIn("confirmed", out)
+        self.assertIn("helped in 0/3 sessions", out)
+        self.assertIn("did not count", out)
+
+    def test_credit_from_real_later_sessions_confirms_and_keeps_provenance(self):
+        import time
+        title = self._learned()
+        time.sleep(1.1)   # session ids and the planted stamp have a one-second resolution
+        sids = []
+        for i in range(3):
+            sids.append(self._session())
+            out = self.ok("credit", "--used", title, "--session", sids[-1])
+            if i < 2:
+                self.assertIn(f"helped in {i + 1}/3 sessions", out)
+        self.assertIn(f'confirmed "{title}": provisional', out)
+        text = (self.v / "Orders" / "Order cutoff is at 2pm EST" / f"{title}.md").read_text(encoding="utf-8")
+        self.assertIn("confirmed_sessions:", text)
+        for sid in sids:
+            self.assertIn(sid, text)
+
+    def _cfg(self, **kw):
+        cfg = self.v / "_brain" / "config.json"
+        d = json.loads(cfg.read_text(encoding="utf-8"))
+        d.update(kw)
+        cfg.write_text(json.dumps(d), encoding="utf-8")
+
+    def _learn(self, title, *extra):
+        return run(self.v, "learn", "--up", "Order cutoff is at 2pm EST", "--title", title,
+                   "--summary", f"{title} summary words unique {title[:3]}.", "--content", "Something happened.",
+                   "--evidence", "Seen once.", "--truth", "historical", *extra)
+
+    def test_a_full_backlog_captures_the_learning_in_the_inbox_and_lets_a_correction_in(self):
+        self.seed()
+        self._cfg(max_provisional=1)
+        self.assertEqual(self._learn("Alpha orders shipped late")[0], 0)
+        c, o, e = self._learn("Zebra dispatch waves doubled")
+        self.assertEqual(c, 0, o + e)
+        self.assertIn("captured _inbox/", o)
+        self.assertIn("await confirmation", o)
+        self.assertTrue(list((self.v / "_inbox").glob("*Zebra dispatch waves doubled.md")))
+        c, o, e = self._learn("Corrected alpha fact", "--contradicts", "Alpha orders shipped late")
+        self.assertEqual(c, 0, o + e)
+        self.assertIn("learned Orders/", o)
+
+    def test_a_provisional_note_nobody_settles_is_flagged_by_lint_and_counted_by_stats(self):
+        self.seed()
+        self._learn("Alpha orders shipped late")
+        self.assertNotIn("provisional for", self.ok("lint"))
+        self._cfg(provisional_stale_days=-1)
+        out = self.ok("lint")
+        self.assertIn("provisional for 0 days", out)
+        self.assertIn("helped in 0/3 sessions", out)
+        stats = self.ok("stats")
+        self.assertIn("provisional 1", stats)
+        self.assertIn("learned by agent: 1 · provisional 1", stats)
+
+    def test_concurrent_new_notes_all_stay_linked_from_their_parent(self):
+        import subprocess
+        self.seed()
+        script = Path(__file__).resolve().parents[1] / "brain.py"
+        procs = [subprocess.Popen([sys.executable, "-I", str(script), "--vault", str(self.v), "new", "--layer", "2",
+                                   "--up", "Orders", "--title", f"Parallel concept {i}", "--summary", f"Parallel summary number {i}."],
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE) for i in range(6)]
+        for p in procs:
+            p.communicate()
+            self.assertEqual(p.returncode, 0)
+        parent = (self.v / "Orders" / "Orders.md").read_text(encoding="utf-8")
+        for i in range(6):
+            self.assertIn(f"[[Parallel concept {i}]]", parent)
+
+    def test_a_lock_is_only_released_by_its_owner(self):
+        path = self.v / "_brain" / "state" / ".lock"
+        a, b = brain_core.Lock(path), brain_core.Lock(path)
+        a.__enter__()
+        old = time.time() - brain_core.LOCK_STALE_SECONDS - 5
+        os.utime(path, (old, old))   # A is slow: its lock is taken as abandoned
+        b.__enter__()                 # B breaks it and takes over
+        a.__exit__(None, None, None)  # A finishing must not delete B's lock
+        self.assertTrue(path.exists())
+        b.__exit__(None, None, None)
+        self.assertFalse(path.exists())
+
+    def test_a_tracked_token_blocks_the_commit(self):
+        import subprocess
+        self.seed()
+        tok = self.v / "_brain" / "state" / "mcp.token"
+        tok.parent.mkdir(parents=True, exist_ok=True)
+        tok.write_text("secret\n", encoding="utf-8")
+        for args in (["init", "-q"], ["add", "-f", "_brain/state/mcp.token"]):
+            subprocess.run(["git", "-C", str(self.v), *args], check=True, capture_output=True)
+        c, o, e = run(self.v, "precommit")
+        self.assertEqual(c, 1)
+        self.assertIn("a token is tracked by git", o + e)
+
+    def test_one_badly_encoded_note_is_a_lint_error_not_a_crash(self):
+        self.seed()
+        bad = self.v / "Orders" / "Order cutoff is at 2pm EST" / "Late orders went to the wrong wave.md"
+        bad.write_bytes(bad.read_bytes() + b"\nsaved in latin-1: caf\xe9\n")
+        c, o, e = run(self.v, "lint")
+        self.assertEqual(c, 1)
+        self.assertIn("not valid UTF-8", o + e)
+        self.assertEqual(self.code("stats"), 0)
+        self.assertEqual(self.code("recall", "order cutoff"), 0)
+        c, o, e = run(self.v, "lint")   # still reported on the next run, not hidden by the cache
+        self.assertIn("not valid UTF-8", o + e)
+
+    def test_a_note_saved_with_a_bom_is_still_indexed(self):
+        self.seed()
+        f = self.v / "Orders" / "Order cutoff is at 2pm EST.md"
+        f.write_bytes(b"\xef\xbb\xbf" + f.read_bytes())
+        self.assertEqual(self.code("lint"), 0)
+        self.assertIn("Order cutoff is at 2pm EST", self.ok("recall", "daily cutoff dispatch wave"))
+
+    def test_conflict_markers_in_a_note_are_a_lint_error(self):
+        self.seed()
+        f = self.v / "Orders" / "Order cutoff is at 2pm EST.md"
+        f.write_text(f.read_text(encoding="utf-8") + "\n<<<<<<< HEAD\nmine\n=======\ntheirs\n>>>>>>> other\n", encoding="utf-8")
+        c, o, e = run(self.v, "lint")
+        self.assertEqual(c, 1)
+        self.assertIn("conflict markers", o + e)
+
+    def test_a_damaged_hot_log_does_not_stop_build(self):
+        self.seed()
+        self.ok("build")
+        hot = self.v / "_brain" / "state" / "hot.jsonl"
+        hot.write_bytes(hot.read_bytes() + b"<<<<<<< HEAD\n\xff\xfe not json\n>>>>>>> other\n")
+        self.ok("build")
+        self.ok("stats")
+
+    def test_learn_reports_every_problem_in_one_pass(self):
+        self.seed()
+        c, o, e = run(self.v, "learn", "--up", "Order cutoff is at 2pm EST", "--title", "Multi fault case",
+                      "--summary", "El corte cambia por la tarde.", "--content", "", "--evidence", "x", "--truth", "current")
+        self.assertEqual(c, 1)
+        err = o + e
+        self.assertIn("3 problems", err)
+        for needle in ("must not be empty", "looks Spanish", "verify contract"):
+            self.assertIn(needle, err)
+
     def test_learn_needs_a_contract_when_current(self):
         self.seed()
         base = ("learn", "--up", "Order cutoff is at 2pm EST", "--title", "Cutoff moved to 3pm on Fridays",
@@ -297,6 +463,48 @@ class StructureTests(Base):
         self.ok("move", "Dispatch", "--up", "Orders")
         self.assertTrue((self.v / "Orders" / "Dispatch" / "Dispatch.md").exists())
         self.assertEqual(self.code("lint"), 0)
+
+
+class DurableWriteTests(Base):
+    def test_notes_and_config_are_synced_to_disk_before_the_swap_and_caches_are_not(self):
+        from unittest import mock
+        with mock.patch.object(brain_core.os, "fsync", wraps=os.fsync) as sync:
+            brain_core.write_atomic(self.tmp / "cache.json", "{}")
+            self.assertEqual(sync.call_count, 0)
+            brain_core.write_atomic(self.tmp / "note.md", "text", durable=True)
+            self.assertEqual(sync.call_count, 1)
+            self.assertEqual((self.tmp / "note.md").read_text(encoding="utf-8"), "text")
+            self.seed()   # creating notes goes through the durable path
+            self.assertGreaterEqual(sync.call_count, 5)
+
+
+class RenameTogetherTests(Base):
+    def test_a_failed_second_rename_puts_the_first_back(self):
+        a, b, c = self.tmp / "a", self.tmp / "b", self.tmp / "c"
+        a.mkdir(); (a / "x.txt").write_text("1")
+        b.mkdir()
+        with self.assertRaises(OSError):
+            brain_core.replace_together([(a, self.tmp / "a2"), (self.tmp / "nope", self.tmp / "nope2")])
+        self.assertTrue((a / "x.txt").is_file())
+        self.assertFalse((self.tmp / "a2").exists())
+
+    def test_a_note_and_its_details_move_together_or_not_at_all(self):
+        self.seed()
+        from unittest import mock
+        real = os.replace
+
+        def flaky(src, dest):
+            if Path(src).is_dir() and Path(src).name == "Order cutoff is at 2pm EST":   # the details folder, after the note
+                raise OSError("open in another program")
+            return real(src, dest)
+        before = sorted(str(p.relative_to(self.v)) for p in self.v.rglob("*") if p.is_file() and ".git" not in p.parts
+                        and "_brain" not in p.parts)
+        with mock.patch.object(brain_core.os, "replace", flaky):
+            with self.assertRaises(OSError):
+                run(self.v, "rename", "Order cutoff is at 2pm EST", "Cutoff at 2pm")
+        after = sorted(str(p.relative_to(self.v)) for p in self.v.rglob("*") if p.is_file() and ".git" not in p.parts
+                       and "_brain" not in p.parts)
+        self.assertEqual(before, after)
 
 
 class EditTests(Base):

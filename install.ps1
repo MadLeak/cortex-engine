@@ -21,11 +21,14 @@ if ($Remove) {
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw 'missing: Docker Desktop (docker)' }
 docker compose version | Out-Null; if ($LASTEXITCODE) { throw 'missing: docker compose v2' }
 
-if (-not (Test-Path .env)) {
+$hadEnv = Test-Path .env
+if (-not $hadEnv) {
   $name = ''; $email = ''
   if (Get-Command git -ErrorAction SilentlyContinue) { $name = (git config --global user.name); $email = (git config --global user.email) }
-  $text = (Get-Content .env.example -Raw) -replace '(?m)^CORTEX_OWNER=.*$', "CORTEX_OWNER=$(if ($name) { $name } else { 'the owner' })" `
-    -replace '(?m)^CORTEX_GIT_NAME=.*$', "CORTEX_GIT_NAME=$name" -replace '(?m)^CORTEX_GIT_EMAIL=.*$', "CORTEX_GIT_EMAIL=$email"
+  if (-not $name -or -not $email) { Write-Host 'warning: git has no global user.name / user.email: the hub will not commit what it learns until you set CORTEX_GIT_NAME and CORTEX_GIT_EMAIL in .env' }
+  $lit = { param($x) "$x".Replace('$', '$$') }   # a replacement text is literal: a $ in a name is not a group reference
+  $text = (Get-Content .env.example -Raw) -replace '(?m)^CORTEX_OWNER=.*$', "CORTEX_OWNER=$(& $lit $(if ($name) { $name } else { 'the owner' }))" `
+    -replace '(?m)^CORTEX_GIT_NAME=.*$', "CORTEX_GIT_NAME=$(& $lit $name)" -replace '(?m)^CORTEX_GIT_EMAIL=.*$', "CORTEX_GIT_EMAIL=$(& $lit $email)"
   $files = 'compose.yaml'
   if ($Lan) {
     $addr = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -match '^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)' -and $_.PrefixOrigin -ne 'WellKnown' } |
@@ -39,18 +42,27 @@ if (-not (Test-Path .env)) {
     $text += "`n# host-trusted mode, set up by install.ps1 -Trusted`nCORTEX_DOMAIN=cortex.local`nCORTEX_PORT=443`nCORTEX_HTTP_PORT=80`nCORTEX_DNS_ADDRESS=127.0.0.153`n"
     $files += ';compose.trusted.yaml' }
   if ($files -ne 'compose.yaml') { $text += "COMPOSE_PATH_SEPARATOR=;`nCOMPOSE_FILE=$files`n" }
-  Set-Content -Path .env -Value $text -NoNewline
+  [IO.File]::WriteAllText((Join-Path $PSScriptRoot '.env'), $text, (New-Object Text.UTF8Encoding $false))   # UTF-8 without BOM: Windows PowerShell 5.1 would write cp1252 and a non-ASCII name would reach the hub as invalid UTF-8
   'wrote .env' }
-if ($Trusted -and -not (Select-String -Path .env -Pattern 'compose.trusted.yaml' -Quiet)) {
+if ($Trusted -and -not (Select-String -Path .env -Pattern '^COMPOSE_FILE=.*compose\.trusted\.yaml' -Quiet)) {
   throw '-Trusted: this .env has no compose.trusted.yaml in COMPOSE_FILE (see .env.example), or remove .env and run again' }
+if ($Lan -and $hadEnv -and -not (Select-String -Path .env -Pattern '^COMPOSE_FILE=.*compose\.lan\.yaml' -Quiet)) {
+  throw '-Lan: this .env already existed and has no compose.lan.yaml in COMPOSE_FILE (see .env.example), or remove .env and run again' }
 
 $vaults = Get-EnvValue CORTEX_VAULTS; if (-not $vaults) { $vaults = Join-Path $env:USERPROFILE 'Vaults' }
 $folder = $vaults -match '[\\/]'   # a bare name (CORTEX_VAULTS=cortex-vaults) is a Docker volume: no folder here
 if ($Trusted -and -not $folder) { throw '-Trusted needs the vaults in a folder (CORTEX_VAULTS is a Docker volume): it installs the CA from there' }
 if ($folder) { New-Item -ItemType Directory -Force -Path $vaults | Out-Null }
+# the sync's token file is mounted into the container: when it is missing Docker makes a root-owned folder in its place
+$pt = Get-EnvValue CORTEX_PUSH_TOKEN_HOST; if (-not $pt) { $pt = Join-Path $env:USERPROFILE '.cortex-secrets\push.token' }
+if (Test-Path $pt -PathType Container) { throw "$pt is a folder (Docker made it): remove it and run again" }
+if (-not (Test-Path $pt)) { New-Item -ItemType Directory -Force -Path (Split-Path $pt) | Out-Null; New-Item -ItemType File -Path $pt | Out-Null }
 docker compose up -d --build; if ($LASTEXITCODE) { throw 'docker compose failed' }
-for ($i = 0; $i -lt 60 -and -not (docker compose logs hub 2>$null | Select-String -SimpleMatch 'MCP at'); $i++) { Start-Sleep 1 }
-if (-not (docker compose logs hub 2>$null | Select-String -SimpleMatch 'MCP at')) { throw 'the hub did not start: docker compose logs hub' }
+for ($i = 0; $i -lt 300 -and -not (docker compose logs hub 2>$null | Select-String -SimpleMatch 'MCP at'); $i++) {
+  if ($i -eq 45) { Write-Host "still starting: the hub first upgrades the vaults' engine and migrates their data (a large vault can take minutes); waiting up to 5 minutes" }
+  Start-Sleep 1
+}
+if (-not (docker compose logs hub 2>$null | Select-String -SimpleMatch 'MCP at')) { throw 'the hub did not start in 5 minutes: docker compose logs hub' }
 
 if ($Trusted) {
   $ca = Join-Path $vaults '.cortex-hub\tls\ca.crt'

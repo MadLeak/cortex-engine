@@ -36,6 +36,10 @@ def mirror(v: Path) -> str | None:
     if f.returncode != 0:
         return "fetch failed: " + (f.stderr.strip().splitlines() or ["?"])[-1]
     ahead, behind = (int(x) for x in git(v, "rev-list", "--left-right", "--count", "HEAD...@{u}").stdout.split())
+    if ahead and behind:
+        return (f"diverged: the remote was rewritten (a force-push or a restore): {ahead} local commit(s) are not on it and "
+                f"{behind} of its commits are not here. This copy is read-only, so when nothing here matters run "
+                f"`git -C \"{v}\" reset --hard @{{u}}` (RUNBOOK §9, When a cortex and its remote diverge)")
     if ahead:
         return f"skipped: {ahead} local commit(s) not on the remote"
     if not behind:

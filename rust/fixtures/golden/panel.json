@@ -1,0 +1,553 @@
+{
+ "domain": "cortex.localhost",
+ "setup": {
+  "vaults": {
+   "Fern Cortex": {
+    "_brain/scripts/brain.py": "",
+    "_brain/config.json": "{\"layers\": 4}",
+    "_brain/Panel.html": "<!doctype html><title>Fern panel</title>",
+    "_brain/state/activity.js": "window.BRAIN_ACTIVITY = {\"events\": [{\"i\": 1, \"t\": \"<NOW-30H>\", \"e\": \"recall\", \"q\": \"old\"}, {\"i\": 2, \"t\": \"<NOW-2H>\", \"e\": \"read\", \"title\": \"A note\"}, {\"i\": 3, \"t\": \"<NOW-1H>\", \"e\": \"activated\", \"title\": \"hidden\"}, {\"i\": 4, \"t\": \"<NOW-40M>\", \"e\": \"recall\", \"q\": \"what is in the fern?\"}, {\"i\": 5, \"t\": \"<NOW-30M>\", \"e\": \"used\", \"note\": \"credited\"}, {\"i\": 6, \"t\": \"<NOW-5M>\", \"e\": \"recall\", \"q\": \"\"}]};\n",
+    "_brain/generated/graph.json": "{\"version\": \"3.4.0\", \"cold\": {\"_inbox\": 2}, \"nodes\": [{\"id\": \"a\", \"layer\": 1, \"status\": \"consolidated\"}, {\"id\": \"b\", \"layer\": 2, \"status\": \"seed\"}, {\"id\": \"c\", \"layer\": 2, \"status\": \"provisional\"}, {\"id\": \"d\", \"layer\": 3, \"status\": \"obsolete\"}, {\"id\": \"e\", \"layer\": 3, \"status\": \"seed\"}]}",
+    "_brain/generated/orbit.svg": "<svg xmlns='http://www.w3.org/2000/svg'/>"
+   },
+   "Kale Cortex": {
+    "_brain/scripts/brain.py": "",
+    "_brain/config.json": "{}",
+    "_brain/generated/graph.json": "{\"nodes\": [{\"layer\": 1, \"status\": \"seed\"}]}"
+   },
+   "Mint": {
+    "_brain/scripts/brain.py": "",
+    "_brain/config.json": "{\"layers\": 9}"
+   }
+  },
+  "data": {
+   "scopes.json": "{\"Fern Cortex\": \"lan\", \"Kale Cortex\": \"local\"}"
+  },
+  "review": {
+   "review/Fern Cortex.jsonl": "{\"id\": \"r1\", \"action\": \"consolidate\", \"title\": \"T1\"}\n{\"id\": \"r2\", \"action\": \"fix\", \"decided\": true}\n{\"id\": \"r3\", \"action\": \"merge\", \"title\": \"\\u00f1\"}\n{\"id\": \"r1\", \"action\": \"obsolete\", \"title\": \"T1b\"}\nnot json\n",
+   "review/progress.json": "{\"done\": 3, \"of\": 10}"
+  },
+  "memories": {
+   "-Users-ana-Dev-fern-api/memory/a.md": "x",
+   "-Users-ana-Dev-fern-api/memory/MEMORY.md": "x",
+   "-Users-ana-Dev-fern-api/memory/b.md": "y",
+   "-home-bo-projects-Zed/memory/c.md": "z",
+   "-empty/memory/MEMORY.md": "x",
+   "-Users-ana/memory/q.md": "q",
+   "-x-Dev/memory/q.md": "q"
+  }
+ },
+ "steps": [
+  {
+   "name": "page root",
+   "host": null,
+   "method": "GET",
+   "path": "/",
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "sha": "8fcc6bf0b22adb204bb538fce459dd2f727de70bfdecaf7bf3b0c3b415d0a233",
+   "len": 105557
+  },
+  {
+   "name": "page agents",
+   "host": null,
+   "method": "GET",
+   "path": "/agents",
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "sha": "8fcc6bf0b22adb204bb538fce459dd2f727de70bfdecaf7bf3b0c3b415d0a233",
+   "len": 105557
+  },
+  {
+   "name": "page panel",
+   "host": null,
+   "method": "GET",
+   "path": "/panel/fern/x",
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "sha": "8fcc6bf0b22adb204bb538fce459dd2f727de70bfdecaf7bf3b0c3b415d0a233",
+   "len": 105557
+  },
+  {
+   "name": "page forum",
+   "host": null,
+   "method": "GET",
+   "path": "/forum",
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "sha": "8fcc6bf0b22adb204bb538fce459dd2f727de70bfdecaf7bf3b0c3b415d0a233",
+   "len": 105557
+  },
+  {
+   "name": "page head",
+   "host": null,
+   "method": "HEAD",
+   "path": "/wall",
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "len": 0
+  },
+  {
+   "name": "manifest",
+   "host": null,
+   "method": "GET",
+   "path": "/manifest.webmanifest",
+   "status": 200,
+   "type": "application/manifest+json",
+   "location": null,
+   "disposition": null,
+   "body": "{\"name\": \"Cortex hub\", \"short_name\": \"Cortex\", \"description\": \"The hub for your agents' graph-memory cortexes\", \"start_url\": \"/agents\", \"scope\": \"/\", \"id\": \"/\", \"display\": \"standalone\", \"orientation\": \"any\", \"background_color\": \"#20251F\", \"theme_color\": \"#20251F\", \"icons\": [{\"src\": \"/icon-192.png\", \"sizes\": \"192x192\", \"type\": \"image/png\", \"purpose\": \"any maskable\"}, {\"src\": \"/icon-512.png\", \"sizes\": \"512x512\", \"type\": \"image/png\", \"purpose\": \"any maskable\"}, {\"src\": \"/icon.svg\", \"sizes\": \"any\", \"type\": \"image/svg+xml\"}]}"
+  },
+  {
+   "name": "sw",
+   "host": null,
+   "method": "GET",
+   "path": "/sw.js",
+   "status": 200,
+   "type": "text/javascript; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "'use strict';\nconst OFFLINE = '<!doctype html><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">' +\n  '<title>Cortex hub</title><body style=\"font:16px system-ui;background:#20251F;color:#E9ECE4;display:grid;place-content:center;height:100vh;margin:0;text-align:center\">' +\n  '<div><h1 style=\"font-size:20px\">Cortex hub is offline</h1><p>Reconnect and reload.</p></div>';\nself.addEventListener('install', () => self.skipWaiting());\nself.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))).then(() => self.clients.claim())));\nself.addEventListener('fetch', e => {\n  if (e.request.mode !== 'navigate') return;\n  e.respondWith(fetch(e.request).catch(() => new Response(OFFLINE, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } })));\n});\n"
+  },
+  {
+   "name": "icon svg",
+   "host": null,
+   "method": "GET",
+   "path": "/icon.svg",
+   "status": 200,
+   "type": "image/svg+xml",
+   "location": null,
+   "disposition": null,
+   "body": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" fill=\"#20251F\"/><circle cx=\"256\" cy=\"256\" r=\"150\" fill=\"none\" stroke=\"#7FB88A\" stroke-width=\"22\"/><circle cx=\"256\" cy=\"256\" r=\"56\" fill=\"#E8A33D\"/></svg>"
+  },
+  {
+   "name": "icon 192",
+   "host": null,
+   "method": "GET",
+   "path": "/icon-192.png",
+   "status": 200,
+   "type": "image/png",
+   "location": null,
+   "disposition": null,
+   "b64": "iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAADT0lEQVR42u3dwXEbMRBFwcnEvDgMxea703ASDslhKAMVDVLAzEdXvbsXg961SlqC9fj5Q1qujEAACSABJIAkgASQABJAEkACSAAJIAkgASSABJAEkAASQAJIAEkACSABJIAkgASQABJAEkACSAAJIAkgAfSmfv39vZzpFTFvDCBuSALonJsLJRU3JAHUmk42o0IHI4DG0MljVOisbSdGCYD67Ny1huo2OtdeGEAvbZKLBGhxY1wtQCub4eIBStuASEMVpsdaAFqceORPcgAZdPjSavqIb/hNOkD0xK60zNR60wDd+WLN0FWPBHTtW5QA0ZO2/DI+hkIA0TNxFGMA+fQjQPQEzqRMiiGAALoYED2j59MaED39R1RuLw+hTEDcjBhUubE8hAIBETNlXGUcDAEEEEAAAZSh59+fjy9iCKAVN30kAfTVFEbQOc7odkB97qFX6Bxk1OohdC+gd+nZbwigND19DOUD6nD3fIeezYb6PISuA/R9enYaAihTTwdDAM3Ws80QQAABNOd/7p169hhq8mMQQADNB5Sn56whgAACCCCAMhZ8Ss8GQwABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAA+VOGP2UABBBAAHmhzAtlXigDCCAv1XupHiCAAPLBQoB8tNlHmx2u4HAFx7s43iUGkAOmxj1+Ho64c8TdPEAPh2wGTc8xv4uMTl2nY36bAnpS0vHLA2iAobb5qgOAAAIIoA6AGMoYl6+8HK/nXkAeQgGD8rXfHj+TAXkITR9Rub08fmYDYmj0ZAACaD4ghubOpMyLnisAXWVo0CjK4OjJAcTQuOWXIVr4dYAiDQ1ddZmm9QYCusrQ6JWWyVpjLKAn5zuUUcbSyqAtKhzQ8+MeMfGktYwB9F9zbzv6gCUMBjR9AyL1DAO0sBPHN2PW1V4BaGFXjmzMiIu8FNDa9uzZpLYXBtA7d+vtG9bnSgDat3Ov7OKpfxeg1ox2ljH5EECzGCXNPApQf0Z50w4E1JNR6pxjATWRFD/efEBHJN0z1YsAbZB04TBvBOR3gAAJIAEkASSABJAAEkASQAJIAAkgCSABJIAEkASQABJAAkgCSAAJIAEkgCSABJAAEkASQAJIAAkgCSABJIAU1icLO2a6tmEdRgAAAABJRU5ErkJggg=="
+  },
+  {
+   "name": "icon 512",
+   "host": null,
+   "method": "GET",
+   "path": "/icon-512.png",
+   "status": 200,
+   "type": "image/png",
+   "location": null,
+   "disposition": null,
+   "b64": "iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAIAAAB7GkOtAAALuklEQVR42u3aQXHr2hZFUTFJOoFhbOmHhkkYUmCYQhqqirTmqBoI5LXPzH3/H59fHwAEHT4BgAAAIAAACAAAAgCAAAAgAAAIAAACAIAAACAAAAgAAAIAgAAAIAAACAAAAgCAAAAgAAAIAAACAIAAACAAAAgAgAAAIAAACAAAAgCAAAAgAAAIAAACAIAAACAAAAgAAAIAgAAAIAAACAAAAgCAAAAgAAAIAAACAIAAACAAAAgAgAD4CgACAIAAACAAAAgAAAIAgAAAIAAACAAAAgCAAAAgAAAIAAACAIAAACAAAAgAAAIAgAAAIAAACAAAAgCAAAAgAAACAIAAACAAAAgAAAIAgAAAIAAACAAAAgCAAAAgAAAIAAACAIAAACAAAAgAAAIAgAAAIAAACAAAAgCAAAAgAAAC4Csw6Pv1cyLfEwGA5VdeGxAA8NxLAgIAXnw9QADAi68HCAB49MUAAQDvvhIgAODRFwMEALz7SoAA4OlHBhAAvPsoAQKAdx8lQADw9CMDCADefZQAAcDTjwwgAHj6kQEEAE8/MoAA4OlHBhAAPP3IAAKApx8ZQADw9CMDCABefzQAASD19PsyMoAAMP7A+W4ygACQeMV8TA1AAKi8Vr6wL4wAEHqbfHAfHAEg9BL5CfwECACtp8fP4edAAGi9NX4Rvw4CQOt98Vv4pRAAWg+KH8IPhwCQe0T8Cn5BBIDc2+En8FMiALTeC9/fL4sAkHsjfHw/MQJA7mnw5f3WCAC5F8Fn96MjAOQeAt/cr48A4PixBAQAN489IADsXbsPbhiGIQDkjtzXthALEQDcNnZiJwJA4Kp9aoMxGAHAMWM2ZiMABM7Yd7Yf+xEAXC9WZEUCQOBufWRzMicBwLliVEYlADhUTMu0BIDJE/WFsTEBwGViaZYmALhJ7M3eBADXiNVZnQAwcoc+L+aHABQv0LfFAhEAtwd2iAC4OrBGAcC9gU0KAC4NLFMAcGPYp30KAPc6MB8WE0UAnBYYKgLgqMBcEQDnBEYrAL7Czi35qtgtAuCKwHoRAPcDNowArB6PT4oZIwDOBowZAfAPZ7BnBMBfTGDSCIBTAcNGABwJmLcAcLsL8T2xcATA30dg5AiAwwBTRwD80xisHQFwD2DzCIBjAJtHAFwCWD4C4AbA/gUABwD2LwBYP7gCAeCfp+9j4hAcggD4wwfcAgLgrx5wDgiAuYOjQABsHRwFAmDo4DQQACsHp4EAmDg4EATgwvv2JXEjbkQA/HUDzsSZCIA/bcCluBQB8HcNOBbHIgD+qAH3ggAYNLgXBMCawdUgAKYMrgYBsGNwOwiAEYPbQQAuMWKfEefjfATAnzDgglyQAJgvZ/t9Pv7It3JBAoB/wCaee0lwRAKAP148+mLgjgQAf7l4+mXAKQkA/mzx7iuBaxIA/M3i6ZcBByUA9mqvnn4ZcFACYKz26umXATclAMZqqfWnXwaclQBYqqXWX38NcFYCYKmWGn36ZcBZCYCZmmn99dcAxyUANmqj3ddfAxyXANiojXZffw1wXAJgoAYaffplwIkJgHVaZ/311wAnJgDWSff11wAnJgDRdfqGXn8NcGUC4G8T0q+/Bjg0AbBLBACHJgB26fXXAByaAPhPk15/DXBrbk0AjNLrrwFuza0JgH+Wev01wLk5NwGwSAEQAOfm3ATAv0m9/hrg4lycAJij118DXJyLEwBzFAABcHEIgP8i6fXXAEeHANiiAAiAo0MA/GvU668B7g4BMEQBEAB3JwAYotdfA9ydAGCIAiAA7k4ArND/GOX11wCnJwBWaIUCIABOTwCs0AQFQABcnwCYoAl6/TXA9QmACZqgAAiA6xMAEzRBr78GuD4BMEEBQABcnwCYoAAgAK5PAExQABAA1ycA/p/IXn80wAEKgD9ABAABcIMCYHwCgAC4QQEwPgEQADfoBgXA+ARAANygGxQA4xMAAXCDblAAjM/rrwFu0A0KgPEJgAC4QTcoAMYnAALgBr1jAmB8AiAAbhABMD4BEAA3iAAYnwAIgBsUAIxPAATADQoAxicAAuAGBQDjEwABcIMCYHzGJwAC4AYFwPiMTwAEwA0KgPEZnwAIgBsUAOMzPgEQADcoAMZnfAIgAG5QAIyv/PW82l5/NygAxicACIAbFADjEwAEwA0KgPEJAALgBgXA+AQAAXCDAjA3Pv9HIATAAQqAP0A0AK+/6xMAExQABMD1CYAJCgAC4PoEwAQFAAFwfQJgghpA/vV3fQJgggIgAK7P9QmACWqA19/1uT4B8P9EFgABcHpOTwCsUAAEwOk5PQHw71AN8Pq7O3cnAIYoAALg7nxDATBEDfD6uzsEwBAFQADcHQLgf4zSAK+/o0MAbFEABMDRCQD+NaoBXn8XJwCYowAIgIsTAMxRA7z+Lk4AzNEiNcDr79wEwCItUgAEwLkJgFFapAZ4/d2aABilUWqA19+tCYBR2qUGeP0dmgDYpV1qgNffoQmAXfqSAiAADk0A/KdJ4g3wu7syAfC3CcUG+MWdmABYJ8UG+K2dmABYJ8UG+JWdmAAYKLkM+GUdlwDYqI0WG+A3dVwCYKM2WmyAX9NxCYCZmmmxAX5HZyUAlmqpuQz47ZyVAFiqpRYb4FdzVgJgqcaay4Bfyk0JgL0aay4Dfh0HJQD2aq+5DPhFHJQA2KvJ5jLgV3BNAmC1JtsqgW/ulATAag03lwHf2R0JAP5yCcXA93REAoA/XhJJ8K1ckABgvuCCBAD/gAXnIwD4EwbcjgBgxOB2BMCO7RhcjQCYsimDqxEAa7ZmcC8CYNAGDe5FAAzapnEsjkUAzNqmcSkuRQDM2rJxJs5EAPxpA27EjQiAv27AgTgQATBxcBpOQwCsHJwGAmDo4CgQAFsHR4EAmDs4BwTg3os3etyCWxAAf/WAQ0AA/OEDrgABsH6wfwTAAYD9IwBuACwfAXAJYPMIgGMAm0cA3ANYOwJwu5NwFZg6AuAwwMgRAP80BgtHAPx9BOaNADgSMGwEwKmASSMAY9fiYLBnBMBfTGDMCICzATNGAPzDGWwYAXA/YL0IgCsCu0UAxg7JLWG0CIBzAnNFABwVGCoC4LTARBGA/etyYNgnAuDGwDIRAJcGNokAuDewRgHwFVwd2KEA4PawQAsUAPbOzwVifghA+gjdIVaHALhGsDcBwE1iaZYmALhMbMzGBIDEfTpR0zItAcChYlRGJQA4V8zJnASA1NG6WyuyIgHA9WI/9iMAJG/YGZuN2QgAjhmDMRgBIHnSrtpO7EQAcNtYiIUIAMkLd+SGYRgCQPrUXbs92IMA4OaxBEsQABw/fn0EgNor4CHwoyMApJ8DL4LfGgEg/S54GvzECADpB8Ib4ZdFAKg/Ft4LPyUCQPrh8Hb4BREA0i+IR8QPhwBQf008KH4pBID0y+J98esgAHho6m+NnwMBoP7o1J4ePwECgDco9BL54AgAnqTQ2+QLIwB4pCqvlY+JAKABiVfMd0MAkIHxB86XQQCQATz9CAAagNcfAUAG8PQjAMgAnn4EABnA048AIAN4+hEAZABPPwKADODpRwCQATz9CABKgHcfAUAG8PQjACgB3n0EACXw7oMAIAOefhAAlMC7DwKAGHj0QQBQAu8+CABi4NEHAUAPvPggAOiBFx8BAEnw3CMAoA1eeQQAAAEAQAAAEAAABAAAAQBAAAAQAAAEAAABAEAAABAAAAQAAAEAQAAAEAAABAAAAQBAAAAQAAAEAAABABAAAAQAAAEAQAAAEAAABAAAAQBAAAAQAAAEAAABAEAAABAAAAQAAAEAQAAAEAAABAAAAQBAAAAQAAAEAAABABAAAAQAAAEAQAAAEAAABAAAAQBAAAAQAAAEAAABAEAAABAAAAQAAAEAQAAAEAAABAAAAQBAAAAQAAAEAAABAEAAAAQAAAEAQAAAEAAABAAAAQBAAAAQAAAEAAABAEAAABAAAAQAAAEAQAAAEAAABAAAAQBAAAAQAAAEAAABAEAAAAQAAAEAQAAAGPYGES73RrYsq2oAAAAASUVORK5CYII="
+  },
+  {
+   "name": "no ca",
+   "host": null,
+   "method": "GET",
+   "path": "/ca.crt",
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "not found"
+  },
+  {
+   "name": "vaults",
+   "host": null,
+   "method": "GET",
+   "path": "/api/vaults",
+   "status": 200,
+   "type": "application/json",
+   "location": null,
+   "disposition": null,
+   "body": "{\"vaults\": [{\"name\": \"Fern Cortex\", \"slug\": \"Fern%20Cortex\", \"version\": \"3.4.0\", \"nodes\": 5, \"layers\": {\"1\": 1, \"2\": 2, \"3\": 2, \"4\": 0}, \"status\": {\"provisional\": 1, \"seed\": 2, \"consolidated\": 1, \"obsolete\": 1}, \"inbox\": 2, \"built\": \"<T>\", \"seq\": 6, \"live\": true, \"last\": \"<T>\", \"today\": {\"recalls\": 2, \"reads\": 1, \"used\": 1}, \"recent\": [{\"t\": \"<T>\", \"e\": \"recall\", \"what\": \"\"}, {\"t\": \"<T>\", \"e\": \"used\", \"what\": \"credited\"}, {\"t\": \"<T>\", \"e\": \"recall\", \"what\": \"what is in the fern?\"}, {\"t\": \"<T>\", \"e\": \"read\", \"what\": \"A note\"}], \"scope\": \"lan\", \"url\": \"http://fern.cortex.localhost:<P>/\", \"can\": [\"view\", \"review\", \"settings\", \"manage\"]}, {\"name\": \"Kale Cortex\", \"slug\": \"Kale%20Cortex\", \"version\": null, \"nodes\": 1, \"layers\": {\"1\": 1, \"2\": 0, \"3\": 0}, \"status\": {\"provisional\": 0, \"seed\": 1, \"consolidated\": 0, \"obsolete\": 0}, \"inbox\": 0, \"built\": null, \"seq\": 0, \"live\": false, \"last\": null, \"today\": {\"recalls\": 0, \"reads\": 0, \"used\": 0}, \"recent\": [], \"scope\": \"local\", \"url\": \"http://kale.cortex.localhost:<P>/\", \"can\": [\"view\", \"review\", \"settings\", \"manage\"]}, {\"name\": \"Mint\", \"slug\": \"Mint\", \"version\": null, \"nodes\": 0, \"layers\": {\"1\": 0, \"2\": 0, \"3\": 0}, \"status\": {\"provisional\": 0, \"seed\": 0, \"consolidated\": 0, \"obsolete\": 0}, \"inbox\": 0, \"built\": null, \"seq\": 0, \"live\": false, \"last\": null, \"today\": {\"recalls\": 0, \"reads\": 0, \"used\": 0}, \"recent\": [], \"scope\": \"local\", \"url\": \"http://mint.cortex.localhost:<P>/\", \"can\": [\"view\", \"review\", \"settings\", \"manage\"]}], \"hub\": {\"scope\": \"localhost\", \"tls\": false, \"login\": false, \"domain\": \"cortex.localhost\", \"owner\": true, \"lan\": null, \"connect\": true, \"mcp\": false, \"combine\": false, \"review\": true, \"forum\": false, \"people\": false, \"user\": null}, \"t\": \"<T>\"}"
+  },
+  {
+   "name": "review list",
+   "host": null,
+   "method": "GET",
+   "path": "/api/review",
+   "status": 200,
+   "type": "application/json",
+   "location": null,
+   "disposition": null,
+   "body": "{\"vaults\": [{\"name\": \"Fern Cortex\", \"total\": 3, \"open\": 2, \"actions\": {\"consolidate\": 0, \"fix\": 0, \"obsolete\": 1, \"merge\": 1}}], \"progress\": {\"done\": 3, \"of\": 10}}"
+  },
+  {
+   "name": "review one",
+   "host": null,
+   "method": "GET",
+   "path": "/api/review?vault=Fern%20Cortex",
+   "status": 200,
+   "type": "application/json",
+   "location": null,
+   "disposition": null,
+   "body": "{\"vault\": \"Fern Cortex\", \"items\": [{\"id\": \"r1\", \"action\": \"obsolete\", \"title\": \"T1b\"}, {\"id\": \"r2\", \"action\": \"fix\", \"decided\": true}, {\"id\": \"r3\", \"action\": \"merge\", \"title\": \"ñ\"}]}"
+  },
+  {
+   "name": "review none",
+   "host": null,
+   "method": "GET",
+   "path": "/api/review?vault=Kale%20Cortex",
+   "status": 200,
+   "type": "application/json",
+   "location": null,
+   "disposition": null,
+   "body": "{\"vault\": \"Kale Cortex\", \"items\": []}"
+  },
+  {
+   "name": "review unknown",
+   "host": null,
+   "method": "GET",
+   "path": "/api/review?vault=Nope",
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "no such cortex"
+  },
+  {
+   "name": "memories",
+   "host": null,
+   "method": "GET",
+   "path": "/api/memories",
+   "status": 200,
+   "type": "application/json",
+   "location": null,
+   "disposition": null,
+   "body": "{\"folders\": [{\"id\": \"-Users-ana-Dev-fern-api\", \"label\": \"fern api\", \"notes\": 2}, {\"id\": \"-Users-ana\", \"label\": \"-Users-ana\", \"notes\": 1}, {\"id\": \"-x-Dev\", \"label\": \"-x-Dev\", \"notes\": 1}, {\"id\": \"-home-bo-projects-Zed\", \"label\": \"Zed\", \"notes\": 1}]}"
+  },
+  {
+   "name": "v redirect",
+   "host": null,
+   "method": "GET",
+   "path": "/v/fern",
+   "status": 302,
+   "type": "text/plain; charset=utf-8",
+   "location": "/v/fern/",
+   "disposition": null,
+   "body": ""
+  },
+  {
+   "name": "v panel by folder",
+   "host": null,
+   "method": "GET",
+   "path": "/v/Fern%20Cortex/",
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "<!doctype html><title>Fern panel</title>"
+  },
+  {
+   "name": "v panel by label",
+   "host": null,
+   "method": "GET",
+   "path": "/v/fern/",
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "<!doctype html><title>Fern panel</title>"
+  },
+  {
+   "name": "v panel file",
+   "host": null,
+   "method": "GET",
+   "path": "/v/fern/Panel.html",
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "<!doctype html><title>Fern panel</title>"
+  },
+  {
+   "name": "v activity",
+   "host": null,
+   "method": "GET",
+   "path": "/v/fern/state/activity.js",
+   "status": 200,
+   "type": "text/javascript; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "window.BRAIN_ACTIVITY = {\"events\": [{\"i\": 1, \"t\": \"<T>\", \"e\": \"recall\", \"q\": \"old\"}, {\"i\": 2, \"t\": \"<T>\", \"e\": \"read\", \"title\": \"A note\"}, {\"i\": 3, \"t\": \"<T>\", \"e\": \"activated\", \"title\": \"hidden\"}, {\"i\": 4, \"t\": \"<T>\", \"e\": \"recall\", \"q\": \"what is in the fern?\"}, {\"i\": 5, \"t\": \"<T>\", \"e\": \"used\", \"note\": \"credited\"}, {\"i\": 6, \"t\": \"<T>\", \"e\": \"recall\", \"q\": \"\"}]};\n"
+  },
+  {
+   "name": "v orbit",
+   "host": null,
+   "method": "GET",
+   "path": "/v/fern/generated/orbit.svg",
+   "status": 200,
+   "type": "image/svg+xml",
+   "location": null,
+   "disposition": null,
+   "body": "<svg xmlns='http://www.w3.org/2000/svg'/>"
+  },
+  {
+   "name": "v kale empty activity",
+   "host": null,
+   "method": "GET",
+   "path": "/v/kale/state/activity.js",
+   "status": 200,
+   "type": "text/javascript; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": ""
+  },
+  {
+   "name": "v kale no panel",
+   "host": null,
+   "method": "GET",
+   "path": "/v/kale/",
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "not found"
+  },
+  {
+   "name": "v kale no orbit",
+   "host": null,
+   "method": "GET",
+   "path": "/v/kale/generated/orbit.svg",
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "not found"
+  },
+  {
+   "name": "v mint label",
+   "host": null,
+   "method": "GET",
+   "path": "/v/mint/state/activity.js",
+   "status": 200,
+   "type": "text/javascript; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": ""
+  },
+  {
+   "name": "v unknown",
+   "host": null,
+   "method": "GET",
+   "path": "/v/nope/",
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "not found"
+  },
+  {
+   "name": "v other file",
+   "host": null,
+   "method": "GET",
+   "path": "/v/fern/config.json",
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "not found"
+  },
+  {
+   "name": "v combined none",
+   "host": null,
+   "method": "GET",
+   "path": "/v/fern/combined.json",
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "not found"
+  },
+  {
+   "name": "v combined activity none",
+   "host": null,
+   "method": "GET",
+   "path": "/v/fern/combined-activity.json?since=x",
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "not found"
+  },
+  {
+   "name": "v empty name",
+   "host": null,
+   "method": "GET",
+   "path": "/v//x",
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "not found"
+  },
+  {
+   "name": "own root",
+   "host": "fern",
+   "method": "GET",
+   "path": "/",
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "<!doctype html><title>Fern panel</title>"
+  },
+  {
+   "name": "own panel",
+   "host": "fern",
+   "method": "GET",
+   "path": "/Panel.html",
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "<!doctype html><title>Fern panel</title>"
+  },
+  {
+   "name": "own activity",
+   "host": "fern",
+   "method": "GET",
+   "path": "/state/activity.js",
+   "status": 200,
+   "type": "text/javascript; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "window.BRAIN_ACTIVITY = {\"events\": [{\"i\": 1, \"t\": \"<T>\", \"e\": \"recall\", \"q\": \"old\"}, {\"i\": 2, \"t\": \"<T>\", \"e\": \"read\", \"title\": \"A note\"}, {\"i\": 3, \"t\": \"<T>\", \"e\": \"activated\", \"title\": \"hidden\"}, {\"i\": 4, \"t\": \"<T>\", \"e\": \"recall\", \"q\": \"what is in the fern?\"}, {\"i\": 5, \"t\": \"<T>\", \"e\": \"used\", \"note\": \"credited\"}, {\"i\": 6, \"t\": \"<T>\", \"e\": \"recall\", \"q\": \"\"}]};\n"
+  },
+  {
+   "name": "own orbit",
+   "host": "fern",
+   "method": "GET",
+   "path": "/generated/orbit.svg",
+   "status": 200,
+   "type": "image/svg+xml",
+   "location": null,
+   "disposition": null,
+   "body": "<svg xmlns='http://www.w3.org/2000/svg'/>"
+  },
+  {
+   "name": "own other",
+   "host": "fern",
+   "method": "GET",
+   "path": "/nope",
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "not found"
+  },
+  {
+   "name": "own login",
+   "host": "fern",
+   "method": "GET",
+   "path": "/login",
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "not found"
+  },
+  {
+   "name": "own api",
+   "host": "fern",
+   "method": "GET",
+   "path": "/api/vaults",
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "not found"
+  },
+  {
+   "name": "own combined",
+   "host": "fern",
+   "method": "GET",
+   "path": "/combined.json",
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "not found"
+  },
+  {
+   "name": "own kale root",
+   "host": "kale",
+   "method": "GET",
+   "path": "/",
+   "status": 404,
+   "type": "text/plain; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "not found"
+  },
+  {
+   "name": "own kale activity",
+   "host": "kale",
+   "method": "GET",
+   "path": "/state/activity.js",
+   "status": 200,
+   "type": "text/javascript; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": ""
+  },
+  {
+   "name": "unknown own host",
+   "host": "nobody",
+   "method": "GET",
+   "path": "/",
+   "status": 421,
+   "type": "text/plain; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "this hub does not answer to that host name"
+  },
+  {
+   "name": "foreign host",
+   "host": "!evil.example",
+   "method": "GET",
+   "path": "/",
+   "status": 421,
+   "type": "text/plain; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "this hub does not answer to that host name"
+  },
+  {
+   "name": "bare domain",
+   "host": "!cortex.localhost",
+   "method": "GET",
+   "path": "/agents",
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "sha": "8fcc6bf0b22adb204bb538fce459dd2f727de70bfdecaf7bf3b0c3b415d0a233",
+   "len": 105557
+  },
+  {
+   "name": "post nowhere",
+   "host": null,
+   "method": "POST",
+   "path": "/nowhere",
+   "status": 403,
+   "type": "text/plain; charset=utf-8",
+   "location": null,
+   "disposition": null,
+   "body": "cross-site request refused"
+  }
+ ]
+}
