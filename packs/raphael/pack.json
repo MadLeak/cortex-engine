@@ -1,10 +1,44 @@
 {
   "name": "raphael",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "engine": "2.39.0",
   "summary": "RAPHAEL: decides when to answer directly and when to split, delegate and verify complex work.",
   "requires": [
     "skills-core"
   ],
-  "starter": true
+  "starter": true,
+  "order": [
+    "Raphael Gate",
+    "Raphael Insight",
+    "Raphael Appraisal",
+    "Raphael Parallel",
+    "Raphael Delegation Contract",
+    "Raphael Validation",
+    "Raphael Adaptation",
+    "Raphael Resonance",
+    "Raphael Direct Answer Test",
+    "Raphael Order of Precedence",
+    "Raphael Blueprint Steps",
+    "Raphael Ambiguity Rules",
+    "Raphael Blueprint Example",
+    "Raphael Blueprint Validator",
+    "Raphael Mechanism Rules",
+    "Raphael Router",
+    "Raphael Routing Policy",
+    "Raphael Runtime Inventory",
+    "Raphael Escalation Ladder",
+    "Raphael Wave Rules",
+    "Raphael Planner",
+    "Raphael Launching Workers",
+    "Raphael Handoff Format",
+    "Raphael Result Intake",
+    "Raphael Check Types",
+    "Raphael Verifier",
+    "Raphael Status and Causes",
+    "Raphael Telemetry",
+    "Raphael Policy Comparison",
+    "Raphael Policy Versions",
+    "Raphael Feedback Steps",
+    "Raphael Preference Limits"
+  ]
 }

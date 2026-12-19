@@ -46,7 +46,9 @@ class Pack:
         self.summary, self.requires, self.starter = meta["summary"], meta["requires"], meta["starter"]
         base = folder / "nodes"
         nodes = [core.read_node(base, p.relative_to(base)) for p in sorted(base.rglob("*.md"))]
-        self.nodes = {n.title: n for n in sorted(nodes, key=lambda n: (n.layer, len(n.path.parts), n.title))}   # parents first
+        order = {t: i for i, t in enumerate(meta.get("order", []))}   # how a parent lists its children; the rest by title
+        self.nodes = {n.title: n for n in sorted(nodes, key=lambda n: (
+            n.layer, len(n.path.parts), order.get(n.title, len(order)), n.title))}   # parents first
         src = folder / "attachments"
         self.files = {f"{core.SKILL_FILES}/{self.name}/{p.relative_to(src).as_posix()}": p
                       for p in sorted(src.rglob("*")) if p.is_file() and "__pycache__" not in p.parts} if src.is_dir() else {}
@@ -412,6 +414,14 @@ def update_one(v, undo: Undo, p: Pack, lock: dict, out: list[str]) -> None:
     rec["version"] = p.version
 
 
+def run_test(root: Path, rel: str) -> str | None:
+    """Runs one of a skill's test files; None when it passes, otherwise the end of what it printed. This is code kept in
+    the vault: it runs only because the owner or the curator asked for a seal or a check."""
+    r = subprocess.run([sys.executable, "-I", "-B", str(root / rel)], cwd=root, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", timeout=300)
+    return (r.stderr or r.stdout).strip()[-1500:] if r.returncode else None
+
+
 def seal(root: Path, path: str) -> list[str]:
     """Records a file's new hash in every note that names it, once the tests those notes name have passed."""
     rel = path.replace("\\", "/")
@@ -429,11 +439,9 @@ def seal(root: Path, path: str) -> list[str]:
         if outside:
             raise core.BrainError(f"not sealed, a test lies outside {core.SKILL_FILES}: {outside[0]}")
         for t in tests:
-            # a pack's tests are code in the vault: they run here only because the owner or the curator asked for a seal
-            r = subprocess.run([sys.executable, "-I", "-B", str(v.root / t)], cwd=v.root, capture_output=True, text=True,
-                               encoding="utf-8", errors="replace", timeout=300)
-            if r.returncode:
-                raise core.BrainError(f"not sealed, {t} fails:\n" + (r.stderr or r.stdout).strip()[-1500:])
+            err = run_test(v.root, t)
+            if err is not None:
+                raise core.BrainError(f"not sealed, {t} fails:\n{err}")
         digest = core.artifact_digest(v.root / rel)
         for n in {n.k: n for n in named}.values():
             for k in ARTIFACT_KEYS:

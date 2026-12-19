@@ -1,6 +1,6 @@
 # Skills as cortex knowledge: the Skills region, skill packs and the skill builder (2026-12)
 
-Status (2026-12-18): **approved by the owner; phase 1 is built** (engine 2.39.0, decision 29). Phases 2 to 5 are not. Phase 4
+Status (2026-12-18): **approved by the owner; phases 1 and 2 are built** (engines 2.39.0 and 2.40.0, decisions 29 and 30). Phases 3 to 5 are not. Phase 4
 (Rust) is on hold while the Rust line takes no new work. Defaults taken for the open questions below until the owner says
 otherwise: the region is `Skills`, and RAPHAEL is in every new cortex's starter pack.
 
@@ -14,6 +14,14 @@ otherwise: the region is `Skills`, and RAPHAEL is in every new cortex's starter 
 - `pack.json` holds no hashes; the installer computes them and records them in the vault's `_brain/packs.json`. A pack is a
   starter when its own `pack.json` says so.
 - RAPHAEL's pack has ten scripts and leaves out `feedback.py` and `deploy.py`.
+
+**What phase 2 built differently:**
+
+- The commands are `scripts/skills.py list`, `check`, `build` and `export`. `export` is new: it builds a shipped pack with no
+  vault involved, to give a skill away.
+- Codex gets a skill folder, since it reads the same standard; the `AGENTS.md` form is the `agents-md` target.
+- `BUILD.json` holds the notes' and files' hashes, without the vault's commit, which changes with every unrelated note.
+- The map from neutral worker names to a runtime's own is a note of the pack, *Raphael Launching Workers*.
 
 Settled with the owner:
 

@@ -91,6 +91,11 @@ class ShippedPacks(Base):
                 if n.fm.get("artifacts"):
                     self.assertTrue(n.fm.get("artifact_tests"), n.title)
 
+    def test_the_order_names_notes_of_the_pack(self):
+        for p in packs.load_packs().values():
+            order = json.loads((p.folder / "pack.json").read_text("utf-8")).get("order", [])
+            self.assertEqual([t for t in order if t not in p.nodes], [], p.name)
+
     def test_the_skill_version_is_the_pack_version(self):
         p = packs.load_packs()["raphael"]
         self.assertEqual(p.nodes["Raphael"].fm["skill_version"], p.version)

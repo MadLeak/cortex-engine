@@ -36,7 +36,7 @@ device accepts it once), `--trusted` / `-Trusted` (administrator: `https://corte
   it is already a folder, remove it (`rmdir`) and `touch` the file, or setting a push token fails with "Is a directory".
 
 - **Command line:** `./cortex.sh <command>` (Windows `.\cortex.ps1`) runs `scripts/cortex_cli.py` in the container:
-  `list`, `new`, `brain <vault> <engine args>`, `doctor`, `upgrade`, `rem <vault>`, `ideas <vault>`, `pack ...` (§2b), `token <vault> [--rotate]`, `commit <vault> -m`
+  `list`, `new`, `brain <vault> <engine args>`, `doctor`, `upgrade`, `rem <vault>`, `ideas <vault>`, `pack ...` and `skill ...` (§2b), `token <vault> [--rotate]`, `commit <vault> -m`
   (as `CORTEX_GIT_NAME` / `CORTEX_GIT_EMAIL`), `precommit`.
 - **Engine versions:** on start the hub upgrades every vault with an older engine and commits it as
   `Cortex hub <hub@cortex.local>`.
@@ -121,7 +121,31 @@ and commit it (`./cortex.sh commit <vault> -m "..."`).
 - `seal` runs the tests the note names and records the new hash only if they pass. It runs code kept in the vault: look
   at the file first.
 - To change a pack, edit it under `packs/`, raise `version` in its `pack.json` (and `skill_version` in its L1), and run
-  `python3 -m unittest scripts/test_packs.py`. Packs are public: no names, hosts, private routes or personal data.
+  `python3 -m unittest scripts/test_packs.py scripts/test_skills.py`. Packs are public: no names, hosts, private routes or personal data.
+
+**A skill as a folder.** An agent that loads skills from folders gets a copy written from the notes:
+
+```bash
+python3 scripts/skills.py check  ~/vaults/fern-cortex raphael      # notes, hashes and tests
+python3 scripts/skills.py build  ~/vaults/fern-cortex raphael --target claude-code --out ~/.claude/skills
+python3 scripts/skills.py export raphael --target codex --out ~/.agents/skills     # the pack alone, no vault
+```
+
+In the container: `./cortex.sh skill build fern-cortex raphael --target codex`, which writes to
+`.cortex-skills/codex/` in the vaults folder, since the container sees no other folder.
+
+| Target | The agent reads it from | What differs |
+|---|---|---|
+| `claude-code` | `~/.claude/skills` | `user-invocable` or `disable-model-invocation`, from `skill_invocation` |
+| `codex` | `~/.agents/skills` | `agents/openai.yaml` when only the user may start it |
+| `hermes` | `~/.hermes/skills` | `version` in the front matter |
+| `agents-md` | anywhere | `AGENTS-section.md`, to paste into the agent's instruction file |
+
+- `build` carries what the vault edited or learned and says which notes those are. To give a skill to someone else, use
+  `export`. Provisional notes are never built.
+- A folder is replaced only when `BUILD.json` shows this builder wrote it and nobody changed its files. Files it did not
+  write stay. `--dry-run` says what would change.
+- `--split` writes each on-demand part as a hidden skill of its own.
 
 ## 3. Git and the hook
 
