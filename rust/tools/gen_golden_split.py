@@ -26,6 +26,7 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+os.environ["CORTEX_STARTER_PACKS"] = "0"   # these recordings are of empty vaults
 OUT = ROOT / "rust" / "fixtures" / "golden" / "split.json"
 DOMAIN = "cortex.localhost"
 ENV = {"CORTEX_GIT_NAME": "Ada Owner", "CORTEX_GIT_EMAIL": "ada@owner.test", "CORTEX_OWNER": "Ada",

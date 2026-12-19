@@ -36,7 +36,7 @@ device accepts it once), `--trusted` / `-Trusted` (administrator: `https://corte
   it is already a folder, remove it (`rmdir`) and `touch` the file, or setting a push token fails with "Is a directory".
 
 - **Command line:** `./cortex.sh <command>` (Windows `.\cortex.ps1`) runs `scripts/cortex_cli.py` in the container:
-  `list`, `new`, `brain <vault> <engine args>`, `doctor`, `upgrade`, `rem <vault>`, `ideas <vault>`, `token <vault> [--rotate]`, `commit <vault> -m`
+  `list`, `new`, `brain <vault> <engine args>`, `doctor`, `upgrade`, `rem <vault>`, `ideas <vault>`, `pack ...` and `skill ...` (§2b), `token <vault> [--rotate]`, `commit <vault> -m`
   (as `CORTEX_GIT_NAME` / `CORTEX_GIT_EMAIL`), `precommit`.
 - **Engine versions:** on start the hub upgrades every vault with an older engine and commits it as
   `Cortex hub <hub@cortex.local>`.
@@ -74,7 +74,8 @@ What it does:
 2. Copies `skills/` into the vault's `.claude/skills/` (Claude Code project skills for the curator).
 3. Optional `--from DIR`: overlays a content folder, such as an example vault, on top.
 4. Writes `_brain/config.json`: the vault name, siblings, and the `learner` default for `learn --by`. It fills the `{{VAULT}}`, `{{AGENT}}`, `{{OWNER}}` and `{{CURATOR}}` placeholders in `AGENTS.md`.
-5. Makes the hook executable, runs `git init -b main`, sets `core.hooksPath .githooks`, builds, makes the first commit (through the hook) and runs `doctor`.
+5. Installs the starter skill packs (§2b), unless `--from`, `--no-packs` or `CORTEX_STARTER_PACKS=0`.
+6. Makes the hook executable, runs `git init -b main`, sets `core.hooksPath .githooks`, builds, makes the first commit (through the hook) and runs `doctor`.
 
 Without a git identity (no global one, and no `--git-name` / `--git-email`), it stops before the commit and says so. `--no-git` writes the files only.
 
@@ -93,6 +94,58 @@ Without a git identity (no global one, and no `--git-name` / `--git-email`), it 
 | `_inbox/` `_sources/` `_log/` `_archive/` | the cold ring: not searched by recall | curator |
 
 Optional `config.json` keys: `half_life_days` (30), `confirm_sessions` (3), `confirm_min_days` (2), `max_provisional` (50), `learner`, `warn_dependency_on` (a list of sibling names to warn on), and `allowed_addresses` (`{"address": "why it is kept"}`, for email addresses kept on purpose).
+
+## 2b. Skill packs
+
+A skill can live in the graph: its gate, parts, steps and the specification of its code are notes under the `Skills`
+domain, and its code is in `_attachments/skills/<skill>/`, sealed by sha256 in the note that specifies it. A **pack** is
+such a skill shipped in `packs/`. `skills-core` (the region and its procedures) and `raphael` (orchestration of complex
+work) go into every new vault. An existing vault gets them only when its owner or curator installs them.
+
+```bash
+python3 scripts/packs.py list
+python3 scripts/packs.py install ~/vaults/fern-cortex raphael      # with the packs it requires
+python3 scripts/packs.py status  ~/vaults/fern-cortex              # edited here, missing, or behind
+python3 scripts/packs.py update  ~/vaults/fern-cortex --dry-run    # then without --dry-run
+python3 scripts/packs.py seal    ~/vaults/fern-cortex _attachments/skills/raphael/scripts/route.py
+```
+
+In the container: `./cortex.sh pack install fern-cortex raphael`, and so on. **None of them commits**: review the change
+and commit it (`./cortex.sh commit <vault> -m "..."`).
+
+- The vault must run the engine the pack asks for (§10 first). An install that clashes with a title or a file the vault
+  has, or that would leave a lint error, writes nothing.
+- `_brain/packs.json` records what was installed. Upgrading the engine does not update packs: run `update`.
+- `update` replaces a note or a file nobody changed. One edited in the vault is kept, and the newer text waits in `_inbox`
+  for the curator. Learnings, synapses, renames and use counts survive; a note removed here is not brought back.
+- `seal` runs the tests the note names and records the new hash only if they pass. It runs code kept in the vault: look
+  at the file first.
+- To change a pack, edit it under `packs/`, raise `version` in its `pack.json` (and `skill_version` in its L1), and run
+  `python3 -m unittest scripts/test_packs.py scripts/test_skills.py`. Packs are public: no names, hosts, private routes or personal data.
+
+**A skill as a folder.** An agent that loads skills from folders gets a copy written from the notes:
+
+```bash
+python3 scripts/skills.py check  ~/vaults/fern-cortex raphael      # notes, hashes and tests
+python3 scripts/skills.py build  ~/vaults/fern-cortex raphael --target claude-code --out ~/.claude/skills
+python3 scripts/skills.py export raphael --target codex --out ~/.agents/skills     # the pack alone, no vault
+```
+
+In the container: `./cortex.sh skill build fern-cortex raphael --target codex`, which writes to
+`.cortex-skills/codex/` in the vaults folder, since the container sees no other folder.
+
+| Target | The agent reads it from | What differs |
+|---|---|---|
+| `claude-code` | `~/.claude/skills` | `user-invocable` or `disable-model-invocation`, from `skill_invocation` |
+| `codex` | `~/.agents/skills` | `agents/openai.yaml` when only the user may start it |
+| `hermes` | `~/.hermes/skills` | `version` in the front matter |
+| `agents-md` | anywhere | `AGENTS-section.md`, to paste into the agent's instruction file |
+
+- `build` carries what the vault edited or learned and says which notes those are. To give a skill to someone else, use
+  `export`. Provisional notes are never built.
+- A folder is replaced only when `BUILD.json` shows this builder wrote it and nobody changed its files. Files it did not
+  write stay. `--dry-run` says what would change.
+- `--split` writes each on-demand part as a hidden skill of its own.
 
 ## 3. Git and the hook
 

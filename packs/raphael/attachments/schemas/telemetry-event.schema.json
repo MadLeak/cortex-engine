@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "raphael.telemetry.v1",
+  "title": "RAPHAEL technical telemetry event (one per unit); no conversation text",
+  "type": "object",
+  "required": ["protocol", "ts", "run_id", "unit_id", "category", "size", "mechanism", "model", "effort", "first_status", "final_status",
+               "escalations", "retries", "subagent_tokens", "duration_ms", "policy_version", "source"],
+  "additionalProperties": false,
+  "properties": {
+    "protocol": {"const": "raphael.telemetry.v1"},
+    "ts": {"type": "string", "minLength": 10},
+    "run_id": {"type": "string", "minLength": 1, "maxLength": 80},
+    "unit_id": {"type": "string", "minLength": 1, "maxLength": 40},
+    "category": {"enum": ["lookup", "mechanical", "research_read", "edit_isolated", "edit_coupled", "debug", "debug_complex", "high_risk", "verify", "probe"]},
+    "size": {"enum": ["small", "medium", "large"]},
+    "mechanism": {"enum": ["direct", "fork", "fresh"]},
+    "model": {"enum": ["parent", "haiku", "sonnet", "opus"]},
+    "effort": {"enum": ["low", "medium", "high", "xhigh", "max", "inherit"]},
+    "first_status": {"enum": ["PASS", "FAIL", "INCONCLUSIVE", "BLOCKED"]},
+    "final_status": {"enum": ["PASS", "FAIL", "INCONCLUSIVE", "BLOCKED"]},
+    "escalations": {"type": "integer"},
+    "retries": {"type": "integer"},
+    "subagent_tokens": {"type": ["integer", "null"]},
+    "duration_ms": {"type": ["integer", "null"]},
+    "human_correction": {"type": ["boolean", "null"]},
+    "policy_version": {"type": "string", "minLength": 1},
+    "source": {"enum": ["runtime notice", "estimate", "unknown"]}
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "raphael.plan.v1",
+  "title": "RAPHAEL Execution Plan",
+  "type": "object",
+  "required": ["protocol", "run_id", "max_concurrent", "waves"],
+  "additionalProperties": false,
+  "properties": {
+    "protocol": {"const": "raphael.plan.v1"},
+    "run_id": {"type": "string", "minLength": 1},
+    "max_concurrent": {"type": "integer"},
+    "waves": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "array", "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": ["unit_id", "mechanism", "call", "handoff"],
+          "additionalProperties": false,
+          "properties": {
+            "unit_id": {"type": "string", "minLength": 1},
+            "mechanism": {"enum": ["direct", "fork", "fresh"]},
+            "call": {
+              "type": ["object", "null"],
+              "additionalProperties": false,
+              "properties": {
+                "subagent_type": {"enum": ["fork", "Explore", "general-purpose"]},
+                "model": {"enum": ["haiku", "sonnet", "opus"]},
+                "effort": {"enum": ["low", "medium", "high", "xhigh", "max"]},
+                "isolation": {"const": "worktree"},
+                "description": {"type": "string", "minLength": 1, "maxLength": 60}
+              }
+            },
+            "handoff": {"type": ["string", "null"]},
+            "waits_for": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+          }
+        }
+      }
+    }
+  }
+}

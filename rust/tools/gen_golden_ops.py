@@ -21,6 +21,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+os.environ["CORTEX_STARTER_PACKS"] = "0"   # these recordings are of empty vaults
 sys.path.insert(0, str(ROOT / "scripts"))
 OUT = ROOT / "rust" / "fixtures" / "golden" / "ops.json"
 DOMAIN = "cortex.localhost"

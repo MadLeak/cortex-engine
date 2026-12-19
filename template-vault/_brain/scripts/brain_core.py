@@ -25,7 +25,7 @@ import unicodedata
 # a recall needs none of them, and each import costs a call several milliseconds on Windows
 from pathlib import Path
 
-VERSION = "2.38.2"
+VERSION = "2.40.0"
 
 # --------------------------------------------------------------------------- rules
 SYSTEM_FOLDERS = {"_brain", "_inbox", "_sources", "_log", "_archive", "_templates", "_attachments"}
@@ -1389,6 +1389,59 @@ def contract_errors(intent, keywords, checks) -> list[str]:
     return errs
 
 
+# skills kept as nodes (docs/DESIGN-SKILLS.md): flat keys, since the front matter holds scalars and lists only. The code a
+# skill needs is a file here, named with its sha256 by the L3 that specifies it
+SKILL_FILES = "_attachments/skills"
+SKILL_INVOCATION, SKILL_LOAD = ("auto", "hidden", "user"), ("core", "on-demand")
+
+
+def artifact_digest(path: Path) -> str:
+    """The sha256 of a skill's file with LF line endings, so a Windows checkout seals the same as a Linux one."""
+    import hashlib
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def skill_errors(v: Vault, n: Node) -> list[str]:
+    """What is wrong with a note's skill keys and with the files it specifies; empty for a note that has none."""
+    fm, errs = n.fm, []
+    if "skill" in fm:
+        if n.role != DOMAIN or not n.up or norm(n.up) == "map":
+            errs.append("`skill` belongs on a subdomain (an L1 under another L1)")
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", str(fm["skill"])):
+            errs.append("`skill` is a lowercase name, such as raphael")
+        if fm.get("skill_invocation") not in SKILL_INVOCATION:
+            errs.append("skill_invocation must be " + ", ".join(SKILL_INVOCATION))
+        for key in ("skill_version", "skill_description"):
+            if not fm.get(key):
+                errs.append(f"a skill needs {key}")
+    if "skill_load" in fm:
+        if n.role != CONCEPT:
+            errs.append("`skill_load` belongs on an L2, a part of a skill")
+        if fm["skill_load"] not in SKILL_LOAD:
+            errs.append("skill_load must be " + " or ".join(SKILL_LOAD))
+    allowed = {a.lower() for a in v.cfg.get("allowed_addresses", {})}
+    for key in ("artifacts", "artifact_tests"):
+        if key not in fm:
+            continue
+        if n.role != LEAF:
+            errs.append(f"`{key}` belongs on an L3, the note that specifies the file")
+        for item in fm[key] if isinstance(fm[key], list) else [fm[key]]:
+            m = re.fullmatch(re.escape(SKILL_FILES) + r"/([\w.-]+(?:/[\w.-]+)+) ([0-9a-f]{64})", str(item))
+            if not m or ".." in m.group(1).split("/"):
+                errs.append(f"{key}: write `{SKILL_FILES}/<skill>/<file> <sha256>`, not {str(item)[:80]}")
+                continue
+            path = v.root / SKILL_FILES / m.group(1)
+            if not path.is_file():
+                errs.append(f"{key}: {m.group(1)} is missing (write it again from this note, then seal it)")
+            elif artifact_digest(path) != m.group(2):
+                errs.append(f"{key}: {m.group(1)} is not the file this note sealed (run its tests, then seal it)")
+            else:
+                found = sensitive(path.read_text(encoding="utf-8", errors="replace"), allowed)
+                if found:
+                    errs.append(f"{key}: possible {found} in {m.group(1)}; never store credentials or personal data")
+    return errs
+
+
 def audit(v: Vault, warnings: bool = True) -> list[tuple[str, str, str]]:
     out: list[tuple[str, str, str]] = []
 
@@ -1445,6 +1498,8 @@ def audit(v: Vault, warnings: bool = True) -> list[tuple[str, str, str]]:
             E(r, "layer must be " + number_list(sorted(v.layer_set)))
             continue
         for e in contract_errors(n.fm.get("verify_intent"), n.fm.get("verify_keywords"), n.fm.get("verify")):
+            E(r, e)
+        for e in skill_errors(v, n):
             E(r, e)
         for x in node_systems(n):
             if not re.fullmatch(r"[a-z][a-z0-9-]*", x):

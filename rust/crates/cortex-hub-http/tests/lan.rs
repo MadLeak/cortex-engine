@@ -158,6 +158,7 @@ fn run_case(g: &Value, case: &Value, n: usize, repo: &Path) -> Vec<String> {
                 "base@x.test",
             ])
             .env("PYTHONUTF8", "1")
+            .env("CORTEX_STARTER_PACKS", "0")
             .output()
             .unwrap();
         assert!(
@@ -170,6 +171,7 @@ fn run_case(g: &Value, case: &Value, n: usize, repo: &Path) -> Vec<String> {
         write(&data.join(rel), text.as_str().unwrap());
     }
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_cortex-mcp"));
+    cmd.env("CORTEX_STARTER_PACKS", "0");
     cmd.args(["serve", "--vaults"])
         .arg(&root)
         .args(["--port", "0", "--data"])

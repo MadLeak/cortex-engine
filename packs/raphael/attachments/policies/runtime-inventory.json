@@ -1,0 +1,15 @@
+{
+  "recorded": null,
+  "parent_model_setting": "unknown",
+  "fork": {
+    "available": false
+  },
+  "fresh_agent": {
+    "available": true,
+    "per_call_model": true,
+    "per_call_effort": true
+  },
+  "isolation": [],
+  "model_force_env": false,
+  "source": "shipped defaults: nothing observed. Run scripts/inventory.py --write on the machine that will use the skill."
+}
