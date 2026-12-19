@@ -8,11 +8,16 @@ Usage: inventory.py [--fork|--no-fork] [--worktree] [--write] [--file F]
 --write saves it in ~/.raphael/runtime-inventory.json (or F), never in the skill's own sealed files.
 """
 import datetime
+import importlib.util
 import json
 import os
 import subprocess
 import sys
 from pathlib import Path
+
+_spec = importlib.util.spec_from_file_location("vb", Path(__file__).resolve().parent / "validate_blueprint.py")
+vb = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(vb)
 
 DEFAULTS = Path(__file__).resolve().parent.parent / "policies/runtime-inventory.json"
 LOCAL = Path.home() / ".raphael/runtime-inventory.json"
@@ -54,4 +59,4 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(vb.cli(main, __doc__))

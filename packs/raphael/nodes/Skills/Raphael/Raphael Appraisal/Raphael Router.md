@@ -13,7 +13,7 @@ artifact_tests:
 ## Content
 **Run:** `route.py <blueprint.json> <estimates.json> [--policy F] [--inventory F] [--prefs F]`
 
-- Estimates: `{"U1": {"category": "research_read", "size": "large"}}`, one entry per unit.
+- Estimates: `{"U1": {"category": "research_read", "size": "large"}}`, one entry per unit. The category is one of the routing policy's; the size is `small`, `medium` or `large`.
 - Preferences: `{"when.prefer_direct": -1..1}`, optional.
 - Inventory: the file given, else `~/.raphael/runtime-inventory.json`, else the shipped defaults, which assume no fork and an unknown parent model.
 

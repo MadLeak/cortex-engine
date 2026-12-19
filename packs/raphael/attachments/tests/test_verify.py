@@ -4,6 +4,7 @@ Run: python -I -B tests/test_verify.py   (from the skill's folder)
 """
 import importlib.util
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -109,6 +110,29 @@ class Verify(Env):
     def test_worst_status_wins(self):
         rep = self.run_v(self.rec(), {"AC1": [{"type": "refs_exist"}], "AC2": [{"type": "grep", "path": str(self.root / "a.py"), "pattern": "nope"}]})
         self.assertEqual(rep["status"], "FAIL")
+
+
+    def test_a_command_runs_in_root(self):
+        checks = {"executor": "W1", "root": str(self.root),
+                  "criteria": {"AC1": [{"type": "command", "argv": [sys.executable, "-c", "open('a.py')"]}]}}
+        self.assertEqual(vf.verify("U", self.rec(), checks, allow_commands=True)["status"], "PASS")
+
+    def test_a_worker_that_is_not_sure_never_passes(self):
+        rep = self.run_v(self.rec(s="INCONCLUSIVE"), {"AC1": [{"type": "refs_exist"}]})
+        self.assertEqual((rep["status"], rep["cause"]), ("INCONCLUSIVE", "MISSING_EVIDENCE"))
+
+    def test_a_verifier_without_an_answer_is_not_a_defect(self):
+        rep = self.run_v(self.rec(), {"AC1": [{"type": "verifier", "by": "W2", "result": {"s": "INCONCLUSIVE", "r": "no access"}}]})
+        self.assertEqual((rep["status"], rep["cause"]), ("INCONCLUSIVE", "MISSING_EVIDENCE"))
+
+    def test_a_criterion_left_out_is_unproven(self):
+        blue = {"units": [{"id": "U", "acceptance": [{"id": "AC1"}, {"id": "AC2"}]}]}
+        checks = vf.cover("U", {"root": str(self.root), "criteria": {"AC1": [{"type": "refs_exist"}]}}, blue)
+        rep = vf.verify("U", self.rec(), checks)
+        self.assertEqual([c["status"] for c in rep["criteria"]], ["PASS", "INCONCLUSIVE"])
+        self.assertEqual(rep["status"], "INCONCLUSIVE")
+        with self.assertRaisesRegex(ValueError, "AC9"):
+            vf.cover("U", {"criteria": {"AC9": []}}, blue)
 
 
 class Escalation(unittest.TestCase):

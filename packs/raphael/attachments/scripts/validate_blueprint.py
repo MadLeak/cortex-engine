@@ -6,9 +6,10 @@ semantic rules INSIGHT's quality bar requires. Prints one JSON line:
   {"ok": true|false, "errors": [{"code": ..., "msg": ...}]}
 Exit code 0 when valid, 1 when invalid, 2 on usage or read errors.
 
-Usage: validate_blueprint.py <file.json> [--result]
+Usage: validate_blueprint.py <file.json|-> [--result]
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -16,6 +17,56 @@ HERE = Path(__file__).resolve().parent
 SCHEMAS = HERE.parent / "schemas"
 NOT_EVIDENCE = {"self-report", "worker says so", "worker claims", "trust me", "executor says"}
 TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "null": type(None), "integer": int, "number": (int, float)}
+
+
+def read(path):
+    """JSON from a file, or from standard input for "-". A Windows shell may have saved it as UTF-16 or with a mark."""
+    return json.loads(read_text(path))
+
+
+def read_text(path):
+    raw = sys.stdin.buffer.read() if str(path) == "-" else Path(path).read_bytes()
+    return raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig")
+
+
+def split_args(argv, valued=()):
+    """Positional arguments and options, in any order; the options in `valued` take the next argument."""
+    args, opts, rest = [], {}, list(argv)
+    while rest:
+        a = rest.pop(0)
+        if a in valued:
+            if not rest:
+                raise ValueError(f"{a} needs a value")
+            opts[a] = rest.pop(0)
+        elif a.startswith("--"):
+            opts[a] = True
+        else:
+            args.append(a)
+    return args, opts
+
+
+def cli(main, doc):
+    """Run a script's main: UTF-8 output on every system, --help, and one line instead of a traceback."""
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
+    argv = sys.argv[1:]
+    if "--help" in argv or "-h" in argv:
+        print(doc)
+        return 0
+    try:
+        return main(argv)
+    except KeyError as e:
+        print(f"refused: missing {e}", file=sys.stderr)
+    except (OSError, ValueError, TypeError, AttributeError) as e:
+        print(f"refused: {e}", file=sys.stderr)
+    return 2
+
+
+def overlap(a, b):
+    """The paths of a and b that are the same or hold one another: src/ and src/app.py do, src/app and src/app2 do not."""
+    def parts(p):
+        return Path(os.path.normcase(os.path.normpath(p))).parts
+    return sorted({x for x in a for y in b for p, q in [(parts(x), parts(y))] if p[:len(q)] == q or q[:len(p)] == p})
 
 
 def is_type(value, name):
@@ -145,9 +196,9 @@ def semantic_errors(bp):
             for b in members[i + 1:]:
                 if b in reachable(deps, a) or a in reachable(deps, b):
                     errs.append(("PARALLEL_CONFLICT", f"{a} and {b} depend on each other"))
-                shared = set(by_id[a]["writes"]) & set(by_id[b]["writes"])
+                shared = overlap(by_id[a]["writes"], by_id[b]["writes"])
                 if shared:
-                    errs.append(("PARALLEL_CONFLICT", f"{a} and {b} both write {sorted(shared)}"))
+                    errs.append(("PARALLEL_CONFLICT", f"{a} and {b} both write {shared}"))
 
     if bp["route_hint"] == "direct" and len(units) > 1:
         errs.append(("ROUTE_MISMATCH", "direct route with more than one unit"))
@@ -168,15 +219,16 @@ def main(argv):
         print(__doc__, file=sys.stderr)
         return 2
     try:
-        data = json.loads(Path(args[0]).read_text("utf-8"))
+        data = read(args[0])
     except (OSError, ValueError) as e:
         print(json.dumps({"ok": False, "errors": [{"code": "READ", "msg": str(e)}]}))
         return 2
-    data.pop("_expect", None)
+    if isinstance(data, dict):
+        data.pop("_expect", None)
     errors = validate(data, result="--result" in argv)
     print(json.dumps({"ok": not errors, "errors": errors}))
     return 0 if not errors else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(cli(main, __doc__))

@@ -15,7 +15,7 @@ up: "[[Raphael Delegation Contract]]"
 - `RETURN`: the exact result format.
 - `STOP`: when ACCEPT is met, or return BLOCKED with the reason.
 
-A fresh worker sees nothing else, so it also gets `CONTEXT` (the intent) and `ASSUME` (the safe assumptions) after ROOT. A fork already has the history: do not repeat it.
+A fresh worker sees nothing else, so it also gets `CONTEXT` (the intent) and `ASSUME` (the safe assumptions) after ROOT. A writer with its own worktree gets `WORKTREE`, and a unit that builds on others gets their results as `INPUT`, last. A fork already has the history: do not repeat it.
 
 ## Evidence
 `handoff` in `scripts/plan.py`; `tests/test_parallel.py`, class Handoff.

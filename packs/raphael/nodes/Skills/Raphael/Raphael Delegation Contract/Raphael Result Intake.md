@@ -16,7 +16,7 @@ artifact_tests:
 
 **Run:** `intake.py <unit> <reply.txt|-> [--tokens N] [--ms N] [--save DIR]`
 
-It prints a record with the result, whether the format was accepted, and the usage the runtime reported. Prose, extra fields or oversize text become `INCONCLUSIVE`, never done. Exit 0 accepted, 1 not. Usage that was not reported stays unknown; it is never estimated.
+It prints a record with the result, whether the format was accepted, and the usage the runtime reported. One code fence around the object is taken off. Prose, extra fields or oversize text become `INCONCLUSIVE`, never done. Exit 0 accepted, 1 not. Usage that was not reported stays unknown; it is never estimated.
 
 Save results as they came; never retype them.
 

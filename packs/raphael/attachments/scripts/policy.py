@@ -8,9 +8,14 @@ Usage:
 The current policy is archived under <DIR>/history/<its version>.json before any change; nothing is deleted.
 """
 import datetime
+import importlib.util
 import json
 import sys
 from pathlib import Path
+
+_spec = importlib.util.spec_from_file_location("vb", Path(__file__).resolve().parent / "validate_blueprint.py")
+vb = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(vb)
 
 DEFAULT_DIR = Path(__file__).resolve().parent.parent / "policies"
 
@@ -72,4 +77,4 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(vb.cli(main, __doc__))

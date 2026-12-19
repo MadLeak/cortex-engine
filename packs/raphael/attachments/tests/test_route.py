@@ -115,7 +115,20 @@ class Rules(unittest.TestCase):
         self.assertIsNone(one(unit("U"), "lookup", "large")["confidence"])
 
 
+class Estimates(unittest.TestCase):
+    def test_every_mistake_is_named_at_once(self):
+        with self.assertRaises(ValueError) as e:
+            rt.route(bp(unit("A"), unit("B")), {"A": {"category": "reading", "size": "big"}, "Z": {}}, POLICY, INV)
+        for said in ("A: category 'reading'", "research_read", "A: size 'big'", "B: no estimate", "Z: no such unit"):
+            self.assertIn(said, str(e.exception))
+
+
 class Plan(unittest.TestCase):
+    def test_a_file_inside_a_folder_being_written_serializes(self):
+        a, b = unit("A", writes=["src/"]), unit("B", writes=["src/x.py"])
+        est = {x: {"category": "edit_isolated", "size": "large"} for x in "AB"}
+        self.assertEqual([d["mechanism"] for d in rt.route(bp(a, b, groups=[("A", "B")]), est, POLICY, INV)], ["fresh", "serialize"])
+
     def test_parallel_siblings_with_shared_writes_serialize(self):
         a, b = unit("A", writes=["src/x.py"]), unit("B", writes=["src/x.py"])
         blue = bp(a, b, groups=[("A", "B")])

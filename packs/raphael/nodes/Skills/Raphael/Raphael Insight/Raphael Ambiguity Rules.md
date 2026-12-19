@@ -7,7 +7,7 @@ up: "[[Raphael Insight]]"
 
 ## Content
 An ambiguity is material when it would change the deliverable or the risk. Resolve each one:
-- `ask`: material, and only the owner can decide. Ask before starting anything that depends on it.
+- `ask`: material, and only the owner can decide. Ask before planning: the planner refuses until the answer is recorded and the Blueprint routed again.
 - `assume`: material, but a safe assumption exists. Record it and go on.
 - `none`: immaterial. Note it and go on.
 

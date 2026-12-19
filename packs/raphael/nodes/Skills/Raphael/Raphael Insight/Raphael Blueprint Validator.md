@@ -18,10 +18,10 @@ artifact_tests:
 - `DUPLICATE_ID`, `REDUNDANT_UNIT` (same objective twice), `UNKNOWN_DEPENDENCY`, `CYCLE`.
 - `WEAK_EVIDENCE`: a criterion proven by the worker's own word.
 - `UNRESOLVED_AMBIGUITY`, `UNSAFE_ASSUMPTION`.
-- `PARALLEL_CONFLICT`: grouped units that depend on each other, share a write or sit in two groups.
+- `PARALLEL_CONFLICT`: grouped units that depend on each other, write the same path or one inside the other, or sit in two groups.
 - `ROUTE_MISMATCH`: `direct` with more than one unit.
 
-It exports `validate` and `schema_errors`, which the other scripts reuse. Standard library only.
+The other scripts reuse its functions, so every one of them prints UTF-8, explains itself with `--help`, reads files a Windows shell saved as UTF-16, and answers a mistake with one `refused:` line and exit 2. Standard library only.
 
 ## Evidence
 `tests/test_blueprint.py`: valid Blueprints pass and each defect class is caught.

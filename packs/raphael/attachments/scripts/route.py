@@ -7,6 +7,7 @@ Usage: route.py <blueprint.json> <estimates.json> [--inventory F] [--policy F] [
   inventory: --inventory F, else ~/.raphael/runtime-inventory.json (scripts/inventory.py --write), else the shipped defaults.
 Prints a JSON array of decisions (raphael.routing.v1).
 """
+import importlib.util
 import json
 import os
 import sys
@@ -14,11 +15,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SKILL = HERE.parent
+_spec = importlib.util.spec_from_file_location("vb", HERE / "validate_blueprint.py")
+vb = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(vb)
+SIZES = ("small", "medium", "large")
 LOCAL_INVENTORY = Path.home() / ".raphael/runtime-inventory.json"
-
-
-def load(path, default=None):
-    return json.loads(Path(path).read_text("utf-8")) if path else default
 
 
 def tier(name, rank):
@@ -34,18 +35,18 @@ def decide(unit, est, blueprint, policy, inventory, prefs=None, in_flight_writes
     force = inventory.get("model_force_env") or os.environ.get("CLAUDE_CODE_SUBAGENT_MODEL_FORCE") == "1"
     blocked = [a["id"] for a in blueprint.get("ambiguities", []) if a["material"] and a["resolution"] == "ask"]
 
-    def out(mechanism, model, effort, rule, why, blocked_by=()):
+    def out(mechanism, model, effort, rule, why):
         return {"protocol": "raphael.routing.v1", "unit_id": unit["id"], "category": cat_name, "size": size,
                 "mechanism": mechanism, "model": model, "effort": effort, "rule": rule, "rationale": why,
-                "verify": cat["verify"], "blocked_by": list(blocked_by), "policy_version": policy["policy_version"],
+                "verify": cat["verify"], "blocked_by": blocked, "policy_version": policy["policy_version"],
                 "confidence": None}
 
-    # 1. high risk stays in the parent; material questions block it
+    # 1. high risk stays in the parent
     if unit["risk"] == "high" or cat_name == "high_risk":
         return out("direct", "parent", "inherit", "R1-high-risk",
-                   "high risk stays in the parent at full capability", blocked)
+                   "high risk stays in the parent at full capability")
     # 2. shared writes with work in flight run after it
-    if set(unit["writes"]) & set(in_flight_writes):
+    if vb.overlap(unit["writes"], in_flight_writes):
         return out("serialize", "parent", "inherit", "R2-shared-writes",
                    "writes overlap a sibling in flight; run after it")
     # 3. needs the conversation: fork only when isolating the work pays for re-reading the parent context
@@ -85,7 +86,25 @@ def decide(unit, est, blueprint, policy, inventory, prefs=None, in_flight_writes
                f"small unit cannot repay the ~{policy['fresh_agent_floor_tokens']} token fresh-agent floor")
 
 
+def check_estimates(blueprint, estimates, policy):
+    """Everything wrong with the estimates, at once."""
+    ids = [u["id"] for u in blueprint["units"]]
+    errs = [f"{uid}: no such unit" for uid in estimates if uid not in ids]
+    for uid in ids:
+        est = estimates.get(uid)
+        if not isinstance(est, dict):
+            errs.append(f"{uid}: no estimate")
+            continue
+        if est.get("category") not in policy["categories"]:
+            errs.append(f"{uid}: category {est.get('category')!r}, must be one of {', '.join(policy['categories'])}")
+        if est.get("size") not in SIZES:
+            errs.append(f"{uid}: size {est.get('size')!r}, must be one of {', '.join(SIZES)}")
+    if errs:
+        raise ValueError("; ".join(errs))
+
+
 def route(blueprint, estimates, policy, inventory, prefs=None):
+    check_estimates(blueprint, estimates, policy)
     decisions, writing = [], []
     by_id = {u["id"]: u for u in blueprint["units"]}
     parallel = {uid for g in blueprint["parallel_groups"] for uid in g}
@@ -99,17 +118,16 @@ def route(blueprint, estimates, policy, inventory, prefs=None):
 
 
 def main(argv):
-    args = [a for a in argv if not a.startswith("--")]
-    opts = dict(zip(argv[::1], argv[1::1]))
-    if len(args) < 2:
+    args, opts = vb.split_args(argv, ("--policy", "--inventory", "--prefs"))
+    if len(args) != 2:
         print(__doc__, file=sys.stderr)
         return 2
-    policy = load(opts.get("--policy") or SKILL / "policies/routing-policy.json")
-    inventory = load(opts.get("--inventory") or (LOCAL_INVENTORY if LOCAL_INVENTORY.is_file() else SKILL / "policies/runtime-inventory.json"))
-    prefs = load(opts.get("--prefs"), {})
-    print(json.dumps(route(load(args[0]), load(args[1]), policy, inventory, prefs), indent=1))
+    policy = vb.read(opts.get("--policy") or SKILL / "policies/routing-policy.json")
+    inventory = vb.read(opts.get("--inventory") or (LOCAL_INVENTORY if LOCAL_INVENTORY.is_file() else SKILL / "policies/runtime-inventory.json"))
+    prefs = vb.read(opts["--prefs"]) if "--prefs" in opts else {}
+    print(json.dumps(route(vb.read(args[0]), vb.read(args[1]), policy, inventory, prefs), indent=1, ensure_ascii=False))
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(vb.cli(main, __doc__))

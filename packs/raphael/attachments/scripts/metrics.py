@@ -3,11 +3,16 @@
 
 Usage: metrics.py <telemetry.jsonl> [--by category|mechanism|model]
 """
+import importlib.util
 import json
 import math
 import sys
 from collections import defaultdict
 from pathlib import Path
+
+_spec = importlib.util.spec_from_file_location("vb", Path(__file__).resolve().parent / "validate_blueprint.py")
+vb = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(vb)
 
 
 def pct(values, q):
@@ -71,4 +76,4 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(vb.cli(main, __doc__))

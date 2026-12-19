@@ -10,7 +10,8 @@ up: "[[Raphael Insight]]"
 {"protocol": "raphael.blueprint.v1", "run_id": "run-20270105-01",
  "intent": "Find why invoice totals differ between the API and the screen",
  "deliverable": "Both calculations located, with file references",
- "constraints": ["read-only"], "assumptions": [], "ambiguities": [],
+ "constraints": ["read-only"], "assumptions": [{"text": "both read the same database", "safe": true}],
+ "ambiguities": [{"id": "Q1", "question": "Include refunds?", "material": false, "resolution": "none"}],
  "units": [
   {"id": "U1", "objective": "Trace the total in the API", "outcome": "function and line that computes it",
    "reads": ["backend/"], "writes": [], "depends_on": [], "needs_history": false,

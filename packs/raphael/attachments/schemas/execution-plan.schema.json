@@ -31,7 +31,8 @@
                 "description": {"type": "string", "minLength": 1, "maxLength": 60}
               }
             },
-            "handoff": {"type": ["string", "null"]}
+            "handoff": {"type": ["string", "null"]},
+            "waits_for": {"type": "array", "minItems": 1, "items": {"type": "string"}}
           }
         }
       }

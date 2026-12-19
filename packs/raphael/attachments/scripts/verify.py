@@ -6,8 +6,10 @@ checks.json: {"executor": "<worker id>", "attempt": 0, "root": "<ROOT from the h
               "criteria": {"AC1": [{"type": "refs_exist"} | {"type": "grep", "path": P, "pattern": RE, "min": 1, "absent": false}
                                    | {"type": "command", "argv": [...], "expect_exit": 0, "timeout": 120}
                                    | {"type": "verifier", "by": "<worker id>", "result": {"s": ..., "r": ..., "refs": [...]}}]}}
-Usage: verify.py <unit_id> <exec_record.json> <checks.json> [--allow-commands]
+Usage: verify.py <unit_id> <exec_record.json> <checks.json> [--blueprint F] [--allow-commands]
+  --blueprint: a criterion of the unit that checks.json leaves out counts as unproven, not as absent
 """
+import importlib.util
 import json
 import os
 import re
@@ -15,6 +17,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+HERE = Path(__file__).resolve().parent
+_spec = importlib.util.spec_from_file_location("vb", HERE / "validate_blueprint.py")
+vb = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(vb)
 ORDER = ["PASS", "INCONCLUSIVE", "BLOCKED", "FAIL"]
 LADDER = ["haiku", "sonnet", "opus", "parent"]
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
@@ -54,7 +60,8 @@ def check_refs(refs, scope, root=""):
             ev.append(f"out of scope: {ref}")
             state, cause = "FAIL", "SCOPE_VIOLATION"
             continue
-        n = sum(1 for _ in f.open(encoding="utf-8", errors="replace"))
+        with f.open(encoding="utf-8", errors="replace") as lines:
+            n = sum(1 for _ in lines)
         if line is not None and not 1 <= line <= n:
             ev.append(f"line beyond file ({n}): {ref}")
             state, cause = "FAIL", "IMPLEMENTATION_DEFECT"
@@ -78,7 +85,8 @@ def run_check(spec, record, executor, scope, allow_commands, root=""):
         if not allow_commands:
             return "BLOCKED", ["commands not allowed in this run"], "PERMISSION_BLOCKED"
         try:
-            p = subprocess.run(spec["argv"], capture_output=True, text=True, timeout=spec.get("timeout", 120))
+            p = subprocess.run(spec["argv"], capture_output=True, timeout=spec.get("timeout", 120),
+                               cwd=root or None, encoding="utf-8", errors="replace")
         except (OSError, subprocess.SubprocessError) as e:
             return "BLOCKED", [f"command failed to run: {e}"], "TOOL_OR_ENVIRONMENT_FAILURE"
         ok = p.returncode == spec.get("expect_exit", 0)
@@ -89,7 +97,8 @@ def run_check(spec, record, executor, scope, allow_commands, root=""):
             return "INCONCLUSIVE", ["verifier is the executor: not independent"], "MISSING_EVIDENCE"
         s = spec["result"]["s"]
         mapped = {"PASS": "PASS", "DONE": "PASS", "FAIL": "FAIL", "BLOCKED": "BLOCKED"}.get(s, "INCONCLUSIVE")
-        return mapped, [f"verifier {spec.get('by')}: {s}: {spec['result']['r'][:160]}"], None if mapped == "PASS" else "IMPLEMENTATION_DEFECT"
+        return mapped, [f"verifier {spec.get('by')}: {s}: {spec['result']['r'][:160]}"], {
+            "PASS": None, "FAIL": "IMPLEMENTATION_DEFECT", "BLOCKED": "TOOL_OR_ENVIRONMENT_FAILURE"}.get(mapped, "MISSING_EVIDENCE")
     return "INCONCLUSIVE", [f"unknown check {t}"], "INSTRUCTION_DEFECT"
 
 
@@ -139,22 +148,39 @@ def verify(unit_id, record, checks, allow_commands=False):
         status = worst([c["status"] for c in criteria])
         if record.get("s") == "FAIL" and status == "PASS":
             status, causes = "FAIL", causes + ["IMPLEMENTATION_DEFECT"]
+        if record.get("s") == "INCONCLUSIVE" and status == "PASS":   # the worker itself says it is not settled
+            status, causes = "INCONCLUSIVE", causes + ["MISSING_EVIDENCE"]
         cause = None if status == "PASS" else (causes[0] if causes else "MISSING_EVIDENCE")
     return {"protocol": "raphael.verify.v1", "unit_id": unit_id, "status": status, "criteria": criteria, "cause": cause,
             "next": next_step(status, cause, attempt, checks.get("model"), checks.get("effort")), "attempt": attempt}
 
 
+def cover(unit_id, checks, blueprint):
+    """The checks, with an empty list for every criterion of the Blueprint's unit they leave out."""
+    unit = next((u for u in blueprint["units"] if u["id"] == unit_id), None)
+    if unit is None:
+        raise ValueError(f"the Blueprint has no unit {unit_id}")
+    ids = [a["id"] for a in unit["acceptance"]]
+    unknown = [c for c in checks.get("criteria", {}) if c not in ids]
+    if unknown:
+        raise ValueError(f"{unit_id} has no criterion {', '.join(unknown)}; it has {', '.join(ids)}")
+    return {**checks, "criteria": {i: checks.get("criteria", {}).get(i, []) for i in ids}}
+
+
 def main(argv):
-    args = [a for a in argv if not a.startswith("--")]
+    args, opts = vb.split_args(argv, ("--blueprint",))
     if len(args) != 3:
         print(__doc__, file=sys.stderr)
         return 2
-    rec = json.loads(Path(args[1]).read_text("utf-8"))
-    chk = json.loads(Path(args[2]).read_text("utf-8"))
-    rep = verify(args[0], rec, chk, "--allow-commands" in argv)
+    record, checks = vb.read(args[1]), vb.read(args[2])
+    if record.get("unit_id", args[0]) != args[0]:
+        raise ValueError(f"the record is of {record['unit_id']}, not of {args[0]}")
+    if "--blueprint" in opts:
+        checks = cover(args[0], checks, vb.read(opts["--blueprint"]))
+    rep = verify(args[0], record, checks, "--allow-commands" in opts)
     print(json.dumps(rep, ensure_ascii=False))
     return 0 if rep["status"] == "PASS" else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(vb.cli(main, __doc__))

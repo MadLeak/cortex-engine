@@ -4,6 +4,7 @@ Run: python -I -B tests/test_parallel.py   (from the skill's folder)
 """
 import importlib.util
 import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -85,6 +86,10 @@ class Planning(unittest.TestCase):
         est = {x: {"category": "edit_isolated", "size": "large"} for x in "AB"}
         self.assertEqual(ids(plan(bp, est)), [["A"], ["B"]])
 
+    def test_a_folder_and_a_file_inside_it_never_share_a_wave(self):
+        bp = blueprint(unit("A", writes=["src/"]), unit("B", writes=["src/x.py"]), unit("C", writes=["src2/x.py"]))
+        self.assertEqual(ids(plan(bp, {x: {"category": "edit_isolated", "size": "large"} for x in "ABC"})), [["A", "C"], ["B"]])
+
     def test_fork_call_carries_no_model(self):
         p = plan(blueprint(unit("A", history=True)), {"A": {"category": "debug", "size": "large"}})
         self.assertEqual(p["waves"][0][0]["call"], {"subagent_type": "fork", "description": "RAPHAEL A"})
@@ -114,7 +119,43 @@ class Handoff(unittest.TestCase):
             plan(bp, {"A": LARGE_READ})
 
 
+    def test_the_root_is_always_said(self):
+        self.assertIn("ROOT: the folder you start in", plan(blueprint(unit("A")), {"A": LARGE_READ})["waves"][0][0]["handoff"])
+
+    def test_a_writer_in_a_worktree_is_kept_out_of_the_parents_checkout(self):
+        est = {x: {"category": "edit_isolated", "size": "large"} for x in "AB"}
+        both = plan(blueprint(unit("A", writes=["a.py"]), unit("B", writes=["b.py"])), est)
+        self.assertTrue(all("WORKTREE:" in i["handoff"] for i in both["waves"][0]))
+        self.assertNotIn("WORKTREE:", plan(blueprint(unit("A", writes=["a.py"])), {"A": est["A"]})["waves"][0][0]["handoff"])
+
+    def test_a_dependant_waits_for_the_result_it_needs(self):
+        bp, est = blueprint(unit("A"), unit("B", deps=["A"])), {"A": LARGE_READ, "B": LARGE_READ}
+        item = plan(bp, est)["waves"][1][0]
+        self.assertEqual((item["handoff"], item["waits_for"]), (None, ["A"]))
+        done = pl.build(bp, rt.route(bp, est, POLICY, INV), 3, {"A": {"r": "total() computes it", "refs": ["a.py:3"]}})["waves"][1][0]
+        self.assertEqual(vb.schema_errors(done, PLAN_SCHEMA["properties"]["waves"]["items"]["items"]), [])
+        self.assertIn("INPUT A: total() computes it (refs: a.py:3)", done["handoff"])
+        self.assertNotIn("waits_for", done)
+
+    def test_only_a_usable_record_is_an_input(self):
+        with tempfile.TemporaryDirectory() as d:
+            for uid, s, ok in (("A", "DONE", True), ("B", "FAIL", True), ("C", "DONE", False)):
+                (Path(d) / f"{uid}.json").write_text(json.dumps({"s": s, "r": "x", "accepted_format": ok}), "utf-8")
+            self.assertEqual(list(pl.saved_results(d, blueprint(*(unit(x) for x in "ABCD")))), ["A"])
+
+    def test_an_open_question_stops_the_plan(self):
+        bp = blueprint(unit("A"))
+        bp["ambiguities"] = [{"id": "Q1", "question": "q", "material": True, "resolution": "ask"}]
+        with self.assertRaisesRegex(ValueError, "Q1"):
+            plan(bp, {"A": LARGE_READ})
+
+
 class Intake(unittest.TestCase):
+    def test_a_single_code_fence_is_taken_off(self):
+        body = '{"s":"DONE","r":"ok"}'
+        self.assertTrue(ik.take("U1", f"```json\n{body}\n```\n")["accepted_format"])
+        self.assertFalse(ik.take("U1", f"Here it is:\n```json\n{body}\n```")["accepted_format"])
+
     def test_terse_result_accepted(self):
         r = ik.take("U1", '{"s":"PASS","r":"found at a.py:3","refs":["a.py:3"]}', 71000, 12000)
         self.assertEqual((r["accepted_format"], r["s"], r["usage"]["source"]), (True, "PASS", "runtime notice"))

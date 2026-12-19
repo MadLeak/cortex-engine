@@ -3,13 +3,21 @@
 
 Waves follow dependencies; at most max_concurrent delegated workers per wave; no two
 writers on one path in a wave; read-only delegates get Explore; handoffs are compact.
-Usage: plan.py <blueprint.json> <routing.json> [--max N]
+A delegated unit that depends on others gets its handoff once their results are in: until then "handoff" is null and
+"waits_for" names them. Run it again with --results after each wave.
+Usage: plan.py <blueprint.json> <routing.json> [--max N] [--results DIR]
+  DIR: where intake.py --save left the records. Pass it only once the results have been verified.
 """
+import importlib.util
 import json
 import os
 import sys
 from pathlib import Path
 
+HERE = Path(__file__).resolve().parent
+_spec = importlib.util.spec_from_file_location("vb", HERE / "validate_blueprint.py")
+vb = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(vb)
 HANDOFF_MAX = 2400  # characters; a handoff is a contract, not a briefing
 
 
@@ -29,11 +37,18 @@ def rel(paths, root):
     return [os.path.relpath(p, root).replace("\\", "/") if root and os.path.isabs(p) else p for p in paths]
 
 
-def handoff(unit, decision, blueprint):
+def inputs(unit, results):
+    return [f"INPUT {d}: {results[d]['r']}" + (f" (refs: {_join(results[d].get('refs', []))})" if results[d].get("refs") else "")
+            for d in unit["depends_on"]]
+
+
+def handoff(unit, decision, blueprint, results=None, isolated=False):
     acc = " | ".join(f"{a['id']}: {a['check']} (evidence: {a['evidence']})" for a in unit["acceptance"])
     root = root_of([os.path.dirname(p) if os.path.splitext(p)[1] else p for p in unit["reads"] + unit["writes"]])
     scope = f"read {_join(rel(unit['reads'], root))}; write {_join(rel(unit['writes'], root))}"
-    lines = [f"ROOT: {root}"] if root else []
+    lines = [f"ROOT: {root or 'the folder you start in'}"]
+    if isolated:   # ROOT is the parent's checkout: a writer that used it would step out of its worktree
+        lines.append("WORKTREE: you have your own copy of the repository; use the same folder inside it, never ROOT itself")
     if decision["mechanism"] == "fresh":
         # a fresh agent sees nothing else: give it the intent and the assumptions it relies on
         lines.append(f"CONTEXT: {blueprint['intent']}")
@@ -52,7 +67,7 @@ def handoff(unit, decision, blueprint):
     text = "\n".join(lines)
     if len(text) > HANDOFF_MAX:   # cutting it would drop RETURN and STOP, the part the parent depends on
         raise ValueError(f"{unit['id']}: handoff of {len(text)} characters (max {HANDOFF_MAX}); split the unit or shorten its contract")
-    return text
+    return "\n".join([text, *inputs(unit, results or {})])   # results have their own limit, set by intake
 
 
 def call_for(unit, decision):
@@ -80,7 +95,7 @@ def levels(blueprint, decisions):
         base = max((level(d, seen + (uid,)) + 1 for d in units[uid]["depends_on"]), default=0)
         if decisions[uid]["mechanism"] == "serialize":
             for other in order[: order.index(uid)]:
-                if set(units[other]["writes"]) & set(units[uid]["writes"]):
+                if vb.overlap(units[other]["writes"], units[uid]["writes"]):
                     base = max(base, level(other, seen + (uid,)) + 1)
         lvl[uid] = base
         return base
@@ -90,46 +105,75 @@ def levels(blueprint, decisions):
     return lvl
 
 
-def build(blueprint, routing, max_concurrent=3):
+def build(blueprint, routing, max_concurrent=3, results=None):
+    results = results or {}
     units = {u["id"]: u for u in blueprint["units"]}
     decisions = {d["unit_id"]: d for d in routing}
+    missing = [uid for uid in units if uid not in decisions]
+    if missing:
+        raise ValueError(f"no routing decision for {', '.join(missing)}")
+    if max_concurrent < 1:
+        raise ValueError("--max must be at least 1")
+    asked = sorted({q for d in routing for q in d["blocked_by"]})
+    if asked:
+        raise ValueError(f"ask the owner first: {', '.join(asked)}; then record the answer and route again")
     lvl = levels(blueprint, decisions)
     waves = []
     for level_no in sorted(set(lvl.values())):
         pending = [uid for uid in units if lvl[uid] == level_no]
         while pending:
-            wave, writes, delegated, rest = [], set(), 0, []
+            wave, writes, delegated, rest = [], [], 0, []
             for uid in pending:
                 u, d = units[uid], decisions[uid]
                 mech = "direct" if d["mechanism"] == "serialize" else d["mechanism"]
                 is_delegated = mech in ("fork", "fresh")
-                if set(u["writes"]) & writes or (is_delegated and delegated >= max_concurrent):
+                if vb.overlap(u["writes"], writes) or (is_delegated and delegated >= max_concurrent):
                     rest.append(uid)
                     continue
-                writes |= set(u["writes"])
+                writes += u["writes"]
                 delegated += is_delegated
                 wave.append({"unit_id": uid, "mechanism": mech,
-                             "call": call_for(u, d) if is_delegated else None,
-                             "handoff": handoff(u, d, blueprint) if is_delegated else None})
+                             "call": call_for(u, d) if is_delegated else None, "handoff": None})
             writers = [i for i in wave if i["call"] and units[i["unit_id"]]["writes"]]
             if len(writers) > 1:
                 for i in writers:
                     i["call"]["isolation"] = "worktree"
+            for i in wave:
+                if i["call"]:
+                    u, d = units[i["unit_id"]], decisions[i["unit_id"]]
+                    text = handoff(u, d, blueprint, {x: results.get(x, {"r": ""}) for x in u["depends_on"]}, "isolation" in i["call"])
+                    waits = [x for x in u["depends_on"] if x not in results]
+                    if waits:   # written anyway above, so one that is too long is refused now and not after the first wave
+                        i["waits_for"] = waits
+                    else:
+                        i["handoff"] = text
             waves.append(wave)
             pending = rest
     return {"protocol": "raphael.plan.v1", "run_id": blueprint["run_id"], "max_concurrent": max_concurrent, "waves": waves}
 
 
+def saved_results(folder, blueprint):
+    """The accepted records in a folder, by unit. One that says it failed or was refused is not a result to build on."""
+    out = {}
+    for u in blueprint["units"]:
+        f = Path(folder) / f"{u['id']}.json"
+        if f.is_file():
+            rec = vb.read(f)
+            if rec.get("accepted_format") and rec.get("s") in ("PASS", "DONE"):
+                out[u["id"]] = rec
+    return out
+
+
 def main(argv):
-    args = [a for a in argv if not a.startswith("--")]
-    if len(args) < 2:
+    args, opts = vb.split_args(argv, ("--max", "--results"))
+    if len(args) != 2:
         print(__doc__, file=sys.stderr)
         return 2
-    mx = int(argv[argv.index("--max") + 1]) if "--max" in argv else 3
-    bp = json.loads(Path(args[0]).read_text("utf-8"))
-    rt = json.loads(Path(args[1]).read_text("utf-8"))
+    bp, routing = vb.read(args[0]), vb.read(args[1])
+    mx = int(opts["--max"]) if "--max" in opts else vb.read(HERE.parent / "policies/routing-policy.json")["max_concurrent_workers"]
+    results = saved_results(opts["--results"], bp) if "--results" in opts else {}
     try:
-        print(json.dumps(build(bp, rt, mx), indent=1, ensure_ascii=False))
+        print(json.dumps(build(bp, routing, mx, results), indent=1, ensure_ascii=False))
     except ValueError as e:
         print(f"refused: {e}", file=sys.stderr)
         return 1
@@ -137,4 +181,4 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(vb.cli(main, __doc__))

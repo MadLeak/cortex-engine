@@ -4,6 +4,11 @@ Run: python -I -B tests/test_blueprint.py   (from the skill's folder)
 """
 import copy
 import importlib.util
+import json
+import os
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -124,6 +129,49 @@ class Result(unittest.TestCase):
 
     def test_result_rejects_unknown_status(self):
         self.assertIn("SCHEMA", codes({"s": "MOSTLY", "r": "ok"}, True))
+
+
+
+class CommandLine(unittest.TestCase):
+    """Every script, run as an agent runs it from a shell that is not set to UTF-8."""
+
+    def run_it(self, name, *args):
+        env = {k: v for k, v in os.environ.items() if k not in ("PYTHONUTF8", "PYTHONIOENCODING")}
+        return subprocess.run([sys.executable, "-B", str(SKILL / "scripts" / name), *map(str, args)], capture_output=True,
+                              env={**env, "PYTHONIOENCODING": "cp1252"}, encoding="utf-8")
+
+    def test_help_everywhere(self):
+        for f in sorted((SKILL / "scripts").glob("*.py")):
+            r = self.run_it(f.name, "--help")
+            self.assertEqual((r.returncode, "Usage" in r.stdout), (0, True), f.name + r.stderr)
+
+    def test_a_mistake_is_one_line(self):
+        for name, args in (("route.py", ["no.json", "no.json"]), ("plan.py", ["no.json", "no.json"]), ("intake.py", ["U", "no.txt"]),
+                           ("verify.py", ["U", "no.json", "no.json"]), ("metrics.py", ["no.jsonl"]), ("telemetry.py", ["add", "{}"]),
+                           ("plan.py", ["a", "b", "--max"])):
+            r = self.run_it(name, *args)
+            self.assertEqual(r.returncode, 2, name)
+            self.assertTrue(r.stderr.startswith("refused: "), name + r.stderr)
+            self.assertEqual(r.stderr.count("\n"), 1, name + r.stderr)
+
+    def test_any_text_and_any_shell_encoding(self):
+        u = {"id": "U1", "objective": "Revisión → cálculo", "outcome": "línea", "reads": ["src/"], "writes": [], "depends_on": [],
+             "needs_history": False, "returns_result": True, "risk": "low", "acceptance": [{"id": "AC1", "check": "c", "evidence": "path:line"}]}
+        bp = {"protocol": "raphael.blueprint.v1", "run_id": "r", "intent": "i → ñ", "deliverable": "d", "constraints": [],
+              "assumptions": [], "ambiguities": [], "units": [u], "parallel_groups": [], "route_hint": "direct"}
+        with tempfile.TemporaryDirectory() as d:
+            b, e, r = (Path(d) / x for x in ("b.json", "e.json", "r.json"))
+            for enc in ("utf-8", "utf-8-sig", "utf-16"):
+                b.write_text(json.dumps(bp, ensure_ascii=False), enc)
+                e.write_text('{"U1": {"category": "research_read", "size": "large"}}', enc)
+                self.assertEqual(self.run_it("validate_blueprint.py", b).returncode, 0, enc)
+                r.write_text(self.run_it("route.py", b, e).stdout, enc)
+                out = self.run_it("plan.py", "--max", 2, b, r)
+                self.assertIn("Revisión → cálculo", json.loads(out.stdout)["waves"][0][0]["handoff"], enc + out.stderr)
+
+    def test_paths_that_hold_one_another_overlap(self):
+        for a, b, want in (("src/", "src/app.py", True), ("./src", "src", True), ("src/app", "src/app2", False), ("a.py", "b.py", False), (".", "a", True)):
+            self.assertEqual(bool(vb.overlap([a], [b])), want, (a, b))
 
 
 if __name__ == "__main__":

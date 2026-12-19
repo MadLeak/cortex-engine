@@ -8,7 +8,7 @@ up: "[[Raphael Validation]]"
 ## Content
 - `PASS`: every check passed, with evidence.
 - `FAIL`: a check demonstrably failed.
-- `INCONCLUSIVE`: no check, or the result broke its format. Evidence is missing, not negative.
+- `INCONCLUSIVE`: no check, the result broke its format, or the worker was not sure. Evidence is missing, not negative.
 - `BLOCKED`: a check could not run: permission, missing file, environment.
 
 A unit takes its worst status, in the order FAIL, BLOCKED, INCONCLUSIVE, PASS. The parent builds only on PASS, or tells the owner what is unverified.

@@ -11,13 +11,14 @@ artifact_tests:
 ---
 
 ## Content
-**Run:** `verify.py <unit> <exec_record.json> <checks.json> [--allow-commands]`
+**Run:** `verify.py <unit> <exec_record.json> <checks.json> [--blueprint F] [--allow-commands]`
 
 - The record is the one intake produced.
-- Checks: `{"executor", "attempt", "root", "scope": [...], "model", "effort", "criteria": {"AC1": [<check>, ...]}}`. Paths in the scope, the references and the patterns are relative to `root`.
+- Checks: `{"executor", "attempt", "root", "scope": [...], "model", "effort", "criteria": {"AC1": [<check>, ...]}}`. Paths in the scope, the references and the patterns are relative to `root`, where commands also run.
 
 **Returns** the unit's status, each criterion with its evidence, `cause` and `next`. Exit 0 only on PASS.
 
+- With `--blueprint`, a criterion the checks leave out is INCONCLUSIVE. Pass it always: otherwise nobody notices.
 - The scope covers whole folders: `src/app` does not cover `src/app2`, and `..` cannot leave it.
 - Without `--allow-commands`, a command check is BLOCKED, not skipped.
 - A record whose format was refused is INCONCLUSIVE whatever it says.
