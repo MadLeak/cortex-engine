@@ -8,7 +8,7 @@
   "properties": {
     "protocol": {"const": "raphael.routing.v1"},
     "unit_id": {"type": "string", "minLength": 1},
-    "category": {"enum": ["lookup", "mechanical", "research_read", "edit_isolated", "edit_coupled", "debug", "debug_complex", "high_risk", "verify"]},
+    "category": {"enum": ["lookup", "mechanical", "research_read", "research_synthesis", "edit_isolated", "edit_coupled", "debug", "debug_complex", "high_risk", "verify"]},
     "size": {"enum": ["small", "medium", "large"]},
     "mechanism": {"enum": ["direct", "fork", "fresh", "serialize"]},
     "model": {"enum": ["parent", "haiku", "sonnet", "opus"]},
