@@ -139,6 +139,7 @@ In the container: `./cortex.sh skill build fern-cortex raphael --target codex`, 
 | `claude-code` | `~/.claude/skills` | `user-invocable` or `disable-model-invocation`, from `skill_invocation` |
 | `codex` | `~/.agents/skills` | `agents/openai.yaml` when only the user may start it |
 | `hermes` | `~/.hermes/skills` | `version` in the front matter |
+| `antigravity` | `~/.gemini/config/skills` | `disable-slash-command`, from `skill_invocation` |
 | `agents-md` | anywhere | `AGENTS-section.md`, to paste into the agent's instruction file |
 
 - `build` carries what the vault edited or learned and says which notes those are. To give a skill to someone else, use

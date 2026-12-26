@@ -7,7 +7,7 @@
     python3 scripts/skills.py build  <vault> <skill> --target claude-code --out DIR [--split] [--dry-run]
     python3 scripts/skills.py export <pack> --target claude-code --out DIR [--split] [--dry-run]
 
-Targets: claude-code, codex, hermes, agents-md (any agent that reads an instruction file but has no skills).
+Targets: claude-code, codex, hermes, antigravity, agents-md (any agent that reads an instruction file but has no skills).
 
 build writes DIR/<skill>/: SKILL.md (the skill's synthesis and its `core` parts), references/<part>.md for each
 `on-demand` part, the files its notes seal, and BUILD.json (the notes and files it came from). --split writes each
@@ -32,7 +32,7 @@ from pathlib import Path
 import packs
 from packs import ARTIFACT_KEYS, REPO, core
 
-TARGETS = ("claude-code", "codex", "hermes", "agents-md")
+TARGETS = ("claude-code", "codex", "hermes", "antigravity", "agents-md")
 BUILT = "BUILD.json"
 MAX_NAME, MAX_DESCRIPTION = 64, 1024   # the Agent Skills standard (agentskills.io/specification)
 KEPT_OUT = {"connections", "evidence"}   # for who curates the note, not for who follows the skill
@@ -158,6 +158,8 @@ def front(target: str, name: str, description: str, invocation: str, version: st
         out.append("user-invocable: false")
     if target == "claude-code" and invocation == "user":
         out.append("disable-model-invocation: true")
+    if target == "antigravity" and invocation == "hidden":
+        out.append("disable-slash-command: true")
     if target == "hermes":
         out.append(f"version: {version}")
     out += ["metadata:", f"  version: {q(version)}"]

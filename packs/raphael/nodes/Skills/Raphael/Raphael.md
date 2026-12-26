@@ -4,7 +4,7 @@ type: domain
 summary: "Orchestrates complex work: decides when to answer directly, when to split and delegate, and how to prove it done"
 up: "[[Skills]]"
 skill: raphael
-skill_version: 1.4.0
+skill_version: 1.5.0
 skill_invocation: hidden
 skill_description: "Orchestrates complex work inside the current session: splits the request, decides whether to do each part directly or delegate it, runs bounded parallel work and verifies results against acceptance criteria. Load it unasked when a request has several independent parts, needs research that would flood the context, spans several files or systems, or is risky. Skip it for simple questions, small coupled edits and conversation."
 ---

@@ -15,7 +15,7 @@ artifact_tests:
 **Run** once per installed copy, and after the agent's runtime is updated: `inventory.py --write [--fork|--no-fork] [--worktree] [--model NAME]`.
 
 - **In Claude Code** (a copy under a `.claude` folder) it observes the version, the configured model and the environment overrides.
-- **In any other agent** it observes nothing. Pass `--model` only when the parent's model is one of the routing policy's tiers.
+- **In any other agent** it observes nothing. Pass the parent's model with `--model`: the model map finds its tier.
 - In both, the agent says whether it can fork its conversation and give a worker its own worktree: a script cannot see its tools.
 
 Each copy has its own file in `~/.raphael`, so two agents on one machine never take each other's abilities for their own. Nothing is written inside the skill's folder: those files are sealed.

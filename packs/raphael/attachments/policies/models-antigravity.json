@@ -1,0 +1,60 @@
+{
+  "protocol": "raphael.models.v1",
+  "harness": "antigravity",
+  "status": "proposed",
+  "rated": "2026-12-25",
+  "approved_by": null,
+  "available": [
+    "flash",
+    "pro",
+    "inherit"
+  ],
+  "sources": [
+    "Antigravity's subagent documentation: a definition takes inherit, flash or pro, and no thinking level",
+    "Google's published prices; coding results published by Bito and Artificial Analysis for the Gemini 4 models",
+    "a user's report that pro runs an older model at low effort; not confirmed by the vendor"
+  ],
+  "tiers": {
+    "light": {
+      "model": "flash",
+      "names": [
+        "flash",
+        "helium",
+        "hydrogen"
+      ],
+      "cost": 1,
+      "efforts": [],
+      "worker": "raphael-flash",
+      "why": "about half the price of the larger models"
+    },
+    "standard": {
+      "model": "flash",
+      "cost": 1,
+      "efforts": [],
+      "worker": "raphael-flash",
+      "why": "the only smaller tier a worker can be given"
+    },
+    "strong": {
+      "model": "inherit",
+      "names": [
+        "inherit",
+        "neon",
+        "carbon",
+        "claude-opus",
+        "claude-sonnet"
+      ],
+      "cost": 2,
+      "efforts": [],
+      "worker": "raphael-inherit",
+      "why": "the model picked for the conversation; pro is left out until what it runs is known"
+    }
+  },
+  "categories": {
+    "research_synthesis": {
+      "tier": "strong"
+    },
+    "verify": {
+      "tier": "strong"
+    }
+  }
+}
