@@ -2,7 +2,7 @@
 """What the agent running this copy of the skill offers, for route.py: the shipped defaults plus what can be observed.
 
 A copy installed under a .claude folder observes Claude Code: its version, configured model, and model and effort env
-overrides. Any other copy observes nothing: say the parent's model with --model, if it is one of the policy's tiers.
+overrides. Any other copy observes nothing: say the parent's model with --model; the model map finds its tier.
 It cannot see the agent's tools: say with --fork / --no-fork whether the session can fork its conversation, and with
 --worktree that a worker can be given its own worktree. What was said before is kept until said otherwise.
 Usage: inventory.py [--fork|--no-fork] [--worktree] [--model NAME] [--write] [--file F]
