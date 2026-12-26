@@ -67,6 +67,15 @@ class Rules(unittest.TestCase):
         d = one(unit("U"), "research_read", "large")
         self.assertEqual((d["mechanism"], d["model"], d["effort"]), ("fresh", "haiku", "medium"))
 
+    def test_synthesis_goes_fresh_on_sonnet(self):
+        d = one(unit("U"), "research_synthesis", "large")
+        self.assertEqual((d["mechanism"], d["model"], d["effort"], d["verify"]), ("fresh", "sonnet", "medium", "refs"))
+
+    def test_debug_goes_to_opus_and_stays_home_when_the_parent_is_opus_too(self):
+        d = one(unit("U"), "debug", "large")
+        self.assertEqual((d["mechanism"], d["model"], d["effort"]), ("fresh", "opus", "medium"))
+        self.assertEqual(one(unit("U"), "debug", "medium")["rule"], "R5-direct")
+
     def test_small_stays_direct_because_of_floor(self):
         self.assertEqual(one(unit("U"), "lookup", "small")["rule"], "R6-small")
 
@@ -97,6 +106,7 @@ class Rules(unittest.TestCase):
     def test_unknown_cost_model_never_auto_selected(self):
         self.assertIsNone(POLICY["model_cost_rank"]["fable"])
         self.assertNotIn("fable", {c["model"] for c in POLICY["categories"].values()})
+        self.assertEqual((POLICY["on_owner_request"]["model"], POLICY["on_owner_request"]["effort"]), ("fable", "high"))
 
     def test_unknown_parent_model_is_never_a_saving(self):
         for name in (None, "unknown", "some-new-model", "fable"):

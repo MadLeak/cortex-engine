@@ -11,7 +11,7 @@
     "ts": {"type": "string", "minLength": 10},
     "run_id": {"type": "string", "minLength": 1, "maxLength": 80},
     "unit_id": {"type": "string", "minLength": 1, "maxLength": 40},
-    "category": {"enum": ["lookup", "mechanical", "research_read", "edit_isolated", "edit_coupled", "debug", "debug_complex", "high_risk", "verify", "probe"]},
+    "category": {"enum": ["lookup", "mechanical", "research_read", "research_synthesis", "edit_isolated", "edit_coupled", "debug", "debug_complex", "high_risk", "verify", "probe"]},
     "size": {"enum": ["small", "medium", "large"]},
     "mechanism": {"enum": ["direct", "fork", "fresh"]},
     "model": {"enum": ["parent", "haiku", "sonnet", "opus"]},

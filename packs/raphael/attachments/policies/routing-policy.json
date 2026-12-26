@@ -1,5 +1,5 @@
 {
-  "policy_version": "0.1.0-provisional",
+  "policy_version": "0.2.0-provisional",
   "status": "uncalibrated hypothesis; ADAPTATION replaces values only after benchmark",
   "fresh_agent_floor_tokens": 70000,
   "fresh_agent_floor_source": "three runs of a small model, 2026-11-27; an estimate, measure your own",
@@ -39,6 +39,12 @@
       "effort": "medium",
       "verify": "refs"
     },
+    "research_synthesis": {
+      "delegable": true,
+      "model": "sonnet",
+      "effort": "medium",
+      "verify": "refs"
+    },
     "edit_isolated": {
       "delegable": true,
       "model": "sonnet",
@@ -53,8 +59,8 @@
     },
     "debug": {
       "delegable": true,
-      "model": "sonnet",
-      "effort": "high",
+      "model": "opus",
+      "effort": "medium",
       "verify": "repro"
     },
     "debug_complex": {
@@ -75,5 +81,10 @@
       "effort": "medium",
       "verify": "n/a"
     }
+  },
+  "on_owner_request": {
+    "use": "a hard plan or decision, only when the owner asks for it",
+    "model": "fable",
+    "effort": "high"
   }
 }
