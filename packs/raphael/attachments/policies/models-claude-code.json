@@ -1,0 +1,67 @@
+{
+  "protocol": "raphael.models.v1",
+  "harness": "claude-code",
+  "status": "shipped",
+  "rated": "2026-12-25",
+  "approved_by": null,
+  "available": [
+    "haiku",
+    "sonnet",
+    "opus",
+    "fable"
+  ],
+  "sources": [
+    "Anthropic's published cost and effort measurements, mostly of the 5.5 models",
+    "users' reports read on 2026-12-25"
+  ],
+  "tiers": {
+    "light": {
+      "model": "haiku",
+      "cost": 1,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "why": "cheap, for results that are easy to check"
+    },
+    "standard": {
+      "model": "sonnet",
+      "cost": 2,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "why": "well-scoped work"
+    },
+    "strong": {
+      "model": "opus",
+      "cost": 3,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "why": "ambiguous or hard work"
+    },
+    "top": {
+      "model": "fable",
+      "cost": null,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "why": "a hard plan or decision, only when the owner asks"
+    }
+  }
+}

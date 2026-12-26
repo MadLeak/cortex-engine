@@ -5,8 +5,9 @@ Waves follow dependencies; at most max_concurrent delegated workers per wave; no
 writers on one path in a wave; read-only delegates get Explore; handoffs are compact.
 A delegated unit that depends on others gets its handoff once their results are in: until then "handoff" is null and
 "waits_for" names them. Run it again with --results after each wave.
-Usage: plan.py <blueprint.json> <routing.json> [--max N] [--results DIR]
+Usage: plan.py <blueprint.json> <routing.json> [--max N] [--results DIR] [--models F]
   DIR: where intake.py --save left the records. Pass it only once the results have been verified.
+  F: the model map, else this copy's own (scripts/models.py); it may name the agent that runs each tier.
 """
 import importlib.util
 import json
@@ -18,6 +19,9 @@ HERE = Path(__file__).resolve().parent
 _spec = importlib.util.spec_from_file_location("vb", HERE / "validate_blueprint.py")
 vb = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(vb)
+_spec = importlib.util.spec_from_file_location("mm", HERE / "models.py")
+mm = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(mm)
 # the 400 characters asked for in RETURN leave a margin under the 600 intake accepts: a model cannot count them
 HANDOFF_MAX = 2400  # characters; a handoff is a contract, not a briefing
 
@@ -71,13 +75,16 @@ def handoff(unit, decision, blueprint, results=None, isolated=False):
     return "\n".join([text, *inputs(unit, results or {})])   # results have their own limit, set by intake
 
 
-def call_for(unit, decision):
+def call_for(unit, decision, models=None):
     if decision["mechanism"] == "fork":
         return {"subagent_type": "fork", "description": f"RAPHAEL {unit['id']}"[:60]}
     call = {"subagent_type": "general-purpose" if unit["writes"] else "Explore",
             "description": f"RAPHAEL {unit['id']}: {unit['objective']}"[:60]}
     if decision["model"] != "parent":
         call["model"] = decision["model"]
+        worker = ((models or {}).get("tiers", {}).get(decision.get("tier")) or {}).get("worker")
+        if worker:   # this runtime fixes the model in the agent's definition, so the call names that agent
+            call["subagent_type"] = worker
     if decision["effort"] != "inherit":
         call["effort"] = decision["effort"]
     return call
@@ -106,7 +113,7 @@ def levels(blueprint, decisions):
     return lvl
 
 
-def build(blueprint, routing, max_concurrent=3, results=None):
+def build(blueprint, routing, max_concurrent=3, results=None, models=None):
     results = results or {}
     units = {u["id"]: u for u in blueprint["units"]}
     decisions = {d["unit_id"]: d for d in routing}
@@ -134,7 +141,7 @@ def build(blueprint, routing, max_concurrent=3, results=None):
                 writes += u["writes"]
                 delegated += is_delegated
                 wave.append({"unit_id": uid, "mechanism": mech,
-                             "call": call_for(u, d) if is_delegated else None, "handoff": None})
+                             "call": call_for(u, d, models) if is_delegated else None, "handoff": None})
             writers = [i for i in wave if i["call"] and units[i["unit_id"]]["writes"]]
             if len(writers) > 1:
                 for i in writers:
@@ -166,7 +173,7 @@ def saved_results(folder, blueprint):
 
 
 def main(argv):
-    args, opts = vb.split_args(argv, ("--max", "--results"))
+    args, opts = vb.split_args(argv, ("--max", "--results", "--models"))
     if len(args) != 2:
         print(__doc__, file=sys.stderr)
         return 2
@@ -174,7 +181,7 @@ def main(argv):
     mx = int(opts["--max"]) if "--max" in opts else vb.read(HERE.parent / "policies/routing-policy.json")["max_concurrent_workers"]
     results = saved_results(opts["--results"], bp) if "--results" in opts else {}
     try:
-        print(json.dumps(build(bp, routing, mx, results), indent=1, ensure_ascii=False))
+        print(json.dumps(build(bp, routing, mx, results, mm.load(opts.get("--models"))), indent=1, ensure_ascii=False))
     except ValueError as e:
         print(f"refused: {e}", file=sys.stderr)
         return 1

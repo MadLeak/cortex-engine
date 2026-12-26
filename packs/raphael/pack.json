@@ -1,6 +1,6 @@
 {
   "name": "raphael",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "engine": "2.39.0",
   "summary": "RAPHAEL: decides when to answer directly and when to split, delegate and verify complex work.",
   "requires": [
@@ -25,6 +25,7 @@
     "Raphael Mechanism Rules",
     "Raphael Router",
     "Raphael Routing Policy",
+    "Raphael Model Maps",
     "Raphael Runtime Inventory",
     "Raphael Escalation Ladder",
     "Raphael Wave Rules",

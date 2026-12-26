@@ -137,17 +137,24 @@ class Verify(Env):
             vf.cover("U", {"criteria": {"AC9": []}}, blue)
 
 
+CLAUDE = json.loads((SKILL / "policies/models-claude-code.json").read_text("utf-8"))
+
+
 class Escalation(unittest.TestCase):
+    def test_without_a_map_the_parent_decides(self):
+        for cause in ("EFFORT_INSUFFICIENT", "CAPABILITY_INSUFFICIENT"):
+            self.assertEqual(vf.next_step("FAIL", cause, 0, "haiku", "medium"), {"action": "parent_decides"})
+
     def test_effort_then_model_then_parent(self):
-        self.assertEqual(vf.next_step("FAIL", "EFFORT_INSUFFICIENT", 0, "haiku", "medium"), {"action": "raise_effort", "effort": "high"})
-        self.assertEqual(vf.next_step("FAIL", "CAPABILITY_INSUFFICIENT", 0, "haiku", "medium"), {"action": "raise_model", "model": "sonnet"})
-        self.assertEqual(vf.next_step("FAIL", "CAPABILITY_INSUFFICIENT", 1, "sonnet", "medium"), {"action": "parent_decides"})
+        self.assertEqual(vf.next_step("FAIL", "EFFORT_INSUFFICIENT", 0, "haiku", "medium", CLAUDE), {"action": "raise_effort", "effort": "high"})
+        self.assertEqual(vf.next_step("FAIL", "CAPABILITY_INSUFFICIENT", 0, "haiku", "medium", CLAUDE), {"action": "raise_model", "model": "sonnet"})
+        self.assertEqual(vf.next_step("FAIL", "CAPABILITY_INSUFFICIENT", 1, "sonnet", "medium", CLAUDE), {"action": "parent_decides"})
 
     def test_tool_failure_never_changes_model(self):
-        self.assertEqual(vf.next_step("BLOCKED", "TOOL_OR_ENVIRONMENT_FAILURE", 0, "haiku", "low"), {"action": "resolve_environment"})
+        self.assertEqual(vf.next_step("BLOCKED", "TOOL_OR_ENVIRONMENT_FAILURE", 0, "haiku", "low", CLAUDE), {"action": "resolve_environment"})
 
     def test_ambiguity_goes_back_to_insight(self):
-        self.assertEqual(vf.next_step("FAIL", "REQUIREMENT_AMBIGUITY", 0, "haiku", "low"), {"action": "back_to_insight"})
+        self.assertEqual(vf.next_step("FAIL", "REQUIREMENT_AMBIGUITY", 0, "haiku", "low", CLAUDE), {"action": "back_to_insight"})
 
 
 if __name__ == "__main__":

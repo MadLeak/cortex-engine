@@ -21,6 +21,7 @@ def load_module(name, rel):
 
 rt = load_module("rt", "scripts/route.py")
 vb = load_module("vb", "scripts/validate_blueprint.py")
+CLAUDE = json.loads((SKILL / "policies/models-claude-code.json").read_text("utf-8"))
 POLICY = json.loads((SKILL / "policies/routing-policy.json").read_text("utf-8"))
 INV = {"parent_model_setting": "opus", "fork": {"available": True}, "model_force_env": False}   # a machine that can fork
 SCHEMA = json.loads((SKILL / "schemas/routing-decision.schema.json").read_text("utf-8"))
@@ -36,8 +37,8 @@ def bp(*units, groups=(), ambiguities=()):
     return {"units": list(units), "parallel_groups": [list(g) for g in groups], "ambiguities": list(ambiguities)}
 
 
-def one(u, category, size, inventory=INV, prefs=None, blueprint=None):
-    d = rt.decide(u, {"category": category, "size": size}, blueprint or bp(u), POLICY, inventory, prefs)
+def one(u, category, size, inventory=INV, prefs=None, blueprint=None, models=CLAUDE):
+    d = rt.decide(u, {"category": category, "size": size}, blueprint or bp(u), POLICY, inventory, prefs, models=models)
     errs = vb.schema_errors(d, SCHEMA)
     assert not errs, errs
     return d
@@ -104,9 +105,21 @@ class Rules(unittest.TestCase):
         self.assertEqual(one(unit("U"), "edit_isolated", "medium", inventory=inv)["mechanism"], "direct")
 
     def test_unknown_cost_model_never_auto_selected(self):
-        self.assertIsNone(POLICY["model_cost_rank"]["fable"])
-        self.assertNotIn("fable", {c["model"] for c in POLICY["categories"].values()})
-        self.assertEqual((POLICY["on_owner_request"]["model"], POLICY["on_owner_request"]["effort"]), ("fable", "high"))
+        self.assertIsNone(CLAUDE["tiers"]["top"]["cost"])
+        self.assertNotIn("top", {c["tier"] for c in POLICY["categories"].values()})
+        self.assertEqual((POLICY["on_owner_request"]["tier"], POLICY["on_owner_request"]["effort"]), ("top", "high"))
+
+    def test_policy_names_no_model(self):
+        text = json.dumps(POLICY).lower()
+        for name in ("haiku", "sonnet", "opus", "fable", "gemini", "gpt"):
+            self.assertNotIn(name, text)
+
+    def test_without_a_map_no_unit_leaves_the_parents_model(self):
+        for cat in POLICY["categories"]:
+            for size in ("small", "medium", "large"):
+                self.assertEqual(one(unit("U"), cat, size, models=None)["model"], "parent")
+        self.assertEqual(one(unit("U"), "lookup", "large", models=None)["mechanism"], "fresh")
+        self.assertEqual(one(unit("U"), "lookup", "medium", models=None)["mechanism"], "direct")
 
     def test_unknown_parent_model_is_never_a_saving(self):
         for name in (None, "unknown", "some-new-model", "fable"):
@@ -137,13 +150,13 @@ class Plan(unittest.TestCase):
     def test_a_file_inside_a_folder_being_written_serializes(self):
         a, b = unit("A", writes=["src/"]), unit("B", writes=["src/x.py"])
         est = {x: {"category": "edit_isolated", "size": "large"} for x in "AB"}
-        self.assertEqual([d["mechanism"] for d in rt.route(bp(a, b, groups=[("A", "B")]), est, POLICY, INV)], ["fresh", "serialize"])
+        self.assertEqual([d["mechanism"] for d in rt.route(bp(a, b, groups=[("A", "B")]), est, POLICY, INV, models=CLAUDE)], ["fresh", "serialize"])
 
     def test_parallel_siblings_with_shared_writes_serialize(self):
         a, b = unit("A", writes=["src/x.py"]), unit("B", writes=["src/x.py"])
         blue = bp(a, b, groups=[("A", "B")])
         est = {"A": {"category": "edit_isolated", "size": "large"}, "B": {"category": "edit_isolated", "size": "large"}}
-        ds = rt.route(blue, est, POLICY, INV)
+        ds = rt.route(blue, est, POLICY, INV, models=CLAUDE)
         self.assertEqual([d["mechanism"] for d in ds], ["fresh", "serialize"])
 
     def test_two_readers_and_a_join_route_cleanly(self):
@@ -151,7 +164,7 @@ class Plan(unittest.TestCase):
         est = {"U1": {"category": "research_read", "size": "large"},
                "U2": {"category": "research_read", "size": "large"},
                "U3": {"category": "research_read", "size": "small"}}
-        ds = rt.route(blue, est, POLICY, INV)
+        ds = rt.route(blue, est, POLICY, INV, models=CLAUDE)
         self.assertEqual([(d["mechanism"], d["model"]) for d in ds], [("fresh", "haiku"), ("fresh", "haiku"), ("direct", "parent")])
         for d in ds:
             self.assertEqual(vb.schema_errors(d, SCHEMA), [])

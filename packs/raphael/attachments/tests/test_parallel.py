@@ -23,6 +23,8 @@ rt = load_module("rt", "scripts/route.py")
 ik = load_module("ik", "scripts/intake.py")
 vb = load_module("vb", "scripts/validate_blueprint.py")
 POLICY = json.loads((SKILL / "policies/routing-policy.json").read_text("utf-8"))
+CLAUDE = json.loads((SKILL / "policies/models-claude-code.json").read_text("utf-8"))
+AGY = json.loads((SKILL / "policies/models-antigravity.json").read_text("utf-8"))
 INV = {"parent_model_setting": "opus", "fork": {"available": True}, "model_force_env": False}   # a machine that can fork
 PLAN_SCHEMA = json.loads((SKILL / "schemas/execution-plan.schema.json").read_text("utf-8"))
 
@@ -40,7 +42,7 @@ def blueprint(*units, groups=()):
 
 
 def plan(bp, est, mx=3):
-    p = pl.build(bp, rt.route(bp, est, POLICY, INV), mx)
+    p = pl.build(bp, rt.route(bp, est, POLICY, INV, models=CLAUDE), mx)
     assert vb.schema_errors(p, PLAN_SCHEMA) == [], vb.schema_errors(p, PLAN_SCHEMA)
     return p
 
@@ -89,6 +91,13 @@ class Planning(unittest.TestCase):
     def test_a_folder_and_a_file_inside_it_never_share_a_wave(self):
         bp = blueprint(unit("A", writes=["src/"]), unit("B", writes=["src/x.py"]), unit("C", writes=["src2/x.py"]))
         self.assertEqual(ids(plan(bp, {x: {"category": "edit_isolated", "size": "large"} for x in "ABC"})), [["A", "C"], ["B"]])
+
+    def test_a_map_may_name_the_agent_that_runs_a_tier(self):
+        bp, est = blueprint(unit("A")), {"A": {"category": "lookup", "size": "large"}}
+        p = pl.build(bp, rt.route(bp, est, POLICY, INV, models=AGY), 3, models=AGY)
+        self.assertEqual(vb.schema_errors(p, PLAN_SCHEMA), [])
+        call = p["waves"][0][0]["call"]
+        self.assertEqual((call["subagent_type"], call["model"], "effort" in call), ("raphael-flash", "flash", False))
 
     def test_fork_call_carries_no_model(self):
         p = plan(blueprint(unit("A", history=True)), {"A": {"category": "debug", "size": "large"}})

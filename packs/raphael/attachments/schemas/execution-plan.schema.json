@@ -24,8 +24,8 @@
               "type": ["object", "null"],
               "additionalProperties": false,
               "properties": {
-                "subagent_type": {"enum": ["fork", "Explore", "general-purpose"]},
-                "model": {"enum": ["haiku", "sonnet", "opus"]},
+                "subagent_type": {"type": "string", "minLength": 1, "maxLength": 60, "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"},
+                "model": {"type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/\\[\\]-]*$"},
                 "effort": {"enum": ["low", "medium", "high", "xhigh", "max"]},
                 "isolation": {"const": "worktree"},
                 "description": {"type": "string", "minLength": 1, "maxLength": 60}

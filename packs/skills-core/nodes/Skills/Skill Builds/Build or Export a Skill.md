@@ -15,6 +15,7 @@ Targets and the folder each agent reads:
 - `claude-code`: `~/.claude/skills`
 - `codex`: `~/.agents/skills`
 - `hermes`: `~/.hermes/skills`
+- `antigravity`: `~/.gemini/config/skills`
 - `agents-md`: any other agent; paste `AGENTS-section.md` into its instruction file.
 
 `--split` writes each on-demand part as a hidden skill of its own. `--dry-run` only says what it would write.

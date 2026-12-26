@@ -11,6 +11,7 @@ Usage: validate_blueprint.py <file.json|-> [--result]
 import hashlib
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -99,6 +100,8 @@ def schema_errors(value, schema, path="$"):
             errs.append(("SCHEMA", f"{path}: empty"))
         if "maxLength" in schema and len(value) > schema["maxLength"]:
             errs.append(("SCHEMA", f"{path}: longer than {schema['maxLength']}"))
+        if "pattern" in schema and not re.search(schema["pattern"], value):
+            errs.append(("SCHEMA", f"{path}: not a valid name"))
     if isinstance(value, list):
         if len(value) < schema.get("minItems", 0):
             errs.append(("SCHEMA", f"{path}: needs at least {schema['minItems']} items"))

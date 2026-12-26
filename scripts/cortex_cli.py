@@ -168,7 +168,7 @@ def main(argv=None) -> int:
     p.add_argument("action", choices=["list", "check", "build", "export"])
     p.add_argument("name", help="the vault, or for export the pack")
     p.add_argument("skill", nargs="?")
-    p.add_argument("--target", choices=["claude-code", "codex", "hermes", "agents-md"])
+    p.add_argument("--target", choices=["claude-code", "codex", "hermes", "antigravity", "agents-md"])
     p.add_argument("--out")
     p.add_argument("--split", action="store_true")
     p.add_argument("--dry-run", action="store_true")

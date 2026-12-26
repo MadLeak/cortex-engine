@@ -1,5 +1,5 @@
 {
-  "policy_version": "0.2.0-provisional",
+  "policy_version": "0.3.0-provisional",
   "status": "uncalibrated hypothesis; ADAPTATION replaces values only after benchmark",
   "fresh_agent_floor_tokens": 70000,
   "fresh_agent_floor_source": "three runs of a small model, 2026-11-27; an estimate, measure your own",
@@ -7,84 +7,71 @@
   "fork_floor_source": "one probe, 2026-11-27: a fork that used no tool still re-read the whole parent context, so its floor grows with the session",
   "max_concurrent_workers": 3,
   "max_auto_escalations": 1,
-  "model_ladder": [
-    "haiku",
-    "sonnet",
-    "opus",
-    "parent"
-  ],
-  "model_cost_rank": {
-    "haiku": 1,
-    "sonnet": 2,
-    "opus": 3,
-    "fable": null
-  },
-  "model_cost_rank_note": "ordinal by tier only, no prices; null = unknown, never auto-selected",
   "categories": {
     "lookup": {
       "delegable": true,
-      "model": "haiku",
+      "tier": "light",
       "effort": "low",
       "verify": "deterministic"
     },
     "mechanical": {
       "delegable": true,
-      "model": "haiku",
+      "tier": "light",
       "effort": "low",
       "verify": "deterministic"
     },
     "research_read": {
       "delegable": true,
-      "model": "haiku",
+      "tier": "light",
       "effort": "medium",
       "verify": "refs"
     },
     "research_synthesis": {
       "delegable": true,
-      "model": "sonnet",
+      "tier": "standard",
       "effort": "medium",
       "verify": "refs"
     },
     "edit_isolated": {
       "delegable": true,
-      "model": "sonnet",
+      "tier": "standard",
       "effort": "medium",
       "verify": "tests"
     },
     "edit_coupled": {
       "delegable": false,
-      "model": "parent",
+      "tier": "parent",
       "effort": null,
       "verify": "tests"
     },
     "debug": {
       "delegable": true,
-      "model": "opus",
+      "tier": "strong",
       "effort": "medium",
       "verify": "repro"
     },
     "debug_complex": {
       "delegable": false,
-      "model": "parent",
+      "tier": "parent",
       "effort": null,
       "verify": "repro+sibling"
     },
     "high_risk": {
       "delegable": false,
-      "model": "parent",
+      "tier": "parent",
       "effort": null,
       "verify": "sibling+human"
     },
     "verify": {
       "delegable": true,
-      "model": "sonnet",
+      "tier": "standard",
       "effort": "medium",
       "verify": "n/a"
     }
   },
   "on_owner_request": {
     "use": "a hard plan or decision, only when the owner asks for it",
-    "model": "fable",
+    "tier": "top",
     "effort": "high"
   }
 }

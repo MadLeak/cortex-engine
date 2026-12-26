@@ -103,7 +103,7 @@ Deterministic, plain code (hard rule: no AI in machinery).
 | Command | Does |
 |---|---|
 | `brain.py skill list` | skills in the region, version, parts, artifact state |
-| `brain.py skill build <name> --target claude-code\|codex\|hermes\|agents-md --out DIR [--split]` | writes `SKILL.md` from the L1 (frontmatter from `skill:`, body from the synthesis and the `core` parts), one `references/<part>.md` per `on-demand` part from its L3 details, the artifacts after checking their sha256, and a `BUILD.json` (vault commit, node ids, hashes). `--split` writes each on-demand part as its own hidden sub-skill `<name>-<part>/SKILL.md` instead of a reference |
+| `brain.py skill build <name> --target claude-code\|codex\|hermes\|antigravity\|agents-md --out DIR [--split]` | writes `SKILL.md` from the L1 (frontmatter from `skill:`, body from the synthesis and the `core` parts), one `references/<part>.md` per `on-demand` part from its L3 details, the artifacts after checking their sha256, and a `BUILD.json` (vault commit, node ids, hashes). `--split` writes each on-demand part as its own hidden sub-skill `<name>-<part>/SKILL.md` instead of a reference |
 | `brain.py skill check <name>` | every artifact present, hash matching, its tests passing; prints `PASS` or the list of artifacts to regenerate |
 | `brain.py skill seal <name> <artifact>` | after an agent rewrote an artifact from its specification and its tests pass, records the new sha256 in the node (an `artifact:` commit) |
 

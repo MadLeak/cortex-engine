@@ -2,12 +2,13 @@
 """VALIDATION's checker: execution record + per-criterion checks -> Verification Report (raphael.verify.v1).
 
 checks.json: {"executor": "<worker id>", "attempt": 0, "root": "<ROOT from the handoff>", "scope": ["path prefix", ...],
-              "model": "haiku", "effort": "medium",
+              "model": "<as launched>", "effort": "medium",
               "criteria": {"AC1": [{"type": "refs_exist"} | {"type": "grep", "path": P, "pattern": RE, "min": 1, "absent": false}
                                    | {"type": "command", "argv": [...], "expect_exit": 0, "timeout": 120}
                                    | {"type": "verifier", "by": "<worker id>", "result": {"s": ..., "r": ..., "refs": [...]}}]}}
-Usage: verify.py <unit_id> <exec_record.json> <checks.json> [--blueprint F] [--allow-commands]
+Usage: verify.py <unit_id> <exec_record.json> <checks.json> [--blueprint F] [--allow-commands] [--models F]
   --blueprint: a criterion of the unit that checks.json leaves out counts as unproven, not as absent
+  --models: the model map to escalate by, else this copy's own (scripts/models.py)
 """
 import importlib.util
 import json
@@ -21,9 +22,10 @@ HERE = Path(__file__).resolve().parent
 _spec = importlib.util.spec_from_file_location("vb", HERE / "validate_blueprint.py")
 vb = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(vb)
+_spec = importlib.util.spec_from_file_location("mm", HERE / "models.py")
+mm = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(mm)
 ORDER = ["PASS", "INCONCLUSIVE", "BLOCKED", "FAIL"]
-LADDER = ["haiku", "sonnet", "opus", "parent"]
-EFFORTS = ["low", "medium", "high", "xhigh", "max"]
 MAX_AUTO = 1
 
 
@@ -102,15 +104,18 @@ def run_check(spec, record, executor, scope, allow_commands, root=""):
     return "INCONCLUSIVE", [f"unknown check {t}"], "INSTRUCTION_DEFECT"
 
 
-def next_step(status, cause, attempt, model, effort):
+def next_step(status, cause, attempt, model, effort, models=None):
     if status == "PASS":
         return {"action": "accept"}
     if attempt >= MAX_AUTO:
         return {"action": "parent_decides"}
-    if cause == "EFFORT_INSUFFICIENT" and effort in EFFORTS and effort != EFFORTS[-1]:
-        return {"action": "raise_effort", "effort": EFFORTS[EFFORTS.index(effort) + 1]}
-    if cause == "CAPABILITY_INSUFFICIENT" and model in LADDER[:-1]:
-        return {"action": "raise_model", "model": LADDER[LADDER.index(model) + 1]}
+    if models and cause in ("EFFORT_INSUFFICIENT", "CAPABILITY_INSUFFICIENT"):
+        more = mm.next_effort(models, model, effort) if cause == "EFFORT_INSUFFICIENT" else None
+        if more:
+            return {"action": "raise_effort", "effort": more}
+        up = mm.next_model(models, model)   # also when this model takes no more effort
+        if up:
+            return {"action": "raise_model", "model": up}
     return {"action": {
         "INSTRUCTION_DEFECT": "fix_handoff", "CONTEXT_INSUFFICIENT": "fix_handoff",
         "TOOL_OR_ENVIRONMENT_FAILURE": "resolve_environment", "PERMISSION_BLOCKED": "ask_user",
@@ -118,7 +123,7 @@ def next_step(status, cause, attempt, model, effort):
         "SCOPE_VIOLATION": "fix_handoff", "IMPLEMENTATION_DEFECT": "fix_handoff"}.get(cause, "parent_decides")}
 
 
-def verify(unit_id, record, checks, allow_commands=False):
+def verify(unit_id, record, checks, allow_commands=False, models=None):
     attempt = checks.get("attempt", 0)
     criteria, causes = [], []
     if not record.get("accepted_format", False):
@@ -151,7 +156,7 @@ def verify(unit_id, record, checks, allow_commands=False):
         if record.get("s") == "INCONCLUSIVE" and status == "PASS":   # the worker itself says it is not settled
             status, causes = "INCONCLUSIVE", causes + ["MISSING_EVIDENCE"]
         cause = None if status == "PASS" else (causes[0] if causes else "MISSING_EVIDENCE")
-    step = next_step(status, cause, attempt, checks.get("model"), checks.get("effort"))
+    step = next_step(status, cause, attempt, checks.get("model"), checks.get("effort"), models)
     if not record.get("accepted_format", False) and step["action"] == "fix_handoff":
         step = {"action": "ask_again"}   # the work may be good: the same worker resends it, nothing is run again
     return {"protocol": "raphael.verify.v1", "unit_id": unit_id, "status": status, "criteria": criteria, "cause": cause,
@@ -171,7 +176,7 @@ def cover(unit_id, checks, blueprint):
 
 
 def main(argv):
-    args, opts = vb.split_args(argv, ("--blueprint",))
+    args, opts = vb.split_args(argv, ("--blueprint", "--models"))
     if len(args) != 3:
         print(__doc__, file=sys.stderr)
         return 2
@@ -180,7 +185,7 @@ def main(argv):
         raise ValueError(f"the record is of {record['unit_id']}, not of {args[0]}")
     if "--blueprint" in opts:
         checks = cover(args[0], checks, vb.read(opts["--blueprint"]))
-    rep = verify(args[0], record, checks, "--allow-commands" in opts)
+    rep = verify(args[0], record, checks, "--allow-commands" in opts, mm.load(opts.get("--models")))
     print(json.dumps(rep, ensure_ascii=False))
     return 0 if rep["status"] == "PASS" else 1
 

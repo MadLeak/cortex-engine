@@ -68,6 +68,7 @@ class Built(Base):
                         self.assertLessEqual(len(fm["name"]), 64)
                         self.assertTrue(0 < len(json.loads(fm["description"])) <= 1024)
                         self.assertEqual("user-invocable" in fm, target == "claude-code")
+                        self.assertEqual("disable-slash-command" in fm, target == "antigravity")
                         self.assertNotIn("[[", body)
 
     def test_every_path_the_text_names_is_there(self):
