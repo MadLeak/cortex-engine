@@ -29,7 +29,7 @@ A map gives `light`, `standard`, `strong` and optionally `top` their model, the 
 `models-antigravity.json` is a proposal, not in use until saved. There a definition file fixes a worker's model, so `worker` names the agent of each tier.
 
 ## Evidence
-`tests/test_models.py`. The Antigravity proposal rests on published figures; no trial has been run in it.
+`tests/test_models.py`. The Antigravity proposal rests on published figures and one trial on 2026-12-25: `flash` and `inherit` both got a lookup, a synthesis and an isolated edit right. Three small tasks do not separate the two.
 
 ## Connections
 - depends_on:: [[Raphael Routing Policy]] — the tiers it gives models to
