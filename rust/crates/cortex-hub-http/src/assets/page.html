@@ -83,24 +83,33 @@ code, kbd, pre, textarea[readonly] { font-family: var(--font-code); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 
 /* ---------- shell: a quiet menu on the left, the page on its right ---------- */
-.shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 100vh; }
+.shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; transition: grid-template-columns var(--ease); }
+body.rail-mini .shell { grid-template-columns: 72px minmax(0, 1fr); }
 .wrap { padding: 24px 28px 24px; max-width: 1560px; width: 100%; min-width: 0; }
 body.panel-mode .wrap { padding: 10px 14px; max-width: none; }
 body.panel-mode .head { display: none; }
-.topnav { background: var(--nav); padding: 18px 12px 16px; display: flex; flex-direction: column; gap: 2px;
-  position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.topnav { background: var(--nav); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 30; }
+.brand-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 4px 14px; }
 .nav-grp { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); padding: 10px 12px 4px; }
-.topnav .home { text-decoration: none; padding: 0 12px 16px; display: grid; gap: 2px; }
-.topnav .home .name { font: 500 22px/1.2 var(--font-display); letter-spacing: -.015em; color: var(--ink); }
-.topnav .home .brand { font-size: 12px; color: var(--muted); }
+.topnav .home { text-decoration: none; padding: 4px 6px; border-radius: var(--r-btn); display: flex; align-items: center; gap: 10px; min-width: 0; transition: background var(--ease); }
+.topnav .home:hover { background: var(--hover); }
+.brand-mark { width: 32px; height: 32px; flex: none; display: block; }
+.brand-txt { display: grid; gap: 1px; min-width: 0; }
+.topnav .home .name { font: 500 20px/1.1 var(--font-display); letter-spacing: -.015em; color: var(--ink); }
+.topnav .home .brand { font-size: 11px; color: var(--muted); line-height: 1.2; }
+#rail-toggle { min-height: 30px; width: 30px; padding: 0; border-radius: 9px; background: transparent; color: var(--muted); flex: none; }
+#rail-toggle:hover { background: var(--hover); color: var(--ink); }
+.nav-ic { width: 16px; height: 16px; flex: none; opacity: .88; }
+.nav-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topnav .links { display: flex; flex-direction: column; gap: 2px; }
-.topnav .links > a, .topnav .navlink, .topnav summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px;
-  border-radius: var(--r-btn); color: var(--ink2); font: 500 14px/1 var(--font-ui); text-decoration: none; cursor: pointer;
+.topnav .links > a, .topnav .navlink, .topnav summary { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 11px;
+  border-radius: var(--r-btn); color: var(--ink2); font: 500 13.5px/1 var(--font-ui); text-decoration: none; cursor: pointer;
   background: transparent; border: 0; width: 100%; text-align: left; transition: background var(--ease), color var(--ease); }
 .topnav .links > a:hover, .topnav .navlink:hover, .topnav summary:hover { background: var(--hover); color: var(--ink); }
-.topnav [aria-current] { background: var(--selected); color: var(--ink) !important; }
+.topnav .links > a[aria-current], .topnav .navlink[aria-current], .topnav summary[aria-current] { background: var(--selected); color: var(--ink) !important; font-weight: 600; }
 .topnav .navlink::after, .topnav summary::after { content: ""; margin-left: auto; width: 6px; height: 6px; border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translateY(-2px); transition: transform var(--ease); }
+  border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translateY(-2px); transition: transform var(--ease); flex: none; }
 .topnav .navlink[aria-expanded="true"]::after, .topnav details[open] > summary::after { transform: rotate(225deg) translateY(-2px); }
 .topnav summary { list-style: none; }
 .topnav summary::-webkit-details-marker { display: none; }
@@ -108,21 +117,30 @@ body.panel-mode .head { display: none; }
   border-radius: var(--r-pill); padding: 4px 8px; }
 .topnav .count:empty { display: none; }
 .menu { position: relative; }
-.menu .drop { display: grid; gap: 2px; padding: 2px 0 4px 12px; }
-.menu .drop a, .menu .drop button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 0 12px; margin: 0;
-  border: 0; border-radius: 12px; background: transparent; color: var(--ink2); font: 500 13.5px/1.2 var(--font-ui); text-align: left; justify-content: flex-start;
+.menu .drop { display: grid; gap: 2px; padding: 2px 0 6px 10px; }
+.menu .drop a, .menu .drop button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 33px; padding: 0 10px; margin: 0;
+  border: 0; border-radius: 10px; background: transparent; color: var(--ink2); font: 500 13px/1.2 var(--font-ui); text-align: left; justify-content: flex-start;
   text-decoration: none; cursor: pointer; transition: background var(--ease), color var(--ease); }
 .menu .drop a:hover, .menu .drop button:hover { background: var(--hover); color: var(--ink); }
-.menu .drop a[aria-current] { background: var(--selected); color: var(--ink); }
-.menu .drop a.live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--primary); flex: none; }
+.menu .drop a[aria-current] { background: var(--selected); color: var(--ink); font-weight: 600; }
+#nav-vaults a[href^="/panel/"]::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: transparent; flex: none; }
+#nav-vaults a[href^="/panel/"].live::before { background: var(--accent); }
 .menu .drop .pv { display: flex; align-items: center; gap: 2px; }
 .menu .drop .pv a:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.menu .drop .pv .ext { width: auto; padding: 0 10px; color: var(--muted); }
+.menu .drop .pv .ext { width: auto; padding: 0 8px; color: var(--muted); }
 .menu .drop > div, #nav-settings { display: grid; gap: 2px; }
-.topnav .tools { margin-top: auto; padding-top: 14px; display: grid; gap: 6px; }
-.topnav .tools .btn, .topnav .tools button { width: 100%; }
-#nav-me summary { background: var(--well); }
+.topnav .tools { margin-top: auto; padding-top: 12px; display: grid; gap: 6px; }
+.topnav .tools .btn, .topnav .tools button { width: 100%; white-space: nowrap; }
+#nav-me summary { background: var(--well); min-width: 0; }
+#nav-me-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
 #nav-me .drop { padding: 6px 0 0; }
+body.rail-mini .brand-row { flex-direction: column; padding: 0 0 10px; gap: 8px; }
+body.rail-mini .brand-txt, body.rail-mini .nav-grp, body.rail-mini .nav-lbl, body.rail-mini .topnav .count, body.rail-mini .topnav .navlink::after, body.rail-mini .topnav summary::after, body.rail-mini .menu .drop, body.rail-mini #nav-me-name { display: none !important; }
+body.rail-mini .topnav .links > a, body.rail-mini .topnav .navlink, body.rail-mini .topnav summary, body.rail-mini #nav-connect { justify-content: center; padding: 0; width: 44px; margin: 0 auto; }
+body.rail-mini .topnav .tools { justify-items: center; }
+body.rail-mini #rail-toggle svg { transform: rotate(180deg); }
+.mob-bar { display: none; }
+.nav-scrim { display: none; }
 
 /* ---------- headings ---------- */
 .head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
@@ -135,12 +153,13 @@ body.panel-mode .head { display: none; }
 
 /* ---------- buttons ---------- */
 button, a.btn { font: 500 13.5px/1.2 var(--font-ui); border: 0; background: var(--btn2); color: var(--ink); border-radius: var(--r-btn);
-  padding: 0 16px; min-height: 36px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
-  gap: 6px; transition: background var(--ease), color var(--ease); }
+  padding: 0 14px; min-height: 36px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+  gap: 6px; transition: background var(--ease), color var(--ease), transform 120ms ease; }
 button:hover, a.btn:hover { background: var(--btn2-hover); }
-button.primary, a.btn.primary { background: var(--primary); color: var(--on-primary); }
+button:active, a.btn:active { transform: translateY(1px); }
+button.primary, a.btn.primary { background: var(--primary); color: var(--on-primary); font-weight: 600; }
 button.primary:hover, a.btn.primary:hover { background: var(--primary-hover); }
-button.quiet, a.btn.quiet { background: transparent; color: var(--ink2); }
+button.quiet, a.btn.quiet { background: color-mix(in srgb, var(--well) 65%, transparent); color: var(--ink2); }
 button.quiet:hover, a.btn.quiet:hover { background: var(--hover); color: var(--ink); }
 button[aria-pressed="true"] { background: var(--selected); color: var(--ink); }
 button:disabled { opacity: .5; cursor: default; }
@@ -214,8 +233,8 @@ a.card:hover { background: var(--hover); }
 .stat3 .big { font: 600 30px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 10px; }
 .stat3 .dots { display: flex; gap: 8px; margin-top: 4px; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; }
-.card h2 .more-lk { margin-left: auto; font-size: 12.5px; font-weight: 500; color: var(--ink2); text-decoration: none; padding: 4px 10px; border-radius: var(--r-pill); }
-.card h2 .more-lk:hover { background: var(--hover); color: var(--ink); }
+.card h2 .more-lk { margin-left: auto; font-size: 12.5px; font-weight: 500; color: var(--ink2); background: var(--well); text-decoration: none; padding: 4px 12px; border-radius: var(--r-pill); transition: background var(--ease), color var(--ease); }
+.card h2 .more-lk:hover { background: var(--selected); color: var(--ink); }
 .line .go-pill { font-size: 12px; color: var(--ink2); background: var(--well); padding: 4px 10px; border-radius: var(--r-pill); white-space: nowrap; }
 a.line:hover .go-pill { background: var(--selected); color: var(--ink); }
 .list { display: grid; gap: 2px; }
@@ -225,13 +244,16 @@ a.line:hover, .line:hover { background: var(--hover); }
 .line .grow > div:first-child { font-size: 14px; overflow-wrap: anywhere; }
 .line .when { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; font-family: var(--font-code); white-space: nowrap; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.filters button { min-height: 30px; padding: 0 14px; font-size: 12.5px; background: transparent; color: var(--ink2); }
+.filters button { min-height: 30px; padding: 0 14px; font-size: 12.5px; background: var(--well); color: var(--ink2); }
 .filters button:hover { background: var(--hover); color: var(--ink); }
-.filters button[aria-pressed="true"] { background: var(--selected); color: var(--ink); }
+.filters button[aria-pressed="true"] { background: var(--selected); color: var(--ink); font-weight: 600; }
 .evt { display: grid; gap: 4px; padding: 14px 18px; background: var(--surface); border-radius: var(--r-card); }
 .evt .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .evt .top .when { margin-left: auto; }
 .stack { display: grid; gap: 10px; }
+#act-list { max-width: 980px; }
+#hl-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); align-items: start; }
+#hl-list > .card:first-child { grid-column: 1 / -1; }
 .health-sum { display: flex; align-items: center; gap: 20px; }
 .health-sum .big { font: 600 36px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
 
@@ -338,54 +360,65 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
   .wrap { padding: 20px 22px; }
 }
 @media (max-width: 860px) {
-  .nav-grp { display: none; }
-  .shell { grid-template-columns: 1fr; }
-  .wrap { padding: 16px 16px 20px; }
-  .topnav { position: relative; height: auto; overflow: visible; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 10px;
-    padding: 10px 12px; border-radius: 0 0 var(--r-card) var(--r-card); }
-  .topnav .home { padding: 0 8px; }
-  .topnav .links { flex-direction: row; flex-wrap: wrap; gap: 2px; }
-  .topnav .links > a, .topnav .navlink, .topnav summary { width: auto; min-height: 36px; font-size: 13px; padding: 0 12px; }
-  .topnav .tools { margin-top: 0; padding-top: 0; margin-left: auto; display: flex; gap: 6px; align-items: center; }
-  .topnav .tools .btn, .topnav .tools button { width: auto; }
-  .menu .drop { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; min-width: 200px; padding: 6px; background: var(--surface);
-    border-radius: var(--r-menu); box-shadow: var(--shadow); max-height: 60vh; overflow: auto; }
-  #nav-me .drop { left: auto; right: 0; min-width: 220px; padding: 6px; }
+  .shell, body.rail-mini .shell { grid-template-columns: 1fr; }
+  .wrap { padding: 14px 14px 20px; }
+  .mob-bar { display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 25; padding: 10px 14px; background: var(--nav); box-shadow: 0 4px 16px rgb(0 0 0 / 0.16); }
+  .mob-bar .mob-brand { display: flex; align-items: center; gap: 8px; text-decoration: none; font: 500 18px/1.1 var(--font-display); color: var(--ink); }
+  #mob-menu-btn { min-height: 36px; width: 36px; padding: 0; border-radius: 10px; background: var(--well); color: var(--ink); }
+  #mob-theme { margin-left: auto; min-height: 34px; width: 36px; padding: 0; border-radius: 999px; background: var(--well); color: var(--ink2); }
+  #rail-toggle { display: none; }
+  .nav-scrim { display: block; position: fixed; inset: 0; z-index: 29; background: var(--overlay); opacity: 0; pointer-events: none; transition: opacity var(--ease); }
+  body.nav-open .nav-scrim { opacity: 1; pointer-events: auto; }
+  .topnav { position: fixed; left: 0; top: 0; bottom: 0; width: min(280px, 84vw); height: 100vh; transform: translateX(-104%); transition: transform 220ms ease; box-shadow: var(--shadow); z-index: 30; }
+  body.nav-open .topnav { transform: translateX(0); }
+  body.rail-mini .brand-txt, body.rail-mini .nav-grp, body.rail-mini .nav-lbl, body.rail-mini .topnav .count, body.rail-mini .topnav .navlink::after, body.rail-mini .topnav summary::after, body.rail-mini #nav-me-name { display: revert !important; }
+  body.rail-mini .topnav .links > a, body.rail-mini .topnav .navlink, body.rail-mini .topnav summary, body.rail-mini #nav-connect { justify-content: flex-start; padding: 0 11px; width: 100%; }
   .grid { grid-template-columns: 1fr; }
   .item { grid-template-columns: 1fr; }
   .pick { justify-content: flex-start; }
-  .rb-bar { top: 0; } .rb-bar .n { flex-basis: 100%; }
-  .card .actions .btn.primary { flex: 1 1 100%; min-height: 40px; }
+  .rb-bar { top: 56px; } .rb-bar .n { flex-basis: 100%; }
   .head h1 { font-size: 24px; }
 }
 </style>
 <script>try{var t=JSON.parse(localStorage.getItem('cortex-hub:theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;else document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}catch(e){}</script>
 </head>
 <body>
+<div class="mob-bar" aria-label="Barra móvil">
+  <button type="button" id="mob-menu-btn" aria-label="Abrir menú" aria-expanded="false" aria-controls="side-nav"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="mob-brand" href="/" data-link><svg class="brand-mark" style="width:26px;height:26px" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="var(--well)"/><circle cx="256" cy="256" r="154" fill="none" stroke="var(--l1)" stroke-width="26"/><circle cx="256" cy="102" r="22" fill="var(--l1)"/><circle cx="389" cy="333" r="18" fill="var(--accent)"/><circle cx="123" cy="333" r="18" fill="var(--l1)"/><circle cx="256" cy="256" r="60" fill="var(--primary)"/></svg><span>Cortex</span></a>
+  <button type="button" id="mob-theme" aria-label="Cambiar tema"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+</div>
+<div class="nav-scrim" id="nav-scrim" aria-hidden="true"></div>
 <div class="shell">
-  <nav class="topnav" aria-label="Hub">
-  <a class="home" href="/" data-link><span class="name">Cortex</span><span class="brand">by MadLeak</span></a>
+  <nav class="topnav" id="side-nav" aria-label="Hub">
+  <div class="brand-row">
+    <a class="home" href="/" data-link title="Cortex by MadLeak">
+      <svg class="brand-mark" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="var(--well)"/><circle cx="256" cy="256" r="154" fill="none" stroke="var(--l1)" stroke-width="24"/><circle cx="256" cy="256" r="96" fill="none" stroke="var(--l1)" stroke-width="12" opacity="0.4" stroke-dasharray="18 14"/><circle cx="256" cy="102" r="22" fill="var(--l1)"/><circle cx="389" cy="333" r="18" fill="var(--accent)"/><circle cx="123" cy="333" r="18" fill="var(--l1)"/><circle cx="256" cy="256" r="60" fill="var(--primary)"/></svg>
+      <span class="brand-txt"><span class="name">Cortex</span><span class="brand">by MadLeak</span></span>
+    </a>
+    <button type="button" id="rail-toggle" aria-label="Contraer menú lateral" title="Contraer menú lateral"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+  </div>
   <div class="links">
     <div class="nav-grp">Espacio</div>
-    <a href="/" id="m-home" data-nav="overview" data-link>Resumen</a>
+    <a href="/" id="m-home" data-nav="overview" data-link title="Resumen"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="nav-lbl">Resumen</span></a>
     <div class="menu" id="nav-menu">
-      <button type="button" class="navlink" id="nav-panels" data-nav="panel" aria-haspopup="true" aria-expanded="true" aria-controls="nav-vaults">Cortexes</button>
-      <div class="drop" id="nav-vaults" role="menu" aria-label="Cortexes"></div>
+      <button type="button" class="navlink" id="nav-panels" data-nav="panel" aria-haspopup="true" aria-expanded="false" aria-controls="nav-vaults" title="Cortexes"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg><span class="nav-lbl">Cortexes</span></button>
+      <div class="drop" id="nav-vaults" role="menu" aria-label="Cortexes" hidden></div>
     </div>
-    <a href="/activity" id="m-activity" data-nav="activity" data-link>Actividad</a>
-    <a href="/review" data-nav="review" id="nav-review" data-link hidden>Revisión <span class="count" id="nav-review-n"></span></a>
-    <a href="/health" id="m-health" data-nav="health" data-link>Salud <span class="count" id="nav-health-n"></span></a>
-    <a href="/agents" id="m-grid" data-nav="agents" data-link>Agentes</a>
-    <div class="nav-grp" id="nav-com-grp" hidden>Comunidad</div>
-    <details class="menu" id="nav-more" hidden><summary id="nav-more-sum" data-nav="more">Comunidad</summary><div class="drop">
+    <a href="/activity" id="m-activity" data-nav="activity" data-link title="Actividad"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="nav-lbl">Actividad</span></a>
+    <a href="/review" data-nav="review" id="nav-review" data-link hidden title="Revisión"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="nav-lbl">Revisión</span><span class="count" id="nav-review-n"></span></a>
+    <a href="/health" id="m-health" data-nav="health" data-link title="Salud"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span class="nav-lbl">Salud</span><span class="count" id="nav-health-n"></span></a>
+    <a href="/agents" id="m-grid" data-nav="agents" data-link title="Agentes"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="nav-lbl">Agentes</span></a>
+    <div class="nav-grp" id="nav-com-grp" hidden></div>
+    <details class="menu" id="nav-more" hidden><summary id="nav-more-sum" data-nav="more" title="Comunidad"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="nav-lbl">Comunidad</span></summary><div class="drop">
       <a href="/forum" data-nav="forum" id="nav-forum" data-link hidden>Foro</a>
       <a href="/whats-new" data-nav="whatsnew" id="nav-whatsnew" data-link hidden>Novedades</a>
       <button type="button" id="me-combos" hidden>Puentes</button>
       <div id="nav-settings" role="group" aria-label="Ajustes"></div></div></details>
   </div>
   <div class="tools">
-    <a class="btn primary" href="/connect" id="nav-connect" data-link hidden>Conectar agente</a>
-    <details class="menu" id="nav-me" hidden><summary id="nav-me-name">Admin</summary><div class="drop">
+    <a class="btn primary" href="/connect" id="nav-connect" data-link hidden title="Conectar agente"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="nav-lbl">Conectar agente</span></a>
+    <details class="menu" id="nav-me" hidden><summary id="nav-me-sum" title="Cuenta"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg><span id="nav-me-name">Admin</span></summary><div class="drop">
       <a href="/people" id="nav-people" data-link hidden>Personas</a>
       <a href="/ca.crt" id="nav-ca" hidden title="Autoridad local del hub para confiar en otro dispositivo">Descargar CA del hub</a>
       <button type="button" id="me-devices" hidden>Llaves y dispositivos</button>
@@ -758,6 +791,29 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
     showToast(t === 'light' ? 'MadLeak · Paper' : 'MadLeak · Navy');
     if (view === 'wall') renderWall(true); else if (view === 'panel') renderPanel(true);
   });
+  const setRailMini = mini => {
+    document.body.classList.toggle('rail-mini', mini);
+    const rt = $('#rail-toggle');
+    if (rt) {
+      const lbl = mini ? 'Expandir menú lateral' : 'Contraer menú lateral';
+      rt.title = lbl; rt.setAttribute('aria-label', lbl);
+    }
+  };
+  if (store.get('rail', false)) setRailMini(true);
+  const railBtn = $('#rail-toggle');
+  if (railBtn) railBtn.addEventListener('click', () => {
+    const next = !document.body.classList.contains('rail-mini');
+    setRailMini(next); store.set('rail', next);
+  });
+  const setMobileNav = open => {
+    document.body.classList.toggle('nav-open', open);
+    const mb = $('#mob-menu-btn');
+    if (mb) mb.setAttribute('aria-expanded', String(open));
+  };
+  const mobBtn = $('#mob-menu-btn'), mobScrim = $('#nav-scrim'), mobTheme = $('#mob-theme');
+  if (mobBtn) mobBtn.addEventListener('click', () => setMobileNav(!document.body.classList.contains('nav-open')));
+  if (mobScrim) mobScrim.addEventListener('click', () => setMobileNav(false));
+  if (mobTheme) mobTheme.addEventListener('click', () => $('#theme').click());
   const hhmm = t => String(t || '').slice(11, 16);
   const ago = t => {
     if (!t) return 'sin actividad';
@@ -788,7 +844,7 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
     el('div', { class: 'stats' }, null, c);
     el('ul', { class: 'feed', 'aria-label': 'Actividad reciente' }, null, c);
     const act = el('div', { class: 'actions' }, null, c);
-    el('a', { class: 'btn primary', href: `/panel/${v.slug}`, 'data-link': '' }, 'Explorar', act);
+    el('a', { class: 'btn', href: `/panel/${v.slug}`, 'data-link': '' }, 'Explorar →', act);
     el('a', { class: 'btn quiet', href: openUrl(v, '?view=nebula'), target: '_blank', rel: 'noopener' }, 'Nebula ↗', act);
     if ((v.can || []).includes('settings'))
       el('button', { class: 'btn quiet', type: 'button', title: `Ajustes de ${v.name}` }, 'Ajustes', act)
@@ -910,8 +966,10 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
     for (const [v, items] of all) {
       const c = el('div', { class: 'card' }, null, box), h = el('h2', {}, null, c);
       agentPill(h, v.name, short(v));
+      if (hubInfo.review && ((v.inbox || 0) > 0 || (v.provisional || 0) > 0))
+        el('a', { class: 'btn quiet', href: '/review', 'data-link': '', style: 'margin-left:auto' }, 'Revisar', h);
       if ((v.can || []).includes('settings'))
-        el('button', { type: 'button', class: 'quiet', style: 'margin-left:auto', title: `Settings of ${v.name}` }, 'Ajustes', h).addEventListener('click', () => openSettings(v.name));
+        el('button', { type: 'button', class: 'quiet', style: (hubInfo.review && ((v.inbox || 0) > 0 || (v.provisional || 0) > 0)) ? '' : 'margin-left:auto', title: `Ajustes de ${v.name}` }, 'Ajustes', h).addEventListener('click', () => openSettings(v.name));
       const l = el('div', { class: 'list' }, null, c);
       if (!items.length) items.push({ k: 'ok', t: 'In good shape: nothing waiting' });
       for (const i of items) { const r = listLine(l, 'div'); el('span', { class: `chip ${i.k} dotted` }, { ok: 'ok', wn: 'look', in: 'note' }[i.k], r); el('div', { class: 'grow' }, i.t, r); }
@@ -987,8 +1045,13 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
     const title = $('#title'); title.hidden = next === 'panel';
     title.textContent = navCur === 'whatsnew' ? 'Novedades' : TITLES[next] || '';
     paintSub();
-    document.querySelectorAll('.topnav [data-nav]').forEach(a => a.toggleAttribute('aria-current', a.dataset.nav === navCur));
-    $('#nav-more-sum').toggleAttribute('aria-current', next === 'forum');
+    document.querySelectorAll('.topnav [data-nav]').forEach(a => {
+      if (a.dataset.nav === navCur) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+    if (next === 'forum') $('#nav-more-sum').setAttribute('aria-current', 'page');
+    else if (navCur !== 'whatsnew') $('#nav-more-sum').removeAttribute('aria-current');
+    setMobileNav(false);
     markPanels();
     const found = findVault(slug);
     document.title = 'Cortex hub · ' + (next === 'panel' ? (found ? short(found) : dec(slug).replace(/ Cortex$/, '')) :
@@ -1042,7 +1105,7 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
     if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault(); go(a.getAttribute('href'));
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { setMenu(false); $('#nav-me').open = false; $('#nav-more').open = false; } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { setMenu(false); setMobileNav(false); $('#nav-me').open = false; $('#nav-more').open = false; } });
   document.addEventListener('focusin', e => { if (!drop.hidden && !menu.contains(e.target)) setMenu(false); });
   addEventListener('popstate', () => go(location.pathname, false));
   let navKey = '';

@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#20251F"/><circle cx="256" cy="256" r="150" fill="none" stroke="#7FB88A" stroke-width="22"/><circle cx="256" cy="256" r="56" fill="#E8A33D"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Cortex by MadLeak">
+  <rect width="512" height="512" rx="112" fill="#0E1D3B"/>
+  <circle cx="256" cy="256" r="154" fill="none" stroke="#84C0FF" stroke-width="20" opacity="0.9"/>
+  <circle cx="256" cy="256" r="96" fill="none" stroke="#84C0FF" stroke-width="10" opacity="0.35" stroke-dasharray="18 14"/>
+  <circle cx="256" cy="102" r="18" fill="#84C0FF"/>
+  <circle cx="389" cy="333" r="15" fill="#FFB468"/>
+  <circle cx="123" cy="333" r="15" fill="#84C0FF" opacity="0.8"/>
+  <circle cx="256" cy="256" r="58" fill="#D9853B"/>
+  <circle cx="242" cy="242" r="16" fill="#FFB468" opacity="0.9"/>
+</svg>
