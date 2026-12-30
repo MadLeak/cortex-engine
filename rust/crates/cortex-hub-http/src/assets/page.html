@@ -89,7 +89,7 @@ body.rail-mini .shell { grid-template-columns: 72px minmax(0, 1fr); }
 body.panel-mode .wrap { padding: 10px 14px; max-width: none; }
 body.panel-mode .head { display: none; }
 .topnav { background: var(--nav); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px;
-  position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 30; }
+  position: sticky; top: 0; height: 100vh; overflow-y: auto; overflow-x: hidden; z-index: 30; }
 .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 4px 14px; }
 .nav-grp { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); padding: 10px 12px 4px; }
 .topnav .home { text-decoration: none; padding: 4px 6px; border-radius: var(--r-btn); display: flex; align-items: center; gap: 10px; min-width: 0; transition: background var(--ease); }
@@ -104,7 +104,7 @@ body.panel-mode .head { display: none; }
 .nav-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topnav .links { display: flex; flex-direction: column; gap: 2px; }
 .topnav .links > a, .topnav .navlink, .topnav summary { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 11px;
-  border-radius: var(--r-btn); color: var(--ink2); font: 500 13.5px/1 var(--font-ui); text-decoration: none; cursor: pointer;
+  border-radius: var(--r-btn); color: var(--ink2); font: 500 13.5px/1.35 var(--font-ui); text-decoration: none; cursor: pointer;
   background: transparent; border: 0; width: 100%; text-align: left; transition: background var(--ease), color var(--ease); }
 .topnav .links > a:hover, .topnav .navlink:hover, .topnav summary:hover { background: var(--hover); color: var(--ink); }
 .topnav .links > a[aria-current], .topnav .navlink[aria-current], .topnav summary[aria-current] { background: var(--selected); color: var(--ink) !important; font-weight: 600; }
@@ -116,7 +116,7 @@ body.panel-mode .head { display: none; }
 .topnav .count { margin-left: auto; font: 600 11px/1 var(--font-ui); font-variant-numeric: tabular-nums; background: var(--wn-bg); color: var(--wn);
   border-radius: var(--r-pill); padding: 4px 8px; }
 .topnav .count:empty { display: none; }
-.menu { position: relative; }
+.menu { position: relative; min-width: 0; max-width: 100%; }
 .menu .drop { display: grid; gap: 2px; padding: 2px 0 6px 10px; }
 .menu .drop a, .menu .drop button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 33px; padding: 0 10px; margin: 0;
   border: 0; border-radius: 10px; background: transparent; color: var(--ink2); font: 500 13px/1.2 var(--font-ui); text-align: left; justify-content: flex-start;
@@ -129,9 +129,10 @@ body.panel-mode .head { display: none; }
 .menu .drop .pv a:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu .drop .pv .ext { width: auto; padding: 0 8px; color: var(--muted); }
 .menu .drop > div, #nav-settings { display: grid; gap: 2px; }
-.topnav .tools { margin-top: auto; padding-top: 12px; display: grid; gap: 6px; }
+.topnav .tools { margin-top: auto; padding-top: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
 .topnav .tools .btn, .topnav .tools button { width: 100%; white-space: nowrap; }
-#nav-me summary { background: var(--well); min-width: 0; }
+#nav-me { min-width: 0; max-width: 100%; }
+#nav-me summary { background: var(--well); min-width: 0; max-width: 100%; overflow: hidden; }
 #nav-me-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
 #nav-me .drop { padding: 6px 0 0; }
 body.rail-mini .brand-row { flex-direction: column; padding: 0 0 10px; gap: 8px; }
@@ -356,7 +357,8 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
 .acts button, td button { min-height: 30px; padding: 0 12px; font-size: 12.5px; }
 
 @media (max-width: 1120px) and (min-width: 861px) {
-  .shell { grid-template-columns: 188px minmax(0, 1fr); }
+  .shell { grid-template-columns: 216px minmax(0, 1fr); }
+  body.rail-mini .shell { grid-template-columns: 72px minmax(0, 1fr); }
   .wrap { padding: 20px 22px; }
 }
 @media (max-width: 860px) {
