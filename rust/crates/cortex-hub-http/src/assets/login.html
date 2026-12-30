@@ -5,46 +5,62 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cortex hub</title>
 <style>
-/* Cozy tokens: start
-   Calm sage, cream and copper. Dark is the default; data-theme="light" is the cream theme, and the choice is kept in
-   localStorage (cortex-hub:theme). No outlines and no solid dividers: parts are told apart only by the tone of their
-   surface (page < menu < card < inset well < field). One soft shadow, for what floats. Fonts are Figtree, Fraunces
-   (titles) and IBM Plex Mono when installed, and fall back to the system's own, so nothing is fetched from a network.
-   Every text pair clears 4.5:1 in both themes. */
+/* MadLeak tokens: start
+   Navy (dark) and Paper (light), matching ui-ux.madleak.com. Follows OS prefers-color-scheme when no choice is kept
+   in localStorage (cortex-hub:theme). */
 :root {
   color-scheme: dark;
-  --page: #20251F; --nav: #272D26; --surface: #30372E; --well: #394137; --field: #394137; --field-well: #434B40;
-  --hover: #434B40; --pressed: #50594C; --selected: #3C493A;
-  --ink: #E9E8DE; --ink2: #C1C7B9; --muted: #B3BAAC;
-  --primary: #A9BBA3; --primary-hover: #B8C8B2; --on-primary: #20251F; --btn2: #434B40; --btn2-hover: #50594C;
-  --accent: #C98A4B; --accent-soft: #493728; --accent-text: #F0D3B0;
-  --ok-bg: #344638; --ok: #BBD9B9; --wn-bg: #4B4230; --wn: #E7CC91; --bd-bg: #4B302E; --bd: #F0B7AE; --in-bg: #344453; --in: #B8D1E6;
-  --focus: #A9BBA3; --overlay: rgb(0 0 0 / 0.55);
-  --shadow: 0 16px 40px rgb(0 0 0 / 0.36), 0 4px 12px rgb(0 0 0 / 0.2);
-  --l0: #E9E8DE; --l1: #A9BBA3; --l2: #D7A16E; --l3: #9DB6CC; --l4: #CDBB8C; --l5: #C7A3B4;
+  --page: #0E1D3B; --nav: #122447; --surface: #152A52; --well: #1B3362; --field: #1B3362; --field-well: #233E72;
+  --hover: #233E72; --pressed: #2A4679; --selected: #2B477C;
+  --ink: #F6EFE4; --ink2: #C9D3EA; --muted: #A9B8DA;
+  --primary: #D9853B; --primary-hover: #E59750; --on-primary: #101A33; --btn2: #233E72; --btn2-hover: #2E4A82;
+  --accent: #FFB468; --accent-soft: #4A3A33; --accent-text: #FFE0BF;
+  --ok-bg: #1F4A45; --ok: #A8DCC8; --wn-bg: #4D4128; --wn: #EBD29A; --bd-bg: #52303A; --bd: #F5C3BF; --in-bg: #22477A; --in: #C8DEF8;
+  --focus: #FFB468; --overlay: rgb(6 12 28 / 0.62);
+  --shadow: 0 16px 40px rgb(0 0 0 / 0.42), 0 4px 12px rgb(0 0 0 / 0.24);
+  --l0: #F6EFE4; --l1: #84C0FF; --l2: #FFA366; --l3: #64DFB4; --l4: #F5CE6B; --l5: #F798BC;
   --ag-claude: #B99DA7; --ag-codex: #A4A0C1; --ag-gemini: #BAA78C; --ag-hermes: #9AB1A6; --ag-custom: #ACB0A8;
   --good: var(--ok); --warning: var(--wn); --critical: var(--bd);
-  --r-btn: 14px; --r-input: 14px; --r-box: 14px; --r-card: 20px; --r-dialog: 22px; --r-menu: 14px; --r-pill: 999px;
+  --r-btn: 10px; --r-input: 10px; --r-box: 12px; --r-card: 18px; --r-dialog: 20px; --r-menu: 14px; --r-pill: 999px;
   --ring: 0 0 0 2px var(--focus);
   --ease: 220ms ease;
   --font-ui: "Figtree Variable", Figtree, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --font-display: "Fraunces Variable", Fraunces, Georgia, "Times New Roman", serif;
   --font-code: "IBM Plex Mono", ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
 }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --page: #F4F0E5; --nav: #EBE5D6; --surface: #FCFAF4; --well: #E8E1CF; --field: #EBE5D6; --field-well: #FCFAF4;
+    --hover: #DDD4BE; --pressed: #D3C9B0; --selected: #D9DEEB;
+    --ink: #101C36; --ink2: #2F3C5A; --muted: #46526E;
+    --primary: #14274D; --primary-hover: #1E3766; --on-primary: #FBF6EA; --btn2: #E8E1CF; --btn2-hover: #DDD4BE;
+    --accent: #9A5417; --accent-soft: #F3DFC8; --accent-text: #6B3A0E;
+    --ok-bg: #DCEBDD; --ok: #1F5136; --wn-bg: #F5E8C4; --wn: #6A4D0A; --bd-bg: #F4DAD5; --bd: #8A2A22; --in-bg: #DBE4F5; --in: #1C3F7A;
+    --focus: #14274D; --overlay: rgb(16 28 54 / 0.36);
+    --shadow: 0 16px 40px rgb(16 28 54 / 0.12), 0 4px 12px rgb(16 28 54 / 0.06);
+    --l0: #101C36; --l1: #1C579E; --l2: #9A4A14; --l3: #086E52; --l4: #7A5400; --l5: #99355E;
+    --ag-claude: #856876; --ag-codex: #6B6688; --ag-gemini: #846D4B; --ag-hermes: #55786B; --ag-custom: #626B62;
+  }
+}
 :root[data-theme="light"] {
   color-scheme: light;
-  --page: #F3F0E7; --nav: #EAE6DA; --surface: #FBFAF7; --well: #E3DFD2; --field: #E3DFD2; --field-well: #FBFAF7;
-  --hover: #E9E5D9; --pressed: #D9D5C8; --selected: #D5DFD1;
-  --ink: #2F342D; --ink2: #596054; --muted: #5C6257;
-  --primary: #2F3A2C; --primary-hover: #465442; --on-primary: #FFFFFF; --btn2: #D8D4C5; --btn2-hover: #CCC8B8;
-  --accent: #B87333; --accent-soft: #F0DECB; --accent-text: #653A18;
-  --ok-bg: #DCE9D9; --ok: #315B38; --wn-bg: #F1E4C8; --wn: #765319; --bd-bg: #F1DCD8; --bd: #8A3028; --in-bg: #DDE6EF; --in: #36556F;
-  --focus: #6C8767; --overlay: rgb(35 39 33 / 0.36);
-  --shadow: 0 16px 40px rgb(47 58 44 / 0.12), 0 4px 12px rgb(47 58 44 / 0.06);
-  --l0: #2F342D; --l1: #5F7A58; --l2: #A5622A; --l3: #4D7396; --l4: #8A7330; --l5: #94607A;
+  --page: #F4F0E5; --nav: #EBE5D6; --surface: #FCFAF4; --well: #E8E1CF; --field: #EBE5D6; --field-well: #FCFAF4;
+  --hover: #DDD4BE; --pressed: #D3C9B0; --selected: #D9DEEB;
+  --ink: #101C36; --ink2: #2F3C5A; --muted: #46526E;
+  --primary: #14274D; --primary-hover: #1E3766; --on-primary: #FBF6EA; --btn2: #E8E1CF; --btn2-hover: #DDD4BE;
+  --accent: #9A5417; --accent-soft: #F3DFC8; --accent-text: #6B3A0E;
+  --ok-bg: #DCEBDD; --ok: #1F5136; --wn-bg: #F5E8C4; --wn: #6A4D0A; --bd-bg: #F4DAD5; --bd: #8A2A22; --in-bg: #DBE4F5; --in: #1C3F7A;
+  --focus: #14274D; --overlay: rgb(16 28 54 / 0.36);
+  --shadow: 0 16px 40px rgb(16 28 54 / 0.12), 0 4px 12px rgb(16 28 54 / 0.06);
+  --l0: #101C36; --l1: #1C579E; --l2: #9A4A14; --l3: #086E52; --l4: #7A5400; --l5: #99355E;
   --ag-claude: #856876; --ag-codex: #6B6688; --ag-gemini: #846D4B; --ag-hermes: #55786B; --ag-custom: #626B62;
 }
-/* Cozy tokens: end */
+/* MadLeak tokens: end */
+.x-secret { position: relative; display: flex; align-items: center; }
+.x-secret > input { padding-right: 44px; flex: 1; }
+.x-secret > button.x-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); min-height: 30px; width: 32px; padding: 0; background: transparent; color: var(--muted); border-radius: 8px; }
+.x-secret > button.x-eye:hover { background: var(--hover); color: var(--ink); }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--page); color: var(--ink);
@@ -75,7 +91,7 @@ details { font-size: 12.5px; color: var(--ink2); }
 details summary { cursor: pointer; }
 .or { text-align: center; color: var(--muted); font-size: 12.5px; }
 </style>
-<script data-boot>try{var t=JSON.parse(localStorage.getItem('cortex-hub:theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script data-boot>try{var t=JSON.parse(localStorage.getItem('cortex-hub:theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;else document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}catch(e){}document.addEventListener('DOMContentLoaded',function(){for(var i=0,els=document.querySelectorAll('input[type="password"]');i<els.length;i++){(function(inp){var w=document.createElement('span');w.className='x-secret';inp.parentNode.insertBefore(w,inp);w.appendChild(inp);var b=document.createElement('button');b.type='button';b.className='x-eye';b.textContent='\u25C9';b.title='Show password';b.setAttribute('aria-label','Show password');b.setAttribute('aria-pressed','false');b.addEventListener('click',function(){var s=inp.type==='password';inp.type=s?'text':'password';b.setAttribute('aria-pressed',String(s));var l=s?'Hide password':'Show password';b.title=l;b.setAttribute('aria-label',l)});w.appendChild(b)})(els[i])}});</script>
 </head>
 <body>
 <form method="post" action="/login">

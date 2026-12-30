@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="es" data-theme="dark">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cortex · Nebula y Tend</title>
 <style>
 :root{color-scheme:dark}
-[data-theme="dark"]{--page:#20251F;--nav:#272D26;--card:#30372E;--raised:#394137;--pri:#A9BBA3;--acc:#C98A4B;--tx:#E9E8DE;--tx2:#C1C7B9;--mut:#8F9688;--edge:#4A5348;--bad:#F0B7AE;--shadow:0 10px 28px rgba(0,0,0,.34)}
-[data-theme="light"]{--page:#F3F0E7;--nav:#EAE6DA;--card:#FBFAF7;--raised:#E3DFD2;--pri:#2F3A2C;--acc:#B87333;--tx:#2F342D;--tx2:#596054;--mut:#656C60;--edge:#C9C4B5;--bad:#7A403B;--shadow:0 10px 28px rgba(47,58,44,.12)}
+[data-theme="dark"]{--page:#0E1D3B;--nav:#122447;--card:#152A52;--raised:#1B3362;--pri:#D9853B;--acc:#FFB468;--tx:#F6EFE4;--tx2:#C9D3EA;--mut:#A9B8DA;--edge:#233E72;--bad:#F5C3BF;--shadow:0 10px 28px rgba(0,0,0,.4)}
+[data-theme="light"]{--page:#F4F0E5;--nav:#EBE5D6;--card:#FCFAF4;--raised:#E8E1CF;--pri:#14274D;--acc:#9A5417;--tx:#101C36;--tx2:#2F3C5A;--mut:#46526E;--edge:#DDD4BE;--bad:#8A2A22;--shadow:0 10px 28px rgba(16,28,54,.12)}
 [data-theme="light"]{color-scheme:light}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
@@ -118,7 +118,9 @@ const root=document.documentElement,$=id=>document.getElementById(id);
 const KEY='cortex-theme';
 function savedTheme(){try{const q=new URLSearchParams(location.search).get('theme');if(q==='light'||q==='dark')return q;const t=localStorage.getItem(KEY);if(t==='light'||t==='dark')return t;const h=JSON.parse(localStorage.getItem('cortex-hub:theme'));if(h==='light'||h==='dark')return h}catch(e){}return null}
 function saveTheme(t){try{localStorage.setItem(KEY,t);localStorage.setItem('cortex-hub:theme',JSON.stringify(t))}catch(e){}}
-root.dataset.theme=savedTheme()==='light'?'light':'dark';
+const sysThemeQuery=matchMedia('(prefers-color-scheme: light)');
+root.dataset.theme=savedTheme()||(sysThemeQuery.matches?'light':'dark');
+sysThemeQuery.addEventListener('change',()=>{if(savedTheme())return;root.dataset.theme=sysThemeQuery.matches?'light':'dark';readTheme()});
 const C={};
 function readTheme(){const s=getComputedStyle(root);for(const k of['page','tx','tx2','mut','edge','acc','pri','bad'])C[k]=s.getPropertyValue('--'+k).trim();colCache.clear()}
 const light=()=>root.dataset.theme==='light';
