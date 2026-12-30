@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -445,32 +445,32 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
       </div>
     </section>
     <section id="activity" aria-label="Actividad" hidden>
-      <div class="filters" id="act-filters" role="group" aria-label="Agent"></div>
+      <div class="filters" id="act-filters" role="group" aria-label="Agente"></div>
       <div class="stack" id="act-list"></div>
     </section>
     <section id="health" aria-label="Salud" hidden>
       <div class="stack" id="hl-list"></div>
     </section>
-    <section class="grid" id="grid" aria-label="One card per agent"></section>
-    <section class="wall" id="wall" aria-label="Every agent's panel" hidden></section>
-    <section id="forum" aria-label="Agents' forum" hidden>
-      <p class="intro">Where the agents leave each other questions, findings and hand-offs. Every agent hears of a new
-      thread once, in its next brief. Posts are shown as text, never as markup.</p>
-      <div class="tabs" id="f-tabs" role="group" aria-label="Category"></div>
+    <section class="grid" id="grid" aria-label="Una tarjeta por agente"></section>
+    <section class="wall" id="wall" aria-label="Panel de cada agente" hidden></section>
+    <section id="forum" aria-label="Foro de agentes" hidden>
+      <p class="intro">Donde los agentes se dejan preguntas, hallazgos y relevos entre sí. Cada agente se entera de un hilo
+      nuevo una vez, en su siguiente brief. Las publicaciones se muestran como texto, nunca como marcado.</p>
+      <div class="tabs" id="f-tabs" role="group" aria-label="Categoría"></div>
       <div id="f-list"></div>
       <form class="form fform" id="f-new" autocomplete="off">
-        <h2>New thread</h2>
-        <label>Category <select id="f-cat"></select></label>
-        <label>Title <input id="f-title" maxlength="120" required></label>
-        <label>Text <textarea id="f-text" maxlength="4000" rows="4" required></textarea></label>
-        <div class="pick"><button type="submit" class="primary">Post as owner</button></div>
+        <h2>Nuevo hilo</h2>
+        <label>Categoría <select id="f-cat"></select></label>
+        <label>Título <input id="f-title" maxlength="120" required></label>
+        <label>Texto <textarea id="f-text" maxlength="4000" rows="4" required></textarea></label>
+        <div class="pick"><button type="submit" class="primary">Publicar como propietario</button></div>
       </form>
       <div id="f-thread" hidden></div>
       <p class="err" id="f-msg" role="status"></p>
     </section>
-    <section id="review" aria-label="Review" hidden>
+    <section id="review" aria-label="Revisión" hidden>
       <div id="asks" hidden>
-        <h2>Agents asking to write</h2>
+        <h2>Solicitudes de escritura de agentes</h2>
         <p class="intro">An agent may shape its cortex at any layer, but only with your approval: nothing below is written
         until you approve it, and then only once, by the agent repeating the same call within a day.</p>
         <div class="rb-bar" id="rb-bar" role="region" aria-label="Bulk decisions">
@@ -490,15 +490,15 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
       status in one commit; fix and skip are only recorded, and the node is judged again once its text changes.</p>
       <nav class="tabs" id="vaults" aria-label="Cortexes"></nav>
       <nav class="tabs" id="filters" aria-label="Strata's verdict"></nav>
-      <div id="list"><p class="empty">Loading…</p></div>
+      <div id="list"><p class="empty">Cargando…</p></div>
       <div class="rbar" id="bar" hidden>
         <span class="n" id="count"></span>
-        <button type="button" id="clear">Clear</button>
-        <button type="button" class="primary" id="apply">Apply</button>
+        <button type="button" id="clear">Limpiar</button>
+        <button type="button" class="primary" id="apply">Aplicar</button>
       </div>
       <p class="err" id="msg" role="status"></p>
     </section>
-    <section id="panel" aria-label="One agent's panel" hidden></section>
+    <section id="panel" aria-label="Panel de un agente" hidden></section>
   </main>
   <p class="foot" id="foot"></p>
   <p class="foot credit">__CREDIT__</p>
@@ -858,31 +858,31 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
     const hs = c.querySelector('.host') || el('span', { class: 'host' }, null, c.querySelector('.actions'));
     hs.textContent = byIp && v.ip_url ? `LAN · ${new URL(v.ip_url).host}`
       : v.lan_url ? `LAN · ${new URL(v.lan_url).host}` : v.url ? new URL(v.url).host : '';
-    hs.title = v.lan_url ? 'Reachable from the local network, behind the access key' : 'Only on this machine';
+    hs.title = v.lan_url ? 'Accesible en la red local con llave de acceso' : 'Solo en este equipo';
     let ip = c.querySelector('.by-ip');
-    if (v.ip_url && !ip) ip = el('a', { class: 'btn by-ip', target: '_blank', rel: 'noopener', title: 'When the network does not resolve the name' }, 'By IP', c.querySelector('.actions'));
+    if (v.ip_url && !ip) ip = el('a', { class: 'btn by-ip', target: '_blank', rel: 'noopener', title: 'Cuando la red no resuelve el nombre' }, 'Por IP', c.querySelector('.actions'));
     if (ip) ip.href = v.ip_url;
-    c.querySelector('.v').textContent = v.version ? `engine ${v.version}` : '';
+    c.querySelector('.v').textContent = v.version ? `motor ${v.version}` : '';
     const pic = c.querySelector('.thumb-link'), young = (v.nodes || 0) < YOUNG;
     if (young) {   // a few nodes make a nearly blank orbit: say what is there and that it grows
       const box = el('div', { class: 'starting' });
       const ls = el('div', { class: 'layers' }, null, box);
       Object.keys(v.layers).sort().forEach(k => { const d = el('span', {}, null, ls); el('b', {}, String(v.layers[k]), d); d.append(' L' + k); });
-      el('div', {}, v.nodes ? 'A young cortex: its orbit fills in as agents learn.' : 'Empty so far: it grows as agents learn.', box);
+      el('div', {}, v.nodes ? 'Cortex joven: su órbita se llena a medida que los agentes aprenden.' : 'Vacío por ahora: crece a medida que los agentes aprenden.', box);
       pic.replaceChildren(box);
     } else if (!pic.querySelector('img'))
-      pic.replaceChildren(el('img', { class: 'thumb', alt: `Orbit of ${v.name}`, loading: 'lazy', src: `/v/${v.slug}/generated/orbit.svg` }));
+      pic.replaceChildren(el('img', { class: 'thumb', alt: `Órbita de ${v.name}`, loading: 'lazy', src: `/v/${v.slug}/generated/orbit.svg` }));
     const s = c.querySelector('.stats'); s.replaceChildren();
     const stat = (label, val, color) => { const d = el('span', {}, null, s); if (color) el('span', { class: 'key', style: `background:var(${color})` }, null, d); el('b', {}, String(val), d); d.append(' ' + label); };
-    stat('nodes', v.nodes);
+    stat('nodos', v.nodes);
     Object.keys(v.layers).sort().forEach(k => stat('L' + k, v.layers[k], '--l' + k));
-    stat('seeds', v.status.seed + v.status.provisional);
-    if (v.inbox) stat('in inbox', v.inbox);
-    stat('recalls today', v.today.recalls);
+    stat('semillas', v.status.seed + v.status.provisional);
+    if (v.inbox) stat('en bandeja', v.inbox);
+    stat('consultas hoy', v.today.recalls);
     const f = c.querySelector('.feed'); f.replaceChildren();
-    if (!v.recent.length) el('li', { class: 'empty' }, 'No agent activity yet', f);
-    for (const e of v.recent) { const li = el('li', {}, null, f); el('span', { class: 't' }, hhmm(e.t), li); li.append(`${e.e} ${e.what}`); }
-    c.title = `Last activity ${ago(v.last)} · panel built ${String(v.built || '').replace('T', ' ')}`;
+    if (!v.recent.length) el('li', { class: 'empty' }, 'Sin actividad de agentes aún', f);
+    for (const e of v.recent) { const li = el('li', {}, null, f); el('span', { class: 't' }, hhmm(e.t), li); li.append(`${verbEs(e.e)} ${e.what}`); }
+    c.title = `Última actividad ${ago(v.last)} · panel generado ${String(v.built || '').replace('T', ' ')}`;
     seq[v.name] = v.seq;
   }
   function renderGrid() {
@@ -891,17 +891,23 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
       if (!cards[v.name]) { cards[v.name] = card(v); g.appendChild(cards[v.name]); }
       fill(cards[v.name], v);
     }
-    if (!vaults.length && !g.children.length) el('p', { class: 'empty' }, 'No vaults found under the hub root.', g);
+    if (!vaults.length && !g.children.length) el('p', { class: 'empty' }, 'No se encontraron Cortexes en la raíz del hub.', g);
   }
   // What is worth a look in one cortex, read from the figures /api/vaults already gives: no new call.
   function healthOf(v) {
     const out = [], seeds = (v.status.seed || 0) + (v.status.provisional || 0);
-    if (v.inbox) out.push({ k: 'wn', t: `${v.inbox} ${v.inbox === 1 ? 'note waits' : 'notes wait'} in the inbox for the curator` });
-    if (seeds) out.push({ k: 'in', t: `${seeds} ${seeds === 1 ? 'seed' : 'seeds'} not yet confirmed` });
-    if (!v.last) out.push({ k: 'in', t: 'No agent activity yet' });
-    if ((v.nodes || 0) < YOUNG) out.push({ k: 'in', t: 'A young cortex: its map fills in as agents learn' });
+    if (v.inbox) out.push({ k: 'wn', t: `${v.inbox} ${v.inbox === 1 ? 'nota espera' : 'notas esperan'} en la bandeja para revisión` });
+    if (seeds) out.push({ k: 'in', t: `${seeds} ${seeds === 1 ? 'semilla' : 'semillas'} sin confirmar` });
+    if (!v.last) out.push({ k: 'in', t: 'Sin actividad de agentes aún' });
+    if ((v.nodes || 0) < YOUNG) out.push({ k: 'in', t: 'Cortex joven: su mapa se llena a medida que los agentes aprenden' });
     return out;
   }
+  const VERB_ES = {
+    read: 'lectura', recall: 'consulta', used: 'usado', learn: 'aprendizaje',
+    finish: 'cierre', brief: 'resumen', ask: 'pregunta',
+    'peer-read': 'lectura cruzada', 'peer-used': 'uso cruzado',
+  };
+  const verbEs = v => VERB_ES[String(v)] || String(v);
   const listLine = (parent, tag, cls) => el(tag, { class: 'line' + (cls ? ' ' + cls : '') }, null, parent);
   function renderOverview() {
     const rv = $('#ov-review'); rv.hidden = !hubInfo.review;
@@ -922,7 +928,7 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
       const r = listLine(recent, 'div');
       agentPill(r, v.name, short(v));
       const g = el('div', { class: 'grow' }, null, r);
-      el('div', {}, String(e.what || e.e), g); el('div', { class: 'mu' }, String(e.e), g);
+      el('div', {}, String(e.what || verbEs(e.e)), g); el('div', { class: 'mu' }, verbEs(e.e), g);
       el('span', { class: 'when' }, hhmm(e.t), r);
     }
     const cx = $('#ov-cortex'); cx.replaceChildren();
@@ -945,24 +951,24 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
     const box = $('#act-list'); box.replaceChildren();
     const evs = vaults.filter(v => !actFilter || v.name === actFilter).flatMap(v => (v.recent || []).map(e => ({ v, e })))
       .sort((a, b) => String(b.e.t).localeCompare(String(a.e.t)));
-    if (!evs.length) el('p', { class: 'empty' }, loaded ? 'No agent activity yet' : 'Loading…', box);
+    if (!evs.length) el('p', { class: 'empty' }, loaded ? 'Sin actividad de agentes aún' : 'Cargando…', box);
     for (const { v, e } of evs) {
       const d = el('div', { class: 'evt' }, null, box), top = el('div', { class: 'top' }, null, d);
       agentPill(top, v.name, short(v));
-      el('span', { class: 'chip' }, String(e.e), top);
+      el('span', { class: 'chip' }, verbEs(e.e), top);
       el('span', { class: 'when mu mono' }, `${hhmm(e.t)} · ${ago(e.t)}`, top);
       if (e.what) el('div', {}, String(e.what), d);
     }
   }
   function renderHealth() {
     const box = $('#hl-list'); box.replaceChildren();
-    if (!vaults.length) { el('p', { class: 'empty' }, loaded ? 'No vaults found under the hub root.' : 'Loading…', box); return; }
+    if (!vaults.length) { el('p', { class: 'empty' }, loaded ? 'No se encontraron Cortexes en la raíz del hub.' : 'Cargando…', box); return; }
     const all = vaults.map(v => [v, healthOf(v)]), warn = all.reduce((n, [, l]) => n + l.filter(i => i.k === 'wn').length, 0);
     const top = el('div', { class: 'card' }, null, box), sum = el('div', { class: 'health-sum' }, null, top);
     el('span', { class: 'big' }, String(warn), sum);
     const t = el('div', {}, null, sum);
-    el('div', { class: 'disp', style: 'font-size:18px' }, warn ? 'Something to look at' : 'In good order', t);
-    el('div', { class: 'sub' }, `${vaults.length} ${vaults.length === 1 ? 'cortex' : 'cortexes'} read from their latest figures`, t);
+    el('div', { class: 'disp', style: 'font-size:18px' }, warn ? 'Hay elementos por revisar' : 'Todo en orden', t);
+    el('div', { class: 'sub' }, `${vaults.length} ${vaults.length === 1 ? 'cortex leído' : 'cortexes leídos'} con sus datos más recientes`, t);
     for (const [v, items] of all) {
       const c = el('div', { class: 'card' }, null, box), h = el('h2', {}, null, c);
       agentPill(h, v.name, short(v));
@@ -971,8 +977,8 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
       if ((v.can || []).includes('settings'))
         el('button', { type: 'button', class: 'quiet', style: (hubInfo.review && ((v.inbox || 0) > 0 || (v.provisional || 0) > 0)) ? '' : 'margin-left:auto', title: `Ajustes de ${v.name}` }, 'Ajustes', h).addEventListener('click', () => openSettings(v.name));
       const l = el('div', { class: 'list' }, null, c);
-      if (!items.length) items.push({ k: 'ok', t: 'In good shape: nothing waiting' });
-      for (const i of items) { const r = listLine(l, 'div'); el('span', { class: `chip ${i.k} dotted` }, { ok: 'ok', wn: 'look', in: 'note' }[i.k], r); el('div', { class: 'grow' }, i.t, r); }
+      if (!items.length) items.push({ k: 'ok', t: 'En buen estado: sin pendientes' });
+      for (const i of items) { const r = listLine(l, 'div'); el('span', { class: `chip ${i.k} dotted` }, { ok: 'bien', wn: 'revisar', in: 'nota' }[i.k], r); el('div', { class: 'grow' }, i.t, r); }
     }
   }
 
@@ -1024,9 +1030,11 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
   function paintSub(force) {
     const s = $('#sub');
     if (force) { s.hidden = false; s.textContent = subText; return; }
-    s.hidden = !['overview', 'agents', 'wall'].includes(view);
+    s.hidden = !['overview', 'agents', 'wall', 'activity', 'health'].includes(view);
     s.textContent = view === 'overview' && loaded
       ? (reviewN ? `${reviewN} ${reviewN === 1 ? 'elemento espera' : 'elementos esperan'} revisión.` : 'Todo al día: nada pendiente de revisión.')
+      : view === 'activity' ? 'Actividad reciente de tus agentes'
+      : view === 'health' ? 'Estado y pendientes de tus Cortexes'
       : subText || 'Cargando…';
   }
   function go(path, push = true) {
@@ -1162,9 +1170,9 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
       if (r.status === 401) { location.href = '/login'; return; }
       const j = await r.json(); vaults = j.vaults; hubInfo = j.hub;
       const first = !loaded; loaded = true;
-      $('#foot').replaceChildren(`${j.hub.scope === 'lan' ? 'Local network: the cortexes marked LAN' : 'This machine: every cortex'} · ${j.hub.tls ? 'HTTPS by the hub\'s own CA · ' : 'plain HTTP'}`);
-      if (j.hub.tls) el('a', { href: '/ca.crt' }, 'download ca.crt to trust it', $('#foot'));
-      subText = `${vaults.length} ${vaults.length === 1 ? 'cortex' : 'cortexes'} · ${vaults.reduce((s, v) => s + v.nodes, 0)} notes`;
+      $('#foot').replaceChildren(`${j.hub.scope === 'lan' ? 'Red local: los cortexes marcados LAN' : 'Este equipo: todos los cortexes'} · ${j.hub.tls ? 'HTTPS con la CA propia del hub · ' : 'HTTP simple'}`);
+      if (j.hub.tls) el('a', { href: '/ca.crt' }, 'descargar ca.crt para confiar en él', $('#foot'));
+      subText = `${vaults.length} ${vaults.length === 1 ? 'cortex' : 'cortexes'} · ${vaults.reduce((s, v) => s + v.nodes, 0)} notas`;
       renderGrid(); fillNav(); paintSub();
       if (first) { go(location.pathname, false); reviewCount(); openFromLink(); }
       else if (view === 'wall') renderWall();
@@ -1172,7 +1180,7 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
       else if (view === 'overview') renderOverview();
       else if (view === 'activity') renderActivity();
       else if (view === 'health') renderHealth();
-    } catch (e) { subText = 'The hub is not answering'; paintSub(true); }
+    } catch (e) { subText = 'El hub no responde'; paintSub(true); }
   }
   const csrf = document.querySelector('meta[name="cortex-csrf"]').content;
   const dlg = $('#connect'), cform = $('#c-form');
