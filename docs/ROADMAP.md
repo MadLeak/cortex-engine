@@ -5,6 +5,15 @@ what proves it done. [PENDING.md](PENDING.md) holds what is built but not yet tr
 holds what is not built yet. When an entry ships, move what was learned into [DECISIONS.md](DECISIONS.md) and delete
 the entry.
 
+## 0. Current direction (2026-12-30): Rust is the single engine
+
+- **Production state:** Confirmed 2026-12-30 in Coolify that `cortex-hub` (`https://cortex.madleak.com`, server Athena)
+  runs **Rust (`cortex-mcp`)**, built from `MadLeak/cortex-engine` `main` `/Dockerfile.rust`, commit `e8e9a7f` (PR #79).
+- **Direction:** Converge on Rust as the single engine. Stop maintaining Python in parallel as a second runtime (single
+  source of truth).
+- **Next:** Remove `python3` from `Dockerfile.rust` (porting `packs.py` and `skills.py` when ready) to shrink the image
+  from ~362 MB to < 50 MB. Keep the 5-metric discipline from the reencauce plan (MRR, latency, RAM, image size, parity).
+
 ## 1. What's new: a post for every change, written for the agents
 
 - **Shipped (decision 27, [RUNBOOK §8](RUNBOOK.md)):** `whats-new/<version>-<slug>.md` per release (front matter, What
