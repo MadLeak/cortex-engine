@@ -473,25 +473,25 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
     <section id="review" aria-label="Revisión" hidden>
       <div id="asks" hidden>
         <h2>Solicitudes de escritura de agentes</h2>
-        <p class="intro">An agent may shape its cortex at any layer, but only with your approval: nothing below is written
-        until you approve it, and then only once, by the agent repeating the same call within a day.</p>
-        <div class="rb-bar" id="rb-bar" role="region" aria-label="Bulk decisions">
-          <span class="n" id="rb-count" role="status" aria-live="polite">Nothing marked</span>
-          <button type="button" id="rb-all-approve" title="Mark every request below as approve">Mark all approve</button>
-          <button type="button" id="rb-all-deny" title="Mark every request below as deny">Mark all deny</button>
-          <button type="button" id="rb-clear">Clear marks</button>
-          <button type="button" class="primary" id="rb-submit">Submit decisions</button>
+        <p class="intro">Un agente puede ajustar su cortex en cualquier capa, pero solo con tu aprobación: nada de lo
+        siguiente se escribe hasta que lo apruebes, y luego una sola vez cuando el agente repita la llamada dentro de un día.</p>
+        <div class="rb-bar" id="rb-bar" role="region" aria-label="Decisiones en lote">
+          <span class="n" id="rb-count" role="status" aria-live="polite">Nada marcado</span>
+          <button type="button" id="rb-all-approve" title="Marcar todas las solicitudes como aprobadas">Aprobar todas</button>
+          <button type="button" id="rb-all-deny" title="Marcar todas las solicitudes como rechazadas">Rechazar todas</button>
+          <button type="button" id="rb-clear">Limpiar marcas</button>
+          <button type="button" class="primary" id="rb-submit">Enviar decisiones</button>
         </div>
         <div id="ask-list"></div>
-        <ul class="rb-results" id="rb-results" aria-label="Result of the last submit"></ul>
+        <ul class="rb-results" id="rb-results" aria-label="Resultado del último envío"></ul>
         <p class="err" id="ask-msg" role="status"></p>
       </div>
       <div class="prog" id="prog"></div>
-      <p class="intro">Strata, the local model, judged each seed with its parent and siblings in view. Its verdict is only a
-      suggestion: nothing in the cortex changes until you press <b>Apply</b>. Consolidated and obsolete change the node's
-      status in one commit; fix and skip are only recorded, and the node is judged again once its text changes.</p>
+      <p class="intro">Strata, el modelo local, evaluó cada semilla junto con su nodo padre y sus hermanos. Su veredicto
+      es solo una sugerencia: nada cambia en el cortex hasta que pulses <b>Aplicar</b>. Consolidar y obsoleto actualizan el
+      estado del nodo en un solo commit; corregir y omitir solo se registran, y el nodo se vuelve a evaluar cuando cambie su texto.</p>
       <nav class="tabs" id="vaults" aria-label="Cortexes"></nav>
-      <nav class="tabs" id="filters" aria-label="Strata's verdict"></nav>
+      <nav class="tabs" id="filters" aria-label="Veredicto de Strata"></nav>
       <div id="list"><p class="empty">Cargando…</p></div>
       <div class="rbar" id="bar" hidden>
         <span class="n" id="count"></span>
@@ -1445,9 +1445,9 @@ Model server: ${rem.model}` : '');
 
   function initReview() {
     const SUGGEST = { consolidate: 'consolidated', obsolete: 'obsolete', fix: 'fix', merge: 'fix' };
-    const CHOICES = [['consolidated', 'Consolidate'], ['obsolete', 'Obsolete'], ['fix', 'Fix later'], ['skip', 'Skip']];
-    const FILTERS = [['open', 'To review'], ['consolidate', 'Strata: consolidate'], ['fix', 'Strata: fix'], ['merge', 'Strata: merge'],
-                     ['obsolete', 'Strata: obsolete'], ['decided', 'Decided']];
+    const CHOICES = [['consolidated', 'Consolidar'], ['obsolete', 'Obsoleto'], ['fix', 'Corregir luego'], ['skip', 'Omitir']];
+    const FILTERS = [['open', 'Por revisar'], ['consolidate', 'Strata: consolidar'], ['fix', 'Strata: corregir'], ['merge', 'Strata: fusionar'],
+                     ['obsolete', 'Strata: obsoleto'], ['decided', 'Decididos']];
     let vault = store.get('review-vault', ''), filter = 'open', items = [];
     const picks = new Map();   // node id -> decision, until applied
 
@@ -1461,7 +1461,7 @@ Model server: ${rem.model}` : '');
     function count() {
       const n = {}; for (const d of picks.values()) n[d] = (n[d] || 0) + 1;
       $('#bar').hidden = !picks.size;
-      $('#count').textContent = `${picks.size} decisions: ` + CHOICES.filter(([k]) => n[k]).map(([k, l]) => `${n[k]} ${l.toLowerCase()}`).join(', ');
+      $('#count').textContent = `${picks.size} decisiones: ` + CHOICES.filter(([k]) => n[k]).map(([k, l]) => `${n[k]} ${l.toLowerCase()}`).join(', ');
     }
     function shown() {
       if (filter === 'decided') return items.filter(i => i.decided);
@@ -1495,7 +1495,7 @@ Model server: ${rem.model}` : '');
         items.filter(i => !i.decided && (k === 'open' || i.action === k)).length})`]), filter, k => { filter = k; render(); });
       const list = $('#list'); list.replaceChildren();
       const rows = shown();
-      if (!rows.length) { el('p', { class: 'empty' }, vault ? 'Nothing here.' : 'Strata has not judged any cortex yet: run scripts/review_prep.py.', list); return; }
+      if (!rows.length) { el('p', { class: 'empty' }, vault ? 'Nada por aquí.' : 'Strata aún no ha evaluado ningún cortex: ejecuta scripts/review_prep.py.', list); return; }
       const groups = {};
       for (const i of rows) (groups[i.domain || '(top)'] ||= []).push(i);
       for (const [dom, its] of Object.entries(groups).sort((a, b) => b[1].length - a[1].length)) {
@@ -1519,7 +1519,7 @@ Model server: ${rem.model}` : '');
       const m = rbMarks(); const ids = new Set(rbPending.map(i => i.id));
       const a = Object.keys(m).filter(k => ids.has(k) && m[k] === 'approve').length;
       const d = Object.keys(m).filter(k => ids.has(k) && m[k] === 'deny').length;
-      $('#rb-count').textContent = a + d ? [a ? a + ' approve' : '', d ? d + ' deny' : ''].filter(Boolean).join(' \u00b7 ') : 'Nothing marked';
+      $('#rb-count').textContent = a + d ? [a ? a + ' aprobar' : '', d ? d + ' rechazar' : ''].filter(Boolean).join(' \u00b7 ') : 'Nada marcado';
       $('#rb-submit').disabled = $('#rb-clear').disabled = !(a + d);
       $('#rb-all-approve').disabled = $('#rb-all-deny').disabled = !rbPending.length;
     }
@@ -1528,9 +1528,9 @@ Model server: ${rem.model}` : '');
       rbSave(m); rbCount();
     }
     function rbSwitch(i, parent) {
-      const g = el('div', { class: 'rb-sw', role: 'radiogroup', 'aria-label': `Decision for request ${i.id}` }, null, parent);
+      const g = el('div', { class: 'rb-sw', role: 'radiogroup', 'aria-label': `Decisión para la solicitud ${i.id}` }, null, parent);
       const cur = rbMarks()[i.id] || 'none';
-      for (const [k, label] of [['approve', 'Approve'], ['none', 'Undecided'], ['deny', 'Deny']]) {
+      for (const [k, label] of [['approve', 'Aprobar'], ['none', 'Sin decidir'], ['deny', 'Rechazar']]) {
         const lab = el('label', {}, null, g);
         const inp = el('input', { type: 'radio', name: 'rb-' + i.id, value: k, class: 'rb-' + k }, null, lab);
         inp.checked = k === cur;
@@ -1560,14 +1560,14 @@ Model server: ${rem.model}` : '');
         el('pre', { class: 'sum' }, JSON.stringify(i.args, null, 1), info);
         const pick = el('div', { class: 'pick' }, null, r);
         rbSwitch(i, pick);
-        for (const [k, label] of [['approve', 'Approve'], ['deny', 'Deny']]) {
+        for (const [k, label] of [['approve', 'Aprobar'], ['deny', 'Rechazar']]) {
           el('button', { type: 'button', class: k === 'approve' ? 'primary' : '' }, label, pick).addEventListener('click', async () => {
             try {
               const x = await fetch('/api/approvals/decide', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Cortex-Csrf': csrf },
                                                                 body: JSON.stringify({ id: i.id, decision: k }) });
               if (!x.ok) throw new Error((await x.text()) || x.status);
               rbSet(i.id, 'none');
-              $('#ask-msg').textContent = `Request ${i.id} ${k === 'approve' ? 'approved: the agent can now repeat its call' : 'denied'}.`;
+              $('#ask-msg').textContent = `Solicitud ${i.id} ${k === 'approve' ? 'aprobada: el agente ya puede repetir la llamada' : 'rechazada'}.`;
             } catch (e) { $('#ask-msg').textContent = String(e.message || e); }
             asks(); reviewCount();
           });
@@ -1582,9 +1582,9 @@ Model server: ${rem.model}` : '');
       const ids = new Set(rbPending.map(i => i.id)); const m = rbMarks();
       const decisions = Object.keys(m).filter(k => ids.has(k)).map(k => ({ id: k, decision: m[k] }));
       if (!decisions.length) return;
-      $('#rb-submit').disabled = true; $('#ask-msg').textContent = 'Submitting…';
+      $('#rb-submit').disabled = true; $('#ask-msg').textContent = 'Enviando…';
       const out = $('#rb-results'); out.replaceChildren();
-      const label = { applied: 'applied', already_decided: 'already decided', lapsed: 'lapsed', forbidden: 'not yours to decide', error: 'error' };
+      const label = { applied: 'aplicada', already_decided: 'ya decidida', lapsed: 'expirada', forbidden: 'sin permiso para decidir', error: 'error' };
       const cls = { applied: 'ok', already_decided: 'skip', lapsed: 'skip', forbidden: 'bad', error: 'bad' };
       try {
         for (let n = 0; n < decisions.length; n += 200) {
@@ -1599,7 +1599,7 @@ Model server: ${rem.model}` : '');
           }
           rbSave(m2);
         }
-        $('#ask-msg').textContent = 'Decisions submitted.';
+        $('#ask-msg').textContent = 'Decisiones enviadas.';
       } catch (e) { $('#ask-msg').textContent = String(e.message || e); }
       asks(); reviewCount();
     });
@@ -1609,11 +1609,11 @@ Model server: ${rem.model}` : '');
       const p = j.progress || {};
       const prog = $('#prog'); prog.replaceChildren();
       if (p.task && p.total) {
-        prog.append(`Strata (subcontracted): ${p.task} ${p.done}/${p.total}`);
+        prog.append(`Strata: ${p.task} ${p.done}/${p.total}`);
         el('meter', { min: 0, max: p.total, value: p.done }, null, prog);
-      } else prog.append('Strata is idle');
+      } else prog.append('Strata está inactivo');
       if (!j.vaults.find(v => v.name === vault)) vault = (j.vaults[0] || {}).name || '';
-      tabs($('#vaults'), j.vaults.map(v => [v.name, `${v.name} · ${v.open} open`]), vault, k => { vault = k; store.set('review-vault', k); picks.clear(); count(); load(); });
+      tabs($('#vaults'), j.vaults.map(v => [v.name, `${v.name} · ${v.open} pendientes`]), vault, k => { vault = k; store.set('review-vault', k); picks.clear(); count(); load(); });
       if (!vault) { items = []; return render(); }
       items = (await (await fetch('/api/review?vault=' + encodeURIComponent(vault), { cache: 'no-store' })).json()).items || [];
       const order = { consolidate: 0, merge: 1, fix: 2, obsolete: 3 };
