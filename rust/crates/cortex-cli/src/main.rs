@@ -3,7 +3,7 @@ mod recall_bench;
 use cortex_core::vault;
 use cortex_index::score::Scorer;
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 const USAGE: &str = "uso: cortex recall <bóveda> <consulta...> [--mode quick|normal|deep] [--session S] [--by NOMBRE] [--no-body] [--all] [--host SISTEMA] [--no-snapshot]\n     cortex read <bóveda> <título> [--session S] [--by NOMBRE] [--cold RAZÓN] [--full]\n     cortex credit <bóveda> <título...> [--session S] [--by NOMBRE]\n     cortex learn <bóveda> --title T --summary S --up U --content C --evidence E [--type T] [--by B] [--truth current|historical] [--contradicts T] [--verify-intent I] [--verify-keywords K...] [--verify L]... [--system S...]\n     cortex session <bóveda> new|status|close [--mode quick|normal|deep] [--session S] [--by NOMBRE]\n     cortex stats|affinity|doctor <bóveda>\n     cortex stats-graph <bóveda>\n     cortex viz <bóveda> --view force|target|aggregate|ego|planet [--node T] [--seed N] [--centrality C] [--hops K] [--budget B] [--iterations I] [--dim 2|3]
@@ -1017,9 +1017,279 @@ fn growth_sim(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+fn packs_cmd(args: &[String]) -> Result<u8, CliErr> {
+    let engine = std::env::var("CORTEX_ENGINE")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from("/opt/cortex"));
+    let Some(sub) = args.first().map(String::as_str) else {
+        return Err(CliErr(
+            "usage: cortex packs <list|install|status|update|seal> ...".into(),
+            2,
+        ));
+    };
+    let rest = &args[1..];
+    match sub {
+        "list" => {
+            for p in cortex_index::packs::load_packs(&engine).values() {
+                let s = if p.starter { " (starter)" } else { "" };
+                println!("{:<14} {:<8} {}{s}", p.name, p.version, p.summary);
+            }
+            Ok(0)
+        }
+        "status" => {
+            let Some(v) = rest.first() else {
+                return Err(CliErr("usage: cortex packs status <vault>".into(), 2));
+            };
+            let lines = cortex_index::packs::status(&engine, Path::new(v))
+                .map_err(|e| CliErr(format!("✖ {}", e.msg), 1))?;
+            println!("{}", lines.join("\n"));
+            Ok(0)
+        }
+        "install" => {
+            if rest.len() < 2 {
+                return Err(CliErr(
+                    "usage: cortex packs install <vault> <pack>...".into(),
+                    2,
+                ));
+            }
+            let root = Path::new(&rest[0]);
+            let lines = cortex_index::packs::install(&engine, root, &rest[1..])
+                .map_err(|e| CliErr(format!("✖ {}", e.msg), 1))?;
+            println!("{}", lines.join("\n"));
+            let mut b = Vec::new();
+            let _ = cortex_index::build::cmd_build(
+                root,
+                &cortex_index::build::BuildArgs { quiet: true },
+                &mut b,
+            );
+            Ok(0)
+        }
+        "update" => {
+            let dry_run = rest.iter().any(|x| x == "--dry-run");
+            let pos: Vec<String> = rest.iter().filter(|x| *x != "--dry-run").cloned().collect();
+            let Some(v) = pos.first() else {
+                return Err(CliErr(
+                    "usage: cortex packs update <vault> [<pack>...] [--dry-run]".into(),
+                    2,
+                ));
+            };
+            let root = Path::new(v);
+            let lines = cortex_index::packs::update(&engine, root, &pos[1..], dry_run)
+                .map_err(|e| CliErr(format!("✖ {}", e.msg), 1))?;
+            println!("{}", lines.join("\n"));
+            if !dry_run {
+                let mut b = Vec::new();
+                let _ = cortex_index::build::cmd_build(
+                    root,
+                    &cortex_index::build::BuildArgs { quiet: true },
+                    &mut b,
+                );
+            }
+            Ok(0)
+        }
+        "seal" => {
+            if rest.len() < 2 {
+                return Err(CliErr("usage: cortex packs seal <vault> <path>".into(), 2));
+            }
+            let root = Path::new(&rest[0]);
+            let lines = cortex_index::packs::seal(root, &rest[1])
+                .map_err(|e| CliErr(format!("✖ {}", e.msg), 1))?;
+            println!("{}", lines.join("\n"));
+            Ok(0)
+        }
+        other => Err(CliErr(format!("unknown packs command: {other}"), 2)),
+    }
+}
+
+fn skills_cmd(args: &[String]) -> Result<u8, CliErr> {
+    let engine = std::env::var("CORTEX_ENGINE")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from("/opt/cortex"));
+    let Some(sub) = args.first().map(String::as_str) else {
+        return Err(CliErr(
+            "usage: cortex skills <list|check|build|export> ...".into(),
+            2,
+        ));
+    };
+    let rest = &args[1..];
+    match sub {
+        "list" => {
+            let Some(v) = rest.first() else {
+                return Err(CliErr("usage: cortex skills list <vault>".into(), 2));
+            };
+            let lines = cortex_index::skills::listing(Path::new(v))
+                .map_err(|e| CliErr(format!("✖ {}", e.msg), 1))?;
+            println!("{}", lines.join("\n"));
+            Ok(0)
+        }
+        "check" => {
+            let Some(v) = rest.first() else {
+                return Err(CliErr(
+                    "usage: cortex skills check <vault> [<skill>]".into(),
+                    2,
+                ));
+            };
+            let (ok, lines) =
+                cortex_index::skills::check(Path::new(v), rest.get(1).map(String::as_str))
+                    .map_err(|e| CliErr(format!("✖ {}", e.msg), 1))?;
+            println!("{}", lines.join("\n"));
+            Ok(u8::from(!ok))
+        }
+        "build" | "export" => {
+            let mut target = None::<String>;
+            let mut out_dir = None::<String>;
+            let mut split = false;
+            let mut dry_run = false;
+            let mut pos = Vec::new();
+            let mut i = 0;
+            while i < rest.len() {
+                match rest[i].as_str() {
+                    "--target" => {
+                        target = rest.get(i + 1).cloned();
+                        i += 2;
+                    }
+                    "--out" => {
+                        out_dir = rest.get(i + 1).cloned();
+                        i += 2;
+                    }
+                    "--split" => {
+                        split = true;
+                        i += 1;
+                    }
+                    "--dry-run" => {
+                        dry_run = true;
+                        i += 1;
+                    }
+                    other => {
+                        pos.push(other.to_string());
+                        i += 1;
+                    }
+                }
+            }
+            let (Some(target), Some(out_dir)) = (target, out_dir) else {
+                return Err(CliErr("--target and --out are required".into(), 2));
+            };
+            let lines = if sub == "export" {
+                let Some(pack) = pos.first() else {
+                    return Err(CliErr(
+                        "usage: cortex skills export <pack> --target T --out DIR".into(),
+                        2,
+                    ));
+                };
+                cortex_index::skills::export(
+                    &engine,
+                    pack,
+                    &target,
+                    Path::new(&out_dir),
+                    split,
+                    dry_run,
+                )
+            } else {
+                if pos.len() < 2 {
+                    return Err(CliErr(
+                        "usage: cortex skills build <vault> <skill> --target T --out DIR".into(),
+                        2,
+                    ));
+                }
+                cortex_index::skills::build(
+                    Path::new(&pos[0]),
+                    &pos[1],
+                    &target,
+                    Path::new(&out_dir),
+                    split,
+                    dry_run,
+                )
+            }
+            .map_err(|e| CliErr(format!("✖ {}", e.msg), 1))?;
+            println!("{}", lines.join("\n"));
+            Ok(0)
+        }
+        other => Err(CliErr(format!("unknown skills command: {other}"), 2)),
+    }
+}
+
+fn new_vault_cmd(args: &[String]) -> Result<u8, CliErr> {
+    let engine = std::env::var("CORTEX_ENGINE")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from("/opt/cortex"));
+    let Some(dest) = args.first() else {
+        return Err(CliErr("usage: cortex new-vault <dest> [--name NAME] [--agent A] [--owner O] [--learner L] [--from DIR] [--no-git] [--no-packs]".into(), 2));
+    };
+    let mut a = cortex_index::new_vault::NewVaultArgs {
+        dest: PathBuf::from(dest),
+        ..Default::default()
+    };
+    let mut i = 1;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--name" => {
+                a.name = args.get(i + 1).cloned();
+                i += 2;
+            }
+            "--agent" => {
+                if let Some(v) = args.get(i + 1) {
+                    a.agent = v.clone();
+                }
+                i += 2;
+            }
+            "--owner" => {
+                if let Some(v) = args.get(i + 1) {
+                    a.owner = v.clone();
+                }
+                i += 2;
+            }
+            "--curator" => {
+                if let Some(v) = args.get(i + 1) {
+                    a.curator = v.clone();
+                }
+                i += 2;
+            }
+            "--learner" => {
+                a.learner = args.get(i + 1).cloned();
+                i += 2;
+            }
+            "--from" => {
+                a.from = args.get(i + 1).map(PathBuf::from);
+                i += 2;
+            }
+            "--git-name" => {
+                a.git_name = args.get(i + 1).cloned();
+                i += 2;
+            }
+            "--git-email" => {
+                a.git_email = args.get(i + 1).cloned();
+                i += 2;
+            }
+            "--no-git" => {
+                a.no_git = true;
+                i += 1;
+            }
+            "--no-packs" => {
+                a.no_packs = true;
+                i += 1;
+            }
+            "--sibling" => {
+                if let Some(item) = args.get(i + 1) {
+                    if let Some((k, v)) = item.split_once('=') {
+                        a.siblings.push((k.into(), v.into()));
+                    }
+                }
+                i += 2;
+            }
+            other => return Err(CliErr(format!("unknown option: {other}"), 2)),
+        }
+    }
+    let log = cortex_index::new_vault::create_vault(&engine, &a).map_err(|e| CliErr(e.msg, 1))?;
+    println!("{log}");
+    Ok(0)
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let res = match args.first().map(String::as_str) {
+        Some("packs") => packs_cmd(&args[1..]),
+        Some("skills") => skills_cmd(&args[1..]),
+        Some("new-vault") => new_vault_cmd(&args[1..]),
         Some("recall") => recall(&args[1..]).map(|()| 0).map_err(CliErr::from),
         Some("bench") => bench(&args[1..]).map(|()| 0).map_err(CliErr::from),
         Some("read") => read(&args[1..]),

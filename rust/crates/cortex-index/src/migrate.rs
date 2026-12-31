@@ -179,11 +179,12 @@ fn vault_schema(root: &Path) -> i64 {
     }
 }
 
-fn git(root: &Path, args: &[&str]) -> Option<(bool, String, String)> {
+fn git(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Option<(bool, String, String)> {
     let r = Command::new("git")
         .arg("-C")
         .arg(root)
         .args(args)
+        .envs(env.iter().copied())
         .output()
         .ok()?;
     Some((
@@ -209,8 +210,17 @@ fn last_300(t: &str) -> String {
     t.chars().skip(n.saturating_sub(300)).collect()
 }
 
-#[allow(clippy::too_many_lines)]
 pub fn cmd_migrate(root: &Path, a: &MigrateArgs, out: &mut Vec<String>) -> R<u8> {
+    cmd_migrate_with_env(root, a, &[], out)
+}
+
+#[allow(clippy::too_many_lines)]
+pub fn cmd_migrate_with_env(
+    root: &Path,
+    a: &MigrateArgs,
+    git_env: &[(&str, &str)],
+    out: &mut Vec<String>,
+) -> R<u8> {
     let v = MVault::load(root)?;
     let cur = vault_schema(root);
     let top = MIGRATIONS.iter().map(|m| m.id).max().unwrap_or(0);
@@ -237,7 +247,7 @@ pub fn cmd_migrate(root: &Path, a: &MigrateArgs, out: &mut Vec<String>) -> R<u8>
         if in_git {
             let mut args = vec!["status", "--porcelain=v1", "--"];
             args.extend(paths.iter().map(String::as_str));
-            let dirty: Vec<String> = git(root, &args)
+            let dirty: Vec<String> = git(root, &args, git_env)
                 .map(|(_, o, _)| o)
                 .unwrap_or_default()
                 .lines()
@@ -287,7 +297,7 @@ pub fn cmd_migrate(root: &Path, a: &MigrateArgs, out: &mut Vec<String>) -> R<u8>
         }
         out.push(format!("applied {label}"));
         if a.commit && in_git {
-            let staged = git(root, &["diff", "--cached", "--name-only"])
+            let staged = git(root, &["diff", "--cached", "--name-only"], git_env)
                 .map(|(_, o, _)| o)
                 .unwrap_or_default();
             if !staged.trim().is_empty() {
@@ -299,10 +309,11 @@ pub fn cmd_migrate(root: &Path, a: &MigrateArgs, out: &mut Vec<String>) -> R<u8>
             }
             let mut add = vec!["add", "--"];
             add.extend(paths.iter().map(String::as_str));
-            let _ = git(root, &add);
+            let _ = git(root, &add, git_env);
             match git(
                 root,
                 &["commit", "-q", "-m", &format!("migration: {label}")],
+                git_env,
             ) {
                 Some((true, _, _)) => out.push("  committed".into()),
                 Some((false, o, e)) => out.push(format!(

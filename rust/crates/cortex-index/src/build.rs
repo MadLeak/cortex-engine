@@ -1409,26 +1409,19 @@ fn quote_all(x: &str) -> String {
     out
 }
 
-/// Pregunta a la forja sin credenciales (con `curl`): el código HTTP, o `None` si no hubo respuesta.
+/// Pregunta a la forja sin credenciales (via `ureq` + `rustls`): el código HTTP, o `None` si no hubo respuesta.
 fn fetch_status(url: &str) -> Option<u16> {
-    let sink = if cfg!(windows) { "NUL" } else { "/dev/null" };
-    let out = std::process::Command::new("curl")
-        .args([
-            "-s",
-            "-L",
-            "-o",
-            sink,
-            "-w",
-            "%{http_code}",
-            "--max-time",
-            "8",
-            "-A",
-            "cortex-privacy-guard",
-            url,
-        ])
-        .output()
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(std::time::Duration::from_secs(8)))
+        .http_status_as_error(false)
+        .build()
+        .into();
+    let resp = agent
+        .get(url)
+        .header("User-Agent", "cortex-privacy-guard")
+        .call()
         .ok()?;
-    let code: u16 = String::from_utf8_lossy(&out.stdout).trim().parse().ok()?;
+    let code = resp.status().as_u16();
     (code != 0).then_some(code)
 }
 

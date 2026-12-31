@@ -187,11 +187,12 @@ pub struct ImportArgs {
     pub commit: bool,
 }
 
-fn git(root: &Path, args: &[&str]) -> Option<(bool, String, String)> {
+fn git(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Option<(bool, String, String)> {
     let r = Command::new("git")
         .arg("-C")
         .arg(root)
         .args(args)
+        .envs(env.iter().copied())
         .output()
         .ok()?;
     Some((
@@ -201,14 +202,18 @@ fn git(root: &Path, args: &[&str]) -> Option<(bool, String, String)> {
     ))
 }
 
-fn porcelain(root: &Path) -> BTreeSet<String> {
-    git(root, &["status", "--porcelain=v1", "--untracked-files=all"])
-        .map(|(_, o, _)| {
-            o.lines()
-                .map(|x| x.chars().skip(3).collect::<String>())
-                .collect()
-        })
-        .unwrap_or_default()
+fn porcelain(root: &Path, env: &[(&str, &str)]) -> BTreeSet<String> {
+    git(
+        root,
+        &["status", "--porcelain=v1", "--untracked-files=all"],
+        env,
+    )
+    .map(|(_, o, _)| {
+        o.lines()
+            .map(|x| x.chars().skip(3).collect::<String>())
+            .collect()
+    })
+    .unwrap_or_default()
 }
 
 fn sort_key(p: &Path) -> String {
@@ -240,8 +245,17 @@ struct Chosen {
     label: String,
 }
 
-#[allow(clippy::too_many_lines)]
 pub fn cmd_import_memory(root: &Path, a: &ImportArgs, out: &mut Vec<String>) -> R<u8> {
+    cmd_import_memory_with_env(root, a, &[], out)
+}
+
+#[allow(clippy::too_many_lines)]
+pub fn cmd_import_memory_with_env(
+    root: &Path,
+    a: &ImportArgs,
+    git_env: &[(&str, &str)],
+    out: &mut Vec<String>,
+) -> R<u8> {
     let v = MVault::load(root)?;
     let by = a.by.clone().unwrap_or_default();
     let by = if by.trim().is_empty() {
@@ -313,7 +327,7 @@ pub fn cmd_import_memory(root: &Path, a: &ImportArgs, out: &mut Vec<String>) -> 
     }
     let in_git = root.join(".git").exists();
     let before_paths = if a.commit && in_git {
-        Some(porcelain(root))
+        Some(porcelain(root, git_env))
     } else {
         None
     };
@@ -505,9 +519,9 @@ pub fn cmd_import_memory(root: &Path, a: &ImportArgs, out: &mut Vec<String>) -> 
     ));
     if let Some(before) = before_paths {
         if imported > 0 || inbox > 0 {
-            let after = porcelain(root);
+            let after = porcelain(root, git_env);
             let mine: Vec<String> = after.difference(&before).cloned().collect();
-            let staged = git(root, &["diff", "--cached", "--name-only"])
+            let staged = git(root, &["diff", "--cached", "--name-only"], git_env)
                 .map(|(_, o, _)| o.trim().to_string())
                 .unwrap_or_default();
             if !staged.is_empty() {
@@ -516,7 +530,7 @@ pub fn cmd_import_memory(root: &Path, a: &ImportArgs, out: &mut Vec<String>) -> 
                 let mut add: Vec<String> = vec!["add".into(), "--".into()];
                 add.extend(mine.iter().map(|p| p.trim_matches('"').to_string()));
                 let add_refs: Vec<&str> = add.iter().map(String::as_str).collect();
-                let _ = git(root, &add_refs);
+                let _ = git(root, &add_refs, git_env);
                 let labels: BTreeSet<&str> = chosen.iter().map(|c| c.label.as_str()).collect();
                 let labels = if labels.is_empty() {
                     "memory".to_string()
@@ -527,7 +541,7 @@ pub fn cmd_import_memory(root: &Path, a: &ImportArgs, out: &mut Vec<String>) -> 
                     "import: {} memories from Claude Code ({labels})",
                     imported + inbox
                 );
-                match git(root, &["commit", "-q", "-m", &msg]) {
+                match git(root, &["commit", "-q", "-m", &msg], git_env) {
                     Some((true, _, _)) => out.push("committed".into()),
                     Some((false, o, e)) => {
                         let text = if e.trim().is_empty() { o } else { e };

@@ -1029,10 +1029,62 @@ pub fn cmd_questions(root: &Path, a: &QuestionsArgs, out: &mut Vec<String>) -> R
     let Some(file) = a.file.as_deref().filter(|f| !f.is_empty()) else {
         return Err(be("questions import needs a JSON Lines file"));
     };
-    let by_key = v.by_key();
-    let allowed = allowed_addresses(&v);
-    let (mut added, mut problems) = (0usize, Vec::<String>::new());
     let text = std::fs::read_to_string(file).map_err(|e| be(e.to_string()))?;
+    import_questions_lines(&v, &mut qs, &text, out)
+}
+
+/// Lists notes missing or with stale questions for REM, with their current usage weights.
+pub fn questions_todo_for_rem(root: &Path) -> R<Vec<Value>> {
+    let v = MVault::load(root)?;
+    let vault = cortex_core::vault::load(root).map_err(|e| be(e.to_string()))?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64());
+    let w = crate::usage::load_weights(&vault, root, now);
+    let qs = load_questions(&v);
+    static WS: OnceLock<Regex> = OnceLock::new();
+    let mut out = Vec::new();
+    for m in &v.net {
+        if !m.layer().is_some_and(|l| v.layer_set.contains(&l)) || m.status() == "obsolete" {
+            continue;
+        }
+        let key = m.key();
+        if qs.get(&key).is_some_and(|q| {
+            q.get("hash").and_then(pyjson::J::as_str) == Some(content_hash(m).as_str())
+        }) {
+            continue;
+        }
+        let own = cortex_core::note::own_text(&m.n.text);
+        let flat = rx(&WS, r"\s+").replace_all(&own, " ");
+        let body: String = flat.trim().chars().take(1100).collect();
+        let weight = w.get(&key).copied().unwrap_or(0.0);
+        out.push(serde_json::json!({
+            "id": key,
+            "title": m.n.title,
+            "summary": m.summary(),
+            "text": body,
+            "w": weight,
+        }));
+    }
+    Ok(out)
+}
+
+/// Imports questions directly from an in-memory JSON Lines string (used by REM in-process).
+pub fn cmd_questions_import_text(root: &Path, text: &str, out: &mut Vec<String>) -> R<u8> {
+    let v = MVault::load(root)?;
+    let mut qs = load_questions(&v);
+    import_questions_lines(&v, &mut qs, text, out)
+}
+
+fn import_questions_lines(
+    v: &MVault,
+    qs: &mut indexmap::IndexMap<String, pyjson::J>,
+    text: &str,
+    out: &mut Vec<String>,
+) -> R<u8> {
+    let by_key = v.by_key();
+    let allowed = allowed_addresses(v);
+    let (mut added, mut problems) = (0usize, Vec::<String>::new());
     let text = text.replace("\r\n", "\n").replace('\r', "\n");
     for (i, line) in crate::write::splitlines(&text).into_iter().enumerate() {
         let i = i + 1;
