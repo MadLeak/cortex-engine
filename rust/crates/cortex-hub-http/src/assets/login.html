@@ -83,6 +83,12 @@ button:disabled { opacity: .5; cursor: default; }
 :is(button, input, summary, a):focus-visible { outline: none; box-shadow: var(--ring); }
 .err { color: var(--bd); background: var(--bd-bg); border-radius: var(--r-box); padding: 8px 12px; font-size: 13px; }
 .err:empty { display: none; }
+@supports (backdrop-filter: blur(1px)) {
+  form { box-shadow: var(--shadow); border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  form { border: 1px solid var(--muted); }
+}
 .credit { position: fixed; bottom: 12px; left: 0; right: 0; text-align: center; color: var(--muted); font-size: 12px; }
 .credit a { color: var(--ink2); }
 .by { font-weight: 600; }
@@ -91,7 +97,7 @@ details { font-size: 12.5px; color: var(--ink2); }
 details summary { cursor: pointer; }
 .or { text-align: center; color: var(--muted); font-size: 12.5px; }
 </style>
-<script data-boot>try{var t=JSON.parse(localStorage.getItem('cortex-hub:theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;else document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}catch(e){}document.addEventListener('DOMContentLoaded',function(){for(var i=0,els=document.querySelectorAll('input[type="password"]');i<els.length;i++){(function(inp){var w=document.createElement('span');w.className='x-secret';inp.parentNode.insertBefore(w,inp);w.appendChild(inp);var b=document.createElement('button');b.type='button';b.className='x-eye';b.textContent='\u25C9';b.title='Show password';b.setAttribute('aria-label','Show password');b.setAttribute('aria-pressed','false');b.addEventListener('click',function(){var s=inp.type==='password';inp.type=s?'text':'password';b.setAttribute('aria-pressed',String(s));var l=s?'Hide password':'Show password';b.title=l;b.setAttribute('aria-label',l)});w.appendChild(b)})(els[i])}});</script>
+<script data-boot>try{var t=JSON.parse(localStorage.getItem('cortex-hub:theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;else document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}catch(e){}document.addEventListener('DOMContentLoaded',function(){for(var i=0,els=document.querySelectorAll('input[type="password"]');i<els.length;i++){(function(inp){var w=document.createElement('span');w.className='x-secret';inp.parentNode.insertBefore(w,inp);w.appendChild(inp);var b=document.createElement('button');b.type='button';b.className='x-eye';b.textContent='\u25C9';b.title='Mostrar contraseña';b.setAttribute('aria-label','Mostrar contraseña');b.setAttribute('aria-pressed','false');b.addEventListener('click',function(){var s=inp.type==='password';inp.type=s?'text':'password';b.setAttribute('aria-pressed',String(s));var l=s?'Ocultar contraseña':'Mostrar contraseña';b.title=l;b.setAttribute('aria-label',l)});w.appendChild(b)})(els[i])}});</script>
 </head>
 <body>
 <form method="post" action="/login">

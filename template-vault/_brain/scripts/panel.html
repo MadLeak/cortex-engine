@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Brain panel</title>
+<title>Panel de Cortex · by MadLeak</title>
 <!-- Template of brain.py: `build` writes _brain/Panel.html with the vault data inlined below. Self-contained, works offline. -->
 <style>
 /* cortex tokens: start
@@ -58,20 +58,22 @@ header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify
 h1 { font-size: 20px; font-weight: 650; margin: 0; }
 .sub { color: var(--ink2); font-size: 12px; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-button, .chip { font: inherit; font-size: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--ink);
-  border-radius: 999px; padding: 4px 10px; cursor: pointer; }
-button:hover, .chip:hover { background: var(--wash); }
+button, .chip { font: inherit; font-size: 12px; border: 0; background: var(--well); color: var(--ink2);
+  border-radius: var(--r-pill); padding: 5px 12px; cursor: pointer; transition: background 180ms ease, color 180ms ease; }
+button:hover, .chip:hover { background: var(--hover); color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
 .chip[aria-pressed="false"] { color: var(--muted); background: transparent; }
 .chip[aria-pressed="false"] .key { opacity: .35; }
 .key { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
 .key.L1 { background: var(--l1); } .key.L2 { background: var(--l2); } .key.L3 { background: var(--l3); } .key.L4 { background: var(--l4); } .key.L5 { background: var(--l5); } .key.tool { background: var(--tool); }
 .key.line { width: 14px; height: 2px; border-radius: 1px; background: var(--muted); vertical-align: middle; }
 .key.spoke { width: 14px; height: 1px; background: var(--axis); vertical-align: middle; }
-input[type=search] { font: inherit; font-size: 13px; border: 1px solid var(--border); background: var(--surface); color: var(--ink);
-  border-radius: 8px; padding: 5px 10px; width: 220px; max-width: 100%; }
+input[type=search] { font: inherit; font-size: 13px; border: 0; background: var(--well); color: var(--ink);
+  border-radius: var(--r-input); padding: 6px 12px; width: 220px; max-width: 100%; }
+input[type=search]:focus-visible, button:focus-visible, .chip:focus-visible { outline: none; box-shadow: var(--ring); }
 label.toggle { font-size: 12px; color: var(--ink2); display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
-.tile, .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; min-width: 0; }
+.tile, .card { background: var(--surface); border: 0; border-radius: var(--r-card); min-width: 0; }
 .tile { padding: 10px 12px; }
 .tile .k { font-size: 12px; color: var(--ink2); }
 .tile .v { font-size: 24px; font-weight: 650; line-height: 1.25; }
@@ -356,9 +358,15 @@ input[type=search]:focus { background: var(--raised); box-shadow: var(--ring); o
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sheet-head button { background: transparent; }
 .sheet-head button:hover { background: var(--hover); }
-/* node detail: a drawer that opens on selection */
+/* node detail: a floating drawer with optional glass translucency (ui-ux glass guide) */
 .drawer { position: fixed; z-index: 8; top: 16px; right: 16px; bottom: 16px; width: min(380px, calc(100vw - 32px)); overflow: auto;
   background: var(--raised); border-radius: var(--r-dialog); box-shadow: var(--shadow); padding: 14px 18px 18px; }
+@supports (backdrop-filter: blur(1px)) {
+  .drawer { background: color-mix(in srgb, var(--raised) 82%, transparent); backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .drawer { background: var(--raised); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
 .drawer[hidden] { display: none; }
 .pill { border: 0; background: var(--well); color: var(--ink2); padding: 2px 10px; }
 .meter { background: var(--well); }
@@ -413,75 +421,75 @@ footer .credit a { color: var(--ink2); }
 <div class="wrap">
   <header>
     <div>
-      <h1 id="title">Brain panel</h1>
+      <h1 id="title">Panel de Cortex</h1>
       <div class="sub" id="subtitle"></div>
     </div>
     <div class="controls">
-      <input type="search" id="search" placeholder="Search nodes…" aria-label="Search nodes">
-      <label class="toggle"><input type="checkbox" id="auto"> Auto-refresh</label>
-      <button id="theme" type="button" aria-label="Toggle light and dark theme">Theme</button>
-      <button id="settings" type="button" hidden title="This cortex's settings, on the Cortex hub">Settings</button>
+      <input type="search" id="search" placeholder="Buscar nodos…" aria-label="Buscar nodos">
+      <label class="toggle"><input type="checkbox" id="auto"> Auto-actualizar</label>
+      <button id="theme" type="button" aria-label="Cambiar tema claro y oscuro">Tema</button>
+      <button id="settings" type="button" hidden title="Ajustes de este cortex en el hub">Ajustes</button>
     </div>
   </header>
 
-  <section class="tiles" id="tiles" aria-label="Key figures"></section>
-  <button type="button" id="tiles-more" aria-expanded="false" aria-controls="tiles">All figures</button>
+  <section class="tiles" id="tiles" aria-label="Cifras clave"></section>
+  <button type="button" id="tiles-more" aria-expanded="false" aria-controls="tiles">Todas las cifras</button>
 
   <section class="main">
     <div class="card orbit-card">
-      <div class="orbit-tools" role="toolbar" aria-label="View controls">
-        <span class="grp" role="group" aria-label="View">
-          <span class="seg" role="group" aria-label="2D or 3D"><button type="button" class="chip" id="v-orbit" aria-pressed="true">2D<span class="long">&nbsp;orbit</span></button><button type="button" class="chip" id="v-sphere" aria-pressed="false">3D<span class="long">&nbsp;sphere</span></button></span>
+      <div class="orbit-tools" role="toolbar" aria-label="Controles de vista">
+        <span class="grp" role="group" aria-label="Vista">
+          <span class="seg" role="group" aria-label="2D o 3D"><button type="button" class="chip" id="v-orbit" aria-pressed="true">2D<span class="long">&nbsp;órbita</span></button><button type="button" class="chip" id="v-sphere" aria-pressed="false">3D<span class="long">&nbsp;esfera</span></button></span>
           <span id="layer-chips"></span>
         </span>
-        <button type="button" class="chip phone-only" id="more-btn" aria-expanded="false" aria-controls="tb-more">More</button>
-        <button type="button" class="chip phone-only" id="legend-btn" aria-expanded="false" aria-controls="side">Legend</button>
+        <button type="button" class="chip phone-only" id="more-btn" aria-expanded="false" aria-controls="tb-more">Más</button>
+        <button type="button" class="chip phone-only" id="legend-btn" aria-expanded="false" aria-controls="side">Leyenda</button>
         <div class="tb-more" id="tb-more">
-          <span class="menu"><button type="button" class="chip menu-btn" id="m-display" aria-haspopup="true" aria-expanded="false" aria-controls="p-display">Display</button>
-            <div class="tb-pop" id="p-display" role="group" aria-label="Display">
-              <div class="tb-h">Display</div>
-              <div class="row" id="cmb-row" hidden><span class="seg" role="group" aria-label="Combined or solo"><button type="button" class="chip" id="c-combined" aria-pressed="true" title="Show this cortex with the other cortexes of its group and the synapses between them">Combined</button><button type="button" class="chip" id="c-solo" aria-pressed="false" title="Show this cortex alone">Solo</button></span></div>
+          <span class="menu"><button type="button" class="chip menu-btn" id="m-display" aria-haspopup="true" aria-expanded="false" aria-controls="p-display">Visualización</button>
+            <div class="tb-pop" id="p-display" role="group" aria-label="Visualización">
+              <div class="tb-h">Visualización</div>
+              <div class="row" id="cmb-row" hidden><span class="seg" role="group" aria-label="Combinado o individual"><button type="button" class="chip" id="c-combined" aria-pressed="true" title="Mostrar este cortex junto a los demás de su grupo">Combinado</button><button type="button" class="chip" id="c-solo" aria-pressed="false" title="Mostrar solo este cortex">Solo</button></span></div>
               <div class="row">
-                <button type="button" class="chip" id="t-syn" aria-pressed="true"><span class="key line"></span>Synapses</button>
-                <label class="chip" title="Hide the weakest synapses (percentile of weight)">Min weight <input type="range" id="min-syn" min="0" max="95" step="5" value="0" style="width:90px;vertical-align:middle"></label>
-                <button type="button" class="chip" id="t-spoke" aria-pressed="true"><span class="key spoke"></span>Hierarchy</button>
-                <button type="button" class="chip" id="t-sig" aria-pressed="true">Signals</button>
+                <button type="button" class="chip" id="t-syn" aria-pressed="true"><span class="key line"></span>Sinapsis</button>
+                <label class="chip" title="Ocultar las sinapsis más débiles (percentil de peso)">Peso mín. <input type="range" id="min-syn" min="0" max="95" step="5" value="0" style="width:90px;vertical-align:middle"></label>
+                <button type="button" class="chip" id="t-spoke" aria-pressed="true"><span class="key spoke"></span>Jerarquía</button>
+                <button type="button" class="chip" id="t-sig" aria-pressed="true">Señales</button>
               </div>
-              <span class="seg" role="group" aria-label="Colour by"><button type="button" class="chip" id="c-region" aria-pressed="true">Region colours</button><button type="button" class="chip" id="c-layer" aria-pressed="false">Layer colours</button></span>
+              <span class="seg" role="group" aria-label="Colorear por"><button type="button" class="chip" id="c-region" aria-pressed="true">Por región</button><button type="button" class="chip" id="c-layer" aria-pressed="false">Por capa</button></span>
               <div class="row">
-                <button type="button" class="chip only3d" id="t-shell" aria-pressed="true" hidden>Spheres</button>
-                <button type="button" class="chip only3d" id="t-region" aria-pressed="true" hidden>Regions</button>
+                <button type="button" class="chip only3d" id="t-shell" aria-pressed="true" hidden>Esferas</button>
+                <button type="button" class="chip only3d" id="t-region" aria-pressed="true" hidden>Regiones</button>
               </div>
             </div></span>
-          <span class="menu"><button type="button" class="chip menu-btn" id="m-explore" aria-haspopup="true" aria-expanded="false" aria-controls="p-explore">Explore</button>
-            <div class="tb-pop" id="p-explore" role="group" aria-label="Explore">
-              <div class="tb-h">Explore</div>
-              <span class="rf"><button type="button" class="chip" id="rf-btn" aria-haspopup="true" aria-expanded="false" title="Show or hide regions, alone or combined">Regions: all</button><div class="rf-pop" id="rf-pop" hidden role="group" aria-label="Region filter"></div></span>
-              <span class="rf"><button type="button" class="chip rf-drop" id="rfo-btn" aria-haspopup="true" aria-expanded="false" title="Light up one region or several in their colours, like Tools; the rest dims">Focus: none</button><div class="rf-pop" id="rfo-pop" hidden role="group" aria-label="Region focus"></div></span>
-              <button type="button" class="chip" id="t-tools" aria-pressed="false" hidden title="Focus the Tools region: the agent's limbs"><span class="key tool"></span>Tools</button>
-              <div class="row"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="reset">Reset view</button></div>
+          <span class="menu"><button type="button" class="chip menu-btn" id="m-explore" aria-haspopup="true" aria-expanded="false" aria-controls="p-explore">Explorar</button>
+            <div class="tb-pop" id="p-explore" role="group" aria-label="Explorar">
+              <div class="tb-h">Explorar</div>
+              <span class="rf"><button type="button" class="chip" id="rf-btn" aria-haspopup="true" aria-expanded="false" title="Mostrar u ocultar regiones">Regiones: todas</button><div class="rf-pop" id="rf-pop" hidden role="group" aria-label="Filtro de regiones"></div></span>
+              <span class="rf"><button type="button" class="chip rf-drop" id="rfo-btn" aria-haspopup="true" aria-expanded="false" title="Resaltar una o varias regiones">Foco: ninguno</button><div class="rf-pop" id="rfo-pop" hidden role="group" aria-label="Foco de región"></div></span>
+              <button type="button" class="chip" id="t-tools" aria-pressed="false" hidden title="Enfocar la región de Herramientas"><span class="key tool"></span>Herramientas</button>
+              <div class="row"><button type="button" id="zin" aria-label="Acercar">+</button><button type="button" id="zout" aria-label="Alejar">−</button><button type="button" id="reset">Restablecer</button></div>
             </div></span>
         </div>
-        <span class="active-chips" id="active-chips" aria-label="Changed view settings"></span>
+        <span class="active-chips" id="active-chips" aria-label="Ajustes activos de vista"></span>
       </div>
       <canvas id="cmb-3d" hidden role="img" aria-label="Three-dimensional view of the combined cortexes: one sphere for each cortex of the group, with the weighted synapses between them as arcs"></canvas>
       <svg id="cmb-2d" viewBox="-30 -60 1060 1060" hidden role="img" aria-label="The cortexes of the group side by side, with the weighted synapses between them as arcs"></svg>
       <canvas id="sphere" hidden role="img" aria-label="Three-dimensional view of the vault: L1 domains on the inner sphere, L2 concepts on the middle one, L3 details on the outer one, each domain a region of the spheres"></canvas>
       <svg id="orbit" viewBox="0 0 1000 1000" role="img" aria-label="Orbital map of the vault: MAP at the center, then rings for L1 domains, L2 concepts, L3 details and the cold ring"></svg>
       <div class="ticker" id="ticker" aria-live="polite" hidden></div>
-      <button type="button" class="playback" id="play" aria-label="Pause the orbit" title="Pause the orbit">❚❚</button>
+      <button type="button" class="playback" id="play" aria-label="Pausar órbita" title="Pausar órbita">❚❚</button>
     </div>
-    <aside class="card side" id="side" aria-label="Legend">
-      <div class="sheet-head"><h2>Legend</h2><button type="button" class="phone-only" id="legend-close" aria-label="Close the legend">✕</button></div>
+    <aside class="card side" id="side" aria-label="Leyenda">
+      <div class="sheet-head"><h2>Leyenda</h2><button type="button" class="phone-only" id="legend-close" aria-label="Cerrar leyenda">✕</button></div>
       <div class="legend" id="legend"></div>
-      <details class="howto"><summary>How to read the orbit</summary><div id="howto"></div></details>
+      <details class="howto"><summary>Cómo leer la órbita</summary><div id="howto"></div></details>
     </aside>
   </section>
-  <aside class="drawer" id="detail" aria-live="polite" aria-label="Node detail" hidden></aside>
+  <aside class="drawer" id="detail" aria-live="polite" aria-label="Detalle del nodo" hidden></aside>
 
   <section class="grid2">
-    <div class="card"><h2>Agent queries</h2><div id="queries"></div></div>
-    <div class="card"><h2>Growth by layer</h2><div id="growth"></div></div>
+    <div class="card"><h2>Consultas de agentes</h2><div id="queries"></div></div>
+    <div class="card"><h2>Crecimiento por capa</h2><div id="growth"></div></div>
   </section>
   <section class="grid2">
     <div class="card"><h2>Top 10 by weight</h2><div id="top" class="bars"></div></div>
