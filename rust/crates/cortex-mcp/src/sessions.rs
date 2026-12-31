@@ -54,21 +54,15 @@ fn post_hook(line: &serde_json::Value) {
     }
     let (url, body) = (hook.to_string(), line.to_string());
     std::thread::spawn(move || {
-        let sent = std::process::Command::new("curl")
-            .args([
-                "-fsS",
-                "-m",
-                "5",
-                "-X",
-                "POST",
-                "-H",
-                "Content-Type: application/json",
-                "--data-binary",
-                &body,
-                &url,
-            ])
-            .output();
-        if !sent.is_ok_and(|o| o.status.success()) {
+        let agent: ureq::Agent = ureq::Agent::config_builder()
+            .timeout_global(Some(std::time::Duration::from_secs(5)))
+            .build()
+            .into();
+        let sent = agent
+            .post(&url)
+            .header("Content-Type", "application/json")
+            .send(body.as_bytes());
+        if sent.is_err() {
             eprintln!("alert webhook failed");
         }
         HOOKS.fetch_sub(1, SeqCst);

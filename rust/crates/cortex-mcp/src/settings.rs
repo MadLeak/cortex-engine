@@ -6,7 +6,6 @@ use crate::gitcommit::{commit_paths, git};
 use regex::Regex;
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::OnceLock;
 
 /// `PUSH_TOKEN`: where a cortex keeps its own push token, relative to the vault.
@@ -548,33 +547,7 @@ fn py_display(v: &Value) -> String {
     }
 }
 
-/// `find_ideas`'s caller needs the Python interpreter the engine's scripts run on: CORTEX_PYTHON, else python3, else python.
-pub fn python() -> String {
-    static P: OnceLock<String> = OnceLock::new();
-    P.get_or_init(|| {
-        let mut tries: Vec<String> = Vec::new();
-        if let Ok(p) = std::env::var("CORTEX_PYTHON") {
-            if !p.is_empty() {
-                tries.push(p);
-            }
-        }
-        tries.push("python3".into());
-        tries.push("python".into());
-        for t in &tries {
-            if Command::new(t)
-                .args(["-c", "import sys"])
-                .output()
-                .is_ok_and(|o| o.status.success())
-            {
-                return t.clone();
-            }
-        }
-        "python3".into()
-    })
-    .clone()
-}
-
-/// The ideas miner (`brain.py ideas`): notes in `_inbox` for the curator, never in the graph; committed as the owner.
+/// The ideas miner (`cortex_index::maint::ideas`): notes in `_inbox` for the curator, never in the graph; committed as the owner.
 pub fn find_ideas(v: &Path) -> Result<String, String> {
     if owner_env().is_none() {
         return Err(
@@ -583,26 +556,37 @@ pub fn find_ideas(v: &Path) -> Result<String, String> {
         );
     }
     let cfg = read_config(v);
-    let min = cfg
+    let min_count = cfg
         .get("ideas_min_count")
         .cloned()
         .or_else(|| default_of("ideas_min_count"))
-        .map_or_else(|| "4".into(), |x| py_str(&x));
-    let out = Command::new(python())
-        .arg(v.join("_brain/scripts/brain.py"))
-        .arg("--vault")
-        .arg(v)
-        .args(["ideas", "--min-count", &min])
-        .current_dir(v.parent().unwrap_or(Path::new(".")))
-        .output()
-        .map_err(|e| e.to_string())?;
-    let text = format!("{}{}", py_text(&out.stdout), py_text(&out.stderr));
+        .map_or(4, |x| py_str(&x).trim().parse::<i64>().unwrap_or(4));
+    let mut lines = Vec::new();
+    let res = cortex_index::maint::ideas::cmd_ideas(
+        v,
+        &cortex_index::maint::ideas::IdeasArgs {
+            min_count,
+            limit: 5,
+            dry_run: false,
+        },
+        &mut lines,
+    );
+    let text = lines.join("\n");
     let text = text.trim();
-    if !out.status.success() {
-        return Err(format!(
-            "the ideas miner failed (needs engine 2.23.0 or newer):\n{}",
-            tail(text, 600)
-        ));
+    match res {
+        Err(e) => {
+            return Err(format!(
+                "the ideas miner failed (needs engine 2.23.0 or newer):\n{}",
+                tail(&e.msg, 600)
+            ));
+        }
+        Ok(code) if code != 0 => {
+            return Err(format!(
+                "the ideas miner failed (needs engine 2.23.0 or newer):\n{}",
+                tail(text, 600)
+            ));
+        }
+        Ok(_) => {}
     }
     let first = text.lines().next().unwrap_or("ideas: nothing");
     if first.contains(" 0 written") {

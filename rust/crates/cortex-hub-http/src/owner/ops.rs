@@ -1,15 +1,15 @@
 //! The panel's writes of scripts/cortex_hub.py: one cortex's settings (`/api/cortex/<folder>/settings` and its actions),
 //! "connect an agent" (`/api/connect`) and the review's decisions (`POST /api/review/apply`).
 //!
-//! What makes a vault (scripts/new_vault.py), applies a review decision (scripts/review_apply.py) or imports a memory
-//! folder is the engine repository's own Python, run as a subprocess exactly as the Python hub runs it.
+//! What makes a vault (`cortex_index::new_vault`), applies a review decision (`apply_review_decisions`) or imports a
+//! memory folder (`cortex_index::memory`) all run in process in Rust — no Python subprocesses.
 use super::{json_object, text_of, truthy, Owner, Req, Resp};
 use crate::pages::{quote, unquote};
 use cortex_mcp::settings::{self, Failure};
 use regex::Regex;
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::sync::OnceLock;
 
 const KINDS: [&str; 6] = [
@@ -125,8 +125,12 @@ pub fn mcp_setup(
     );
     let container = std::env::var("CORTEX_CONTAINER").unwrap_or_else(|_| "cortex-hub-1".into());
     let stdio = format!(
-        "docker exec -i {container} python3 /opt/cortex/scripts/cortex_mcp.py --vault \"/vaults/{folder}\" --by {by}{}",
-        if role == "reader" { " --role reader" } else { "" }
+        "docker exec -i {container} cortex-mcp stdio --vault \"/vaults/{folder}\" --by {by}{}",
+        if role == "reader" {
+            " --role reader"
+        } else {
+            ""
+        }
     );
     let mut text = format!(
         "Connect {by} to its long-term memory, the Cortex vault \"{name}\", over MCP. It is the {role}.\nNothing to install: the vault and its engine live in the Cortex container. The token below is this vault's key: keep it private (a new one: ./cortex.sh token <vault> --rotate).\n\n"
@@ -152,20 +156,6 @@ fn answer(r: Result<Value, Fail>) -> Resp {
         Err(Fail::Bad(e)) => Resp::json(400, &json!({"error": e})),
         Err(Fail::Broke(e)) => Resp::json(500, &json!({"error": e})),
     }
-}
-
-/// `text[-n:]`.
-fn last_chars(s: &str, n: usize) -> String {
-    let c: Vec<char> = s.chars().collect();
-    c[c.len().saturating_sub(n)..].iter().collect()
-}
-
-fn text_out(o: &std::process::Output) -> String {
-    format!(
-        "{}{}",
-        settings::py_text(&o.stdout),
-        settings::py_text(&o.stderr)
-    )
 }
 
 impl Owner {
@@ -353,14 +343,6 @@ impl Owner {
         Ok(json!({"message": msgs.join("; ")}))
     }
 
-    fn engine_script(&self, rel: &str) -> Option<PathBuf> {
-        self.cfg
-            .engine
-            .as_ref()
-            .map(|e| e.join(rel))
-            .filter(|p| p.is_file())
-    }
-
     /// `POST /api/connect`: validates the form, makes the vault when asked and returns the agent's prompt.
     pub(super) fn connect_post(&self, r: &Req) -> Resp {
         if !self.is_owner(r) {
@@ -390,8 +372,12 @@ impl Owner {
     }
 
     fn connect(&self, form: &Map<String, Value>) -> Result<Value, Fail> {
-        let new_vault = self.engine_script("scripts/new_vault.py");
-        let (Some(engine), Some(new_vault)) = (self.cfg.engine.as_ref(), new_vault) else {
+        let Some(engine) = self
+            .cfg
+            .engine
+            .as_ref()
+            .filter(|e| e.join("template-vault").is_dir())
+        else {
             return Err(Fail::Bad(
                 "this hub runs outside the engine repository: connect agents with installers/wire_agent.py".into(),
             ));
@@ -461,32 +447,32 @@ impl Owner {
                         py_repr(&folder)
                     )));
                 }
-                let mut cmd = Command::new(settings::python());
-                cmd.arg(&new_vault).arg(&dir).args([
-                    "--name",
-                    &folder,
-                    "--agent",
-                    &label,
-                    "--owner",
-                    &self.cfg.owner,
-                    "--learner",
-                    &by,
-                ]);
-                for (opt, env) in [
-                    ("--git-name", "CORTEX_GIT_NAME"),
-                    ("--git-email", "CORTEX_GIT_EMAIL"),
-                ] {
-                    if let Some(v) = std::env::var(env).ok().filter(|v| !v.is_empty()) {
-                        cmd.args([opt, &v]);
+                let args = cortex_index::new_vault::NewVaultArgs {
+                    dest: dir.clone(),
+                    name: Some(folder.clone()),
+                    agent: label.clone(),
+                    owner: self.cfg.owner.clone(),
+                    curator: "the curator agent".into(),
+                    learner: Some(by.clone()),
+                    siblings: Vec::new(),
+                    from: None,
+                    git_name: std::env::var("CORTEX_GIT_NAME")
+                        .ok()
+                        .filter(|v| !v.is_empty()),
+                    git_email: std::env::var("CORTEX_GIT_EMAIL")
+                        .ok()
+                        .filter(|v| !v.is_empty()),
+                    no_git: false,
+                    no_packs: false,
+                };
+                match cortex_index::new_vault::create_vault(engine, &args) {
+                    Ok(text) => log = text.trim().to_string(),
+                    Err(e) => {
+                        return Err(Fail::Broke(format!(
+                            "new_vault failed:\n{}",
+                            settings::tail(&e.msg, 2000)
+                        )));
                     }
-                }
-                let out = cmd.output().map_err(|e| Fail::Broke(e.to_string()))?;
-                log = text_out(&out).trim().to_string();
-                if !out.status.success() {
-                    return Err(Fail::Broke(format!(
-                        "new_vault.py failed:\n{}",
-                        settings::tail(&log, 2000)
-                    )));
                 }
                 created = true;
             }
@@ -557,29 +543,41 @@ impl Owner {
         if let Some(bad) = ids.iter().find(|i| !known.contains(i)) {
             return Err(Fail::Bad(format!("no memory folder {}", py_repr(bad))));
         }
-        let mut cmd = Command::new(settings::python());
-        cmd.arg(v.join("_brain/scripts/brain.py"))
-            .arg("--vault")
-            .arg(v)
-            .arg("import-memory");
-        for i in ids {
-            cmd.arg(Path::new(&base).join(i).join("memory"));
-        }
-        cmd.args(["--commit", "--by", &self.cfg.owner]);
-        if let Some(env) = settings::owner_env() {
-            cmd.envs(env);
-        }
-        let out = cmd
-            .stdin(Stdio::null())
-            .output()
-            .map_err(|e| Fail::Broke(e.to_string()))?;
-        if !out.status.success() {
-            return Err(Fail::Broke(format!(
+        let folders: Vec<String> = ids
+            .iter()
+            .map(|i| {
+                Path::new(&base)
+                    .join(i)
+                    .join("memory")
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .collect();
+        let env = settings::owner_env().unwrap_or_default();
+        let refs = settings::env_refs(&env);
+        let mut lines = Vec::new();
+        let res = cortex_index::memory::cmd_import_memory_with_env(
+            v,
+            &cortex_index::memory::ImportArgs {
+                folders,
+                label: None,
+                by: Some(self.cfg.owner.clone()),
+                commit: true,
+            },
+            &refs,
+            &mut lines,
+        );
+        match res {
+            Ok(0) => Ok(lines.join("\n").trim().to_string()),
+            Ok(_) => Err(Fail::Broke(format!(
                 "import-memory failed:\n{}",
-                settings::tail(&text_out(&out), 2000)
-            )));
+                settings::tail(&lines.join("\n"), 2000)
+            ))),
+            Err(e) => Err(Fail::Broke(format!(
+                "import-memory failed:\n{}",
+                settings::tail(&e.msg, 2000)
+            ))),
         }
-        Ok(settings::py_text(&out.stdout).trim().to_string())
     }
 
     /// `POST /api/review/apply {vault, decisions}`: a reviewer of that cortex's decisions, applied by the engine.
@@ -603,54 +601,179 @@ impl Owner {
         let (Some((_, dir)), Some(decisions)) = (v, decisions) else {
             return bad("pick a cortex and some decisions");
         };
-        let Some(script) = self.engine_script("scripts/review_apply.py") else {
-            return Resp::json(
-                500,
-                &json!({"error": "scripts/review_apply.py is not here"}),
-            );
-        };
         let signer = self
             .who(r)
             .map(|w| w.name)
             .filter(|n| !n.is_empty())
             .unwrap_or_else(|| self.cfg.owner.clone());
-        let child = Command::new(settings::python())
-            .arg(script)
-            .arg(&dir)
-            .args(["--owner", &signer, "--out"])
-            .arg(self.review_dir())
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn();
-        let out = child.and_then(|mut c| {
-            if let Some(mut si) = c.stdin.take() {
-                use std::io::Write;
-                let _ = si.write_all(json!({"decisions": decisions}).to_string().as_bytes());
-            }
-            c.wait_with_output()
-        });
-        let out = match out {
-            Ok(o) => o,
-            Err(e) => return Resp::json(500, &json!({"error": e.to_string()})),
-        };
-        let stdout = settings::py_text(&out.stdout);
-        let last = stdout.trim().lines().last().unwrap_or("");
-        let parsed: Value = if stdout.trim().is_empty() {
-            json!({"error": last_chars(&settings::py_text(&out.stderr), 1500)})
-        } else {
-            match serde_json::from_str(last) {
-                Ok(v) => v,
-                Err(e) => return bad(&e.to_string()),
-            }
-        };
-        Resp::json(
-            if parsed.get("error").is_some() {
-                500
-            } else {
-                200
-            },
-            &parsed,
-        )
+        let dec_map = decisions.as_object().cloned().unwrap_or_default();
+        match apply_review_decisions(&dir, &dec_map, &self.review_dir(), &signer) {
+            Ok(parsed) => Resp::json(200, &parsed),
+            Err(e) => Resp::json(500, &json!({"error": e})),
+        }
     }
+}
+
+/// Pure-Rust port of `scripts/review_apply.py`.
+fn apply_review_decisions(
+    vault: &Path,
+    decisions: &Map<String, Value>,
+    out_dir: &Path,
+    owner: &str,
+) -> Result<Value, String> {
+    let mut bad = std::collections::BTreeSet::new();
+    for v in decisions.values() {
+        let d = v.as_str().unwrap_or("");
+        if !matches!(d, "consolidated" | "obsolete" | "fix" | "skip") {
+            bad.insert(d.to_string());
+        }
+    }
+    if !bad.is_empty() {
+        let list: Vec<String> = bad.into_iter().map(|s| py_repr(&s)).collect();
+        return Err(format!("unknown decisions: [{}]", list.join(", ")));
+    }
+    let v = cortex_index::maint::MVault::load(vault).map_err(|e| e.msg)?;
+    let by_key = v.by_key();
+    let mut changed: Vec<String> = Vec::new();
+    let mut missing: Vec<String> = Vec::new();
+    for (key, dv) in decisions {
+        let d = dv.as_str().unwrap_or("");
+        let Some(n) = by_key.get(key) else {
+            missing.push(key.clone());
+            continue;
+        };
+        let target_status = match d {
+            "consolidated" => Some("consolidated"),
+            "obsolete" => Some("obsolete"),
+            _ => None,
+        };
+        if let Some(st) = target_status {
+            if n.status() != st {
+                cortex_index::curate::status(vault, &n.n.title, st).map_err(|e| e.msg)?;
+                changed.push(n.n.rel.clone());
+            }
+        }
+    }
+    let vault_name = vault
+        .file_name()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let store = out_dir.join(format!("{vault_name}.jsonl"));
+    let t = chrono::Local::now().format("%Y-%m-%dT%H:%M:%S").to_string();
+    if store.is_file() {
+        let raw = std::fs::read_to_string(&store).unwrap_or_default();
+        let mut out_lines = Vec::new();
+        for line in raw.lines() {
+            if line.trim().is_empty() {
+                continue;
+            }
+            if let Ok(mut obj) = serde_json::from_str::<Value>(line) {
+                let k = obj["key"]
+                    .as_str()
+                    .or_else(|| obj["id"].as_str())
+                    .unwrap_or("");
+                if let Some(dv) = decisions.get(k) {
+                    if !missing.iter().any(|m| m == k) {
+                        if let Some(m) = obj.as_object_mut() {
+                            m.insert("decided".into(), dv.clone());
+                            m.insert("decided_t".into(), json!(t));
+                        }
+                    }
+                }
+                out_lines.push(serde_json::to_string(&obj).unwrap_or_else(|_| line.to_string()));
+            } else {
+                out_lines.push(line.to_string());
+            }
+        }
+        let body = if out_lines.is_empty() {
+            String::new()
+        } else {
+            format!("{}\n", out_lines.join("\n"))
+        };
+        let _ = std::fs::write(&store, body);
+    }
+    let mut commit: Option<String> = None;
+    if !changed.is_empty() {
+        let mut base = Command::new("git");
+        base.arg("-C").arg(vault);
+        for (k, env_name) in [
+            ("user.name", "CORTEX_GIT_NAME"),
+            ("user.email", "CORTEX_GIT_EMAIL"),
+        ] {
+            if let Ok(val) = std::env::var(env_name) {
+                if !val.trim().is_empty() {
+                    base.args(["-c", &format!("{k}={val}")]);
+                }
+            }
+        }
+        let mut add = Command::new("git");
+        add.arg("-C").arg(vault);
+        for (k, env_name) in [
+            ("user.name", "CORTEX_GIT_NAME"),
+            ("user.email", "CORTEX_GIT_EMAIL"),
+        ] {
+            if let Ok(val) = std::env::var(env_name) {
+                if !val.trim().is_empty() {
+                    add.args(["-c", &format!("{k}={val}")]);
+                }
+            }
+        }
+        add.args(["add", "--"]);
+        for rel in &changed {
+            add.arg(rel);
+        }
+        let add_out = add.output().map_err(|e| e.to_string())?;
+        if !add_out.status.success() {
+            return Err(format!(
+                "git add failed:\n{}",
+                settings::tail(&String::from_utf8_lossy(&add_out.stderr), 1500)
+            ));
+        }
+        let n_ok = decisions
+            .values()
+            .filter(|v| v.as_str() == Some("consolidated"))
+            .count();
+        let n_ob = decisions
+            .values()
+            .filter(|v| v.as_str() == Some("obsolete"))
+            .count();
+        let node_lbl = |n: usize| format!("{n} node{}", if n != 1 { "s" } else { "" });
+        let mut parts = Vec::new();
+        if n_ok > 0 {
+            parts.push(format!("{} validated", node_lbl(n_ok)));
+        }
+        if n_ob > 0 {
+            parts.push(format!("{} marked obsolete", node_lbl(n_ob)));
+        }
+        let msg = format!("consolidation: {} by {owner} (review)", parts.join(" and "));
+        base.args(["commit", "-q", "-m", &msg]);
+        let r = base.output().map_err(|e| e.to_string())?;
+        if !r.status.success() {
+            let combined = format!(
+                "{}{}",
+                String::from_utf8_lossy(&r.stdout),
+                String::from_utf8_lossy(&r.stderr)
+            );
+            return Err(format!(
+                "git commit failed:\n{}",
+                settings::tail(&combined, 1500)
+            ));
+        }
+        let rev = Command::new("git")
+            .arg("-C")
+            .arg(vault)
+            .args(["rev-parse", "--short", "HEAD"])
+            .output()
+            .map_err(|e| e.to_string())?;
+        if rev.status.success() {
+            commit = Some(String::from_utf8_lossy(&rev.stdout).trim().to_string());
+        }
+    }
+    Ok(json!({
+        "vault": vault_name,
+        "decided": decisions.len().saturating_sub(missing.len()),
+        "changed": changed.len(),
+        "missing": missing,
+        "commit": commit,
+    }))
 }

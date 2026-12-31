@@ -135,11 +135,11 @@ fn the_combined_panel_and_the_smart_split_answer_what_the_python_hub_answers() {
     let (root, data) = (base.join("vaults"), base.join("data"));
     std::fs::create_dir_all(&root).unwrap();
     std::fs::create_dir_all(&data).unwrap();
-    let python = cortex_mcp::settings::python();
+    let python = if cfg!(windows) { "python" } else { "python3" };
     let half = g["half_life"].as_u64().unwrap();
     for v in g["vaults"].as_array().unwrap() {
         let name = v["name"].as_str().unwrap();
-        let mut cmd = Command::new(&python);
+        let mut cmd = Command::new(python);
         cmd.arg(repo.join("scripts/new_vault.py"))
             .arg(root.join(name))
             .args([

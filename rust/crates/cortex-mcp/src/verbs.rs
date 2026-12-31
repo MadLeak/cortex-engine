@@ -3,9 +3,9 @@
 //! engine's parser spec and calls the Rust engine's own function for the verb, producing the exit code, stdout and
 //! stderr `interpret` reads.
 //!
-//! What the Rust engine has: the graph writes (`new`, `link`, `unlink`, `move`, `promote`, `demote`, `rename`,
-//! `status`, `edit`) and the maintenance verbs (`lint`, `doctor`, `activity`, `questions`, `ideas`, `affinity`,
-//! `layers`, `externals`). The others (see [`PORTED`]) answer "not yet ported".
+//! What the Rust engine has: all 21 curator verbs — the graph writes (`new`, `link`, `unlink`, `move`, `promote`,
+//! `demote`, `rename`, `status`, `edit`) and the maintenance verbs (`lint`, `doctor`, `activity`, `questions`, `ideas`,
+//! `affinity`, `layers`, `externals`, `build`, `consolidate`, `external`, `prepush`).
 //!
 //! One thing the command line of Python does that this does not: argparse's own complaint about a value of the wrong
 //! type (a word where `limit` takes a number) carries its `usage:` preamble there; here the complaint is the same
@@ -17,12 +17,15 @@ use serde_json::{Map, Value};
 use std::path::Path;
 
 /// The verbs of `cortex_curate` the Rust engine has.
-pub const PORTED: [&str; 17] = [
+pub const PORTED: [&str; 21] = [
     "activity",
     "affinity",
+    "build",
+    "consolidate",
     "demote",
     "doctor",
     "edit",
+    "external",
     "externals",
     "ideas",
     "layers",
@@ -30,6 +33,7 @@ pub const PORTED: [&str; 17] = [
     "lint",
     "move",
     "new",
+    "prepush",
     "promote",
     "questions",
     "rename",
@@ -196,6 +200,41 @@ fn dispatch(root: &Path, verb: &str, a: &Map<String, Value>) -> Result<Run, Run>
                 to: int(a, "to", "--to")?,
             };
             maint(|o| m::layers::cmd_layers(root, &args, o))
+        }
+        "build" => {
+            let args = cortex_index::build::BuildArgs {
+                quiet: flag(a, "quiet"),
+            };
+            maint(|o| cortex_index::build::cmd_build(root, &args, o))
+        }
+        "consolidate" => {
+            let args = cortex_index::consolidate::ConsolidateArgs {
+                apply: flag(a, "apply"),
+            };
+            maint(|o| cortex_index::consolidate::cmd_consolidate(root, &args, o))
+        }
+        "external" => {
+            let action = req(a, "action");
+            if action != "add" {
+                return Err(Run {
+                    code: 2,
+                    out: String::new(),
+                    err: format!("argument action: invalid choice: '{action}' (choose from 'add')"),
+                });
+            }
+            let args = cortex_index::consolidate::ExternalAddArgs {
+                title: req(a, "title"),
+                in_vault: req(a, "in_vault"),
+                note: req(a, "note"),
+            };
+            maint(|o| cortex_index::consolidate::cmd_external_add(root, &args, o))
+        }
+        "prepush" => {
+            let args = cortex_index::build::PrepushArgs {
+                remote: req(a, "remote"),
+                url: req(a, "url"),
+            };
+            maint(|o| cortex_index::build::cmd_prepush(&args, o))
         }
         other => Run::not_ported(other),
     })

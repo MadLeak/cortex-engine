@@ -1,18 +1,17 @@
 //! Keep every cortex on the latest Cortex, checked each time an agent starts a task (`brief`): scripts/hub_update.py.
 //!
-//! 1. This vault, at once: a vault whose engine is older than the hub's gets the hub's engine (the engine repository's
-//!    scripts/upgrade_engine.py, one commit `engine: v<version>` by the Cortex hub), and a vault whose data is behind its
-//!    engine's schema gets its migrations (`brain.py migrate --commit`). Deterministic, no model.
+//! 1. This vault, at once: a vault whose engine is older than the hub's gets the hub's engine (copied in process from
+//!    `template-vault/_brain/scripts` and `.githooks`, one commit `engine: v<version>` by the Cortex hub), and a vault
+//!    whose data is behind its engine's schema gets its migrations in process (`migrate --commit`). Deterministic, no model.
 //! 2. A newer Cortex, said once a day: in the background, at most every CORTEX_UPDATE_HOURS (24), the hub reads the engine
 //!    version on the default branch of CORTEX_UPDATE_REPO (MadLeak/cortex-engine) from the first 4 KB of brain_core.py
 //!    (through `curl`: the hub carries no TLS client of its own). CORTEX_UPDATE_CHECK=0 turns the check off.
 //!
 //! Never an error for the agent: whatever fails here comes back as one line, or nothing.
-use crate::settings::{env_refs, git_run, py_text, python, tail};
+use crate::settings::{env_refs, git_run, tail};
 use regex::Regex;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::{Arc, Mutex, OnceLock};
 
 const CORE: &str = "template-vault/_brain/scripts/brain_core.py";
@@ -102,30 +101,138 @@ fn hub_git(v: &Path, args: &[&str]) -> crate::settings::Git {
     git_run(v, args, &env_refs(&id))
 }
 
+const ENGINE_FILES: [&str; 6] = [
+    "brain.py",
+    "brain_core.py",
+    "snowball.py",
+    "panel.html",
+    "lexicon_es.tsv",
+    "synonyms_en.tsv",
+];
+
+fn copy_dir_recursive(src: &Path, dst: &Path) -> std::io::Result<()> {
+    if !src.is_dir() {
+        return Ok(());
+    }
+    std::fs::create_dir_all(dst)?;
+    for entry in std::fs::read_dir(src)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        if name == "__pycache__" {
+            continue;
+        }
+        let from = entry.path();
+        let to = dst.join(&name);
+        if from.is_dir() {
+            copy_dir_recursive(&from, &to)?;
+        } else if from.is_file() {
+            std::fs::copy(&from, &to)?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+fn mark_executable(path: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    if let Ok(meta) = std::fs::metadata(path) {
+        let mut perms = meta.permissions();
+        perms.set_mode(perms.mode() | 0o111);
+        let _ = std::fs::set_permissions(path, perms);
+    }
+}
+
+#[cfg(not(unix))]
+fn mark_executable(_path: &Path) {}
+
+/// Pure-Rust port of `scripts/upgrade_engine.py` for a single vault.
+fn copy_engine_files(engine: &Path, v: &Path) -> Result<(Vec<String>, bool), String> {
+    let src = engine.join("template-vault/_brain/scripts");
+    let dest = v.join("_brain/scripts");
+    if !dest.join("brain.py").is_file() && !v.join("_brain/config.json").is_file() {
+        return Err(format!(
+            "skip   {}: no _brain/scripts/brain.py",
+            v.display()
+        ));
+    }
+    std::fs::create_dir_all(&dest).map_err(|e| format!("FAILED {}: {e}", v.display()))?;
+    let mut changed = Vec::new();
+    for f in ENGINE_FILES {
+        let from = src.join(f);
+        if !from.is_file() {
+            continue;
+        }
+        let to = dest.join(f);
+        let same = std::fs::read(&from)
+            .ok()
+            .zip(std::fs::read(&to).ok())
+            .is_some_and(|(a, b)| a == b);
+        if !same {
+            std::fs::copy(&from, &to).map_err(|e| {
+                format!(
+                    "FAILED {}: the engine was only partly copied ({e}); run the update again once the cause is fixed",
+                    v.display()
+                )
+            })?;
+            changed.push(f.to_string());
+        }
+    }
+    for sub in ["tests", "migrations"] {
+        copy_dir_recursive(&src.join(sub), &dest.join(sub)).map_err(|e| {
+            format!(
+                "FAILED {}: the engine was only partly copied ({e}); run the update again once the cause is fixed",
+                v.display()
+            )
+        })?;
+    }
+    let hooks_src = engine.join("template-vault/.githooks");
+    let hooks_dst = v.join(".githooks");
+    if hooks_src.is_dir() {
+        if let Ok(rd) = std::fs::read_dir(&hooks_src) {
+            for entry in rd.flatten() {
+                let from = entry.path();
+                if !from.is_file() {
+                    continue;
+                }
+                let to = hooks_dst.join(entry.file_name());
+                let same = std::fs::read(&from)
+                    .ok()
+                    .zip(std::fs::read(&to).ok())
+                    .is_some_and(|(a, b)| a == b);
+                if !same {
+                    std::fs::create_dir_all(&hooks_dst).map_err(|e| {
+                        format!(
+                            "FAILED {}: the engine was only partly copied ({e})",
+                            v.display()
+                        )
+                    })?;
+                    std::fs::copy(&from, &to).map_err(|e| {
+                        format!(
+                            "FAILED {}: the engine was only partly copied ({e})",
+                            v.display()
+                        )
+                    })?;
+                    mark_executable(&to);
+                }
+            }
+        }
+    }
+    let mut doctor_out = Vec::new();
+    let _ = cortex_index::maint::doctor::cmd_doctor(v, &mut doctor_out);
+    Ok((changed, true))
+}
+
 /// The generated views (Panel.html, graph.json, MAP) on the new engine. "" when it worked, else why it did not.
 fn rebuild(v: &Path) -> String {
-    let id = hub_identity();
-    let r = Command::new(python())
-        .arg(v.join("_brain/scripts/brain.py"))
-        .arg("--vault")
-        .arg(v)
-        .args(["build", "--quiet"])
-        .envs(id.iter().map(|(k, x)| (k.as_str(), x.as_str())))
-        .output();
-    match r {
-        Err(e) => format!(" (the build did not run: {e})"),
-        Ok(o) if o.status.success() => String::new(),
-        Ok(o) => {
-            let text = if o.stderr.is_empty() {
-                &o.stdout
-            } else {
-                &o.stderr
-            };
-            format!(
-                " (the build failed: {})",
-                tail(&String::from_utf8_lossy(text), 200)
-            )
-        }
+    let mut out = Vec::new();
+    match cortex_index::build::cmd_build(
+        v,
+        &cortex_index::build::BuildArgs { quiet: true },
+        &mut out,
+    ) {
+        Ok(0) => String::new(),
+        Ok(_) => format!(" (the build failed: {})", tail(&out.join("\n"), 200)),
+        Err(e) => format!(" (the build failed: {})", tail(&e.msg, 200)),
     }
 }
 
@@ -148,30 +255,8 @@ pub fn upgrade_one(engine: &Path, v: &Path, want: &str, why: &str) -> String {
             String::new()
         };
     }
-    let r = Command::new(python())
-        .arg(engine.join("scripts/upgrade_engine.py"))
-        .arg(v)
-        .output();
-    let (stdout, stderr) = match &r {
-        Ok(o) => (py_text(&o.stdout), py_text(&o.stderr)),
-        Err(e) => (String::new(), e.to_string()),
-    };
-    // 3: the copy stopped halfway; nothing is committed
-    let halfway = matches!(&r, Ok(o) if o.status.code() == Some(3));
-    if halfway || !stdout.contains("update") {
-        let said: Vec<&str> = stdout
-            .lines()
-            .filter(|l| halfway && l.starts_with("FAILED"))
-            .collect();
-        let said = said.join(" ");
-        let why = if !said.is_empty() {
-            &said
-        } else if stderr.trim().is_empty() {
-            &stdout
-        } else {
-            &stderr
-        };
-        return format!("{name}: upgrade from v{have} failed: {}", tail(why, 300));
+    if let Err(why) = copy_engine_files(engine, v) {
+        return format!("{name}: upgrade from v{have} failed: {}", tail(&why, 300));
     }
     if !hub_git(v, &["rev-parse", "-q", "--verify", "HEAD"]).ok {
         return format!(
@@ -209,26 +294,30 @@ pub fn upgrade_one(engine: &Path, v: &Path, want: &str, why: &str) -> String {
     line + &rebuild(v)
 }
 
-/// The vault's data up to its engine's schema (engine 2.17+): `brain.py migrate --commit`, one commit per migration by
-/// the Cortex hub. A migration that cannot run waits and says why.
+/// The vault's data up to its engine's schema (engine 2.17+): in-process `migrate --commit`, one commit per migration
+/// by the Cortex hub. A migration that cannot run waits and says why.
 pub fn migrate_one(v: &Path) -> Vec<String> {
     if version_tuple(&file_version(&v.join("_brain/scripts/brain_core.py"))) < vec![2, 17, 0] {
         return Vec::new();
     }
     let id = hub_identity();
-    let Ok(o) = Command::new(python())
-        .arg(v.join("_brain/scripts/brain.py"))
-        .arg("--vault")
-        .arg(v)
-        .args(["migrate", "--commit"])
-        .envs(id.iter().map(|(k, x)| (k.as_str(), x.as_str())))
-        .output()
-    else {
-        return Vec::new();
-    };
-    let text = format!("{}{}", py_text(&o.stdout), py_text(&o.stderr));
+    let refs = env_refs(&id);
+    let mut lines = Vec::new();
+    let res = cortex_index::migrate::cmd_migrate_with_env(
+        v,
+        &cortex_index::migrate::MigrateArgs {
+            dry_run: false,
+            commit: true,
+        },
+        &refs,
+        &mut lines,
+    );
     let name = name_of(v);
-    text.lines()
+    if let Err(e) = res {
+        lines.push(e.msg);
+    }
+    lines
+        .iter()
         .filter(|x| !x.trim().is_empty() && !x.starts_with("schema "))
         .map(|x| format!("{name}: {}", x.trim()))
         .collect()
@@ -270,25 +359,20 @@ pub fn version_in(head: &str) -> Result<String, String> {
 }
 
 fn curl_fetch(url: &str) -> Result<String, String> {
-    let o = Command::new("curl")
-        .args([
-            "-fsS",
-            "-m",
-            "10",
-            "-H",
-            "Range: bytes=0-4095",
-            "-A",
-            "cortex-hub",
-            url,
-        ])
-        .output()
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(std::time::Duration::from_secs(10)))
+        .build()
+        .into();
+    let mut resp = agent
+        .get(url)
+        .header("Range", "bytes=0-4095")
+        .header("User-Agent", "cortex-hub")
+        .call()
         .map_err(|e| e.to_string())?;
-    if !o.status.success() {
-        return Err(String::from_utf8_lossy(&o.stderr).trim().to_string());
-    }
-    version_in(&String::from_utf8_lossy(
-        &o.stdout[..o.stdout.len().min(8192)],
-    ))
+    let mut buf = Vec::with_capacity(8192);
+    use std::io::Read;
+    let _ = resp.body_mut().as_reader().take(8192).read_to_end(&mut buf);
+    version_in(&String::from_utf8_lossy(&buf))
 }
 
 #[derive(Default)]

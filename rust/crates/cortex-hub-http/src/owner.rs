@@ -417,7 +417,8 @@ fn list_vaults(root: &std::path::Path) -> std::collections::BTreeMap<String, Pat
     };
     for e in rd.flatten() {
         let p = e.path();
-        if p.join("_brain").join("scripts").join("brain.py").is_file() {
+        let brain = p.join("_brain");
+        if brain.join("scripts").join("brain.py").is_file() || brain.join("config.json").is_file() {
             out.insert(e.file_name().to_string_lossy().into_owned(), p);
         }
     }

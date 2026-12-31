@@ -709,15 +709,37 @@ fn the_curator_tool_checks_its_calls_and_runs_what_the_engine_has() {
         json!({"verb": "status", "args": {"title": "X", "status": "consolidated"}})
     ))
     .contains("only the vault's owner marks a node consolidated"));
-    // the verbs of another branch still say so
+    // all 21 curator verbs are ported: build, consolidate, external and prepush run in-process
     for verb in ["build", "consolidate"] {
         let r = cur(port, FERN, 5, json!({"verb": verb}));
         assert!(
-            is_error(&r) && text(&r) == format!("not yet ported in the Rust engine: {verb}"),
-            "{}",
+            !text(&r).contains("not yet ported"),
+            "{verb} should be ported: {}",
             text(&r)
         );
     }
+    let ext = cur(
+        port,
+        FERN,
+        5,
+        json!({"verb": "external", "args": {"action": "add", "title": "X", "in_vault": "other", "note": "Y"}}),
+    );
+    assert!(
+        !text(&ext).contains("not yet ported"),
+        "external should be ported: {}",
+        text(&ext)
+    );
+    let pp = cur(
+        port,
+        FERN,
+        5,
+        json!({"verb": "prepush", "args": {"remote": "origin", "url": "file:///tmp/repo"}}),
+    );
+    assert!(
+        !is_error(&pp) && !text(&pp).contains("not yet ported"),
+        "prepush should be ported: {}",
+        text(&pp)
+    );
     let r = rpc(
         port,
         &format!("{FERN}?role=reader"),

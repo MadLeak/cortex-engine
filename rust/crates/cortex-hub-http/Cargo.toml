@@ -15,6 +15,7 @@ path = "src/bin/cortex-mcp.rs"
 [dependencies]
 cortex-core = { path = "../cortex-core" }
 cortex-hub = { path = "../cortex-hub" }
+cortex-index = { path = "../cortex-index" }
 cortex-mcp = { path = "../cortex-mcp" }
 cortex-viz = { path = "../cortex-viz" }
 cortex-growth = { path = "../cortex-growth" }

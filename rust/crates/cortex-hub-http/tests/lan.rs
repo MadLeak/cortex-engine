@@ -137,10 +137,10 @@ fn run_case(g: &Value, case: &Value, n: usize, repo: &Path) -> Vec<String> {
     let _ = std::fs::remove_dir_all(&base);
     let (root, data) = (base.join("vaults"), base.join("data"));
     std::fs::create_dir_all(&root).unwrap();
-    let python = cortex_mcp::settings::python();
+    let python = if cfg!(windows) { "python" } else { "python3" };
     for v in g["vaults"].as_array().unwrap() {
         let name = v["name"].as_str().unwrap();
-        let out = Command::new(&python)
+        let out = Command::new(python)
             .arg(repo.join("scripts/new_vault.py"))
             .arg(root.join(name))
             .args([

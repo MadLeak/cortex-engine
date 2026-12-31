@@ -4,17 +4,16 @@
 //! Enabled per cortex (`rem_enabled` in `_brain/config.json`, off by default), every `rem_interval_minutes`, for at most
 //! `rem_budget_minutes` per run, hottest notes first. A run refuses unless the owner's identity is set, never starts the
 //! model server (when it does not answer, the run is skipped and tried again at the next interval), asks the model for the
-//! questions in small batches, hands the answers to the vault's own `brain.py questions import` and commits
-//! `_brain/questions.jsonl` as the owner. The model server is spoken to over plain HTTP (the hub carries no TLS client).
-use crate::settings::{env_refs, git_run, owner_env, python, read_config, tail};
+//! questions in small batches, imports the answers in process (`cortex_index::maint::cmd_questions_import_text`) and
+//! commits `_brain/questions.jsonl` as the owner. The model server is spoken to over plain HTTP (the hub carries no TLS
+//! client).
+use crate::settings::{env_refs, git_run, owner_env, read_config, tail};
 use crate::sync::{busy, iso, read_state_at, system_clock, write_state_at, Clock, TICK};
 use chrono::{DateTime, FixedOffset};
 use serde_json::{json, Map, Value};
 use std::collections::BTreeSet;
-use std::io::{Read, Write};
-use std::net::TcpStream;
+use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -22,21 +21,6 @@ use std::time::{Duration, Instant};
 pub const BATCH: usize = 3;
 const DEFAULT_STRATA: &str = "http://localhost:8080";
 const REM_PROMPT: &str = "For each note below, write 5 English and 5 Spanish questions that a person or an agent would type to find it\nand that it specifically answers. Vary the wording (synonyms, everyday words; at most one question reuses the title),\ninclude one 3-5 word keyword query, one question about a concrete fact (name, number, command, date) and one how/why\nquestion. Spanish ones are natural Latin American Spanish written on their own, not translations; names, commands and\nidentifiers stay as they are. Output only JSON Lines, one per note, nothing else:\n{\"id\": \"<ID as given>\", \"en\": [5 questions], \"es\": [5 questions]}";
-const LIST_CHILD: &str = r#"
-import json, re, sys
-sys.path.insert(0, sys.argv[1] + "/_brain/scripts")
-import brain_core as bc
-v = bc.Vault(sys.argv[1]); w = bc.Telemetry(v).weights(); qs = bc.questions(v)
-out = []
-for n in v.net.values():
-    if n.layer not in getattr(v, "layer_set", (1, 2, 3)) or n.status == "obsolete":
-        continue
-    if n.key in qs and qs[n.key].get("hash") == bc.content_hash(n):
-        continue
-    text = re.sub(r"\s+", " ", bc.own_text(n.body)).strip()[:1100]
-    out.append({"id": n.key, "title": n.title, "summary": n.summary, "text": text, "w": w.get(n.key, 0.0)})
-print(json.dumps(out, ensure_ascii=False))
-"#;
 
 /// The model server's address: CORTEX_STRATA, else http://localhost:8080.
 pub fn strata_url() -> String {
@@ -76,7 +60,7 @@ pub fn write_state(root: &Path, state: &Map<String, Value>) {
     write_state_at(&state_file(root), "rem-state.json", state);
 }
 
-/// `GET <url>` over HTTP: (status, body). Only http:// is spoken.
+/// HTTP/HTTPS request via `ureq` + `rustls`: returns `(status, body)`.
 fn http(
     method: &str,
     url: &str,
@@ -84,68 +68,32 @@ fn http(
     body: Option<&str>,
     secs: u64,
 ) -> Result<(u16, String), String> {
-    let rest = url
-        .strip_prefix("http://")
-        .ok_or("only http:// model servers are spoken to")?;
-    let (host, path) = rest
-        .split_once('/')
-        .map_or((rest, "/".to_string()), |(h, p)| (h, format!("/{p}")));
-    let addr = if host.contains(':') {
-        host.to_string()
-    } else {
-        format!("{host}:80")
-    };
-    let mut s = TcpStream::connect(&addr).map_err(|e| e.to_string())?;
-    s.set_read_timeout(Some(Duration::from_secs(secs)))
-        .map_err(|e| e.to_string())?;
-    let mut req = format!("{method} {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n");
-    for (k, v) in headers {
-        req.push_str(&format!("{k}: {v}\r\n"));
+    if !url.starts_with("http://") && !url.starts_with("https://") {
+        return Err("only http:// or https:// model servers are supported".into());
     }
-    if let Some(b) = body {
-        req.push_str(&format!("Content-Length: {}\r\n", b.len()));
-    }
-    req.push_str("\r\n");
-    s.write_all(req.as_bytes()).map_err(|e| e.to_string())?;
-    if let Some(b) = body {
-        s.write_all(b.as_bytes()).map_err(|e| e.to_string())?;
-    }
-    let mut raw = Vec::new();
-    s.read_to_end(&mut raw).map_err(|e| e.to_string())?;
-    let split = raw
-        .windows(4)
-        .position(|w| w == b"\r\n\r\n")
-        .ok_or("no HTTP answer")?;
-    let head = String::from_utf8_lossy(&raw[..split]).into_owned();
-    let code = head
-        .lines()
-        .next()
-        .and_then(|l| l.split_whitespace().nth(1))
-        .and_then(|c| c.parse().ok())
-        .ok_or("no HTTP status")?;
-    let mut body = raw[split + 4..].to_vec();
-    if head.to_lowercase().contains("transfer-encoding: chunked") {
-        body = unchunk(&body);
-    }
-    Ok((code, String::from_utf8_lossy(&body).into_owned()))
-}
-
-fn unchunk(b: &[u8]) -> Vec<u8> {
-    let (mut out, mut i) = (Vec::new(), 0);
-    while i < b.len() {
-        let Some(nl) = b[i..].windows(2).position(|w| w == b"\r\n") else {
-            break;
-        };
-        let size =
-            usize::from_str_radix(String::from_utf8_lossy(&b[i..i + nl]).trim(), 16).unwrap_or(0);
-        i += nl + 2;
-        if size == 0 || i + size > b.len() {
-            break;
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(secs)))
+        .http_status_as_error(false)
+        .build()
+        .into();
+    let mut resp = if method.eq_ignore_ascii_case("POST") {
+        let mut req = agent.post(url);
+        for (k, v) in headers {
+            req = req.header(*k, v.as_str());
         }
-        out.extend_from_slice(&b[i..i + size]);
-        i += size + 2;
+        req.send(body.unwrap_or("").as_bytes())
+    } else {
+        let mut req = agent.get(url);
+        for (k, v) in headers {
+            req = req.header(*k, v.as_str());
+        }
+        req.call()
     }
-    out
+    .map_err(|e| e.to_string())?;
+    let code = resp.status().as_u16();
+    let mut text = String::new();
+    let _ = resp.body_mut().as_reader().read_to_string(&mut text);
+    Ok((code, text))
 }
 
 /// Whether the model server answers /health with status ok.
@@ -249,33 +197,12 @@ pub fn strata_questions(
     Ok(got)
 }
 
-fn engine(v: &Path, args: &[&str], stdin: Option<&str>) -> std::io::Result<(bool, String)> {
-    let mut c = Command::new(python());
-    c.arg(v.join("_brain/scripts/brain.py"))
-        .arg("--vault")
-        .arg(v)
-        .args(args)
-        .current_dir(v.parent().unwrap_or(Path::new(".")))
-        .stdin(if stdin.is_some() {
-            Stdio::piped()
-        } else {
-            Stdio::null()
-        })
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    let mut child = c.spawn()?;
-    if let (Some(text), Some(mut si)) = (stdin, child.stdin.take()) {
-        let _ = si.write_all(text.as_bytes());
+fn import_questions(v: &Path, payload: &str) -> Result<(bool, String), String> {
+    let mut lines = Vec::new();
+    match cortex_index::maint::cmd_questions_import_text(v, payload, &mut lines) {
+        Ok(code) => Ok((code == 0, lines.join("\n"))),
+        Err(e) => Ok((false, e.msg)),
     }
-    let o = child.wait_with_output()?;
-    Ok((
-        o.status.success(),
-        format!(
-            "{}{}",
-            String::from_utf8_lossy(&o.stdout),
-            String::from_utf8_lossy(&o.stderr)
-        ),
-    ))
 }
 
 /// Commits `_brain/questions.jsonl` as the owner (and only as the owner).
@@ -354,21 +281,14 @@ pub fn dream(
             format!("skipped: the model server does not answer at {url}"),
         );
     }
-    let listed = Command::new(python())
-        .args(["-I", "-c", LIST_CHILD])
-        .arg(v)
-        .output();
-    let todo: Vec<Value> = match listed {
-        Ok(p) if p.status.success() => {
-            serde_json::from_slice::<Vec<Value>>(&p.stdout).unwrap_or_default()
-        }
-        _ => return skip(
+    let mut todo = match cortex_index::maint::questions_todo_for_rem(v) {
+        Ok(list) => list,
+        Err(_) => return skip(
             out,
             "skipped: this cortex's engine cannot list its questions (needs engine 2.7.0 or newer)"
                 .into(),
         ),
     };
-    let mut todo = todo;
     todo.sort_by(|a, b| {
         let w = |n: &Value| n.get("w").and_then(Value::as_f64).unwrap_or(0.0);
         w(b).partial_cmp(&w(a)).unwrap_or(std::cmp::Ordering::Equal)
@@ -410,17 +330,21 @@ pub fn dream(
         }
         if !done.is_empty() {
             let note = format!("REM {} notes", got.len());
-            let _ = engine(
+            let mut lines = Vec::new();
+            let _ = cortex_index::maint::cmd_activity(
                 v,
-                &["activity", "dreamed", "--nodes", "-", "--note", &note],
-                Some(&done.join("\n")),
+                &cortex_index::maint::ActivityArgs {
+                    event: "dreamed".into(),
+                    nodes: Some(done.join("\n")),
+                    note: Some(note),
+                    alarm: false,
+                },
+                &mut lines,
             );
         }
     }
     let mut commit = None;
     if !got.is_empty() {
-        let file =
-            std::env::temp_dir().join(format!("rem-{}-{}.jsonl", std::process::id(), got.len()));
         let lines: String = got
             .iter()
             .map(|(k, x)| {
@@ -435,9 +359,7 @@ pub fn dream(
                 )
             })
             .collect();
-        let _ = std::fs::write(&file, lines);
-        let imp = engine(v, &["questions", "import", &file.to_string_lossy()], None);
-        let _ = std::fs::remove_file(&file);
+        let imp = import_questions(v, &lines);
         match imp {
             Ok((true, _)) => commit = Some(commit_questions(v, got.len())),
             Ok((false, text)) => {

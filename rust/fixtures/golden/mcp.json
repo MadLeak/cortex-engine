@@ -5793,7 +5793,6 @@
      }
     }
    },
-   "pending": "consolidate",
    "expect": {
     "status": 200,
     "headers": {},
@@ -5837,7 +5836,6 @@
      }
     }
    },
-   "pending": "external",
    "expect": {
     "status": 200,
     "headers": {},
@@ -5878,7 +5876,6 @@
      }
     }
    },
-   "pending": "build",
    "expect": {
     "status": 200,
     "headers": {},
@@ -5920,7 +5917,6 @@
      }
     }
    },
-   "pending": "prepush",
    "expect": {
     "status": 200,
     "headers": {},

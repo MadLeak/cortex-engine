@@ -134,7 +134,8 @@ fn apply(base: &Path, repo: &Path, op: &Value) {
         );
         rem::write_state(root, &st);
     } else if op.get("newvault").is_some() {
-        let r = Command::new(settings::python())
+        let py = if cfg!(windows) { "python" } else { "python3" };
+        let r = Command::new(py)
             .arg(repo_root().join("scripts/new_vault.py"))
             .arg(repo)
             .args([

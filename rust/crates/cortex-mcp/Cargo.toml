@@ -11,6 +11,7 @@ path = "src/lib.rs"
 [dependencies]
 cortex-core = { path = "../cortex-core" }
 cortex-index = { path = "../cortex-index" }
+ureq = { version = "3", default-features = false, features = ["rustls"] }
 cortex-hub = { path = "../cortex-hub" }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 serde_json = { version = "1", features = ["preserve_order"] }

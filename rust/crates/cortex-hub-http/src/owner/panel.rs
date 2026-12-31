@@ -846,7 +846,7 @@ impl Owner {
             "domain": self.cfg.domain,
             "owner": owner,
             "lan": if owner && !self.cfg.lan { json!(self.cfg.lan_domain) } else { Value::Null },
-            "connect": owner && self.cfg.engine.as_ref().is_some_and(|e| e.join("scripts/new_vault.py").is_file()),
+            "connect": owner && self.cfg.engine.as_ref().is_some_and(|e| e.join("template-vault").is_dir()),
             "mcp": owner && self.mcp.is_some(),
             "combine": owner && self.mcp.as_ref().is_some_and(|m| m.bridges.is_some()),
             "review": review,

@@ -51,9 +51,14 @@ fn source(arg: &str) -> Result<(Source, Option<f64>), String> {
 #[tokio::main]
 async fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.first().map(String::as_str) != Some("serve") {
-        eprintln!("{USAGE}");
-        return ExitCode::from(2);
+    match args.first().map(String::as_str) {
+        Some("healthcheck") => return run_healthcheck(),
+        Some("stdio") => return run_stdio(&args[1..]),
+        Some("serve") => {}
+        _ => {
+            eprintln!("{USAGE}");
+            return ExitCode::from(2);
+        }
     }
     let (mut vaults, mut port, mut host, mut timeout, mut forum, mut bridges) = (
         None,
@@ -432,4 +437,88 @@ fn owner_surface(
         owner = owner.with_approvals(a);
     }
     Arc::new(owner)
+}
+
+fn run_healthcheck() -> ExitCode {
+    use std::net::{SocketAddr, TcpStream};
+    for port in [8443u16, 9443u16] {
+        let addr = SocketAddr::from(([127, 0, 0, 1], port));
+        if TcpStream::connect_timeout(&addr, Duration::from_secs(3)).is_ok() {
+            return ExitCode::SUCCESS;
+        }
+    }
+    ExitCode::from(1)
+}
+
+fn run_stdio(args: &[String]) -> ExitCode {
+    use std::io::{BufRead, Write};
+    let mut vault: Option<PathBuf> = None;
+    let mut by: Option<String> = None;
+    let mut curator = true;
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "--vault" => vault = it.next().map(PathBuf::from),
+            "--by" => by = it.next().cloned(),
+            "--role" => {
+                if let Some(r) = it.next() {
+                    curator = r != "reader";
+                }
+            }
+            _ => {}
+        }
+    }
+    let Some(vault) = vault else {
+        eprintln!("usage: cortex-mcp stdio --vault <path> [--by <agent>] [--role curator|reader]");
+        return ExitCode::from(2);
+    };
+    let name = vault
+        .file_name()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "cortex".into());
+    let st = cortex_mcp::actions::St {
+        vault,
+        by,
+        curator,
+        name,
+        version: cortex_mcp::actions::ENGINE_VERSION.to_string(),
+        timeout: Duration::from_secs(60),
+        commit: true,
+        approvals: None,
+        forum: None,
+        bridges: None,
+        gates: None,
+        task_reads: Arc::new(std::sync::Mutex::new(Vec::new())),
+        allows: None,
+    };
+    let headers = cortex_mcp::protocol::Headers::default();
+    let stdin = std::io::stdin();
+    let mut stdout = std::io::stdout();
+    for line in stdin.lock().lines() {
+        let Ok(line) = line else { break };
+        let t = line.trim();
+        if t.is_empty() {
+            continue;
+        }
+        let msg: serde_json::Value = match serde_json::from_str(t) {
+            Ok(v) => v,
+            Err(e) => {
+                let err = serde_json::json!({
+                    "jsonrpc": "2.0",
+                    "id": serde_json::Value::Null,
+                    "error": {"code": -32700, "message": format!("parse error: {e}")}
+                });
+                let _ = writeln!(stdout, "{err}");
+                let _ = stdout.flush();
+                continue;
+            }
+        };
+        if let Some(resp) = cortex_mcp::protocol::answer(&msg, &st, &headers, false) {
+            if let Ok(text) = serde_json::to_string(&resp) {
+                let _ = writeln!(stdout, "{text}");
+                let _ = stdout.flush();
+            }
+        }
+    }
+    ExitCode::SUCCESS
 }

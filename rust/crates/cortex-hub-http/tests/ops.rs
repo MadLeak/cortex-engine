@@ -140,10 +140,10 @@ fn the_panels_writes_answer_what_the_python_hub_answers() {
         base.join("claude-projects"),
     );
     std::fs::create_dir_all(&root).unwrap();
-    let python = cortex_mcp::settings::python();
+    let python = if cfg!(windows) { "python" } else { "python3" };
     for v in g["vaults"].as_array().unwrap() {
         let name = v["name"].as_str().unwrap();
-        let mut cmd = Command::new(&python);
+        let mut cmd = Command::new(python);
         cmd.arg(repo.join("scripts/new_vault.py"))
             .arg(root.join(name))
             .args([
