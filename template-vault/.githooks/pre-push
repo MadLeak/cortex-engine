@@ -2,6 +2,9 @@
 # A cortex is never published: refuses to push to a repository that a public forge serves without a login.
 # Git passes the remote's name and URL.
 cd "$(git rev-parse --show-toplevel)" || exit 1
+if command -v cortex >/dev/null 2>&1; then
+  exec cortex prepush . "$1" "$2"
+fi
 PY=""
 for c in python py python3; do
   if command -v "$c" >/dev/null 2>&1 && "$c" -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)" >/dev/null 2>&1; then
