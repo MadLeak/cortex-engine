@@ -18,13 +18,18 @@ impl Drop for Server {
 }
 
 /// Starts the binary on an ephemeral port; returns it once it says where it listens.
-fn start(vaults: &std::path::Path, extra: &[&std::ffi::OsStr]) -> (Server, u16) {
+fn start(
+    vaults: &std::path::Path,
+    extra: &[&std::ffi::OsStr],
+    env: &[(&str, &str)],
+) -> (Server, u16) {
     let mut child = Command::new(env!("CARGO_BIN_EXE_cortex-mcp"))
         .args(["serve", "--vaults"])
         .arg(vaults)
         .args(["--port", "0", "--mcp-only"])
         .args(extra)
         .env("CORTEX_SYSTEM", "windows")
+        .envs(env.iter().copied())
         .stderr(Stdio::piped())
         .stdout(Stdio::null())
         .spawn()
@@ -163,7 +168,8 @@ fn the_rust_server_answers_the_python_conversation() {
     let rules = normalizer(&golden["normalize"]);
     let pending = golden["pending_text"].as_str().unwrap();
     let (vaults, _) = fresh_fern("golden");
-    let (_server, port) = start(&vaults, &[]);
+    // ages and proposals depend on the date: run on the day the conversation was recorded
+    let (_server, port) = start(&vaults, &[], &[("CORTEX_FAKE_NOW", "2026-12-19T12:00:00")]);
     let steps = golden["steps"].as_array().unwrap();
     let failures = replay(
         steps,
@@ -190,7 +196,7 @@ fn the_rust_forum_answers_the_python_hub_conversation() {
     let pending = golden["pending_text"].as_str().unwrap();
     let (vaults, _) = fresh_fern("golden-forum");
     let file = vaults.parent().unwrap().join("data").join("forum.json");
-    let (_server, port) = start(&vaults, &["--forum".as_ref(), file.as_os_str()]);
+    let (_server, port) = start(&vaults, &["--forum".as_ref(), file.as_os_str()], &[]);
     let steps = golden["forum_steps"].as_array().unwrap();
     let failures = replay(
         steps,

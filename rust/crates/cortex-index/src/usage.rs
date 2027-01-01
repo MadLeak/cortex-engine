@@ -127,8 +127,8 @@ pub fn load_coactivation(root: &std::path::Path, now: f64) -> BTreeMap<(String, 
 
 /// Hora local ingenua actual, en segundos (la misma escala que `Event.t`).
 pub fn now_local() -> f64 {
-    let n = chrono::Local::now().naive_local();
-    n.and_utc().timestamp() as f64 + f64::from(n.and_utc().timestamp_subsec_nanos()) / 1e9
+    // por el reloj inyectable, para que el decaimiento y las fechas de los eventos usen el mismo
+    crate::state::now_naive().and_utc().timestamp() as f64
 }
 
 /// `decay` de Python: `0.5 ** (días / vida media)`.

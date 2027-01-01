@@ -29,6 +29,7 @@ regex = "1"
 getrandom = "0.3"
 
 [dev-dependencies]
+cortex-index = { path = "../cortex-index", features = ["test-clock"] }
 p256 = { version = "0.14", default-features = false, features = ["ecdsa"] }
 sha2 = "0.10"
 
