@@ -9,6 +9,23 @@ use std::process::{Command, Output, Stdio};
 /// The engine's own bookkeeping is never the owner's edit: it goes with the task that read.
 pub const ENGINE_STATE: &str = "_brain/state/";
 
+/// In the hub's image (`CORTEX_HOOKS`, the engine's `.githooks`) every git command runs the image's hooks, not the
+/// vault's own: a vault made by an older engine keeps hooks that need Python, which the image no longer has. It is set
+/// through git's environment configuration, which wins over the vault's `core.hooksPath` and changes nothing on disk.
+/// Call once, before any other thread runs.
+pub fn use_image_hooks() {
+    let Some(dir) = std::env::var_os("CORTEX_HOOKS").filter(|d| !d.is_empty()) else {
+        return;
+    };
+    let n: usize = std::env::var("GIT_CONFIG_COUNT")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    std::env::set_var(format!("GIT_CONFIG_KEY_{n}"), "core.hooksPath");
+    std::env::set_var(format!("GIT_CONFIG_VALUE_{n}"), dir);
+    std::env::set_var("GIT_CONFIG_COUNT", (n + 1).to_string());
+}
+
 /// What `git -C vault args` printed: (success, stdout, stderr), None when git did not run.
 pub fn git(vault: &Path, args: &[&str], env: &[(&str, &str)]) -> Option<(bool, String, String)> {
     let mut c = Command::new("git");

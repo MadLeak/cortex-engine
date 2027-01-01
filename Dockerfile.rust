@@ -39,8 +39,10 @@ COPY examples/ examples/
 COPY whats-new/ whats-new/
 COPY --from=build /out/cortex /out/cortex-mcp /usr/local/bin/
 COPY rust/docker/entrypoint.sh /usr/local/bin/cortex-hub-entry
+# compose.yaml's `vaults` service runs it before the hub (plain sh)
+COPY scripts/vaults_init.sh scripts/
 
-ENV HOME=/tmp CORTEX_ENGINE=/opt/cortex
+ENV HOME=/tmp CORTEX_ENGINE=/opt/cortex CORTEX_HOOKS=/opt/cortex/template-vault/.githooks
 RUN mkdir /vaults && chown 1000:1000 /vaults && chmod 755 /usr/local/bin/cortex-hub-entry
 
 USER 1000:1000

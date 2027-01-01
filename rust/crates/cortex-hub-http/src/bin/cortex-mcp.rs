@@ -50,6 +50,7 @@ fn source(arg: &str) -> Result<(Source, Option<f64>), String> {
 
 #[tokio::main]
 async fn main() -> ExitCode {
+    cortex_mcp::gitcommit::use_image_hooks();
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("healthcheck") => return run_healthcheck(),

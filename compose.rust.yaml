@@ -16,6 +16,4 @@ x-rust: &rust
 services:
   hub: *rust
   vaults: *rust      # its entrypoint is overridden in compose.yaml: scripts/vaults_init.sh, shipped in this image as well
-  cli: *rust         # ./cortex.sh: python3 scripts/cortex_cli.py, shipped in this image as well
-  test: *rust        # python test suites, unchanged: they test the Python engine, which the image still carries
-  bench: *rust
+# cli (./cortex.sh), test and bench stay on compose.yaml's Python image: this one has no Python.

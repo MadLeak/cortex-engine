@@ -172,7 +172,10 @@ pub fn cmd_doctor(root: &Path, out: &mut Vec<String>) -> R<u8> {
         ),
     );
     r.check(
-        g(&["config", "core.hooksPath"]).as_deref() == Some(".githooks"),
+        // (the hub's image points git at its own copy of the same hooks: CORTEX_HOOKS)
+        g(&["config", "core.hooksPath"]).is_some_and(|p| {
+            p == ".githooks" || std::env::var("CORTEX_HOOKS").is_ok_and(|h| h == p)
+        }),
         "core.hooksPath = .githooks",
     );
     r.check(
