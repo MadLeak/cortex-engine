@@ -134,29 +134,22 @@ fn apply(base: &Path, repo: &Path, op: &Value) {
         );
         rem::write_state(root, &st);
     } else if op.get("newvault").is_some() {
-        let py = if cfg!(windows) { "python" } else { "python3" };
-        let r = Command::new(py)
-            .arg(repo_root().join("scripts/new_vault.py"))
-            .arg(repo)
-            .args([
-                "--name",
-                "Fern",
-                "--agent",
-                "tester",
-                "--owner",
-                "Ada",
-                "--learner",
-                "tester",
-                "--git-name",
-                "Base",
-                "--git-email",
-                "base@x.test",
-            ])
-            .env("PYTHONUTF8", "1")
-            .env("CORTEX_STARTER_PACKS", "0")
-            .output()
-            .unwrap();
-        assert!(r.status.success(), "{}", String::from_utf8_lossy(&r.stderr));
+        cortex_index::new_vault::create_vault(
+            &repo_root(),
+            &cortex_index::new_vault::NewVaultArgs {
+                dest: repo.to_path_buf(),
+                name: Some("Fern".into()),
+                agent: "tester".into(),
+                owner: "Ada".into(),
+                learner: Some("tester".into()),
+                from: None,
+                git_name: Some("Base".into()),
+                git_email: Some("base@x.test".into()),
+                no_packs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
     } else if let Some(v) = op.get("engine_version") {
         let core = repo.join("_brain/scripts/brain_core.py");
         let text = std::fs::read_to_string(&core).unwrap();

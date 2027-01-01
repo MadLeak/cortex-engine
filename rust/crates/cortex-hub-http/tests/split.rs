@@ -135,38 +135,25 @@ fn the_combined_panel_and_the_smart_split_answer_what_the_python_hub_answers() {
     let (root, data) = (base.join("vaults"), base.join("data"));
     std::fs::create_dir_all(&root).unwrap();
     std::fs::create_dir_all(&data).unwrap();
-    let python = if cfg!(windows) { "python" } else { "python3" };
     let half = g["half_life"].as_u64().unwrap();
     for v in g["vaults"].as_array().unwrap() {
         let name = v["name"].as_str().unwrap();
-        let mut cmd = Command::new(python);
-        cmd.arg(repo.join("scripts/new_vault.py"))
-            .arg(root.join(name))
-            .args([
-                "--name",
-                name,
-                "--agent",
-                "tester",
-                "--owner",
-                "Ada",
-                "--learner",
-                "tester",
-                "--git-name",
-                "Base",
-                "--git-email",
-                "base@x.test",
-            ])
-            .env("PYTHONUTF8", "1")
-            .env("CORTEX_STARTER_PACKS", "0");
-        if let Some(f) = v["from"].as_str() {
-            cmd.arg("--from").arg(repo.join(f));
-        }
-        let out = cmd.output().unwrap();
-        assert!(
-            out.status.success(),
-            "{}",
-            String::from_utf8_lossy(&out.stderr)
-        );
+        cortex_index::new_vault::create_vault(
+            &repo,
+            &cortex_index::new_vault::NewVaultArgs {
+                dest: root.join(name),
+                name: Some(name.into()),
+                agent: "tester".into(),
+                owner: "Ada".into(),
+                learner: Some("tester".into()),
+                from: v["from"].as_str().map(|f| repo.join(f)),
+                git_name: Some("Base".into()),
+                git_email: Some("base@x.test".into()),
+                no_packs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
         let cfg = root.join(name).join("_brain").join("config.json");
         let text = std::fs::read_to_string(&cfg).unwrap();
         assert!(text.contains("\"half_life_days\": 30,"));

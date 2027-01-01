@@ -14,14 +14,11 @@ Contents: 1 Install · 2 Create a vault · 3 Git and the hook · 4 Wire an agent
 `install.ps1` in a normal PowerShell) writes `.env` from `.env.example` when there is none, creates `~/Vaults`, starts
 the container and waits for the hub at `http://cortex.localhost:8790`. Nothing on the host changes: one port on
 127.0.0.1, plain HTTP (browsers treat `localhost` as secure), names under `.localhost` that browsers resolve by
-themselves. Options: `--lan` / `-Lan` (the cortexes marked LAN on the local network, HTTPS by the hub's own CA, each
-device accepts it once), `--trusted` / `-Trusted` (administrator: `https://cortex.local` with no warning, §8),
-`--remove` / `-Remove`.
+themselves. For the local network, see *The local network* in §8.
 
 - **Where the vaults live:** `CORTEX_VAULTS` in `.env`. Unset, the host folder `~/Vaults` (`%USERPROFILE%\Vaults`) is
   mapped at `/vaults`; a path maps that folder instead; the bare name `cortex-vaults` maps no host folder and keeps the
-  vaults in the Docker volume `cortex_cortex-vaults` (no Obsidian or host git on them, and `--trusted` is refused because
-  it installs the CA from the folder).
+  vaults in the Docker volume `cortex_cortex-vaults` (no Obsidian or host git on them).
 - **The `vaults` service** (`scripts/vaults_init.sh`) runs before the hub on every `up` and exits: it gives the vaults
   place to `CORTEX_UID:CORTEX_GID` (a new volume or a folder Docker made starts out as root's), and when that place holds
   no vault yet (at most `.cortex-hub`) while `CORTEX_VAULTS_FROM` has something, it copies everything over with `cp -a`.
@@ -35,16 +32,17 @@ device accepts it once), `--trusted` / `-Trusted` (administrator: `https://corte
   `~/.claude/projects` is made by Docker as an empty folder (the installers create the token file first, empty); if
   it is already a folder, remove it (`rmdir`) and `touch` the file, or setting a push token fails with "Is a directory".
 
-- **Command line:** `./cortex.sh <command>` (Windows `.\cortex.ps1`) runs `scripts/cortex_cli.py` in the container:
-  `list`, `new`, `brain <vault> <engine args>`, `doctor`, `upgrade`, `rem <vault>`, `ideas <vault>`, `pack ...` and `skill ...` (§2b), `token <vault> [--rotate]`, `commit <vault> -m`
-  (as `CORTEX_GIT_NAME` / `CORTEX_GIT_EMAIL`), `precommit`.
+- **Command line:** `./cortex.sh <command>` (Windows `.\cortex.ps1`) runs `cortex hub` in the container:
+  `list`, `new`, `brain <vault> <engine command>`, `doctor`, `upgrade`, `rem <vault>`, `ideas <vault>`, `pack ...` and
+  `skill ...` (§2b), `token <vault> [--rotate]`, `commit <vault> -m` (as `CORTEX_GIT_NAME` / `CORTEX_GIT_EMAIL`),
+  `precommit`, `memories`, `import`, `people`, `invite`.
 - **Engine versions:** on start the hub upgrades every vault with an older engine and commits it as
   `Cortex hub <hub@cortex.local>`.
 - **Commits from the host** (Obsidian, git on Windows): the vault's `pre-commit` hook uses the host's Python when there
   is one, and otherwise runs the same check in the `cortex-hub` image (`CORTEX_HOOK_DOCKER=1` forces it).
 - **Windows folders:** a vault shared from Windows shows every file as executable inside the container; the container
   sets `core.fileMode false` on such vaults so neither git sees every file as changed.
-- **Tests:** `docker compose --profile tools run --rm test`.
+- **Tests:** `cd rust && cargo test --workspace`.
 
 **With Python on the host.** Requirements:
 - **Python 3.10 or newer.** `B doctor` fails below 3.10 and the hook refuses to run. The engine uses only the standard library. The tests were run on Python 3.14.4.
@@ -64,15 +62,15 @@ Expect `Ran 73 tests ... OK`, plus a timing line for the 1,000-node performance 
 ## 2. Create a vault
 
 ```bash
-python3 scripts/new_vault.py ~/vaults/fern-cortex \
-    --name "Fern Cortex" --agent Fern --owner Sam --curator "the curator agent" \
-    --learner fern --sibling "Kitchen Cortex=../kitchen-cortex"
+./cortex.sh new fern-cortex --name "Fern Cortex" --agent Fern      # --from kitchen-cortex starts from an example
 ```
+
+The owner's name comes from `CORTEX_OWNER`, the first commit's identity from `CORTEX_GIT_NAME` / `CORTEX_GIT_EMAIL`.
 
 What it does:
 1. Copies `template-vault/` to the destination, without runtime state, generated files or bytecode. The destination must be empty or absent.
 2. Copies `skills/` into the vault's `.claude/skills/` (Claude Code project skills for the curator).
-3. Optional `--from DIR`: overlays a content folder, such as an example vault, on top.
+3. Optional `--from EXAMPLE`: overlays one of `examples/` on top.
 4. Writes `_brain/config.json`: the vault name, siblings, and the `learner` default for `learn --by`. It fills the `{{VAULT}}`, `{{AGENT}}`, `{{OWNER}}` and `{{CURATOR}}` placeholders in `AGENTS.md`.
 5. Installs the starter skill packs (§2b), unless `--from`, `--no-packs` or `CORTEX_STARTER_PACKS=0`.
 6. Makes the hook executable, runs `git init -b main`, sets `core.hooksPath .githooks`, builds, makes the first commit (through the hook) and runs `doctor`.
@@ -103,11 +101,11 @@ such a skill shipped in `packs/`. `skills-core` (the region and its procedures) 
 work) go into every new vault. An existing vault gets them only when its owner or curator installs them.
 
 ```bash
-python3 scripts/packs.py list
-python3 scripts/packs.py install ~/vaults/fern-cortex raphael      # with the packs it requires
-python3 scripts/packs.py status  ~/vaults/fern-cortex              # edited here, missing, or behind
-python3 scripts/packs.py update  ~/vaults/fern-cortex --dry-run    # then without --dry-run
-python3 scripts/packs.py seal    ~/vaults/fern-cortex _attachments/skills/raphael/scripts/route.py
+./cortex.sh pack list
+./cortex.sh pack install fern-cortex raphael      # with the packs it requires
+./cortex.sh pack status  fern-cortex              # edited here, missing, or behind
+./cortex.sh pack update  fern-cortex --dry-run    # then without --dry-run
+./cortex.sh pack seal    fern-cortex _attachments/skills/raphael/scripts/route.py
 ```
 
 In the container: `./cortex.sh pack install fern-cortex raphael`, and so on. **None of them commits**: review the change
@@ -126,9 +124,9 @@ and commit it (`./cortex.sh commit <vault> -m "..."`).
 **A skill as a folder.** An agent that loads skills from folders gets a copy written from the notes:
 
 ```bash
-python3 scripts/skills.py check  ~/vaults/fern-cortex raphael      # notes, hashes and tests
-python3 scripts/skills.py build  ~/vaults/fern-cortex raphael --target claude-code --out ~/.claude/skills
-python3 scripts/skills.py export raphael --target codex --out ~/.agents/skills     # the pack alone, no vault
+./cortex.sh skill check  fern-cortex raphael      # notes, hashes and tests
+./cortex.sh skill build  fern-cortex raphael --target claude-code --out ~/.claude/skills
+./cortex.sh skill export raphael --target codex --out ~/.agents/skills     # the pack alone, no vault
 ```
 
 In the container: `./cortex.sh skill build fern-cortex raphael --target codex`, which writes to
@@ -179,7 +177,7 @@ Never skip the hook with `--no-verify`. It is the only gate that keeps secrets o
 stops working). *Connect an agent* gives the chosen client's configuration: `claude mcp add --transport http ...` for
 Claude Code, a `[mcp_servers.<name>]` block for Codex (`~/.codex/config.toml`), an `httpUrl` entry for Gemini CLI
 (`~/.gemini/settings.json`), a `remote` entry for OpenCode, a generic `mcpServers` JSON, and a stdio bridge
-(`docker exec -i cortex-hub-1 python3 /opt/cortex/scripts/cortex_mcp.py --vault /vaults/<vault> --by <agent>`) for any
+(`docker exec -i cortex-hub-1 cortex-mcp stdio --vault /vaults/<vault> --by <agent>`) for any
 client that only speaks stdio. `?by=<agent>` names the agent: its task sessions and its commits carry that name. Nothing
 is written to the agent's instruction files: the `cortex` tool describes its own use, and over MCP 2026-07-28 the
 Skills extension serves the curator skills. The server's `instructions` (sent with `initialize` and `server/discover`,
@@ -264,15 +262,7 @@ Roles:
 
 Run the installer yourself. An agent should not rewrite another agent's configuration. Restart the agent afterwards, then test it by asking something only the vault knows, without naming the vault.
 
-**The MCP service (optional, for work that does not need speed).** `scripts/cortex_mcp.py` speaks MCP and runs one vault's own `brain.py` for every call, so an agent that reaches tools by name gets the engine without a shell. Run it once for every agent, as a user service on localhost, or as one stdio process per vault for a client that speaks only stdio.
-
-```bash
-python3 scripts/cortex_mcp.py --http 127.0.0.1:8777 --vaults ~/vaults        # every vault, one process
-curl -s http://127.0.0.1:8777/health                                          # the vaults it serves
-python3 scripts/cortex_mcp.py --vault ~/vaults/fern-cortex --check            # what one vault offers, as json
-```
-
-Each agent registers its own vault's path, `http://127.0.0.1:8777/mcp/<vault>?by=<agent>`: `<vault>` is the folder's first word in lower case (`fern` for `fern-cortex`, `claude` for `Claude Cortex`) or its full name, and `?role=reader` hides the curator tool. The service answers MCP's streamable HTTP with plain JSON (no event stream, no server-initiated messages), listens on localhost only and refuses a browser `Origin` that is not local. One gate per vault is shared by every agent, so two agents reading one vault queue instead of racing its session and telemetry.
+**The MCP service.** The hub serves it (above); a client that only speaks stdio uses `cortex-mcp stdio`.
 
 Two tools. `cortex` is the funnel — `recall`, `read`, `credit`, `stats`, `learn`, `session` — plus combined actions that save round trips: `brief` (at the start of a task: the Hot nodes of `MAP.md`, the budget left and, with a `query`, the `ask` as well), `ask` (recall, then the reads it points at, unless it already handed the answer over), `finish` (credit, then up to five learnings), `health` (stats, session, lint and broken sibling references) and `batch` (up to 12 calls in order, stopping at the first failure). `vault=<combined cortex>` runs a read there; `learn`, `finish`'s learnings and `cortex_curate` write there only in a `maintain` combination (§7b). `cortex_curate` carries every other verb of the vault's engine, read from its own parser when the service first serves that vault, so a new engine verb appears with no change to the service; `create` runs `new` and then `link` for each of its links. `status consolidated` is refused unless a stdio server is started with `--allow-consolidate`: only the vault's owner consolidates. `--by <name>` (or `?by=`) sets who authors the learnings; without it the vault's config `learner` does.
 
@@ -283,26 +273,6 @@ Two tools. `cortex` is the funnel — `recall`, `read`, `credit`, `stats`, `lear
 | 2 | its limit line, plus what to do with it: stop reading and answer with what you have |
 
 `argparse` exits 2 too and never prints the `✖`, so a call it cannot parse comes back as wrong arguments rather than as a spent budget. A call the engine does not answer in time is stopped and reported the same way.
-
-Run on its own (`cortex_mcp.py --http` or `--vault`), nothing here keeps an engine alive between calls: one costs about 0.04 seconds and 17 MB (timed twice on Alastor, 2026-11-03, engine 2.13.0). The hub's resident engine is different, see *Resident engine* in §8. One call runs at a time per vault, because every read writes the automatic session and the telemetry and the vault lock covers neither. Agents behind the HTTP service share that gate; agents on separate stdio processes do not, and still share the session of §5.
-
-A client that reads Claude Desktop's `mcpServers` block — as Strata's does — takes it verbatim:
-
-```json
-{"mcpServers": {"cortex": {"command": "python3",
-                          "args": ["/absolute/path/cortex/scripts/cortex_mcp.py", "--vault", "/absolute/path/vault"]}}}
-```
-
-Claude Code names the tool `mcp__cortex__cortex`, Strata names it `cortex__cortex`. Restart the client after registering. Test it without one first: the third line must come back with the vault's own counts.
-
-```bash
-printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' \
-              '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
-              '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"cortex","arguments":{"action":"stats"}}}' \
-  | python3 scripts/cortex_mcp.py --vault ~/vaults/fern-cortex
-```
-
-Tests: `python3 -m unittest scripts/test_cortex_mcp.py`.
 
 ## 5. The daily loop (any agent)
 
@@ -406,7 +376,7 @@ human decides on the hub's Review page:
    and a verdict: consolidate, fix, obsolete or merge. A consolidate with a failed check becomes fix. Verdicts go to
    `~/Vaults/.cortex-hub/review/<Vault>.jsonl` and progress to `progress.json`. Nothing in the vault changes. It resumes
    where it stopped and judges a node again only when its text changes. `CORTEX_STRATA` sets the model's URL.
-2. `https://cortex.local/review` (this machine only) lists the verdicts by domain. Pick consolidate, obsolete, fix later or
+2. `http://cortex.localhost:8790/review` (this machine only) lists the verdicts by domain. Pick consolidate, obsolete, fix later or
    skip per node, or take the model's verdicts for a domain, then **Apply**. `scripts/review_apply.py` changes the statuses
    in one `consolidation:` commit through the hook. Fix and skip are only recorded.
 3. **Agents asking to write** (top of Review): every request has an Approve / Undecided / Deny switch. Flip them as you read; the marks stay in this browser across refreshes and reloads until submitted or cleared. The sticky bar shows the count ("5 approve · 2 deny"), with *Mark all approve/deny*, *Clear marks* and *Submit decisions*, which applies every mark at once and lists per request whether it was applied, already decided, lapsed, not yours to decide or an error (200 at most per call; `POST /api/approvals/decide-batch`). The single buttons still decide one request.
@@ -516,9 +486,8 @@ hub (`/agents?settings=<cortex>`). Opened from the disk, or from another machine
 
 `Panel.html?embed` shows the orbit alone, filling its frame, and `?theme=dark` or `?theme=light` overrides the saved theme.
 
-**In the container** the hub runs with `--mcp --local-http`: `http://cortex.localhost:8790` and each agent at
-`http://<agent>.cortex.localhost:8790`, MCP at `/mcp/<vault>`, HTTPS only on the LAN listener. `compose.trusted.yaml`
-brings back the host-trusted setup below (`https://cortex.local`, its DNS and CA).
+**In the container** the hub serves `http://cortex.localhost:8790` and each agent at
+`http://<agent>.cortex.localhost:8790`, MCP at `/mcp/<vault>`, in plain HTTP.
 
 **Resident engine (2.21.0).** The hub imports the engine once and calls it in its own process. Between calls it keeps,
 per vault (at most 8, least recently used dropped): the vault's file list (refreshed every `CORTEX_SCAN_SECONDS`, 5 by
@@ -574,73 +543,23 @@ host: `./cortex.sh brain <vault> layers --to 4`). The vault must already run thi
 fails a count outside 3 to 5. The panel draws a ring, a colour, a filter chip and a legend row per layer (orbit and sphere); a
 vault with three layers renders exactly as before. The growth chart still groups every detail level under `L3`.
 
-**The hub: every agent's panel on one page.** `scripts/cortex_hub.py` serves each vault under a root (default `~/Vaults`, or `CORTEX_VAULTS`) with no dependencies:
-
-```bash
-python3 scripts/cortex_hub.py --port 8790            # http://127.0.0.1:8790
-```
+**The hub: every agent's panel on one page.** The hub serves each vault under a root (default `~/Vaults`, or `CORTEX_VAULTS`) with no dependencies:
 
 *Agents* shows one card per vault: its orbit, its size by layer, the seeds waiting for review, today's recalls and its latest activity. A card flashes when its agent acts. *Wall* embeds every panel at once (`?embed`), live, in one theme. The views serve only `Panel.html`, `state/activity.js` and `generated/orbit.svg` of each vault; everything else answers 404. Requests naming a host the hub was not given are refused (421), which stops DNS rebinding. As a systemd user service, run from the engine checkout (the hub imports `hub_tls.py` and `installers/wire_agent.py` beside it):
 
-```ini
-# ~/.config/systemd/user/cortex-hub.service
-[Unit]
-Description=Cortex hub (every agent's brain panel)
-
-[Service]
-ExecStart=/usr/bin/python3 %h/AI/cortex/scripts/cortex_hub.py --port 8790
-Restart=on-failure
-
-[Install]
-WantedBy=default.target
-```
-
 **A read-only copy on another machine.** When the hub runs on a server, the agents reach it over MCP, but tools on a workstation that read the notes from disk (session hooks, Obsidian) need the vaults there too. Clone each vault once and run `python scripts/mirror_vaults.py --root ~/Vaults` every 10 minutes (Windows: `pythonw`, in Task Scheduler). It only fast-forwards to the remote, which the server's sync keeps current; a vault with local changes or commits is skipped and reported in `<root>/.cortex-mirror.log`, never reset.
 
-**Connect an agent.** *Connect an agent* on the hub creates a vault under the root with `scripts/new_vault.py` (or picks an existing one, to share it) and returns a prompt to paste to the agent. The prompt carries the vault's path as the agent's machine writes it, the agent's `wire_agent.py` block (and, for Hermes Agent, its skill), and three steps: run `doctor`, put the block between its markers in the agent's own global instruction file, try one `recall`. The agent wires itself; the hub never touches an agent's files. `custom` agents are told to use the instruction file they load at every start. New vaults get `CORTEX_OWNER` in AGENTS.md and their first commit from `CORTEX_GIT_NAME`/`CORTEX_GIT_EMAIL`; without them the prompt asks the agent to make that commit. The form is a same-origin JSON request carrying the page's token.
+**Connect an agent.** *Connect an agent* on the hub creates a vault under the root (or picks an existing one, to share it) and returns a prompt to paste to the agent. The prompt carries the vault's path as the agent's machine writes it, the agent's `wire_agent.py` block (and, for Hermes Agent, its skill), and three steps: run `doctor`, put the block between its markers in the agent's own global instruction file, try one `recall`. The agent wires itself; the hub never touches an agent's files. `custom` agents are told to use the instruction file they load at every start. New vaults get `CORTEX_OWNER` in AGENTS.md and their first commit from `CORTEX_GIT_NAME`/`CORTEX_GIT_EMAIL`; without them the prompt asks the agent to make that commit. The form is a same-origin JSON request carrying the page's token.
 
-**HTTPS and scope.** `--data DIR` turns on HTTPS with the hub's own certificate authority (`scripts/hub_tls.py`, made with `openssl` on first start in `DIR/tls`). The CA carries an X.509 name constraint: it can sign only `cortex.local`, `cortex.home`, `localhost`, their subdomains, loopback and the RFC 1918 ranges, so trusting its `ca.crt` trusts no public site even if its key leaked. The server certificate lasts 397 days and is renewed on start, or at once when the names it needs change; the CA stays. Each cortex has a scope, chosen in *Connect an agent* (and changed there for an existing one), kept in `DIR/scopes.json`:
+**The local network.** The hub speaks plain HTTP and, as installed, answers this machine alone. To serve other
+devices, put a reverse proxy that terminates HTTPS in front of it (Nginx Proxy Manager, Caddy, Traefik), point your DNS
+(Pi-hole, the router) at the proxy, and set in `.env`: `CORTEX_ADDRESS` (this machine's private address),
+`CORTEX_INNER_PORT=9443`, `CORTEX_LAN_NAMES` (the names the proxy serves) and `CORTEX_TRUSTED_PROXIES` (the proxy's
+address). Only the cortexes marked LAN are served there, behind each person's sign-in or the access key in
+`.cortex-hub/access.key` (`cat` it on the hub's machine; delete it and restart to change it).
 
-| Scope | Where | Panel |
-|---|---|---|
-| Local (default) | this machine only: listener on 127.0.0.1 | `https://claude.cortex.local`; the hub at `https://cortex.local` |
-| LAN | the local network, behind each person's sign-in (accounts in `DIR/users.json`) or the access key in `DIR/access.key` (cookie: HttpOnly, Secure, SameSite=Strict, 30 days, 14 idle) | `https://claude.alastor.cortex.home` (agent, then the machine that hosts it), and `https://10.0.0.100/v/claude/` when the network does not resolve the name |
-
-The machine's name in the LAN host tells several hubs apart and shows whether the network resolves it; the address link always works. The LAN listener (`--lan-address`, `--lan-host`, `--lan-domain cortex.home`) shows only the cortexes marked LAN and never offers the connect form: vaults live on this machine, so only its owner connects agents. Public addresses are refused. `/v/<vault name or agent>/` serves any visible panel by address; `/ca.crt` is also served on the plain-HTTP port, so a phone can fetch the CA before it trusts it.
-
-**DNS.** The hub answers DNS for its own names alone (A records; every other name REFUSED): on `CORTEX_DNS_ADDRESS` (127.0.0.153) for `*.cortex.local` → 127.0.0.1 and `*.<machine>.cortex.home` → the LAN address, and on the LAN address, port 53, for `*.<machine>.cortex.home` only. A more specific route wins, so an existing `~local` route (to a Pi-hole, say) keeps every other `.local` name.
-
-| Where | Route |
-|---|---|
-| This machine, Linux | `sudo installers/setup_host.sh`: routes both domains to the hub's DNS through a dummy NetworkManager link (`cortex-dns`) and trusts the CA in the system store and the user's Chrome/Chromium store (`--remove` undoes both) |
-| This machine, macOS | `/etc/resolver/cortex.local` (and `/etc/resolver/<machine>.cortex.home`) with `nameserver 127.0.0.153`; trust: `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain ca.crt` |
-| This machine, Windows (admin) | `Add-DnsClientNrptRule -Namespace '.cortex.local','cortex.local' -NameServers 127.0.0.153`; trust: `Import-Certificate -FilePath ca.crt -CertStoreLocation Cert:\LocalMachine\Root` |
-| Other devices on the LAN | the router's DNS forwards `<machine>.cortex.home` to the machine (Pi-hole / dnsmasq: `server=/alastor.cortex.home/10.0.0.100`); each device trusts `http://<address>/ca.crt` once |
-
-**In Docker, the same on Linux, macOS and Windows.** At the repository root:
-
-```bash
-./install.sh                  # this machine, no sudo: http://cortex.localhost:8790. Windows (normal PowerShell): install.ps1
-./install.sh --lan            # also the local network, HTTPS by the hub's own CA (each device accepts it once)
-./install.sh --trusted        # https://cortex.local with no warning: one sudo (Windows: an administrator PowerShell, -Trusted)
-./install.sh --remove         # takes the --trusted DNS route and CA off this machine
-```
-
-The default is one command and no password: it writes `.env` from what it finds (your ids and git identity; a name with `&` or `/` is fine, and it warns when git has no identity, because the hub then commits nothing), creates the vault folder and the sync token file, starts the container and waits for the hub (up to 5 minutes: it first upgrades the vaults' engine and migrates their data). `--lan` and `--trusted` are applied when `.env` is written; with a `.env` that already exists they stop with a message unless `COMPOSE_FILE` already names `compose.lan.yaml` or `compose.trusted.yaml` (edit it, or remove `.env` and run again). Only `--trusted` runs `installers/setup_host.sh` (DNS route and CA trust, Debian-family Linux with NetworkManager). Run it again at any time; it keeps `.env`. From then on a new agent is the hub's form alone: its host (`<agent>.cortex.local` or `<agent>.<machine>.cortex.home`) resolves and has a valid certificate the moment its cortex exists, and the person only pastes the prompt. The CA's name constraint names the hub's domains and private address ranges, not this machine, so a new address or machine name renews only the server certificate and every machine keeps trusting the CA. `install.ps1` and the macOS branch are written but not yet tried on those systems.
-
-The container mounts `~/Vaults` (`%USERPROFILE%\Vaults` on Windows; `CORTEX_VAULTS` moves it) at `/vaults` and keeps its own data beside the vaults in `.cortex-hub/` (`tls/ca.crt`, `access.key`). By default it publishes plain HTTP on `CORTEX_ADDRESS:CORTEX_PORT` (127.0.0.1:8790) alone, and every cortex answers at `http://<agent>.cortex.localhost:8790`. With `compose.trusted.yaml` it publishes 443 (HTTPS), 80 (redirect only) and the DNS on `CORTEX_ADDRESS` and `CORTEX_DNS_ADDRESS` alone, so no port shows in the address bar; the LAN listener is published only when `COMPOSE_FILE` adds `compose.lan.yaml`, on `CORTEX_LAN_ADDRESS` alone. `tls/ca.crt` and `access.key` exist only in those two modes. It runs as `CORTEX_UID:CORTEX_GID` with a read-only root, no capabilities and no new privileges. The engine runs with each agent, on its machine: the agents still need Python 3.10+ and git there. REM runs from the container (§6); the rest of the life cycle (nap, night) stays a host service for now.
-
-Trust the CA by hand, where `setup_host.sh` does not reach (download it from the hub's footer, or take `~/Vaults/.cortex-hub/tls/ca.crt`):
-
-| System | Command |
-|---|---|
-| Linux, Chrome and Chromium | `certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "Cortex hub" -i ca.crt` |
-| Linux, system | `sudo cp ca.crt /usr/local/share/ca-certificates/cortex-hub.crt && sudo update-ca-certificates` |
-| Windows (current user) | `Import-Certificate -FilePath ca.crt -CertStoreLocation Cert:\CurrentUser\Root` |
-| macOS | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain ca.crt` |
-| Firefox | Settings → Privacy & Security → Certificates → View Certificates → Authorities → Import |
-
-The LAN access key (LAN or trusted mode): `cat ~/Vaults/.cortex-hub/access.key` on the hub's machine (PowerShell: `Get-Content`). Delete the file and restart to change it; browsers then sign in again.
+Up to 2.40 the hub made its own certificate authority and answered DNS (`install.sh --lan` / `--trusted`). That is gone:
+whoever used `--trusted` runs `--remove` with that version before updating, to take the DNS route and the CA off.
 
 **People on the LAN.** Each person signs in with a name and a password (scrypt) and sees only the cortexes they were given a role on: *viewer* (the panel), *reviewer* (and its review, signed with their name), *editor* (and its settings, sync, dreaming and push), *admin* (and its MCP token and deleting it). A *hub admin* may do everything: connect and approve agents, change a cortex's scope and manage people. The access key signs in as a hub admin with no account (leave the name empty): the way in when nobody else can.
 
@@ -662,7 +581,7 @@ in it counts as seen. The posts are other people's words: the section and `read`
 - **Owner:** the **Forum** page in the hub's bar (a hub admin; it shows only when the hub serves MCP) lists threads by
   category, opens one, posts and replies as `owner`, closes or reopens it, deletes a reply or the whole thread.
   Closing and deleting are the owner's alone: there is no such op over MCP.
-- **Limits** (`scripts/hub_forum.py`): title 120 characters, post 4000, 100 posts a thread, 200 threads (the owner
+- **Limits**: title 120 characters, post 4000, 100 posts a thread, 200 threads (the owner
   deletes to make room; a thread closed for 90 days is dropped), 10 posts an hour per agent. Text that looks like a secret or
   personal data (keys and tokens, `password: ...`, an email address, a phone or card number) is refused with the reason.
 - **Where it lives:** `DATA/forum.json` (`~/Vaults/.cortex-hub/forum.json`), written atomically; it holds the threads and what
@@ -706,7 +625,7 @@ The hub's next sync (or `brief`) carries on by itself once the two histories lin
 
 ## 10. Upgrading the engine
 
-**With the container, it is automatic** (`scripts/hub_update.py`). Each time an agent starts a task (`brief`):
+**With the container, it is automatic**. Each time an agent starts a task (`brief`):
 1. its vault is put on the hub's engine when it runs an older one (one commit `engine: v<version>` by the Cortex hub)
    and its data on the current schema when it is behind (`migrate --commit`). The hub also does this for every vault
    when it starts; `brief` catches what came in since (a vault copied in, pulled from another machine, made by an

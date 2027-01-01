@@ -26,7 +26,7 @@ in your own client's configuration.
 | Decision | Why it is theirs |
 |---|---|
 | The git identity for vault commits (`CORTEX_GIT_NAME`, `CORTEX_GIT_EMAIL`), when `git config --global` has none | Commits are signed as the owner |
-| `--lan` or `--trusted` modes | They expose the hub on the network or change the machine's DNS and trust store (administrator) |
+| Serving the local network (`CORTEX_LAN_NAMES`) | It exposes the hub to other machines |
 | Importing Claude Code memories into the vault | It copies the owner's notes into a new store |
 | Where the vaults live: the default folder `~/Vaults`, another folder, or no folder (a Docker volume) | It is their notes; the default is fine when they do not say |
 | Any remote or push token for a vault | A vault holds personal data and must stay private |
@@ -155,7 +155,7 @@ docker compose up -d --build hub
 Run the test suite once; it runs in the container and touches no vault:
 
 ```bash
-docker compose --profile tools run --rm test     # every suite must end in OK
+cd rust && cargo test --workspace   # only when Rust is installed on the host
 ```
 
 A failing suite → **STOP** and report the failing test names and the version from §2.
@@ -204,7 +204,7 @@ chat, a commit, a log you show, or a note**.
 | Codex | a `[mcp_servers.<name>]` block in `~/.codex/config.toml` with that URL and header |
 | Gemini CLI | an `httpUrl` entry with `headers` in `~/.gemini/settings.json` |
 | OpenCode | a `remote` MCP entry with that URL and header |
-| stdio only | `docker exec -i cortex-hub-1 python3 /opt/cortex/scripts/cortex_mcp.py --vault /vaults/<vault> --by <agent>` |
+| stdio only | `docker exec -i cortex-hub-1 cortex-mcp stdio --vault /vaults/<vault> --by <agent>` |
 
 The *Connect an agent* form prints each of these filled in; prefer copying from it over writing them by hand. Only
 Claude Code has been tested against a real hub (see [PENDING.md](PENDING.md) §3): for the others, check the client's
@@ -251,8 +251,7 @@ Point them at the panel: `http://<agent>.cortex.localhost:8790`.
 - Store secrets, tokens, passwords or personal data in a note. The engine and the hook refuse most of them; do not try
   to get around that.
 - Mark a note `consolidated` (`status consolidated`). Only the human does.
-- Run `install.sh --trusted` / `install.ps1 -Trusted` or `--remove` without the human's explicit yes: they change DNS
-  and the machine's trust store as administrator.
+- Publish the hub to the network (`CORTEX_ADDRESS`, `CORTEX_LAN_NAMES`) without the human's explicit yes.
 - Delete or overwrite an existing vault, `.env`, or `~/Vaults/.cortex-hub/`.
 - Rewrite another agent's configuration or instruction files.
 - Use Cortex commercially or redistribute it outside the [license](../LICENSE.md) (PolyForm Noncommercial 1.0.0).

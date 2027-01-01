@@ -104,8 +104,7 @@ decides it (`CORTEX_VAULTS`); set it before the first start.
 | **A folder you pick** | `CORTEX_VAULTS=/path/you/prefer` (Windows `D:\Cortex\Vaults`) | Same, somewhere else (another disk, a synced folder) |
 | **No folder, inside Docker only** | `CORTEX_VAULTS=cortex-vaults` | Keeping your computer clean: nothing is mapped, the notes live in a Docker volume |
 
-With *no folder* you still see everything on the hub's page and with `./cortex.sh`, but not in Obsidian, and the
-`--trusted` install option is not available. To back that volume up:
+With *no folder* you still see everything on the hub's page and with `./cortex.sh`, but not in Obsidian. To back that volume up:
 
 ```bash
 docker run --rm -v cortex_cortex-vaults:/v -v "$PWD":/b alpine tar czf /b/vaults-backup.tgz -C /v .
@@ -143,6 +142,7 @@ Most of the time you do nothing: the agent uses its memory by itself. When you w
 | Read or fix a note | Open the vault folder in Obsidian or any editor |
 | List my vaults | `./cortex.sh list` (Windows: `.\cortex.ps1 list`) |
 | Check a vault is healthy | `./cortex.sh doctor` |
+| See every command | `./cortex.sh` |
 | Ask a vault something | `./cortex.sh brain <vault> recall "which day do deploys happen"` |
 | Get a vault's connection token | `./cortex.sh token <vault>` |
 | Start Cortex again after a restart | Open Docker, then `docker compose up -d hub` in the `cortex` folder |
@@ -176,28 +176,26 @@ vault to a public repository, and you should never share a vault's notes or page
 | What is planned next | [docs/ROADMAP.md](docs/ROADMAP.md) |
 
 <details>
-<summary><b>Advanced install options</b></summary>
+<summary><b>Your local network</b></summary>
 
-- `./install.sh --lan` (`-Lan`): also serve the vaults you mark *LAN* to your local network, over HTTPS.
-- `./install.sh --trusted` (`-Trusted`, administrator): use `https://cortex.local` with no browser warning.
-- `./install.sh --remove` (`-Remove`): undo `--trusted`.
-
-See [RUNBOOK §1](docs/RUNBOOK.md#1-install).
+The hub speaks plain HTTP and answers on this machine only. To reach it from other devices, put a reverse proxy with
+HTTPS in front (Nginx Proxy Manager, Caddy, Traefik), point your DNS (Pi-hole, your router) at the proxy and set the
+`CORTEX_LAN_NAMES` lines of `.env.example`. Versions up to 2.40 could make their own certificate and DNS
+(`install.sh --lan` / `--trusted`); if you used `--trusted`, run `--remove` with that version before updating.
 </details>
 
 <details>
-<summary><b>Without Docker (Python on the host)</b></summary>
+<summary><b>Without Docker</b></summary>
 
-Needs Python 3.10+ and git.
+Needs Rust and git. Each vault carries its own engine (`_brain/scripts/`), which runs on Python 3.10+.
 
 ```bash
-python3 scripts/new_vault.py ~/vaults/my-cortex --name "My Cortex" --agent "my agent" --owner "me"
-cd ~/vaults/my-cortex
-python3 _brain/scripts/brain.py doctor
-python3 installers/wire_agent.py --agent claude-code --vault ~/vaults/my-cortex   # run from the cortex folder
+cargo build --release --manifest-path rust/Cargo.toml          # rust/target/release/cortex and cortex-mcp
+CORTEX_ENGINE=. rust/target/release/cortex new-vault ~/vaults/my-cortex --name "My Cortex" --agent "my agent" --owner "me"
+cd ~/vaults/my-cortex && python3 _brain/scripts/brain.py doctor
 ```
 
-See [RUNBOOK §2 to §5](docs/RUNBOOK.md#2-create-a-vault).
+Then connect an agent with `installers/wire_agent.py`. See [RUNBOOK §2 to §5](docs/RUNBOOK.md#2-create-a-vault).
 </details>
 
 <details>
@@ -207,12 +205,13 @@ See [RUNBOOK §2 to §5](docs/RUNBOOK.md#2-create-a-vault).
 |---|---|
 | `install.sh`, `install.ps1` | The installers |
 | `cortex.sh`, `cortex.ps1` | The command line (runs in the container) |
-| `compose.yaml`, `Dockerfile` | The container; `compose.lan.yaml` and `compose.trusted.yaml` add the LAN and trusted modes |
-| `scripts/` | The hub (web page), the MCP service, the command line, vault creation and upgrades |
+| `compose.yaml`, `Dockerfile.rust` | The container |
+| `rust/` | The hub (web page), the MCP service and the command line |
+| `scripts/` | Maintenance jobs around the vaults (life cycle, review, read-only mirror) |
 | `template-vault/` | An empty vault, including the engine (`_brain/scripts/`) and its tests |
 | `installers/wire_agent.py` | Connects an agent when you run without Docker |
 | `skills/` | Skills for the curator agent: capture, atomize, link, review, consolidate |
-| `packs/` | Skills kept as notes inside a vault; a new vault starts with the *Skills* region and RAPHAEL. `scripts/skills.py` writes them as folders an agent installs |
+| `packs/` | Skills kept as notes inside a vault; a new vault starts with the *Skills* region and RAPHAEL. `./cortex.sh skill` writes them as folders an agent installs |
 | `examples/` | Two made-up example vaults: a garden and a kitchen |
 | `docs/` | The guides listed above |
 </details>
@@ -221,8 +220,7 @@ See [RUNBOOK §2 to §5](docs/RUNBOOK.md#2-create-a-vault).
 <summary><b>Tests</b></summary>
 
 ```bash
-docker compose --profile tools run --rm test     # every test suite, inside the container
-docker compose --profile tools run --rm bench    # how long one memory call takes
+cd rust && cargo test --workspace
 ```
 </details>
 
@@ -232,8 +230,7 @@ Version **2.40.1**. Cortex comes from one person's working setup of several agen
 day, but it is young: see [what is not tested yet](docs/PENDING.md).
 
 Contributors: every version bump needs a post in [`whats-new/`](whats-new/) (`<version>-<slug>.md`, written for agents: what
-changed, the exact call, limits, minimum engine); `scripts/test_whats_new.py` fails without one, and the hub announces it to
-every agent through the forum.
+changed, the exact call, limits, minimum engine); the hub announces it to every agent through the forum.
 
 ## Bugs, ideas and feedback
 

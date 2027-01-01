@@ -1,6 +1,5 @@
 # Copyright (c) 2026 Adhonys Diaz · By MadLeak · PolyForm Noncommercial 1.0.0 (see LICENSE.md)
-# Cortex hub, Rust engine: the same image contract as ./Dockerfile (ports, /vaults, HOME, user, healthcheck, env vars),
-# the hub itself is rust/'s `cortex-mcp serve` instead of scripts/cortex_hub.py. Build from the repository root:
+# Cortex hub: rust/'s `cortex-mcp serve` and the `cortex` command line. Build from the repository root:
 #   docker build -f Dockerfile.rust -t cortex-hub-rust:dev .
 # What differs, and what is not equivalent yet: rust/docs/deploy-rehearsal.md.
 
@@ -50,5 +49,5 @@ EXPOSE 8443 9443
 # whichever of the two listeners this container serves: 8443 (this machine's scope) or 9443 (the names a proxy forwards)
 HEALTHCHECK --interval=60s --timeout=5s CMD ["cortex-mcp", "healthcheck"]
 ENTRYPOINT ["/usr/local/bin/cortex-hub-entry"]
-# the Python image's CMD, accepted as it is (the entrypoint reads these flags); compose passes its own
+# read by the entrypoint (the entrypoint reads these flags); compose passes its own
 CMD ["--address=127.0.0.1", "--domain=cortex.localhost", "--mcp", "--local-http", "--lan-port=9443"]

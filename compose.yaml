@@ -6,40 +6,17 @@
 # One place holds every agent's cortex and the hub's own data (.cortex-hub: local CA, access key).
 name: cortex
 
+x-image: &image
+  image: cortex-hub-rust:dev
+  build:
+    context: .
+    dockerfile: Dockerfile.rust
+
 services:
-  # every test suite inside the image, nothing on the host: docker compose run --rm test
-  test:
-    profiles: [tools]
-    build: .
-    image: cortex-hub:2.29.0
-    read_only: true
-    tmpfs: [/tmp]
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    environment:   # the suites commit to throwaway vaults; HOME is a tmpfs with no git identity
-      GIT_AUTHOR_NAME: cortex-test
-      GIT_AUTHOR_EMAIL: test@cortex.local
-      GIT_COMMITTER_NAME: cortex-test
-      GIT_COMMITTER_EMAIL: test@cortex.local
-    entrypoint: ["python3", "/opt/cortex/scripts/run_tests.py"]
-
-  # what one engine call costs, new process against resident engine, on a throwaway 1,000-node vault:
-  # docker compose run --rm bench   (add -n 50 for more calls)
-  bench:
-    profiles: [tools]
-    build: .
-    image: cortex-hub:2.29.0
-    read_only: true
-    tmpfs: [/tmp]
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    entrypoint: ["python3", "/opt/cortex/scripts/bench_calls.py", "--dir", "/tmp/bench"]
-
   # runs once before the hub on every `up` and exits (scripts/vaults_init.sh): makes the vaults place the hub's user's,
   # and when CORTEX_VAULTS points somewhere new and empty, copies the vaults over from CORTEX_VAULTS_FROM
   vaults:
-    build: .
-    image: cortex-hub:2.29.0
+    <<: *image
     user: "0:0"   # root, with only the rights to copy and hand over files
     read_only: true
     cap_drop: [ALL]
@@ -54,11 +31,10 @@ services:
       - ${CORTEX_VAULTS_FROM:-cortex-vaults}:/from:ro
     entrypoint: ["sh", "/opt/cortex/scripts/vaults_init.sh"]
 
-  # the command line, in the container: ./cortex.sh <command> (Windows: .\cortex.ps1), see scripts/cortex_cli.py
+  # the command line, in the container: ./cortex.sh <command> (Windows: .\cortex.ps1), `cortex hub` lists them
   cli:
     profiles: [tools]
-    build: .
-    image: cortex-hub:2.29.0
+    <<: *image
     depends_on:
       vaults: {condition: service_completed_successfully}
     user: "${CORTEX_UID:-1000}:${CORTEX_GID:-1000}"
@@ -83,11 +59,10 @@ services:
     volumes:
       - ${CORTEX_VAULTS:-${HOME:-${USERPROFILE}}/Vaults}:/vaults
       - ${CORTEX_CLAUDE_PROJECTS:-${HOME:-${USERPROFILE}}/.claude/projects}:/claude-projects:ro   # memory to import
-    entrypoint: ["python3", "/opt/cortex/scripts/cortex_cli.py"]
+    entrypoint: ["cortex", "hub"]
 
   hub:
-    build: .
-    image: cortex-hub:2.29.0
+    <<: *image
     depends_on:
       vaults: {condition: service_completed_successfully}
     restart: unless-stopped
@@ -110,9 +85,9 @@ services:
       GIT_CONFIG_VALUE_1: ${CORTEX_GIT_EMAIL:-}
       CORTEX_STRATA: ${CORTEX_STRATA:-http://host.docker.internal:8080}   # the local model server REM dreaming asks (Settings)
       CORTEX_STRATA_KEY: ${CORTEX_STRATA_KEY:-/vaults/.cortex-hub/strata.key}   # its API key, if it wants one: put it in that file
-      CORTEX_LAN_ADDRESS: ${CORTEX_LAN_ADDRESS:-}   # the LAN listener; compose.lan.yaml publishes it
-      CORTEX_LAN_HOST: ${CORTEX_LAN_HOST:-}
-      CORTEX_LAN_DOMAIN: ${CORTEX_LAN_DOMAIN:-cortex.home}
+      # behind a reverse proxy that terminates HTTPS: the host names it serves the hub under (comma list); the hub then
+      # listens on 9443 for it (set CORTEX_INNER_PORT=9443) and asks for its access key. See .env.example
+      CORTEX_LAN_NAMES: ${CORTEX_LAN_NAMES:-}
       CORTEX_UPDATE_CHECK: ${CORTEX_UPDATE_CHECK:-1}   # once a day, is a newer Cortex published? said on brief (0: never ask)
       CORTEX_UPDATE_HOURS: ${CORTEX_UPDATE_HOURS:-24}
       CORTEX_UPDATE_REPO: ${CORTEX_UPDATE_REPO:-MadLeak/cortex-engine}
@@ -127,26 +102,18 @@ services:
       - ${CORTEX_PUSH_TOKEN_HOST:-${HOME:-${USERPROFILE}}/.cortex-secrets/push.token}:/run/secrets/push.token:ro   # the sync's GitHub token, kept outside the vaults folder so agents that read the vaults cannot read it
     # Nothing to set up on the host: one high port on 127.0.0.1, plain HTTP, and names under .localhost, which
     # browsers resolve to this machine by themselves: http://cortex.localhost:8790 and http://<agent>.cortex.localhost:8790.
-    # compose.lan.yaml adds the local network (HTTPS); compose.trusted.yaml brings back https://cortex.local
-    # with its own DNS and a CA trusted on the host (what install.ps1 / install.sh set up).
+    # For the local network, put a reverse proxy with HTTPS in front (see CORTEX_LAN_NAMES above).
     ports:
-      - "${CORTEX_ADDRESS:-127.0.0.1}:${CORTEX_PORT:-8790}:8443"
+      - "${CORTEX_ADDRESS:-127.0.0.1}:${CORTEX_PORT:-8790}:${CORTEX_INNER_PORT:-8443}"
     command:
-      - --address=${CORTEX_ADDRESS:-127.0.0.1}
       - --domain=${CORTEX_DOMAIN:-cortex.localhost}
-      - --host-root=${CORTEX_VAULTS:-${HOME:-${USERPROFILE}}/Vaults}
-      - --mcp   # agents at /mcp/<vault>, each behind the token in <vault>/_brain/state/mcp.token
       - --public-port=${CORTEX_PORT:-8790}
-      - --local-http
-      - --lan-port=9443
-      - --lan-redirect-port=9080
-      - --lan-dns-port=5354
 
 # Where the vaults live, set by CORTEX_VAULTS in .env (your choice):
 #   - a folder on this machine, mapped into the container (the default: ~/Vaults, or any path you set). You can open
 #     the notes in Obsidian or an editor, and back them up like any files;
 #   - no folder at all: CORTEX_VAULTS=cortex-vaults keeps them in the Docker volume below, inside Docker only. Use the
-#     hub's page and ./cortex.sh to see them; --trusted needs a folder (it installs the CA from it).
+#     hub's page and ./cortex.sh to see them.
 # Changing your mind is one `docker compose up`: set CORTEX_VAULTS to the new place and CORTEX_VAULTS_FROM to the old one
 # (unset, it is this volume); the "vaults" service copies them over when the new place is empty.
 # Careful: `docker compose down -v` deletes this volume and every vault in it. `down` alone keeps it.

@@ -137,35 +137,24 @@ fn run_case(g: &Value, case: &Value, n: usize, repo: &Path) -> Vec<String> {
     let _ = std::fs::remove_dir_all(&base);
     let (root, data) = (base.join("vaults"), base.join("data"));
     std::fs::create_dir_all(&root).unwrap();
-    let python = if cfg!(windows) { "python" } else { "python3" };
     for v in g["vaults"].as_array().unwrap() {
         let name = v["name"].as_str().unwrap();
-        let out = Command::new(python)
-            .arg(repo.join("scripts/new_vault.py"))
-            .arg(root.join(name))
-            .args([
-                "--name",
-                name,
-                "--agent",
-                "tester",
-                "--owner",
-                "Ada",
-                "--learner",
-                "tester",
-                "--git-name",
-                "Base",
-                "--git-email",
-                "base@x.test",
-            ])
-            .env("PYTHONUTF8", "1")
-            .env("CORTEX_STARTER_PACKS", "0")
-            .output()
-            .unwrap();
-        assert!(
-            out.status.success(),
-            "{}",
-            String::from_utf8_lossy(&out.stderr)
-        );
+        cortex_index::new_vault::create_vault(
+            repo,
+            &cortex_index::new_vault::NewVaultArgs {
+                dest: root.join(name),
+                name: Some(name.into()),
+                agent: "tester".into(),
+                owner: "Ada".into(),
+                learner: Some("tester".into()),
+                from: None,
+                git_name: Some("Base".into()),
+                git_email: Some("base@x.test".into()),
+                no_packs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
     }
     for (rel, text) in g["data"].as_object().unwrap() {
         write(&data.join(rel), text.as_str().unwrap());
