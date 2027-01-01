@@ -869,7 +869,7 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
     el('ul', { class: 'feed', 'aria-label': 'Actividad reciente' }, null, c);
     const act = el('div', { class: 'actions' }, null, c);
     el('a', { class: 'btn', href: `/panel/${v.slug}`, 'data-link': '' }, 'Explorar →', act);
-    el('a', { class: 'btn quiet', href: openUrl(v, '?view=nebula'), target: '_blank', rel: 'noopener' }, 'Nebula ↗', act);
+    el('a', { class: 'btn quiet', href: openUrl(v, '?view=nebula'), target: '_blank', rel: 'noopener' }, 'Atlas sináptico ↗', act);
     if ((v.can || []).includes('settings'))
       el('button', { class: 'btn quiet', type: 'button', title: `Ajustes de ${v.name}` }, 'Ajustes', act)
         .addEventListener('click', () => openSettings(v.name));

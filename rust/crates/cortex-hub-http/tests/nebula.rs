@@ -140,10 +140,10 @@ fn an_unknown_vault_is_a_404_and_the_panel_carries_both_view_buttons() {
     // Two more buttons in the panel's own view selector, next to 2D orbit and 3D sphere, which stay as they are.
     assert!(panel
         .body
-        .contains("mk('v-nebula','Nebula','organic.html?embed=1')"));
+        .contains("mk('v-nebula','Nebulosa','organic.html?embed=1')"));
     assert!(panel
         .body
-        .contains("mk('v-tend','Tend','growth.html?embed=1')"));
+        .contains("mk('v-tend','Pulso','growth.html?embed=1')"));
 }
 
 #[test]

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cortex · Nebula y Tend</title>
+<title>Atlas sináptico · Cortex</title>
 <style>
 :root{color-scheme:dark}
-[data-theme="dark"]{--page:#0E1D3B;--nav:#122447;--card:#152A52;--raised:#1B3362;--pri:#D9853B;--acc:#FFB468;--tx:#F6EFE4;--tx2:#C9D3EA;--mut:#A9B8DA;--edge:#233E72;--bad:#F5C3BF;--shadow:0 10px 28px rgba(0,0,0,.4)}
-[data-theme="light"]{--page:#F4F0E5;--nav:#EBE5D6;--card:#FCFAF4;--raised:#E8E1CF;--pri:#14274D;--acc:#9A5417;--tx:#101C36;--tx2:#2F3C5A;--mut:#46526E;--edge:#DDD4BE;--bad:#8A2A22;--shadow:0 10px 28px rgba(16,28,54,.12)}
+[data-theme="dark"]{--page:#0E1D3B;--nav:#122447;--card:#152A52;--raised:#1B3362;--pri:#D9853B;--on-pri:#101A33;--acc:#FFB468;--tx:#F6EFE4;--tx2:#C9D3EA;--mut:#A9B8DA;--edge:#233E72;--bad:#F5C3BF;--shadow:0 10px 28px rgba(0,0,0,.4)}
+[data-theme="light"]{--page:#F4F0E5;--nav:#EBE5D6;--card:#FCFAF4;--raised:#E8E1CF;--pri:#14274D;--on-pri:#FBF6EA;--acc:#9A5417;--tx:#101C36;--tx2:#2F3C5A;--mut:#46526E;--edge:#DDD4BE;--bad:#8A2A22;--shadow:0 10px 28px rgba(16,28,54,.12)}
 [data-theme="light"]{color-scheme:light}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
@@ -24,15 +24,16 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 nav a{color:var(--mut);text-decoration:none;margin-right:12px}
 nav a:hover{color:var(--tx)}
 nav a.on{color:var(--acc);font-weight:600}
-#md{margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
-#md button,#md select{background:var(--raised);color:var(--tx2);border:0;border-radius:999px;padding:3px 10px;font:inherit;cursor:pointer}
+#md{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#md button,#md select{height:30px;background:var(--raised);color:var(--tx2);border:0;border-radius:999px;padding:0 12px;font:500 12.5px/1 inherit;cursor:pointer;display:inline-flex;align-items:center;transition:background 180ms ease,color 180ms ease}
 #md button:hover,#md select:hover{color:var(--tx)}
-#md button.on{background:var(--pri);color:var(--page)}
+#md button.on{background:var(--pri);color:var(--on-pri);font-weight:600}
 #md select{display:none;padding-right:8px}
 #md .sep{display:inline-block;width:1px;height:16px;background:var(--edge);margin:0 2px}
-.sbox{position:relative;flex:1 1 150px;max-width:220px;min-width:130px}
-#nsearch{width:100%;background:var(--raised);color:var(--tx);border:1px solid var(--edge);border-radius:999px;padding:3px 10px;font:12px/1.35 inherit}
-#nsearch:focus{outline:1px solid var(--acc);border-color:var(--acc)}
+.sbox{position:relative;flex:1 1 160px;max-width:230px;min-width:140px}
+#nsearch{width:100%;height:30px;background:var(--raised);color:var(--tx);border:0;border-radius:999px;padding:0 12px;font:12px/1 inherit}
+#nsearch::placeholder{color:var(--mut);opacity:1}
+#nsearch:focus{outline:none;box-shadow:0 0 0 2px var(--acc)}
 #nres{position:absolute;left:0;right:0;top:calc(100% + 4px);padding:4px;display:none;max-height:240px;overflow:auto;z-index:6}
 .sri{padding:5px 8px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--tx2)}
 .sri:hover{background:var(--raised);color:var(--tx)}
@@ -94,7 +95,7 @@ body.has-g #hbar{bottom:96px}
 #hbar .grad{width:110px;height:8px;border-radius:999px;background:linear-gradient(90deg,#31485F,#5D8B74,#D99B38,#E85D2A)}
 #hbar .metric{margin-top:2px;font-size:11px;color:var(--mut);text-align:right}
 body.emb #th{display:none}
-body.emb #hd{padding:6px 10px;max-width:calc(100vw - 28px)}
+body.emb #hd{left:12px;top:10px;padding:8px 12px;border:0;border-radius:14px;max-width:calc(100vw - 24px)}
 body.emb #ttl{display:none}
 body.emb #hd .sub{font-size:12px}
 body.emb #md{margin-top:5px}
@@ -194,7 +195,7 @@ hullKey='';heatKey='';readouts(m);legendCounts();if(typeof updateHeatLegend==='f
 // ---------- header, readouts ----------
 const fmt=(x,d)=>x==null||!isFinite(x)?'–':x.toFixed(d);
 function readouts(m){const live=nodes.filter(n=>n.ta).length;
-$('sub').textContent=(G?'Tend · crecimiento por capas':'Nebula · vista 3D por capas y regiones')+' · '+live+' notas · '+m+' enlaces · '+csize.size+' comunidades'+(G?'':' · Q='+D.stats.modularity);
+$('sub').textContent=(G?'Atlas sináptico · Pulso':'Atlas sináptico · Nebulosa')+' · '+live+' notas · '+m+' enlaces · '+csize.size+' comunidades'+(G?'':' · Q='+D.stats.modularity);
 if(!G)return;
 $('sc').value=step;$('stp').textContent='paso '+step+' / '+F;
 let d,gi,q,o;const b=G.bands;
@@ -574,7 +575,7 @@ $('ttl').textContent=NAME;
 const EMB=/[?&]embed=1/.test(location.search),Q=EMB?'?embed=1':'';
 if(EMB)document.body.classList.add('emb');
 if(G)document.body.classList.add('has-g');
-$('nv').innerHTML=EMB?'':'<a href="organic.html'+Q+'"'+(here=='organic'?' class="on"':'')+'>Nebula</a><a href="growth.html'+Q+'"'+(here=='growth'?' class="on"':'')+'>Tend</a>'+(EMB?'':'<a href="./">Panel</a>');
+$('nv').innerHTML=EMB?'':'<a href="organic.html'+Q+'"'+(here=='organic'?' class="on"':'')+'>Nebulosa</a><a href="growth.html'+Q+'"'+(here=='growth'?' class="on"':'')+'>Pulso</a>'+(EMB?'':'<a href="./">Panel</a>');
 {const md=$('md');
 const sep=()=>{const sp=document.createElement('span');sp.className='sep';sp.setAttribute('aria-hidden','true');md.appendChild(sp)};
 if(!G){md.insertAdjacentHTML('beforeend','<button type="button" data-m="organic" class="on">Orgánico</button><button type="button" data-m="diana" title="Distancia al centro = centralidad (PageRank); anillos = k-core">Diana</button>');for(const b of md.querySelectorAll('button[data-m]'))b.onclick=()=>{setMode(b.dataset.m);renderLegPop()};sep()}
@@ -592,7 +593,7 @@ if(EMB){const lgb=document.createElement('button');lgb.type='button';lgb.id='lgb
 const legBtn=document.createElement('button');legBtn.type='button';legBtn.id='legBtn';legBtn.textContent='Leyenda';legBtn.title='Ver leyenda dinámica de símbolos y colores';
 legBtn.onclick=()=>{const lp=$('legPop');const on=lp.style.display!=='block';lp.style.display=on?'block':'none';legBtn.classList.toggle('on',on);if(on)renderLegPop()};md.appendChild(legBtn);
 const rb=document.createElement('button');rb.type='button';rb.id='rb';rb.textContent='Rotar';rb.title='Activar o pausar giro lento';rb.onclick=()=>{auto=!auto;rb.classList.toggle('on',auto)};md.appendChild(rb);
-const rst=document.createElement('button');rst.type='button';rst.id='rstBtn';rst.textContent='Reset';rst.title='Restaurar cámara, zoom y selección';rst.onclick=()=>{camTarget=null;ay=0.6;ax=-0.35;zoom=mode==='diana'?0.78:1.18;setSel(-1);iso=null;paintLegend();hullKey='';heatKey=''};md.appendChild(rst);
+const rst=document.createElement('button');rst.type='button';rst.id='rstBtn';rst.textContent='Restablecer';rst.title='Restaurar cámara, zoom y selección';rst.onclick=()=>{camTarget=null;ay=0.6;ax=-0.35;zoom=mode==='diana'?0.78:1.18;setSel(-1);iso=null;paintLegend();hullKey='';heatKey=''};md.appendChild(rst);
 if(EMB){const hb=document.createElement('button');hb.type='button';hb.id='hbtn';hb.textContent='?';hb.title='Mostrar u ocultar ayuda rápida';hb.onclick=()=>{const on=document.body.classList.toggle('show-help');hb.classList.toggle('on',on);place()};md.appendChild(hb)}
 const sbox=document.createElement('span');sbox.className='sbox';
 const nsearch=document.createElement('input');nsearch.id='nsearch';nsearch.type='search';nsearch.placeholder='Buscar nodo… (Ctrl+K)';nsearch.autocomplete='off';
@@ -625,7 +626,7 @@ nsearch.onkeydown=e=>{if(e.key==='Enter'){const m=findMatches(nsearch.value);if(
 function renderLegPop(){
   const lp=$('legPop');if(lp.style.display!=='block')return;
   lp.textContent='';
-  const h=document.createElement('h4');h.textContent=heatMode!=='off'?'Mapa de calor ('+heatMetric+')':(signalsOn?'Nebula · símbolos y señales':'Nebula · símbolos');lp.appendChild(h);
+  const h=document.createElement('h4');h.textContent=heatMode!=='off'?'Mapa de calor ('+heatMetric+')':(signalsOn?'Atlas sináptico · símbolos y señales':'Atlas sináptico · símbolos');lp.appendChild(h);
   const addRow=(kind,col,txt)=>{const r=document.createElement('div');r.className='litem';const s=document.createElement('span');s.className=kind;if(col)s.style.background=col;r.append(s,document.createTextNode(txt));lp.appendChild(r)};
   if(heatMode!=='off'){
     addRow('dot','#31485F','Frío · valor bajo en '+heatMetric);

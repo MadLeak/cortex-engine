@@ -310,10 +310,10 @@ input[type=search]:focus { background: var(--raised); box-shadow: var(--ring); o
 .tile, .card { border: 0; border-radius: var(--r-card); background: var(--surface); }
 .card { padding: 16px 18px; }
 .card h2 { font-size: 13px; font-weight: 650; color: var(--ink2); }
-.seg { background: var(--well); border-radius: var(--r-pill); padding: 2px; gap: 2px; margin-right: 6px; }
+.seg { background: var(--well); border-radius: var(--r-pill); padding: 3px; gap: 2px; margin-right: 6px; }
 .seg .chip, .seg .chip:first-child, .seg .chip:last-child { border-radius: var(--r-pill); margin-left: 0; }
-.seg .chip[aria-pressed="false"] { background: transparent; }
-.seg .chip[aria-pressed="true"] { background: var(--raised); }
+.seg .chip[aria-pressed="false"] { background: transparent; color: var(--ink2); }
+.seg .chip[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); font-weight: 600; }
 /* the stat strip: compact figures above the orbit */
 .tiles { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; margin-bottom: 12px; }
 .tile { padding: 8px 12px; border-radius: var(--r-box); }
@@ -324,7 +324,7 @@ input[type=search]:focus { background: var(--raised); box-shadow: var(--ring); o
 /* the orbit card: the plot ground, its toolbar in three groups, a small playback control */
 .main { grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; }
 .orbit-card { background: var(--plot); }
-.orbit-tools { padding: 12px 12px 0; align-items: center; gap: 6px; z-index: 3; }
+.orbit-tools { padding: 10px 14px 6px; align-items: center; gap: 8px; z-index: 3; }
 .tb-pop .rf > .chip[aria-pressed="false"] { background: var(--btn2); color: var(--ink); }
 .orbit-tools .grp { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .tb-more { display: contents; }
@@ -439,7 +439,7 @@ footer .credit a { color: var(--ink2); }
     <div class="card orbit-card">
       <div class="orbit-tools" role="toolbar" aria-label="Controles de vista">
         <span class="grp" role="group" aria-label="Vista">
-          <span class="seg" role="group" aria-label="2D o 3D"><button type="button" class="chip" id="v-orbit" aria-pressed="true">2D<span class="long">&nbsp;órbita</span></button><button type="button" class="chip" id="v-sphere" aria-pressed="false">3D<span class="long">&nbsp;esfera</span></button></span>
+          <span class="seg" role="group" aria-label="Modo de visualización"><button type="button" class="chip" id="v-orbit" aria-pressed="true">Órbita<span class="long">&nbsp;2D</span></button><button type="button" class="chip" id="v-sphere" aria-pressed="false">Esfera<span class="long">&nbsp;3D</span></button></span>
           <span id="layer-chips"></span>
         </span>
         <button type="button" class="chip phone-only" id="more-btn" aria-expanded="false" aria-controls="tb-more">Más</button>
