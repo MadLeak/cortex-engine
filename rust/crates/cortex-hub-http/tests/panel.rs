@@ -195,7 +195,12 @@ fn the_panel_answers_what_the_python_hub_answers() {
             diffs.push("content-disposition".to_string());
         }
         if s["method"] != "HEAD" {
-            if let Some(want) = s["body"].as_str() {
+            if s["path"] == "/icon.svg" {
+                // The icon was redrawn, so the Python hub's no longer applies: it must be this hub's own asset.
+                if a.body != include_bytes!("../src/assets/icon.svg") {
+                    diffs.push("icon bytes".to_string());
+                }
+            } else if let Some(want) = s["body"].as_str() {
                 let got = normalise(&String::from_utf8_lossy(&a.body), &re);
                 if got != want {
                     diffs.push(format!("body\n  want: {want}\n  got:  {got}"));
