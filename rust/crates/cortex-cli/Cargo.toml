@@ -15,6 +15,9 @@ cortex-graph = { path = "../cortex-graph" }
 cortex-stats = { path = "../cortex-stats" }
 cortex-growth = { path = "../cortex-growth" }
 cortex-viz = { path = "../cortex-viz" }
+cortex-mcp = { path = "../cortex-mcp" }
+cortex-hub = { path = "../cortex-hub" }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 serde_json = "1"
 
 [lints]

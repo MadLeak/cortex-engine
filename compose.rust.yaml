@@ -16,4 +16,7 @@ x-rust: &rust
 services:
   hub: *rust
   vaults: *rust      # its entrypoint is overridden in compose.yaml: scripts/vaults_init.sh, shipped in this image as well
-# cli (./cortex.sh), test and bench stay on compose.yaml's Python image: this one has no Python.
+  cli:               # ./cortex.sh / .\cortex.ps1: the same commands, in Rust
+    <<: *rust
+    entrypoint: ["cortex", "hub"]
+# test and bench stay on compose.yaml's Python image: this one has no Python.

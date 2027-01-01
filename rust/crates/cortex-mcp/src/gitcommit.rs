@@ -142,7 +142,7 @@ fn windows_share(path: &Path) -> bool {
 }
 
 /// On a Windows share git must not record the executable bit (core.fileMode false).
-fn fix_filemode(vault: &Path) {
+pub fn fix_filemode(vault: &Path) {
     if windows_share(vault)
         && git(vault, &["config", "core.fileMode"], &[]).is_none_or(|(_, o, _)| o.trim() != "false")
     {

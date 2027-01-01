@@ -266,70 +266,6 @@ fn summary(name: &str, v: &Path) -> Map<String, Value> {
     out
 }
 
-/// `memory_label`: a project's short name from Claude Code's folder name.
-fn memory_label(folder: &str) -> String {
-    let parts: Vec<&str> = folder.split(['-', '_']).filter(|x| !x.is_empty()).collect();
-    let mut cut = 0;
-    for (i, x) in parts.iter().enumerate() {
-        let l = x.to_lowercase();
-        if l == "users" {
-            cut = i + 2;
-        } else if [
-            "dev",
-            "documents",
-            "officialrepos",
-            "repos",
-            "projects",
-            "src",
-        ]
-        .contains(&l.as_str())
-        {
-            cut = i + 1;
-        }
-    }
-    let label = parts.get(cut..).unwrap_or(&[]).join(" ");
-    if label.is_empty() {
-        folder.to_string()
-    } else {
-        label
-    }
-}
-
-/// Claude Code's memory folders the hub can see (one per project), with how many notes each holds.
-pub fn memory_folders(base: &Path) -> Vec<Value> {
-    let mut found: Vec<(String, String, usize)> = Vec::new();
-    if let Ok(rd) = std::fs::read_dir(base) {
-        let mut dirs: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
-        dirs.sort();
-        for p in dirs {
-            let notes = std::fs::read_dir(p.join("memory")).map_or(0, |d| {
-                d.flatten()
-                    .filter(|f| {
-                        let n = f.file_name().to_string_lossy().into_owned();
-                        n.ends_with(".md") && n != "MEMORY.md" && f.path().is_file()
-                    })
-                    .count()
-            });
-            if notes > 0 {
-                let id = p
-                    .file_name()
-                    .unwrap_or_default()
-                    .to_string_lossy()
-                    .into_owned();
-                found.push((memory_label(&id), id, notes));
-            }
-        }
-    }
-    found.sort_by(|a, b| {
-        b.2.cmp(&a.2)
-            .then(a.0.to_lowercase().cmp(&b.0.to_lowercase()))
-    });
-    found
-        .into_iter()
-        .map(|(label, id, notes)| json!({"id": id, "label": label, "notes": notes}))
-        .collect()
-}
-
 /// `read_store`: a verdicts file's lines by their id, a later line replacing an earlier one in place.
 fn read_store(path: &Path) -> Map<String, Value> {
     let mut have = Map::new();
@@ -697,7 +633,7 @@ impl Owner {
                     .unwrap_or_else(|_| "/claude-projects".into());
                 return Some(Resp::json(
                     200,
-                    &json!({"folders": memory_folders(Path::new(&base))}),
+                    &json!({"folders": cortex_index::memory::memory_folders(Path::new(&base))}),
                 ));
             }
             "/api/vaults" => return Some(self.vaults_get(r)),

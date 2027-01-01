@@ -1,4 +1,5 @@
 //! `cortex`: equivalente en Rust de `brain.py` (solo lectura por ahora: `recall`).
+mod hub;
 mod recall_bench;
 use cortex_core::vault;
 use cortex_index::score::Scorer;
@@ -1285,8 +1286,15 @@ fn new_vault_cmd(args: &[String]) -> Result<u8, CliErr> {
 }
 
 fn main() -> ExitCode {
+    cortex_mcp::gitcommit::use_image_hooks();
     let args: Vec<String> = std::env::args().skip(1).collect();
+    ExitCode::from(dispatch(&args))
+}
+
+/// One command of this program, reported and turned into its exit code.
+fn dispatch(args: &[String]) -> u8 {
     let res = match args.first().map(String::as_str) {
+        Some("hub") => hub::run(&args[1..], dispatch).map_err(CliErr::from),
         Some("packs") => packs_cmd(&args[1..]),
         Some("skills") => skills_cmd(&args[1..]),
         Some("new-vault") => new_vault_cmd(&args[1..]),
@@ -1317,10 +1325,10 @@ fn main() -> ExitCode {
         Some(other) => Err(CliErr(format!("comando desconocido: {other}\n{USAGE}"), 1)),
     };
     match res {
-        Ok(code) => ExitCode::from(code),
+        Ok(code) => code,
         Err(CliErr(msg, code)) => {
             eprintln!("{msg}");
-            ExitCode::from(code)
+            code
         }
     }
 }

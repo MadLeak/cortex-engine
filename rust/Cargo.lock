@@ -285,10 +285,13 @@ checksum = "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b"
 name = "cortex-cli"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "cortex-core",
  "cortex-graph",
  "cortex-growth",
+ "cortex-hub",
  "cortex-index",
+ "cortex-mcp",
  "cortex-stats",
  "cortex-viz",
  "serde_json",

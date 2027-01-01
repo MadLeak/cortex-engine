@@ -559,3 +559,38 @@ pub fn cmd_import_memory_with_env(
     }
     Ok(0)
 }
+
+/// Claude Code's memory folders the hub can see (one per project), with how many notes each holds.
+pub fn memory_folders(base: &Path) -> Vec<serde_json::Value> {
+    let mut found: Vec<(String, String, usize)> = Vec::new();
+    if let Ok(rd) = std::fs::read_dir(base) {
+        let mut dirs: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
+        dirs.sort();
+        for p in dirs {
+            let notes = std::fs::read_dir(p.join("memory")).map_or(0, |d| {
+                d.flatten()
+                    .filter(|f| {
+                        let n = f.file_name().to_string_lossy().into_owned();
+                        n.ends_with(".md") && n != "MEMORY.md" && f.path().is_file()
+                    })
+                    .count()
+            });
+            if notes > 0 {
+                let id = p
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .into_owned();
+                found.push((memory_label(&id), id, notes));
+            }
+        }
+    }
+    found.sort_by(|a, b| {
+        b.2.cmp(&a.2)
+            .then(a.0.to_lowercase().cmp(&b.0.to_lowercase()))
+    });
+    found
+        .into_iter()
+        .map(|(label, id, notes)| serde_json::json!({"id": id, "label": label, "notes": notes}))
+        .collect()
+}

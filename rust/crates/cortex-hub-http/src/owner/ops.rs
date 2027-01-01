@@ -536,7 +536,7 @@ impl Owner {
     fn import_memories(&self, v: &Path, ids: &[String]) -> Result<String, Fail> {
         let base =
             std::env::var("CORTEX_MEMORY_ROOT").unwrap_or_else(|_| "/claude-projects".into());
-        let known: Vec<String> = super::panel::memory_folders(Path::new(&base))
+        let known: Vec<String> = cortex_index::memory::memory_folders(Path::new(&base))
             .iter()
             .filter_map(|m| m["id"].as_str().map(String::from))
             .collect();
