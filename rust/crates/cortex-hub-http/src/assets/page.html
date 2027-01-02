@@ -146,6 +146,10 @@ body.panel-mode .head { display: none; }
 .menu .drop > div, #nav-settings { display: grid; gap: 2px; }
 .topnav .tools { margin-top: auto; padding-top: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
 .topnav .tools .btn, .topnav .tools button { width: 100%; white-space: nowrap; }
+.live { display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: 13px; color: var(--muted); }
+.live[hidden] { display: none; }
+.live-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.live.off .live-dot { background: transparent; box-shadow: inset 0 0 0 2px var(--muted); }
 #nav-me { min-width: 0; max-width: 100%; }
 #nav-me summary { background: var(--well); min-width: 0; max-width: 100%; overflow: hidden; }
 #nav-me-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
@@ -442,6 +446,7 @@ td:first-child, th:first-child { border-radius: 12px 0 0 12px; } td:last-child, 
   </div>
   <div class="tools">
     <a class="btn primary" href="/connect" id="nav-connect" data-link hidden title="Conectar agente"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="nav-lbl">Conectar agente</span></a>
+    <div class="live" id="live" role="status" hidden><span class="live-dot" aria-hidden="true"></span><span class="nav-lbl" id="live-txt"></span></div>
     <details class="menu" id="nav-me" hidden><summary id="nav-me-sum" title="Cuenta"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg><span id="nav-me-name">Admin</span></summary><div class="drop">
       <a href="/people" id="nav-people" data-link hidden>Personas</a>
       <a href="/ca.crt" id="nav-ca" hidden title="Autoridad local del hub para confiar en otro dispositivo">Descargar CA del hub</a>
@@ -1889,6 +1894,24 @@ Model server: ${rem.model}` : '');
   go(location.pathname, false);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});   // makes the hub installable
   poll(); setInterval(poll, 5000);
+  // The hub says what changed and the view reloads at once. The timers above stay for when this line is down.
+  function catchUp(what) {
+    poll();
+    if (what.includes('review') || what.includes('graph')) { reviewCount(); if (view === 'review' && reviewApi) reviewApi.refresh(); }
+    if (what.includes('forum') && view === 'forum' && forumApi) forumApi.refresh();
+  }
+  function listen() {
+    if (!window.EventSource || location.protocol === 'file:') return;
+    const say = on => { $('#live').hidden = false; $('#live').classList.toggle('off', !on); $('#live-txt').textContent = on ? 'En vivo' : 'Reconectando'; };
+    const line = new EventSource('/api/events');
+    let heard = false, soon = 0;
+    const moved = new Set();
+    const due = names => { names.forEach(n => moved.add(n)); clearTimeout(soon); soon = setTimeout(() => { catchUp([...moved]); moved.clear(); }, 300); };
+    line.addEventListener('ready', () => { say(true); if (heard) due(['graph', 'review', 'forum']); heard = true; });
+    line.addEventListener('change', e => due(e.data.split(',')));
+    line.onerror = () => say(false);
+  }
+  listen();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 })();
 </script>

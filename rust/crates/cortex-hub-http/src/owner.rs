@@ -16,7 +16,9 @@ use cortex_hub::users::{self, Principal, KEY_ID};
 use cortex_hub::webauthn::{self, b64u, unb64u, WebAuthnError};
 use cortex_hub::{approvals, forum};
 use serde_json::{json, Map, Value};
+use std::collections::hash_map::DefaultHasher;
 use std::collections::{BTreeSet, HashMap};
+use std::hash::{Hash, Hasher};
 use std::net::IpAddr;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -409,6 +411,17 @@ fn now() -> f64 {
         .map_or(0.0, |d| d.as_secs_f64())
 }
 
+/// What each part of the pages looked like, by name.
+pub type Stamps = std::collections::BTreeMap<&'static str, u64>;
+
+/// Feeds a file's size and time of change into a fingerprint; a file that is not there adds nothing.
+fn stamp(path: &std::path::Path, into: &mut DefaultHasher) {
+    if let Ok(meta) = std::fs::metadata(path) {
+        meta.len().hash(into);
+        meta.modified().ok().hash(into);
+    }
+}
+
 /// Every vault under the root (`_brain/scripts/brain.py` makes a folder one).
 fn list_vaults(root: &std::path::Path) -> std::collections::BTreeMap<String, PathBuf> {
     let mut out = std::collections::BTreeMap::new();
@@ -532,6 +545,44 @@ impl Owner {
         self.is_owner(r)
             || (users::allows(self.who(r).as_ref(), right, Some(vault))
                 && self.shown(r).contains_key(vault))
+    }
+
+    // -- live updates
+    /// A fingerprint of each thing the pages show, as far as this person may see it; `None` once they are not signed in.
+    /// Reading the files also catches what other processes and the git sync change.
+    pub fn stamps(&self, r: &Req) -> Option<Stamps> {
+        let who = self.who(r)?;
+        let (mut graph, mut activity) = (DefaultHasher::new(), DefaultHasher::new());
+        let mut managed = Vec::new();
+        for (name, path) in self.visible() {
+            if !self.may(r, "view", &name) {
+                continue;
+            }
+            name.hash(&mut graph);
+            stamp(&path.join(".git/logs/HEAD"), &mut graph);
+            stamp(&path.join("_inbox"), &mut graph);
+            stamp(&path.join("_brain/state/activity.js"), &mut activity);
+            if self.may(r, "manage", &name) {
+                managed.push(name);
+            }
+        }
+        let mut review = DefaultHasher::new();
+        if let Some(store) = &self.approvals {
+            let names: Vec<&str> = managed.iter().map(String::as_str).collect();
+            for request in store.listing(&names) {
+                request.to_value(false).to_string().hash(&mut review);
+            }
+        }
+        let mut forum = DefaultHasher::new();
+        if let Some(store) = self.forum.as_ref().filter(|_| who.admin) {
+            json!(store.listing(None)).to_string().hash(&mut forum);
+        }
+        Some(Stamps::from([
+            ("graph", graph.finish()),
+            ("activity", activity.finish()),
+            ("review", review.finish()),
+            ("forum", forum.finish()),
+        ]))
     }
 
     // -- vaults

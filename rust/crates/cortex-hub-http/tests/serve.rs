@@ -141,3 +141,41 @@ fn a_finished_task_is_committed_by_the_hub_and_not_by_the_standalone_server() {
         }
     }
 }
+
+#[test]
+fn the_pages_hear_what_changes_and_nothing_else() {
+    use std::io::{Read, Write};
+    let (vaults, vault) = fresh_fern("serve-events");
+    let data = vaults.parent().unwrap().join("data");
+    let (_s, port) = start(&["--data", data.to_str().unwrap()], &vaults);
+    let mut c = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+    c.set_read_timeout(Some(std::time::Duration::from_secs(20)))
+        .unwrap();
+    write!(
+        c,
+        "GET /api/events HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"
+    )
+    .unwrap();
+    let mut heard = String::new();
+    let mut until = |wanted: &str, c: &mut std::net::TcpStream| {
+        let mut buf = [0u8; 1024];
+        while !heard.contains(wanted) {
+            let n = c
+                .read(&mut buf)
+                .unwrap_or_else(|e| panic!("no {wanted:?} in {heard:?}: {e}"));
+            assert!(n > 0, "closed before {wanted:?}: {heard:?}");
+            heard.push_str(&String::from_utf8_lossy(&buf[..n]));
+        }
+        heard.clone()
+    };
+    let first = until("event: ready", &mut c);
+    assert!(first.contains("text/event-stream"), "{first}");
+    std::fs::create_dir_all(vault.join("_inbox")).unwrap();
+    std::fs::write(vault.join("_inbox").join("new.md"), "a new note").unwrap();
+    let all = until("data: graph", &mut c);
+    assert!(all.contains("event: change"), "{all}");
+    assert!(
+        !all.contains("a new note") && !all.contains("new.md"),
+        "names only: {all}"
+    );
+}

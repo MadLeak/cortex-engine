@@ -1142,3 +1142,9 @@ fn only_a_hub_admin_combines_cortexes() {
     // only the vaults marked lan are shown there
     assert_eq!(r.json()["vaults"], json!(["Fern Cortex", "Kale Cortex"]));
 }
+
+#[test]
+fn nothing_is_said_to_somebody_not_signed_in() {
+    let s = site("events-gate", lan);
+    assert_eq!(s.get("/api/events", "").status, 401);
+}
