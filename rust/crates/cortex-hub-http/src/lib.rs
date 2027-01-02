@@ -6,15 +6,119 @@ pub mod pages;
 
 use axum::body::{to_bytes, Body};
 use axum::extract::{ConnectInfo, Request, State};
-use axum::response::Response;
+use axum::response::sse::{Event, KeepAlive, Sse};
+use axum::response::{IntoResponse, Response};
 use axum::Router;
-use owner::{Owner, Req, Resp};
+use owner::{Owner, Req, Resp, Stamps};
+use std::convert::Infallible;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::time::Duration;
 use tower::ServiceExt;
 
 struct App {
     owner: Arc<Owner>,
     mcp: Option<Router>,
+    listeners: Arc<AtomicUsize>,
+}
+
+/// How often the data is looked at while somebody listens, and how many may listen at once.
+const LOOK_EVERY: Duration = Duration::from_secs(2);
+const LISTENERS: usize = 64;
+
+/// A place among the listeners, given back when the page goes away.
+struct Place(Arc<AtomicUsize>);
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+struct Listener {
+    owner: Arc<Owner>,
+    target: String,
+    headers: Vec<(String, String)>,
+    socket: String,
+    seen: Option<Stamps>,
+    _place: Place,
+}
+
+impl Listener {
+    async fn look(&self) -> Option<Stamps> {
+        let (owner, target, headers, socket) = (
+            self.owner.clone(),
+            self.target.clone(),
+            self.headers.clone(),
+            self.socket.clone(),
+        );
+        tokio::task::spawn_blocking(move || {
+            owner.stamps(&Req {
+                method: "GET",
+                target: &target,
+                headers: &headers,
+                body: b"",
+                socket: &socket,
+            })
+        })
+        .await
+        .ok()
+        .flatten()
+    }
+
+    /// The next event: "ready" at once, then "change" with the names of what moved. Ends when the session does.
+    async fn next(mut self) -> Option<(Result<Event, Infallible>, Listener)> {
+        let Some(before) = self.seen.take() else {
+            self.seen = Some(self.look().await?);
+            return Some((Ok(Event::default().event("ready").data("ready")), self));
+        };
+        loop {
+            tokio::time::sleep(LOOK_EVERY).await;
+            let now = self.look().await?;
+            let moved: Vec<&str> = now
+                .iter()
+                .filter(|(k, v)| before.get(*k) != Some(*v))
+                .map(|(k, _)| *k)
+                .collect();
+            if !moved.is_empty() {
+                let event = Event::default().event("change").data(moved.join(","));
+                self.seen = Some(now);
+                return Some((Ok(event), self));
+            }
+        }
+    }
+}
+
+/// `GET /api/events`: says which parts of the pages changed, so that they reload at once. It carries no content.
+async fn events(
+    app: &App,
+    target: String,
+    headers: Vec<(String, String)>,
+    socket: String,
+) -> Response {
+    if app.listeners.fetch_add(1, Ordering::SeqCst) >= LISTENERS {
+        app.listeners.fetch_sub(1, Ordering::SeqCst);
+        return plain(503, "too many listeners");
+    }
+    let place = Place(app.listeners.clone());
+    let listener = Listener {
+        owner: app.owner.clone(),
+        target,
+        headers,
+        socket,
+        seen: None,
+        _place: place,
+    };
+    let probe = listener.look().await;
+    if probe.is_none() {
+        return plain(401, "sign in first");
+    }
+    let stream = futures_util::stream::unfold(listener, Listener::next);
+    (
+        [("Cache-Control", "no-store"), ("X-Accel-Buffering", "no")],
+        Sse::new(stream).keep_alive(KeepAlive::default()),
+    )
+        .into_response()
 }
 
 fn into_response(r: Resp) -> Response {
@@ -74,6 +178,9 @@ async fn handle(State(app): State<Arc<App>>, req: Request) -> Response {
             None => plain(404, "not found"),
         };
     }
+    if method == "GET" && path == "/api/events" {
+        return events(&app, target, headers, socket).await;
+    }
     if method == "POST" {
         let limit = Owner::body_limit(&path);
         let declared = headers
@@ -104,9 +211,11 @@ async fn handle(State(app): State<Arc<App>>, req: Request) -> Response {
 /// The hub's router: the gate and the owner's routes, and `mcp` (cortex-mcp's `http::router`) for `/mcp/<vault>`,
 /// discovery, registration and the token endpoint.
 pub fn app(owner: Arc<Owner>, mcp: Option<Router>) -> Router {
-    Router::new()
-        .fallback(handle)
-        .with_state(Arc::new(App { owner, mcp }))
+    Router::new().fallback(handle).with_state(Arc::new(App {
+        owner,
+        mcp,
+        listeners: Arc::default(),
+    }))
 }
 
 /// Serves the hub on this listener until it is dropped.
